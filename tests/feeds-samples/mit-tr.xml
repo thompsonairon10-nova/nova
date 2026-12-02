@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>Artificial intelligence &#8211; MIT Technology Review</title>
+	<atom:link href="https://www.technologyreview.com/topic/artificial-intelligence/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.technologyreview.com</link>
+	<description></description>
+	<lastBuildDate>Fri, 20 Nov 2026 20:20:30 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://wp.technologyreview.com/wp-content/uploads/2024/09/cropped-TR-Logo-Block-Centered-R.png?w=32</url>
+	<title>Artificial intelligence &#8211; MIT Technology Review</title>
+	<link>https://www.technologyreview.com</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+<site xmlns="com-wordpress:feed-additions:1">172986898</site>	<item>
+		<title>The most misunderstood graph in AI just got a major update</title>
+		<link>https://www.technologyreview.com/2026/11/20/1149399/the-most-misunderstood-graph-in-ai-just-got-a-major-update/</link>
+		
+		<dc:creator><![CDATA[Grace Huckins]]></dc:creator>
+		<pubDate>Fri, 20 Nov 2026 18:15:15 +0000</pubDate>
+				<category><![CDATA[Artificial intelligence]]></category>
+		<category><![CDATA[App]]></category>
+		<category><![CDATA[Summary]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1149399</guid>
+
+					<description><![CDATA[A new report from the AI evaluation nonprofit METR finds that some AI capabilities are continuing to improve along an exponential trajectory—but it also indicates that models aren’t quite as good at tasks that require judgment as they are at coding.  The report is an update to the organization’s time horizon plot, which was widely&#8230;]]></description>
+										<content:encoded><![CDATA[<div data-chronoton-summary="&lt;ul&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;AI keeps getting faster at verifiable tasks&lt;/strong&gt; — METR&#039;s updated report confirms that frontier AI models are doubling their performance on measurable tasks every four months.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Judgment is where models still stumble&lt;/strong&gt; — When asked to design new AI evaluations or score philosophical arguments, even the most advanced models fell short of human performance.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Some glimmers of progress, but no clean trend lines&lt;/strong&gt; — A handful of newer models are now scoring &quot;borderline above the bar&quot; on evaluation design tasks, up from &quot;clearly below&quot; just a year ago — though researchers warn these improvements are too sparse to predict where things are headed.&lt;/li&gt;&lt;br&gt;&lt;/ul&gt;" data-chronoton-post-id="1149399" data-chronoton-expand-collapse="1" data-chronoton-analytics-enabled="1"></div>
+
+
+<p class="wp-block-paragraph">A <a href="https://metr.org/blog/2026-11-20-q4-2026-capability-update/" data-type="link" data-id="https://metr.org/blog/2026-11-20-q4-2026-capability-update/">new report</a> from the AI evaluation nonprofit METR finds that some AI capabilities are continuing to improve along an exponential trajectory—but it also indicates that models aren’t quite as good at tasks that require judgment as they are at coding. </p>
+
+
+
+<p class="wp-block-paragraph">The report is an update to the organization’s time horizon plot, which was widely shared—<a href="https://www.technologyreview.com/2026/02/05/1132254/this-is-the-most-misunderstood-graph-in-ai/">and widely misinterpreted</a>, owing to the complexity of the measures it used. METR evaluated models by having them attempt a large suite of tasks, each of which had also been completed by humans. Each task’s difficulty was scored by how long it took the human testers to finish it—and then models were rated according to the length of the tasks that they could complete. That plot showed that AI systems were rapidly improving—every four months, the length of the tasks that frontier models could successfully complete doubled.</p>
+
+
+
+<p class="wp-block-paragraph">The updated plot adds more tasks—some that are estimated to take humans far longer than those in the original suite, and others that are more open-ended. One of the biggest questions in AI right now is the extent to which progress on “verifiable” tasks—where it’s possible to check automatically whether an AI system has succeeded or failed—carry over into tasks on which success or failure is harder to measure. We know how to teach neural networks how to do verifiable tasks: Researchers have the systems attempt one many times, strengthen the neural pathways that contribute to success, and weaken the pathways that contribute to failures. That’s why AI systems have become so good at coding and math, two domains where it’s possible to determine automatically whether a solution does or doesn’t work.</p>
+
+
+
+
+
+<p class="wp-block-paragraph">It’s much harder to apply this technique, known as reinforcement learning, to tasks where success is less well defined or takes longer to ascertain—such as choosing a new research direction. For the same reason, it’s tough to evaluate AI performance on these tasks, so METR’s original time horizon plot didn’t include any of them. But it’s precisely this type of task that will prove essential if AI systems are to automate research and development.</p>
+
+
+
+<p class="wp-block-paragraph">And AI research and development is an especially hot topic right now. Parts of the AI community are still reeling from a different, heavily redacted METR report from earlier this month, which claimed that AI might be speeding up the pace of AI progress at Anthropic by a factor of two. That report sparked fears that the company (which just had a blockbuster IPO) could soon achieve full recursive self-improvement, a regime in which AI systems autonomously design their own successors with no human involvement.</p>
+
+
+
+<p class="wp-block-paragraph">METR researchers have worked to make sure their new suite of tasks includes some of the fuzzier, judgment-laden ones that could be most relevant to AI research and development. In one task, they ask models to design new AI evaluations that METR could use in its research and then have human METR employees score the results. Even though the most advanced models are now better than almost every human at software engineering, here they fall short: Not one of the AI-designed evaluations was good enough for METR employees to consider it useful for their research.</p>
+
+
+
+<p class="wp-block-paragraph">In another task, models have to score philosophical arguments. This task is intended to capture the extent to which models can exercise good judgment—though METR writes in the report that employees disagree about how relevant the task is for automation of AI R&amp;D. On this task, too, models fell short of human performance.</p>
+
+
+
+<p class="wp-block-paragraph">Though it’s difficult to score these new tasks—and even harder to determine what the scores mean—experts I spoke with appreciate that METR is incorporating new types of evaluations into its work. “We’re at the point where AI evaluations need to get more creative,” says Sayash Kapoor, a computer scientist and incoming professor at UC Berkeley. “Trying to push the envelope of the space of evaluations is a welcome change.”</p>
+
+
+
+<p class="wp-block-paragraph">Kapoor says he wasn’t surprised to see that models fall short of performance on more open-ended tasks, such as designing an AI evaluation—in a <a href="https://arxiv.org/pdf/2607.27191">preprint from August</a>, he and his collaborators reported that AI models are not yet able to reproduce human computer science research on their own. And in a Wednesday blog post, OpenAI reported that its models don’t do as well on the real-world tasks its employees assign them as they do on the easier, more verifiable tasks in METR’s original suite.</p>
+
+
+
+
+
+<p class="wp-block-paragraph">Still, people disagree about how to interpret current performance differences on easily verifiable and hard-to-verify tasks, Kapoor says. Though he thinks that research taste—the ability to choose promising questions, hypotheses, and experiments—will prove a major bottleneck in automating AI R&amp;D, <a href="https://www.dwarkesh.com/p/dario-amodei-2">others</a> <a href="https://invertedpassion.substack.com/p/making-sense-of-recursive-self-improvement">contend</a> that models trained on easy-to-verify tasks will eventually be able to successfully complete open-ended tasks as well. And progress on verifiable tasks doesn’t seem to be slowing down.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Even if the models do lag behind human performance on open-ended tasks right now, the new report suggests that they might be getting better. Some of the newest models, such as Opus 5.5, tend to achieve what METR calls “borderline above the bar” performance on the evaluation design tasks—not yet usable for METR&#8217;s research, but promising. Just a year ago, every model was scoring in the “clearly below the bar” category.</p>
+
+
+
+<p class="wp-block-paragraph">But because these open-ended and judgment-heavy tasks are so tough to design and score, METR includes few of them in its report, and that makes it difficult to predict whether and how models might continue to progress in these areas. “The improvement we observe, I think that does tell us something for the current moment,” says Najoung Kim, a linguist and computer scientist at Boston University. “I’m not sure just yet how to think about how it would extrapolate.”</p>
+
+
+
+<p class="wp-block-paragraph">Matt Putz, a member of the technical staff at METR, says that predicting progress on these kinds of tasks is likely to remain difficult. “By their nature, hard-to-verify or judgment-laden tasks are much harder to study, and especially to quantify,” he said in an email. “Ultimately, I don’t think we’ll be able to establish trends as clean and robust as for the easy-to-specify [tasks].”</p>
+
+
+
+<p class="wp-block-paragraph">In general, METR is clearly butting up against the practical difficulties of testing AI performance on difficult and underspecified tasks—precisely the ones most relevant to automating AI R&amp;D. METR’s time horizon plots score task difficulty by evaluating how long it would take a human to complete the task, and for the original plot they measured this quantity by actually having people try each task.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">In the new report, however, the completion times are mostly estimates, because paying people for tasks that might take hundreds of hours, or that only a few experts are qualified to complete, is prohibitively expensive and time-consuming. Other tasks have more specific shortcomings—for example, for the philosophical argument task, just one person rated most of the arguments, and agents are judged by how well they agree with that particular individual. It’s possible that the scores would change if more experts were surveyed—but that, too, is time-consuming.</p>
+
+
+
+<p class="wp-block-paragraph">It’s still early days for evaluating models on tasks that are hard to validate or require judgment. And while the experts I spoke with see the inclusion of these tasks in METR’s newest time horizon plot as a clear step in the right direction, they agree that we are still far from achieving any definitive answers about whether, and how quickly, automated AI R&amp;D might be coming. “This move toward open-ended tasks is promising,” Kapoor says. But, he adds, “there is just such a lot more to be done to actually get a fuller understanding.”</p>
+
+
+
+<p class="wp-block-paragraph"></p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1149399</post-id>	</item><item>
+		<title>The AI Hype Index: AI is everywhere</title>
+		<link>https://www.technologyreview.com/2026/11/18/1148650/ai-hype-index-ai-is-everywhere/</link>
+		
+		<dc:creator><![CDATA[Amit Katwala]]></dc:creator>
+		<pubDate>Wed, 18 Nov 2026 14:42:44 +0000</pubDate>
+				<category><![CDATA[Artificial intelligence]]></category>
+		<category><![CDATA[AI]]></category>
+		<category><![CDATA[AI Hype Index]]></category>
+		<category><![CDATA[App]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1148650</guid>
+
+					<description><![CDATA[Like a nasty rash, AI seems to spread everywhere. Google crams AI Overviews down your throat even though it costs the company billions of dollars in lost ad revenue. Leave your apartment, and you might pass two people heaving an AI-powered humanoid robot up the stairs to clean someone’s rooms. Go to the supermarket, and&#8230;]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">Like a nasty rash, AI seems to spread everywhere. Google crams AI Overviews down your throat even though it costs the company <a href="https://www.theguardian.com/technology/2026/oct/28/google-alphabet-q3-earnings-report">billions of dollars</a> in lost ad revenue. Leave your apartment, and you might pass two people heaving an <a href="https://www.technologyreview.com/2026/11/06/1148090/i-watched-a-humanoid-robot-clean-my-apartment-it-felt-like-a-taste-of-the-future/">AI-powered humanoid robot</a> up the stairs to clean someone’s rooms. Go to the supermarket, and perhaps you’ll slip on a pool of melted ice cream congealing on the floor thanks to an <a href="https://www.wired.com/story/kernel-panic-refrigeration-hacks-internet-of-things/">AI-assisted cyberattack</a>.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">You go to the movies and see <a href="https://www.theguardian.com/film/2026/oct/06/artificial-sam-altman-ai-movie-review">Sam Altman</a> being played with nauseating intensity by Andrew Garfield, and go back home to find that Elon Musk has released a <a href="https://www.theguardian.com/film/2026/oct/27/elon-musk-ai-odyssey-movie-grok-christopher-nolan">Grok-fied version of <em>The Odyssey</em></a>. You try to watch it, but it feels like a long, unskippable mobile ad. In a way, the whole world kind of feels that way now: Like a modern Odysseus, you are cursed to roam AI-infested waters, dueling with machine gods and monsters, trying to find your way back to somewhere that feels like home.</p>
+
+
+
+
+
+<div class="flourish-embed flourish-interactive-diagram" data-src="visualisation/30951707?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1148650</post-id>	</item><item>
+		<title>This smell startup says its AI nose is as good as a human’s</title>
+		<link>https://www.technologyreview.com/2026/11/18/1148816/smell-startup-osmo-ai-nose-good-as-humans/</link>
+		
+		<dc:creator><![CDATA[Amit Katwala]]></dc:creator>
+		<pubDate>Wed, 18 Nov 2026 10:20:30 +0000</pubDate>
+				<category><![CDATA[Artificial intelligence]]></category>
+		<category><![CDATA[App]]></category>
+		<category><![CDATA[artificial intelligence]]></category>
+		<category><![CDATA[Summary]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1148816</guid>
+
+					<description><![CDATA[In a lab near Newark Airport in New Jersey, a team of around 30 experienced human sniffers are slowly working their way through every odor on Earth. Their careful notes—“nutty,” “peachy,” “marine”—are cross-referenced with a chemical analysis to create a rich set of training data for what AI startup Osmo calls the world’s first foundation&#8230;]]></description>
+										<content:encoded><![CDATA[<div data-chronoton-summary="&lt;ul&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Giving computers a nose:&lt;/strong&gt; AI startup Osmo claims its model has reached &quot;human-level olfactory intelligence&quot; — roughly as capable as the average person at detecting smells.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;The data problem:&lt;/strong&gt; Fewer than 200,000 human smell descriptions existed before Osmo. The company built its own dataset of over 10 million labels, using teams of trained sniffers and spectrometers running around the clock.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Real-world applications — and real skeptics:&lt;/strong&gt; Osmo has worked with P&amp;G on fragrances, identified insect repellents stronger than DEET, and helped spot counterfeit sneakers. But critics argue its big claims are undocumented and still heavily reliant on human judgment.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Context is everything:&lt;/strong&gt; Scientists warn the AI may miss what makes human smell uniquely powerful — the same molecule in Camembert cheese also appears in used diapers, yet we never confuse the two. Cracking that complexity could unlock medical diagnostics, the technology&#039;s biggest potential prize.&lt;/li&gt;&lt;br&gt;&lt;/ul&gt;" data-chronoton-post-id="1148816" data-chronoton-expand-collapse="1" data-chronoton-analytics-enabled="1"></div>
+
+
+<p class="wp-block-paragraph">In a lab near Newark Airport in New Jersey, a team of around 30 experienced human sniffers are slowly working their way through every odor on Earth. Their careful notes—“nutty,” “peachy,” “marine”—are cross-referenced with a chemical analysis to create a rich set of training data for what AI startup Osmo calls the world’s first foundation model for smell. The company’s goal, says founder Alex Wiltschko, is “to give computers a sense of smell.”</p>
+
+
+
+<p class="wp-block-paragraph">“Scent molecules are really the only language most species on this planet can speak,” he says. “Most species can’t communicate with sound or visually, so it truly is Earth’s original language. And it’s incredibly powerful for us, from a memory and an emotional standpoint. You can smell something once and remember it for the rest of your life. You can smell something on the street and be pulled back to high school.”</p>
+
+
+
+<p class="wp-block-paragraph">In the last few months, Wiltschko claims, Osmo’s model has achieved “human-level olfactory intelligence.” The company’s definition of this is that the model is about as good as the average person at detecting and discriminating between smells, and about as good as a junior perfume designer at creating them. It says its technology is already being used in the fragrance industry to help brands design and manufacture new scents. Last month, the company says, Osmo’s AI model outperformed in-house perfumers at one of the world’s largest consumer goods companies. Wiltschko believes it could be deployed eventually for threat detection at airports, for example, or diagnosing diseases.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Wiltschko spun the startup out of his work at Google Brain, the search giant’s former AI research lab, in 2023, and he is running the same playbook as AI startups in other domains: Throw a lot of data at difficult problems, and see what happens. The challenge with scent, Wiltschko says, is that there was a dearth of good data. Before Osmo, there were fewer than 200,000 human descriptions of smells in existing databases, by his count. Plus, the chemical sensor devices needed to collect data are expensive, and the fragrance industry is secretive about its work on olfactory science.&nbsp;</p>
+
+
+<div class="wp-block-image">
+<figure class="wp-block-image size-large"><img fetchpriority="high" decoding="async" width="3000" height="1688" src="https://wp.technologyreview.com/wp-content/uploads/2026/11/Copy-of-Copy-of-BH1_6183_Ben_Hider_250430.jpg?w=840" alt="Osmo founder Alex Wiltschko says he wants to &quot;give computers a sense of smell&quot;. " class="wp-image-1148798" srcset="https://wp.technologyreview.com/wp-content/uploads/2026/11/Copy-of-Copy-of-BH1_6183_Ben_Hider_250430.jpg 3000w, https://wp.technologyreview.com/wp-content/uploads/2026/11/Copy-of-Copy-of-BH1_6183_Ben_Hider_250430.jpg?resize=300,169 300w, https://wp.technologyreview.com/wp-content/uploads/2026/11/Copy-of-Copy-of-BH1_6183_Ben_Hider_250430.jpg?resize=768,432 768w, https://wp.technologyreview.com/wp-content/uploads/2026/11/Copy-of-Copy-of-BH1_6183_Ben_Hider_250430.jpg?resize=1536,864 1536w, https://wp.technologyreview.com/wp-content/uploads/2026/11/Copy-of-Copy-of-BH1_6183_Ben_Hider_250430.jpg?resize=2048,1152 2048w" sizes="(max-width: 3000px) 100vw, 3000px" /><div class="image-credit">OSMO AI</div>
+</figure>
+</div>
+
+
+<p class="wp-block-paragraph">A lot of the company’s work has been in creating its own dataset of more than 10 million human labels and 800 million “scent tokens,” which describe the exact molecules and concentrations that go into creating specific odors. Osmo uses spectrometers and other chemical sensors, running around the clock, to break down the molecular makeup of everything from fruit and flowers to pantry&nbsp; staples and organs. A team of around 70 trained data labelers in the US and overseas spend their days sniffing things and writing down what they smell like, using a standardized fragrance vocabulary.</p>
+
+
+
+<p class="wp-block-paragraph">Mapping out scents in this way is throwing out some unlikely parallels. In the same way that changing the order of words can drastically influence the meaning of a sentence, rearranging scent molecules in different proportions can drastically alter the smells humans perceive. “The scent tokens that define the smell of a newborn baby have massive overlap with the scent tokens in a fresh plate of cooked spaghetti,” Wiltschko says. (Specifically Barilla brand spaghetti, he says, which perhaps raises some questions for the people at the pasta factory.)</p>
+
+
+
+<p class="wp-block-paragraph">The company also creates its own scents, using a smell-printing robot the size of a school bus that mixes ingredients according to precise formulas to make samples for Osmo’s own research and fragrances for paying customers. It can design and print scents to order based on a ChatGPT-style prompt. Wiltschko flipped open his laptop to show me how the AI model worked. He opened a text box on screen, and I asked him to generate a fragrance that smelled like a Portuguese custard tart (we were in Lisbon for Web Summit), aimed at 18- to 23-year-old men. The system spent a few minutes cogitating, then generated three options for potential scent profiles that matched the brief (creamy, coconutty, fruity) and the molecules needed to create them. If I’d continued with the ordering process, my signature L’Eau de Custard would have been ready about a week later.&nbsp;</p>
+
+
+
+
+
+<p class="wp-block-paragraph">Osmo’s technology has already been used to create retail fragrances, including for giants like Procter &amp; Gamble. The Gates Foundation, which invested $5 million when Osmo launched, later gave the company a $3.5 million <a href="https://www.prnewswire.com/news-releases/osmo-receives-8-5-million-in-funding-to-support-advancement-in-ai-enabled-insect-control-301981300.html">grant</a> to assess molecules that repel disease-carrying insects, and Osmo identified eight substances that were more repellent than DEET. Osmo has also worked with StockX, the online clothing marketplace, on <a href="https://www.fastcompany.com/91226556/osmo-smell-ai-counterfeit-sneakers">using smell to spot counterfeit sneakers</a> by detecting differences in the chemical composition of the materials used in the shoes.</p>
+
+
+
+<p class="wp-block-paragraph">But not everyone is convinced by the technology or the company’s big claims. Avery Gilbert, a smell scientist and author of <em>What the Nose Knows</em>, has been sharply critical of Osmo on his <a href="https://averygilbert.substack.com/p/the-great-and-powerful-osmo">Substack</a>, arguing that some of its marketing claims are undocumented, and that its patent filings still rely on human sensory panels and perfumers, rather than AI. “This heavy reliance on human sensory judgments seems odd for a company premised on super-cool AI,” he wrote in March. In response, Wiltschko says that “human perception isn&#8217;t a workaround for AI”. “Language models learn from what people have written. Our model learns from what people smell. Smell is ultimately a human experience, so the model has to learn from humans to bridge chemistry and perception. That’s what lets it predict how people will experience a scent as well as the human nose does.”</p>
+
+
+
+<p class="wp-block-paragraph">Michael Schmuker, a former professor of neural computation at the University of Hertfordshire who has previously consulted for Osmo, says the company’s technology is an achievement. With colleagues, he created an open-source, reverse-engineered <a href="https://github.com/biomachinelearning/openpom">version</a> of Osmo’s 2023 model, but it lacks the reams of data the company has collected since.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">But even with all this smell data, Osmo may be missing some of the factors that make human olfaction unique, Schmuker says. “Smell is super complex. Context is very important for smell. The same molecule may evoke a different association depending on context,” he says. “[The smell of] a French cheese like Camembert is partly the same molecule as in used nappies. You don’t confuse the two because of the context.”</p>
+
+
+
+<p class="wp-block-paragraph">In a controlled setting like a fragrance lab, this lack of context may not matter so much. But it could have an impact if Osmo’s technology becomes, as Wiltschko suggests, the “olfactive channel” for AI world models. Imagine a machine that could sniff out spoilage in food on a production line, or detect tumors through smell the way dogs have been trained to do in <a href="https://www.technologyreview.com/2021/04/27/1021719/the-nose-knows/">pilot studies</a>.</p>
+
+
+
+<p class="wp-block-paragraph">For that to happen, sensor technology will need to get a lot better, Schmuker says. The models will need to keep improving. Medical diagnostics is the biggest prize.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">“There’s a lot of history of companies that have gone directly at that mountain peak and, unfortunately, not been successful, because it is very expensive and it is very difficult,” Wiltschko says. &#8220;So what we’re doing is building this foundation at the foothills of all these mountains. We’re sending expeditions up to the mountains, doing explorations, and basically smelling the whole world.”</p>
+
+
+
+<p class="wp-block-paragraph"><em>This article has been updated with an additional comment from Alex Wiltschko.</em></p>
+
+
+
+<p class="wp-block-paragraph"></p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1148816</post-id>	</item>

@@ -1,0 +1,114 @@
+#!/bin/bash
+# verify-grudges-vc70.sh — GRUDGE GATE, vc70 semantics (Goldfish
+# F-9). Reads GRUDGES-VC70.md + the battery's battery-results.json
+# and derives exactly one state word per grudge:
+#
+#   CHECKED-PASS — the past failure was CHECKED against a passing
+#                  gate; it says nothing about whether the feature
+#                  works on a device.
+#   CHECKED-FAIL — the mapped gate ran in this battery and was red.
+#   UNMAPPED     — the grudge names no gate, its gate key lacks
+#                  the mandatory -check suffix, or its gate did
+#                  not run in this battery (no result recorded).
+#
+# CHECKED-FAIL and UNMAPPED both FAIL the gate (exit 1) — a build
+# does not freeze over either (NO BUILD ON RED; same strictness
+# as vc68's verify-grudges-vc68.sh — vc70 relabels the semantics,
+# it does not relax them).
+#
+# Battery-results keys MUST carry the -check suffix
+# (e.g. vc66-eb-check) so a fixture result can never be read as a
+# feature verdict. A key without the suffix is UNMAPPED here even
+# if a same-stem key exists in the results.
+#
+# Run as the FINAL step of tests/run-fixtures-parity.sh, after
+# battery-results.json is written. Also runnable standalone
+# against any results file.
+#
+# Usage: verify-grudges-vc70.sh [grudges-file] [results-file]
+#   defaults: GRUDGES-VC70.md at the vc70 lane root, and
+#   $HOME/workspace/nova-vc71/tree/tests/out/battery-results.json
+set -u
+GRUDGES=${1:-$HOME/workspace/nova-vc71/GRUDGES-VC70.md}
+RESULTS=${2:-$HOME/workspace/nova-vc71/tree/tests/out/battery-results.json}
+
+if [ ! -f "$GRUDGES" ]; then
+  echo "GRUDGE GATE FAIL — GRUDGES-VC70.md not found at $GRUDGES" >&2
+  echo "GRUDGE GATE: FREEZE BLOCKED" >&2
+  exit 1
+fi
+
+echo "GRUDGE GATE SEMANTICS — CHECKED-PASS means the past failure was CHECKED against a passing gate; it says nothing about whether the feature works on a device."
+
+# Extract "P<n> heading|gate-key" pairs (key empty when unmapped).
+PAIRS=$(awk '
+  /^## P[0-9]+ / { head=$0; sub(/^## /, "", head); print head "|" ""; next }
+  /^(- )?gate:[[:space:]]*[a-z0-9-]+[[:space:]]*::/ {
+    line=$0; sub(/^(- )?gate:[[:space:]]*/, "", line); sub(/[[:space:]]*::.*/, "", line);
+    print "GATE|" line
+  }
+' "$GRUDGES" | awk -F'|' '
+  /\|$/ { head=$1; key=""; have=1; next }
+  /^GATE\|/ { if (have) { print head "|" $2; have=0 } }
+  END { if (have) print head "|" }
+')
+
+COUNT=$(printf '%s\n' "$PAIRS" | grep -c '|' || true)
+if [ "$COUNT" = "0" ]; then
+  echo "GRUDGE GATE FAIL — no grudge entries (## P<n>) found in $GRUDGES" >&2
+  echo "GRUDGE GATE: FREEZE BLOCKED" >&2
+  exit 1
+fi
+
+FAILED=0
+while IFS='|' read -r HEAD KEY; do
+  [ -n "$HEAD" ] || continue
+  if [ -z "$KEY" ]; then
+    echo "GRUDGE $HEAD: UNMAPPED — no gate mapping" >&2
+    FAILED=$((FAILED + 1))
+    continue
+  fi
+  case "$KEY" in
+    *-check) ;;
+    *)
+      echo "GRUDGE $HEAD: UNMAPPED — gate key '$KEY' lacks the mandatory -check suffix (vc70 semantics)" >&2
+      FAILED=$((FAILED + 1))
+      continue ;;
+  esac
+  if [ ! -f "$RESULTS" ]; then
+    echo "GRUDGE $HEAD: UNMAPPED — gate '$KEY' did not run (no battery-results.json at $RESULTS)" >&2
+    FAILED=$((FAILED + 1))
+    continue
+  fi
+  STATE=$(python3 -c '
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    print("unreadable"); sys.exit(0)
+s = (d.get("suites") or {}).get(sys.argv[2])
+if s is None: print("missing")
+elif s.get("ok"): print("green")
+else: print("red")
+' "$RESULTS" "$KEY")
+  case "$STATE" in
+    green) echo "GRUDGE $HEAD: CHECKED-PASS — $KEY" ;;
+    missing)
+      echo "GRUDGE $HEAD: UNMAPPED — gate '$KEY' did not run in this battery" >&2
+      FAILED=$((FAILED + 1)) ;;
+    red)
+      echo "GRUDGE $HEAD: CHECKED-FAIL — gate '$KEY' is red in this battery" >&2
+      FAILED=$((FAILED + 1)) ;;
+    *)
+      echo "GRUDGE $HEAD: UNMAPPED — battery-results.json unreadable at $RESULTS" >&2
+      FAILED=$((FAILED + 1)) ;;
+  esac
+done <<EOF
+$PAIRS
+EOF
+
+if [ "$FAILED" != "0" ]; then
+  echo "GRUDGE GATE: $FAILED grudge(s) CHECKED-FAIL or UNMAPPED — FREEZE BLOCKED" >&2
+  exit 1
+fi
+echo "GRUDGE GATE: all $COUNT grudges CHECKED-PASS"

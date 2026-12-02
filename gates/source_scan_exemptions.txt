@@ -1,0 +1,30 @@
+# vc125 G1 named exemptions (INSPECTION-AND-DESIGN.md §3.2: the
+# exemption list is a checked-in gate input; a hit is exempt only
+# when entry, detector AND the matched text's own shape all match
+# one line here — a different value at the same site still fails).
+# Format: entry <TAB> detector <TAB> matched-shape <TAB> reason
+# A matched-shape starting with "=" requires the matched text to
+# EQUAL the rest exactly; a bare shape is a substring of it.
+# Adjudicated at the vc125 Phase 2 gate development, 2026-11-20:
+# six hits on the vc124-frozen base, all false positives in three
+# shapes — workspace file paths cited in comments/script text (the
+# entropy leg cannot tell a path from a token), an assignment whose
+# value is a function-call expression, and a field-label wordlist.
+source/com/nova/agent/NovaLinux.kt	High-entropy token	PAYLOAD-REPORT	the matched token is a workspace file path cited in a comment, not a credential
+source/com/nova/agent/NovaLinux.kt	High-entropy token	APK_TOOLS_HOME/platforms	the matched token is a path inside the shipped packaging script's own text, not a credential
+source/com/nova/agent/NovaLink.kt	Assigned secret (secret)	=root.optString	the assigned value is exactly a function-call expression reading a parsed field, not a literal credential
+source/com/nova/agent/NovaAccessibilityService.java	Assigned secret (password)	=password	the matched value is exactly the dictionary word itself in a form-field label wordlist (password / pwd / passwd synonyms), not a credential
+# Adjudicated at the vc118-B freeze, 2026-11-21: two hits on the
+# newly landed connector sources, both the already-adjudicated
+# function-call shape (the NovaLink.kt precedent) — the assigned
+# value is exactly a function-call expression reading a parsed
+# field, not a literal credential; a different value at either
+# site still fails (the shapes are exact-equality on the callee).
+source/com/nova/agent/NovaSettingsPlaid.kt	Assigned secret (secret)	=root.optString	the assigned value is exactly a function-call expression reading a parsed field of the user's own vault record, not a literal credential
+source/com/nova/agent/NovaToolDropbox.kt	Assigned secret (password)	=args.optString	the assigned value is exactly a function-call expression reading a tool argument supplied for this call, not a literal credential
+# Adjudicated at the vc211 lane, 2026-11-30 (RP-211-3): one hit
+# on the new source-workshop source — the already-adjudicated
+# script-path shape (the NovaLinux.kt precedent): the matched
+# token is the android.jar path inside the shipped compile-check
+# script's own text, not a credential.
+source/com/nova/agent/NovaSourceWork.kt	High-entropy token	APK_TOOLS_HOME/platforms	the matched token is a path inside the shipped compile-check script's own text, not a credential

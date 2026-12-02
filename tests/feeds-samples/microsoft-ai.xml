@@ -1,0 +1,694 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>The Microsoft Cloud Blog</title>
+	<atom:link href="https://www.microsoft.com/en-us/microsoft-cloud/blog/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.microsoft.com/en-us/microsoft-cloud/blog/</link>
+	<description>Build the future of your business with AI</description>
+	<lastBuildDate>Tue, 17 Nov 2026 15:29:25 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=6.9.5</generator>
+
+<image>
+	<url>https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/04/cropped-favicon-32x32.png</url>
+	<title>The Microsoft Cloud Blog</title>
+	<link>https://www.microsoft.com/en-us/microsoft-cloud/blog/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+	<item>
+		<title>From AI ambition to business impact</title>
+		<link>https://blogs.microsoft.com/blog/2026/11/12/from-ai-ambition-to-business-impact/</link>
+					<comments>https://blogs.microsoft.com/blog/2026/11/12/from-ai-ambition-to-business-impact/#respond</comments>
+		
+		<dc:creator><![CDATA[Rodrigo Kede Lima]]></dc:creator>
+		<pubDate>Thu, 12 Nov 2026 17:03:22 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<guid isPermaLink="false">https://www.microsoft.com/en-us/microsoft-cloud/blog/?p=129044</guid>
+
+					<description><![CDATA[<p>Most business leaders I meet no longer need to be convinced that AI works. They’ve seen the pilots, the demos and the copilots.</p>
+<p>The post <a href="https://blogs.microsoft.com/blog/2026/11/12/from-ai-ambition-to-business-impact/">From AI ambition to business impact</a> appeared first on <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog">The Microsoft Cloud Blog</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">Most business leaders I meet no longer need to be convinced that AI works. They’ve seen the pilots, the demos and the copilots. The question I hear in boardrooms now is different: <em>How do we move from AI that impresses to AI that changes how the business actually runs?</em></p>
+
+
+
+<p class="wp-block-paragraph">That is the question <a href="https://blogs.microsoft.com/blog/2026/07/02/microsoft-frontier-company-ai-engineering-that-amplifies-and-protects-your-intelligence/">Microsoft Frontier Company</a> was built to answer, and to date, <strong>we have engaged on nearly 500 projects with over 200 customers across 28 countries.</strong></p>
+
+
+
+<p class="wp-block-paragraph">Customers including <strong>3M, Alaska Airlines, BMW, Core42, KT, Land O’Lakes, London Stock Exchange Group, Mastercard, McKesson, Northern Trust, Novo Nordisk, Publicis Groupe, Saint-Gobain, Siemens and Unilever</strong> are seeing real value from working side by side with our Forward Deployed Engineering teams.</p>
+
+
+
+<p class="wp-block-paragraph">More importantly, most customers where we have completed initial projects have returned for additional engagements, generating hundreds of follow-on projects. Customers don’t come back for engineers. They come back because the first engagement delivered something they could measure and they can see the next workflow worth redesigning.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>The technology is ready. What slows AI down is everything around it.</strong> That means identifying where AI can deliver the greatest value, building in trust and governance, redesigning the operating models and helping people work in new ways. Technology and people have to move forward together.</p>
+
+
+
+<h3 class="wp-block-heading" id="what-this-looks-like-in-practice"><strong>What this looks like in practice</strong></h3>
+
+
+
+<p class="wp-block-paragraph"><strong>Unilever</strong> is collaborating with Microsoft engineers to bring AI into its factories. On the factory floor, intelligent technology helps teams boost efficiency and deliver superior products to customers. In Pondicherry factory — Unilever’s largest Home Care Liquids factory in South Asia and a 2026 World Economic Forum Lighthouse site — a digital twin built on NVIDIA Omniverse and hosted on Azure simulates a real factory environment with integrated live data. This helps anticipate issues before they occur, monitors performance in real time and guides operators through the fixes and recommendations.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>3M </strong>is working with our engineers to help its Global Business Services team automate customer order management. The companies are building an AI agent-driven workflow to assist with credit checks, delinquency assessments and system updates, with human-in-the-loop controls and a custom monitoring dashboard for real-time visibility and approvals. The solution is expected to significantly reduce manual effort, improve speed and consistency and accelerate cash flow — freeing staff for higher-value work while enabling scalable, auditable operations.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>Publicis Groupe</strong> is co-building with our engineers to bring AI into the heart of how it works and delivers for clients. Microsoft engineers work side by side with Publicis teams to design and build agentic processes grounded in Microsoft IQ, so agents work with the business context, data and knowledge behind Publicis’ work. These processes use reinforcement learning, drawing on real-world outcomes and human feedback to keep improving how the agents perform over time. The approach combines very fast engineering with hands-on knowledge transfer, helping Publicis build lasting AI capability. The work builds on Publicis’ rollout of Microsoft 365 Copilot to all 114,000 of its employees.</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://aka.ms/AA13vmnj"><strong>Northern Trust</strong></a> needed to accelerate onboarding to its Asset Servicing Front Office Solutions platform, a process that took about two and a half weeks per client. Our engineers worked alongside Northern Trust’s experts to build an AI-powered onboarding agent within the Excel and SharePoint tools analysts already use. The result: data preparation time fell 83%, from two and a half weeks to three days, with 96.5% first-pass accuracy in testing. Analysts remain in control while gaining more time for higher-value client service.</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://aka.ms/ktsas"><strong>KT</strong></a>, one of South Korea’s largest telecommunications providers, wanted to help network operators identify and respond to problems faster. Our engineers worked from KT’s offices to co-build AIO-Net, a continuously learning AI agent platform informed by KT’s operating procedures and veteran network experts. It now detects network issues in two to three minutes, down from more than ten, while keeping people in control of decisions and actions.</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://aka.ms/SgfcoS"><strong>Saint-Gobain</strong></a>, the 360-year-old construction materials company, is using AI to help reduce the carbon footprint of cement. Working alongside its researchers, Microsoft engineers used Microsoft Discovery to gather 62,000 patents and 44,000 research abstracts into a knowledge base in hours, work Saint-Gobain estimates would have taken researchers a year. In about six weeks, the team identified new hypotheses for cement additives that scientists are now testing in the lab.</p>
+
+
+
+<p class="wp-block-paragraph">Across all of these customers, the pattern is the same:</p>
+
+
+
+<ol class="wp-block-list">
+<li class="wp-block-list-item"><strong>Begin with the value</strong>, not the technology.</li>
+
+
+
+<li class="wp-block-list-item"><strong>Redesign the process</strong>, not just the task.</li>
+
+
+
+<li class="wp-block-list-item"><strong>Build in fast cycles</strong> with the customer’s teams.</li>
+
+
+
+<li class="wp-block-list-item"><strong>Put security, governance and cost management in place from day one</strong>, so scaling doesn’t stall.</li>
+</ol>
+
+
+
+<p class="wp-block-paragraph">This is how organizations move from isolated AI projects to sustainable transformation: by focusing on measurable outcomes, redesigning work and building the capabilities to keep improving over time.</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://blogs.microsoft.com/blog/2026/11/12/scaling-ai-value-without-losing-control-lessons-from-frontier-firms">New research from IDC</a> underscores why this approach matters. While 66% of organizations report substantial or transformative results from AI, only 48% are scaling or seeing consistent value across their organizations. At the same time, 71% expect AI spending to increase by at least 10% in the next year, putting even greater pressure on businesses to demonstrate measurable returns. The challenge is no longer simply adopting AI. It is reimagining how work gets done and turning that transformation into lasting business impact.</p>
+
+
+
+<h3 class="wp-block-heading" id="we-re-holding-ourselves-to-the-same-standard"><strong>We’re holding ourselves to the same standard</strong></h3>
+
+
+
+<p class="wp-block-paragraph">If we’re asking customers to redesign how they work around AI, we have to do the same. Microsoft Frontier Company was deliberately designed to be flat and fast, with one front door for customers, and as a reference for what an AI-native organization can look like. We are learning, adjusting and moving fast, the same way we ask our customers to.</p>
+
+
+
+<h3 class="wp-block-heading" id="the-real-measure-of-success"><strong>The real measure of success</strong></h3>
+
+
+
+<p class="wp-block-paragraph">The gap between AI that impresses and AI that delivers won’t close on its own. It closes workflow by workflow, with people who understand the business sitting next to people who can build.</p>
+
+
+
+<p class="wp-block-paragraph">Our success will be measured by more than what we deliver. The real test is what our customers can do after we’ve worked together: run, govern and improve their own AI systems, on their terms, with their intelligence protected. Their success is the clearest measure of ours.</p>
+
+
+
+<p class="wp-block-paragraph">Learn more at <a href="https://www.microsoft.com/en-us/frontier-company">www.microsoft.com/en-us/frontier-company</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><em>Rodrigo Kede Lima is the President of Microsoft Frontier Company and leads the operating business of 6,000 industry and engineering experts focused on delivering Frontier Transformation through AI for customers around the world.</em></p>
+
+
+
+<p class="wp-block-paragraph"><strong>NOTE</strong></p>
+
+
+
+<p class="wp-block-paragraph">IDC Infographic, sponsored by Microsoft, The Real Business Value of AI, IDC #US54985026-IG, November 2026</p>
+
+
+
+<p class="wp-block-paragraph">Tags: <a href="https://blogs.microsoft.com/blog/tag/ai/">AI</a>, <a href="https://blogs.microsoft.com/blog/tag/azure/">Azure</a>, <a href="https://blogs.microsoft.com/blog/tag/microsoft-365-copilot/">Microsoft 365 Copilot</a>, <a href="https://blogs.microsoft.com/blog/tag/microsoft-frontier-company/">Microsoft Frontier Company</a></p>
+<p>The post <a href="https://blogs.microsoft.com/blog/2026/11/12/from-ai-ambition-to-business-impact/">From AI ambition to business impact</a> appeared first on <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog">The Microsoft Cloud Blog</a>.</p>
+]]></content:encoded>
+					
+					<wfw:commentRss>https://blogs.microsoft.com/blog/2026/11/12/from-ai-ambition-to-business-impact/feed/</wfw:commentRss>
+			<slash:comments>0</slash:comments>
+		
+		
+			</item><item>
+		<title>Scaling AI value without losing control: Lessons from Frontier Firms</title>
+		<link>https://blogs.microsoft.com/blog/2026/11/12/scaling-ai-value-without-losing-control-lessons-from-frontier-firms/</link>
+					<comments>https://blogs.microsoft.com/blog/2026/11/12/scaling-ai-value-without-losing-control-lessons-from-frontier-firms/#respond</comments>
+		
+		<dc:creator><![CDATA[Alysa Taylor]]></dc:creator>
+		<pubDate>Thu, 12 Nov 2026 16:27:13 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[Frontier Firm]]></category>
+		<guid isPermaLink="false">https://www.microsoft.com/en-us/microsoft-cloud/blog/?p=129031</guid>
+
+					<description><![CDATA[<p>Results are widespread. Value at scale is not, and that gap is what this year’s research from IDC, commissioned by Microsoft, set out to explain. In our fourth year commissioning IDC, more than 5,200 senior IT and business leaders across 28 industries shared what it takes to maximize value as AI scales.</p>
+<p>The post <a href="https://blogs.microsoft.com/blog/2026/11/12/scaling-ai-value-without-losing-control-lessons-from-frontier-firms/">Scaling AI value without losing control: Lessons from Frontier Firms</a> appeared first on <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog">The Microsoft Cloud Blog</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">Results are widespread. Value at scale is not, and that gap is what this year’s <a href="https://aka.ms/IDCstudy2026_global">research from IDC</a>, commissioned by Microsoft, set out to explain.</p>
+
+
+
+<p class="wp-block-paragraph">In our fourth year commissioning IDC, more than 5,200 senior IT and business leaders across 28 industries shared what it takes to maximize value as AI scales. The clearest lessons come from Frontier Firms, the group <a href="https://aka.ms/idc2025">last year’s research</a> introduced: the top 10% of organizations on IDC’s AI maturity scale.</p>
+
+
+
+<h3 class="wp-block-heading" id="what-the-research-found"><strong>What the research found </strong></h3>
+
+
+
+<ul class="wp-block-list">
+<li class="wp-block-list-item"><strong>Frontier Firms lead on return.</strong> They report an average 4x return on AI versus 2.7x for slow adopters (the bottom 30% on IDC’s scale), and 39% see returns of 5x or more versus 4% of slow adopters.</li>
+
+
+
+<li class="wp-block-list-item"><strong>Measurement is the next test</strong>. Only 61% of organizations are highly confident they can measure AI’s business value and ROI, versus 93% of Frontier Firms.</li>
+
+
+
+<li class="wp-block-list-item"><strong>Governance is in place, but confidence lags.</strong> 65% of organizations have an established process to govern agents, yet only 60% have high confidence in addressing AI security and governance risks.</li>
+
+
+
+<li class="wp-block-list-item"><strong>Workforce readiness is uneven.</strong> 67% say their workforce reports high trust in AI, yet only 20% have a comprehensive, organization-wide skilling strategy.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph">“Organizations that scale AI value aren’t simply spending more. They manage AI investments, models, agents, governance and skills as one discipline, and that is what turns early results into value they can repeat across the business,” says Kathy Lange, Research Director, AI, Data and Automation Software, IDC.</p>
+
+
+
+<h3 class="wp-block-heading" id="ai-value-now-reaches-well-beyond-cost-savings"><strong>AI value now reaches well beyond cost savings</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Organizations now use AI in 6.5 business areas on average, led by IT infrastructure, cybersecurity and customer service, with the fastest growth in industry-specific uses.</p>
+
+
+
+<p class="wp-block-paragraph">Employee experience, revenue growth, customer experience, innovation and risk reduction now rank nearly even as the places AI strengthens the business. Cost is an important consideration, but it is evaluated alongside accuracy, security, compliance and scalability.</p>
+
+
+
+<h3 class="wp-block-heading" id="where-scale-stalls"><strong>Where scale stalls</strong></h3>
+
+
+
+<p class="wp-block-paragraph">66% of leaders say AI has delivered substantial or transformative results, but only 48% are scaling that value across multiple business units. Agents follow the same pattern: 36% of organizations are still piloting them.</p>
+
+
+
+<p class="wp-block-paragraph">The widest gap is people: workforce confidence is running well ahead of the plans to support it. The organizations pulling ahead are closing these gaps by design.</p>
+
+
+
+<h3 class="wp-block-heading" id="inside-the-frontier-firm"><strong>Inside the Frontier Firm</strong></h3>
+
+
+
+<p class="wp-block-paragraph">IDC’s maturity scale weighs spending discipline, breadth of use, agent adoption, skills, confidence in managing AI risk and outcomes. On agents specifically, Frontier Firms report a 3.8x return versus 3.0x for slow adopters. These returns are leader-reported, and the research shows association rather than cause.</p>
+
+
+
+<p class="wp-block-paragraph">What they do differently comes down to five behaviors:</p>
+
+
+
+<ul class="wp-block-list">
+<li class="wp-block-list-item"><strong>They invest ahead of plan</strong>. 90% of Frontier Firms exceeded their planned AI spend.</li>
+
+
+
+<li class="wp-block-list-item"><strong>They deploy AI broadly</strong>, across most of the business, not just a few teams.</li>
+
+
+
+<li class="wp-block-list-item"><strong>They put agents to work</strong>. 96% are rolling out agents at scale, and 53% orchestrate them across workflows.</li>
+
+
+
+<li class="wp-block-list-item"><strong>They govern so they can scale</strong>. 87% have a process to govern and oversee agents, versus 51% of slow adopters.</li>
+
+
+
+<li class="wp-block-list-item"><strong>They build skills everywhere</strong>. 80% have an organization-wide AI skilling strategy, versus 3% of slow adopters.</li>
+</ul>
+
+
+
+<blockquote class="wp-block-quote has-quote-default-font-size is-layout-flow wp-block-quote-is-layout-flow">
+<p class="wp-block-paragraph">At <a href="https://www.microsoft.com/en/customers/story/27424-bristol-myers-squibb-microsoft-365-copilot">Bristol Myers Squibb</a>, the RABIT agent “connects the dots across meetings, helping teams make better decisions while reducing administrative follow-up work,” says Lakshman Yerramalla, Director of Portfolio Governance and Delivery for Global Manufacturing Operations. Project managers who use it save up to an estimated 20% of their time.</p>
+</blockquote>
+
+
+
+<h3 class="wp-block-heading" id="four-disciplines-for-scaling-ai-value"><strong>Four disciplines for scaling AI value</strong></h3>
+
+
+
+<p class="wp-block-paragraph">The lesson from Frontier Firms is one I believe every leader can act on: scaling AI value means managing models, agents, governance and measurement as one accountable system. Value and control aren’t a trade-off.</p>
+
+
+
+<p class="wp-block-paragraph">I see the same pattern with customers: the organizations scaling fastest treat AI as a change in how the business runs, not a technology rollout. “The skilling that a lot of companies miss is the business skilling,” says Eric Tabor, Chief Digital Officer, <a href="https://www.microsoft.com/en/customers/story/26948-kohler-company-microsoft-365-copilot">KOHLER</a>. “We also focus on how to dissect processes and convert them into AI workflows.”</p>
+
+
+
+<h3 class="wp-block-heading" id="unlock-model-choice"><strong>Unlock model choice</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Trust and security, leading-edge technology and model performance tie as the top criteria for choosing an AI platform (44% each). Match the right model to each job, balancing cost with protection of intellectual property and data.</p>
+
+
+
+<h3 class="wp-block-heading" id="redesign-workflows-around-agents"><strong>Redesign workflows around agents</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Agents create the most value when work is redesigned around them. The bigger opportunity is what they free people to do more of: leaders point to creativity, innovation and business reinvention (41%), customer-facing work and relationships (39%) and analytical work and data interpretation (39%). Connect agents across processes, with human oversight where it matters.</p>
+
+
+
+<h3 class="wp-block-heading" id="govern-decisions-and-actions"><strong>Govern decisions and actions</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Trust is building faster than confidence. Most leaders report high trust in their AI systems, yet fewer are highly confident addressing security and governance risks. As agents take on more of the work, trust has to be earned continuously, and governance has to reach beyond models to keep people in control of what agents decide and do.</p>
+
+
+
+<blockquote class="wp-block-quote has-quote-default-font-size is-layout-flow wp-block-quote-is-layout-flow">
+<p class="wp-block-paragraph"><a href="https://www.microsoft.com/en/customers/story/26397-conagra-brands-microsoft-copilot">Conagra Brands</a> made governance its starting point. “Laying the foundation of proper governance, observability and responsible AI was our first step to engaging our employees with AI,” says Tracy Schaefer, Chief Information Officer, Conagra Brands. “We built a SteerCo to review risk factors, access and identity management.”</p>
+</blockquote>
+
+
+
+<h3 class="wp-block-heading" id="measure-and-optimize-value"><strong>Measure and optimize value</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Connect investment and performance data to business outcomes, compare how processes perform before and after AI and direct spending where it delivers the most value. With 71% of organizations expecting AI budgets to rise 10% or more in the next 12 months, this discipline will separate leaders from the rest.</p>
+
+
+
+<p class="wp-block-paragraph">Underneath all four disciplines are people. None of it scales without an organization-wide plan to build AI skills. That’s where Frontier Firms are furthest ahead, and it’s where I’d urge every leader to start.</p>
+
+
+
+<blockquote class="wp-block-quote has-quote-default-font-size is-layout-flow wp-block-quote-is-layout-flow">
+<p class="wp-block-paragraph"><a href="https://www.microsoft.com/en/customers/story/27049-black-and-veatch-microsoft-365-copilot">Black &amp; Veatch</a> reached 98% adoption of Microsoft 365 Copilot through deliberate change management, including early-adopter cohorts that surfaced real business use cases. “Our goal is to be a Frontier Firm. The intention is not to stop at pure adoption,” says Mike Adams, Chief Digital Technology Officer, Black &amp; Veatch.</p>
+</blockquote>
+
+
+
+<h3 class="wp-block-heading" id="go-deeper-at-microsoft-ignite"><strong>Go deeper at Microsoft Ignite</strong></h3>
+
+
+
+<p class="wp-block-paragraph">IDC Executive Analyst Shari Lava will lead <a href="https://ignite.microsoft.com/en-US/sessions?search=Shari+Lava%2C+IDC&amp;sortBy=relevance&amp;day=2026-11-18&amp;end=1439">three sessions</a> at Microsoft Ignite on Nov. 18, including <em>The AI ROI Divide: Why Some Organizations Scale and Others Stall.</em></p>
+
+
+
+<h3 class="wp-block-heading" id="what-this-means-for-business"><strong>What this means for business</strong></h3>
+
+
+
+<p class="wp-block-paragraph">The gap that matters now isn’t between companies that use AI and those that don’t. It’s between those getting results in pockets and those turning AI into repeatable value across the business. There are three key ways leaders can step into this kind of transformation.</p>
+
+
+
+<p class="wp-block-paragraph">First, treat AI as business transformation, not a technology rollout. Frontier Firms connect AI to the outcomes that matter most, from growth to customer experience, and manage it as one accountable system. That is the heart of Frontier Transformation, and it’s the work we’re doing alongside our customers every day.</p>
+
+
+
+<p class="wp-block-paragraph">Second, start with your own function. In marketing, we’re applying these same disciplines to our own work: redesigning workflows around agents, setting clear guardrails and measuring what AI actually delivers. Every function can become its own proof point for the rest of the business.</p>
+
+
+
+<p class="wp-block-paragraph">Third, invest in people as much as in technology. Skills are the widest gap in this year’s research, and it’s the one I care about most. The organizations that pull ahead will be the ones where everyone, at every level, has the support to learn, experiment and grow with AI.</p>
+
+
+
+<p class="wp-block-paragraph">The next phase of AI won’t be defined by who uses it. It will be defined by who can scale its value and stay in control. This research gives every leader a benchmark for where they stand today and a clear view of what to do next.</p>
+
+
+
+<h3 class="wp-block-heading" id="get-the-full-picture"><strong>Get the full picture</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Download the <a href="https://aka.ms/IDCstudy2026_global">global infographic</a>, The Real Business Value of AI, to see a summary of findings and benchmark your organization against Frontier Firms before your next AI investment review. Regional infographics are also available for <a href="https://aka.ms/IDCstudy2026_Europe">Europe</a>, <a href="https://aka.ms/IDCstudy2026_AsiaPacific">Asia Pacific</a> and the <a href="https://aka.ms/IDCstudy2026_Americas">Americas</a>. The full InfoBrief will follow.</p>
+
+
+
+<p class="wp-block-paragraph"><em>Alysa Taylor is the Chief Marketing Officer for Commercial Cloud and AI at Microsoft, leading teams that enable digital and AI transformation for organizations of all sizes across the globe.</em></p>
+
+
+
+<p class="wp-block-paragraph"><strong>NOTE</strong></p>
+
+
+
+<p class="wp-block-paragraph">IDC Infographic, sponsored by Microsoft, The Real Business Value of AI, IDC #US54985026-IG, November 2026</p>
+
+
+
+<p class="wp-block-paragraph">IDC Resource Map Document, Sponsored by Microsoft, Business Opportunity of AI Study, IDC Survey, July 2026, N=5204, Doc. #US54951426, November 2026</p>
+
+
+
+<p class="wp-block-paragraph">Tags: <a href="https://blogs.microsoft.com/blog/tag/frontier-firms/">Frontier Firms</a>, <a href="https://blogs.microsoft.com/blog/tag/frontier-transformation/">Frontier Transformation</a>, <a href="https://blogs.microsoft.com/blog/tag/ignite-2026/">Ignite 2026</a></p>
+<p>The post <a href="https://blogs.microsoft.com/blog/2026/11/12/scaling-ai-value-without-losing-control-lessons-from-frontier-firms/">Scaling AI value without losing control: Lessons from Frontier Firms</a> appeared first on <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog">The Microsoft Cloud Blog</a>.</p>
+]]></content:encoded>
+					
+					<wfw:commentRss>https://blogs.microsoft.com/blog/2026/11/12/scaling-ai-value-without-losing-control-lessons-from-frontier-firms/feed/</wfw:commentRss>
+			<slash:comments>0</slash:comments>
+		
+		
+			</item><item>
+		<title>Introducing Frontier Accelerate: One Microsoft path to expertise, investments, and skills </title>
+		<link>https://www.microsoft.com/en-us/microsoft-cloud/blog/general/2026/11/09/introducing-frontier-accelerate-one-microsoft-path-to-expertise-investments-and-skills/</link>
+					<comments>https://www.microsoft.com/en-us/microsoft-cloud/blog/general/2026/11/09/introducing-frontier-accelerate-one-microsoft-path-to-expertise-investments-and-skills/#respond</comments>
+		
+		<dc:creator><![CDATA[Cyril Belikoff]]></dc:creator>
+		<pubDate>Mon, 09 Nov 2026 16:00:00 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[AI]]></category>
+		<category><![CDATA[AI transformation]]></category>
+		<category><![CDATA[Automation]]></category>
+		<category><![CDATA[Azure]]></category>
+		<category><![CDATA[Copilot]]></category>
+		<category><![CDATA[Data and analytics]]></category>
+		<category><![CDATA[Security]]></category>
+		<guid isPermaLink="false">https://www.microsoft.com/en-us/microsoft-cloud/blog/?p=128897</guid>
+
+					<description><![CDATA[<p>Frontier Accelerate brings Microsoft expertise, investments, and skilling together in one package to help you scale AI with confidence.</p>
+<p>The post <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog/general/2026/11/09/introducing-frontier-accelerate-one-microsoft-path-to-expertise-investments-and-skills/">Introducing Frontier Accelerate: One Microsoft path to expertise, investments, and skills </a> appeared first on <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog">The Microsoft Cloud Blog</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<h2 class="wp-block-heading" id="transformation-why-now">Transformation: Why now? </h2>
+
+
+
+<p class="wp-block-paragraph">The frontier is moving and customers are transforming. With every new breakthrough, the possibilities grow. There’s tremendous excitement about what is possible, and customers are eager to get started. They have gone from, “What are intelligent experiences and what are large language models (LLMs)?” to “How can I get the most value from the spend?”—all the while trying to manage the trade-offs between speed and quality of outcomes.   </p>
+
+
+
+<p class="wp-block-paragraph">
+  Three themes emerge repeatedly in my conversations:
+</p>
+
+
+
+<ol class="wp-block-list">
+<li class="wp-block-list-item"><strong>Customers need expertise</strong> to be able to scale—standing up a prototype or Proof of Concept (POC) is one thing, scaling to product-ready workloads is another.</li>
+
+
+
+<li class="wp-block-list-item"><strong>Customers need to manage their costs </strong>and are looking to Microsoft to participate—investments that ease this burden are hugely valuable.</li>
+
+
+
+<li class="wp-block-list-item"><strong>Customers need their people to be ready</strong>—bridging skills gap would help them accelerate adoption of frontier workloads.</li>
+</ol>
+
+
+
+<div class="wp-block-buttons is-content-justification-center is-layout-flex wp-container-core-buttons-is-layout-a89b3969 wp-block-buttons-is-layout-flex">
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="https://www.microsoft.com/ai/frontier-accelerate" target="_blank" rel="noopener noreferrer">Get started with Frontier Accelerate</a></div>
+</div>
+
+
+
+<h2 class="wp-block-heading" id="introducing-frontier-accelerate">Introducing Frontier Accelerate </h2>
+
+
+
+<p class="wp-block-paragraph">Today, I&#8217;m excited to introduce <a href="https://www.microsoft.com/en-ie/ai/frontier-accelerate">Frontier Accelerate</a>, a simplified, end-to-end benefits package for customers to accelerate their transformation.</p>
+
+
+
+<p class="wp-block-paragraph">
+  Frontier Accelerate is a cross-Microsoft package and spans seven workloads, each built on the same three areas of trusted expertise, savings and investments, and skilled teams: 
+</p>
+
+
+<figure data-wp-context="{&quot;imageId&quot;:&quot;6b00d3bcc5c0b&quot;}" data-wp-interactive="core/image" data-wp-key="6b00d3bcc5c0b" class="wp-block-image wp-lightbox-container"><img decoding="async" data-wp-class--hide="state.isContentHidden" data-wp-class--show="state.isContentVisible" data-wp-init="callbacks.setButtonStyles" data-wp-on--click="actions.showLightbox" data-wp-on--load="callbacks.setButtonStyles" data-wp-on-window--resize="callbacks.setButtonStyles" src="https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/11/word-image-128897-1.webp" alt="Frontier Accelerate is structured with three pillars: trusted expertise, savings and investments, and skilled teams. The package is Microsoft-wide and covers Azure, Databases, Copilot, Business processes, Security, AI-ready productivity, and Marketplace." class="wp-image-128898 webp-format" srcset="" data-orig-src="https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/11/word-image-128897-1.webp"><button
+			class="lightbox-trigger"
+			type="button"
+			aria-haspopup="dialog"
+			aria-label="Enlarge"
+			data-wp-init="callbacks.initTriggerButton"
+			data-wp-on--click="actions.showLightbox"
+			data-wp-style--right="state.imageButtonRight"
+			data-wp-style--top="state.imageButtonTop"
+		>
+			<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 12 12">
+				<path fill="#fff" d="M2 0a2 2 0 0 0-2 2v2h1.5V2a.5.5 0 0 1 .5-.5h2V0H2Zm2 10.5H2a.5.5 0 0 1-.5-.5V8H0v2a2 2 0 0 0 2 2h2v-1.5ZM8 12v-1.5h2a.5.5 0 0 0 .5-.5V8H12v2a2 2 0 0 1-2 2H8Zm2-12a2 2 0 0 1 2 2v2h-1.5V2a.5.5 0 0 0-.5-.5H8V0h2Z" />
+			</svg>
+		</button></figure>
+
+
+
+<ul class="wp-block-list">
+<li class="wp-block-list-item"><a href="https://aka.ms/FrontierAccelerateAzure" target="_blank" rel="noreferrer noopener">Frontier Accelerate for Azure</a>: Build your cloud foundation, modernize your data, and innovate with apps and AI.</li>
+
+
+
+<li class="wp-block-list-item"><a href="https://aka.ms/ModernizeDatabases" target="_blank" rel="noreferrer noopener">Frontier Accelerate for Databases</a>: Modernize your data with expertise and investments.</li>
+
+
+
+<li class="wp-block-list-item"><a href="https://www.microsoft.com/en-us/copilot/solutions/frontier-accelerate-copilot" target="_blank" rel="noreferrer noopener">Frontier Accelerate for Copilot</a>: Scale AI with Copilot and agent experiences in the flow of work.</li>
+
+
+
+<li class="wp-block-list-item"><a href="https://www.microsoft.com/en-us/microsoft-365/solutions/frontier-accelerate-ai-ready-productivity" target="_blank" rel="noreferrer noopener">Frontier Accelerate for AI-ready Productivity</a>: Build a secure foundation for AI with a cloud-powered platform.</li>
+
+
+
+<li class="wp-block-list-item"><a href="https://www.microsoft.com/en-us/dynamics-365/solutions/frontier-accelerate-business-processes" target="_blank" rel="noreferrer noopener">Frontier Accelerate for Business Processes</a>: Accelerate transformation with agents, automation, and connected applications.</li>
+
+
+
+<li class="wp-block-list-item"><a href="https://www.microsoft.com/en-us/security/solutions/frontier-accelerate-security" target="_blank" rel="noreferrer noopener">Frontier Accelerate for Security</a>: Secure foundations, Secure agentic insiders, and Defend with agents.</li>
+
+
+
+<li class="wp-block-list-item"><a href="https://partner.microsoft.com/en-us/partnership/frontier-accelerate-for-marketplace" target="_blank" rel="noreferrer noopener">Frontier Accelerate for Marketplace</a>: Helping software companies publish and monetize their cloud solutions to the Microsoft Marketplace.</li>
+</ul>
+
+
+
+<figure class="wp-block-bloginabox-theme-ump-embed wp-block-msx-ump-embed" class="wp-block-bloginabox-theme-ump-embed" data-bi-mto="true" role="presentation">
+	<div class="wp-block-embed__wrapper">
+		<universal-media-player id="ump-6b00d3bcc616e"></universal-media-player>
+		<script type="module">
+			const currentTheme =
+				localStorage.getItem('blogInABoxCurrentTheme') ||
+				(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+			// Modify player theme based on localStorage value.
+			let options = {"autoplay":false,"hideControls":null,"language":"en-us","loop":false,"partnerName":"cloud-blogs","poster":"https:\/\/cdn-dynmedia-1.microsoft.com\/is\/image\/microsoftcorp\/1306483-frontier-accelerate1_tbmnl_en-us?wid=1280","title":"1306483-frontier-accelerate1","sources":[{"src":"https:\/\/cdn-dynmedia-1.microsoft.com\/is\/content\/microsoftcorp\/1306483-frontier-accelerate1-0x1080-6439k","type":"video\/mp4","quality":"HQ"},{"src":"https:\/\/cdn-dynmedia-1.microsoft.com\/is\/content\/microsoftcorp\/1306483-frontier-accelerate1-0x720-3266k","type":"video\/mp4","quality":"HD"},{"src":"https:\/\/cdn-dynmedia-1.microsoft.com\/is\/content\/microsoftcorp\/1306483-frontier-accelerate1-0x540-2160k","type":"video\/mp4","quality":"SD"},{"src":"https:\/\/cdn-dynmedia-1.microsoft.com\/is\/content\/microsoftcorp\/1306483-frontier-accelerate1-0x360-958k","type":"video\/mp4","quality":"LO"}],"ccFiles":[{"url":"https:\/\/www.microsoft.com\/en-us\/microsoft-cloud\/blog\/wp-json\/bloginabox\/v1\/get-captions?url=https%3A%2F%2Fwww.microsoft.com%2Fcontent%2Fdam%2Fmicrosoft%2Fbade%2Fvideos%2Fproducts-and-services%2Fen-us%2Fcloud%2F1306483-frontier-accelerate1%2F1306483-frontier-accelerate1_cc_en-us.ttml","locale":"en-us","ccType":"TTML"}],"downloadableFiles":[{"url":"https:\/\/cdn-dynmedia-1.microsoft.com\/is\/content\/microsoftcorp\/1306483-frontier-accelerate1_transcript_en-us","locale":"en-us","mediaType":"transcript"}]};
+
+			if (currentTheme) {
+				options.playButtonTheme = currentTheme;
+			}
+
+			document.addEventListener('DOMContentLoaded', () => {
+				ump("ump-6b00d3bcc616e", options);
+			});
+		</script>
+	</div>
+	</figure>
+
+
+
+<h2 class="wp-block-heading" id="what-you-can-do-with-frontier-accelerate">What you can do with Frontier Accelerate</h2>
+
+
+
+<p class="wp-block-paragraph">
+  With Frontier Accelerate, customers can: 
+</p>
+
+
+
+<h3 class="wp-block-heading" id="access-trusted-expertise"><strong>Access trusted expertise</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Accelerate transformation with Microsoft experts, tools, and partners to deliver scalable outcomes.  </p>
+
+
+
+<ul class="wp-block-list">
+<li class="wp-block-list-item">Plan projects using <a href="https://www.microsoft.com/en-us/solutionassessments/" target="_blank" rel="noreferrer noopener">assessments</a> and <a href="https://azure.microsoft.com/en-us/products/azure-migrate" target="_blank" rel="noreferrer noopener">tools</a> to chart your path. </li>
+
+
+
+<li class="wp-block-list-item">Engage <a href="https://setup.cloud.microsoft/microsoft-365-fasttrack-assistance?Q=FTPortal&amp;culture=en-us&amp;country=us" target="_blank">FastTrack</a>, and <a href="https://go.microsoft.com/fwlink/?LinkId=2373041&amp;clcid=0x409" target="_blank">Cloud Accelerate Factory</a> which offers deployment assistance at no additional costs to reach production-ready solutions faster.<sup>1</sup> </li>
+
+
+
+<li class="wp-block-list-item">Build with <a href="https://azure.microsoft.com/en-us/partners/" target="_blank">Microsoft specialized partners</a> who bring technical and industry depth to design, implement, and optimize solutions.</li>
+</ul>
+
+
+
+<h3 class="wp-block-heading" id="realize-value-with-savings-and-investments"><strong>Realize value with savings and investments</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Deliver measurable value on your Microsoft investments.</p>
+
+
+
+<ul class="wp-block-list">
+<li class="wp-block-list-item">Simplify buying and unlock value as you scale with pricing offers.</li>
+
+
+
+<li class="wp-block-list-item">Accelerate time to value using funding for projects from planning to production.<sup>2</sup></li>
+
+
+
+<li class="wp-block-list-item">Optimize spending with flexible pricing and <a href="https://azure.microsoft.com/en-us/pricing/offers/savings-plans/" target="_blank">savings plans</a>. </li>
+</ul>
+
+
+
+<h3 class="wp-block-heading" id="build-skilled-teams"><strong>Build skilled teams </strong></h3>
+
+
+
+<p class="wp-block-paragraph">Use skilling resources that drives adoption and builds deeper technical capability. </p>
+
+
+
+<ul class="wp-block-list">
+<li class="wp-block-list-item">Build skills across your organization with <a href="https://aiskillsnavigator.microsoft.com/" target="_blank">self-paced, role-based learning</a>.</li>
+
+
+
+<li class="wp-block-list-item">Deepen technical capability with <a href="https://www.microsoft.com/en-us/events/local-events/skillsforairesources" target="_blank" rel="noreferrer noopener">expert-led training and hands-on labs</a>.</li>
+
+
+
+<li class="wp-block-list-item">Maximize learning investments through premium skilling benefits.<sup>2</sup> </li>
+</ul>
+
+
+
+<h2 class="wp-block-heading" id="get-started-today-with-frontier-accelerate">Get started today with Frontier Accelerate</h2>
+
+
+
+<p class="wp-block-paragraph">Frontier Accelerate is designed to help you move from ambition to measurable outcomes.</p>
+
+
+
+<ul class="wp-block-list">
+<li class="wp-block-list-item">Visit the <a href="https://aka.ms/FrontierAccelerate" target="_blank">Frontier Accelerate website</a> to explore the workloads and find the expertise, investments, and skilling that match your AI priority.</li>
+
+
+
+<li class="wp-block-list-item">Connect with your Microsoft account team or a <a href="https://azure.microsoft.com/en-us/contact" target="_blank">specialized Microsoft partner</a> to map your priorities to the right workload and support path. If you already use Azure Accelerate benefits, they can walk you through what&#8217;s new in Frontier Accelerate for Azure.</li>
+
+
+
+<li class="wp-block-list-item">Learn more at <a href="https://ignite.microsoft.com/en-US/home" target="_blank" rel="noreferrer noopener">Microsoft Ignite, November 17 to 20, 2026 in San Francisco, California</a>.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph">We&#8217;re excited to partner with you and can&#8217;t wait to see what you can achieve with Frontier Accelerate.</p>
+
+
+
+<div class="is-style-inline wp-block-bloginabox-theme-promotional">
+	
+<div class="promotional promotional--has-media promotional--media-right">
+	<div class="promotional__wrapper">
+		<div class="promotional__content-wrapper">
+			<div class="promotional__content">
+				
+
+<h2 class="wp-block-heading" id="scale-ai-with-confidence">Scale AI with confidence</h2>
+
+
+
+<p class="wp-block-paragraph">Frontier Accelerate gives you the expertise, investment and training to move from AI ambition to measurable business impact.</p>
+
+
+
+<div class="wp-block-buttons is-layout-flex wp-block-buttons-is-layout-flex">
+<div class="wp-block-button is-style-default"><a aria-label="Get started: Scale AI with confidence" data-bi-an="Global CTA" data-bi-ct="cta link" data-bi-id="cta-block" class="wp-block-button__link wp-element-button" href="https://www.microsoft.com/ai/frontier-accelerate" target="_blank" rel="noopener noreferrer">Get started</a></div>
+</div>
+
+			</div>
+		</div>
+					<div class="promotional__media-wrapper">
+				<div class="promotional__media">
+											<img decoding="async" width="2560" height="1707" src="https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/11/MSC25-AI-Expression-Office-Getty-1835154015-rgb-scaled.jpg" class="attachment-full size-full" alt="" loading="lazy" srcset="https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/11/MSC25-AI-Expression-Office-Getty-1835154015-rgb-scaled.jpg 2560w, https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/11/MSC25-AI-Expression-Office-Getty-1835154015-rgb-300x200.jpg 300w, https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/11/MSC25-AI-Expression-Office-Getty-1835154015-rgb-1024x683.jpg 1024w, https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/11/MSC25-AI-Expression-Office-Getty-1835154015-rgb-768x512.jpg 768w, https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/11/MSC25-AI-Expression-Office-Getty-1835154015-rgb-1536x1024.jpg 1536w, https://www.microsoft.com/en-us/microsoft-cloud/blog/wp-content/uploads/2026/11/MSC25-AI-Expression-Office-Getty-1835154015-rgb-2048x1365.jpg 2048w" sizes="auto, (max-width: 2560px) 100vw, 2560px" />									</div>
+			</div>
+			</div>
+</div>
+</div>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity" />
+
+
+
+<p class="wp-block-paragraph"><sup>1</sup> Deployment assistance is offered at no additional cost to customers; approval is subject to meeting eligibility criteria. 
+</p>
+
+
+
+<p class="wp-block-paragraph"><sup>2</sup> Benefits are subject to eligibility, approval, and availability. 
+</p>
+<p>The post <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog/general/2026/11/09/introducing-frontier-accelerate-one-microsoft-path-to-expertise-investments-and-skills/">Introducing Frontier Accelerate: One Microsoft path to expertise, investments, and skills </a> appeared first on <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog">The Microsoft Cloud Blog</a>.</p>
+]]></content:encoded>
+					
+					<wfw:commentRss>https://www.microsoft.com/en-us/microsoft-cloud/blog/general/2026/11/09/introducing-frontier-accelerate-one-microsoft-path-to-expertise-investments-and-skills/feed/</wfw:commentRss>
+			<slash:comments>0</slash:comments>
+		
+		
+			</item>

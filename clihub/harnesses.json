@@ -1,0 +1,54 @@
+{
+ "format": 1,
+ "harnesses": [
+  {
+   "audiences": [
+    "coders",
+    "small business",
+    "regular people"
+   ],
+   "description": "Diagram state files and renderer URLs \u2014 author, validate and share Mermaid diagrams (flowcharts, sequence, architecture).",
+   "display_name": "Mermaid",
+   "launcher": "cli-anything-mermaid",
+   "module": "cli_anything.mermaid.mermaid_cli",
+   "name": "mermaid",
+   "probe": [
+    "--help"
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "audiences": [
+    "social media"
+   ],
+   "description": "Inspect, validate, edit, lint and diff Live2D Cubism model files (.model3.json and friends) \u2014 a VTuber/streamer model toolkit.",
+   "display_name": "Live2D",
+   "launcher": "cli-anything-live2d",
+   "module": "cli_anything.live2d.live2d_cli",
+   "name": "live2d",
+   "probe": [
+    "--help"
+   ],
+   "version": "0.3.0"
+  },
+  {
+   "audiences": [
+    "small business"
+   ],
+   "description": "Competitive intelligence and OSINT from the terminal \u2014 watch companies and markets from public web sources.",
+   "display_name": "Intelwatch",
+   "launcher": "cli-anything-intelwatch",
+   "module": "cli_anything.intelwatch.intelwatch_cli",
+   "name": "intelwatch",
+   "probe": [
+    "--help"
+   ],
+   "version": "1.0.0"
+  }
+ ],
+ "hub": {
+  "launcher": "cli-hub",
+  "module": "cli_hub.cli",
+  "version": "0.4.1"
+ }
+}

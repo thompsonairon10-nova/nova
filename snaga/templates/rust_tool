@@ -1,0 +1,17 @@
+// Runtime-created tool scaffold (Rust -> wasm32-wasip2 component).
+// Build (when the queued toolchain lands, see QUEUED-HEAVY-STEPS.md):
+//   cargo build --target wasm32-wasip2 --release
+// Then place the component at ../tool.wasm; the registry validates the
+// WASM header and runs it with wasmtime under the manifest capabilities.
+//
+// Implement the `nova:snaga/tool` world from runtime/tool.wit:
+//   run(args_json: String) -> Result<String, String>
+// Keep it pure compute by default; host imports are linked only for the
+// capabilities declared in manifest.json.
+
+fn main() {
+    // Component entry is generated from the WIT bindings in the full
+    // scaffold; this placeholder keeps the workspace self-describing
+    // until the toolchain step runs.
+    eprintln!("nova-snaga rust tool: build with wasm32-wasip2 target");
+}

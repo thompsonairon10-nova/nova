@@ -1,0 +1,22 @@
+{
+  "schema_version": "nova-audit-1",
+  "exported_at": "2026-11-22T08:02:00.000Z",
+  "segments": [
+    {
+      "file": "nova-good.jsonl",
+      "sha256": "2e59de2a8564ee9eb8b5a5e363e15b033aebeb319ea0eca7368b949c0d373f36",
+      "bytes": 4132,
+      "lines": 8
+    }
+  ],
+  "runs": {
+    "turn-1001": {
+      "first_sequence": 1,
+      "last_sequence": 6
+    },
+    "rollback-1002": {
+      "first_sequence": 1,
+      "last_sequence": 2
+    }
+  }
+}

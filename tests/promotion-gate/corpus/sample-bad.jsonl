@@ -1,0 +1,6 @@
+{"schema_version": "1", "timestamp": "2026-11-21T21:19:00Z", "run_id": "run_demo_bad", "device": "SAMPLE", "event_type": "run", "phase": "start", "status": "ok", "payload": {"sandbox_isolated": true, "network_egress_disabled": true, "snapshot_id": "snap_late"}}
+{this line is not json
+{"schema_version": "1", "timestamp": "2026-11-21T21:19:00Z", "run_id": "run_demo_bad", "device": "SAMPLE", "event_type": "snapshot", "phase": "mutation", "status": "ok", "payload": {"snapshot_id": "snap_late", "minted_inside_mutation": false, "targets": ["farm/assignments.json"]}}
+{"schema_version": "1", "timestamp": "2026-11-21T21:19:00Z", "run_id": "run_demo_bad", "device": "SAMPLE", "event_type": "quarantine", "phase": "validation", "status": "ok", "payload": {"detail": "no reason, no path"}}
+{"schema_version": "1", "timestamp": "2026-11-21T21:19:00Z", "run_id": "run_demo_bad", "device": "SAMPLE", "event_type": "rollback", "phase": "recovery", "status": "rolled_back", "payload": {"snapshot_id": "snap_late", "state_verified_clean": false}}
+{"schema_version": "1", "timestamp": "2026-11-21T21:19:00Z", "run_id": "run_demo_bad", "device": "SAMPLE", "event_type": "run", "phase": "end", "status": "failed", "payload": {"sandbox_isolated": true, "network_egress_disabled": true, "exit_code": 3, "output_verified": false}}

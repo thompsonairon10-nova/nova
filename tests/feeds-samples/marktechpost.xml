@@ -1,0 +1,1294 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	 xmlns:media="http://search.yahoo.com/mrss/" >
+
+<channel>
+	<title>MarkTechPost</title>
+	<atom:link href="https://www.marktechpost.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.marktechpost.com/</link>
+	<description>An Artificial Intelligence News Platform</description>
+	<lastBuildDate>Fri, 20 Nov 2026 17:42:31 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://www.marktechpost.com/wp-content/uploads/2022/04/cropped-Favicon-512-x-512-1-1-32x32.png</url>
+	<title>MarkTechPost</title>
+	<link>https://www.marktechpost.com/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+<site xmlns="com-wordpress:feed-additions:1">127842392</site>	<item>
+		<title>RadixArk Ships DaisyRose-27B, a 27B Agentic Coding Model Trained With Reinforcement Learning Only</title>
+		<link>https://www.marktechpost.com/2026/11/20/radixark-daisyrose-27b-agentic-model/</link>
+		
+		<dc:creator><![CDATA[Asif Razzaq]]></dc:creator>
+		<pubDate>Fri, 20 Nov 2026 17:42:29 +0000</pubDate>
+				<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[AI Shorts]]></category>
+		<category><![CDATA[Applications]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[Editors Pick]]></category>
+		<category><![CDATA[For Devs]]></category>
+		<category><![CDATA[Harness]]></category>
+		<category><![CDATA[Language Model]]></category>
+		<category><![CDATA[Large Language Model]]></category>
+		<category><![CDATA[Machine Learning]]></category>
+		<category><![CDATA[New Releases]]></category>
+		<category><![CDATA[Open Source]]></category>
+		<category><![CDATA[Reinforcement Learning]]></category>
+		<category><![CDATA[Staff]]></category>
+		<category><![CDATA[Tech News]]></category>
+		<category><![CDATA[Technology]]></category>
+		<guid isPermaLink="false">https://www.marktechpost.com/?p=84016</guid>
+
+					<description><![CDATA[<p>RadixArk released DaisyRose-27B, an Apache 2.0 agentic coding model post-trained from Qwen3.8-27B with reinforcement learning only. It more than doubles Terminal Bench 4.1 pass@1 to 12.0 and runs on a single GPU.</p>
+<p>The post <a href="https://www.marktechpost.com/2026/11/20/radixark-daisyrose-27b-agentic-model/">RadixArk Ships DaisyRose-27B, a 27B Agentic Coding Model Trained With Reinforcement Learning Only</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">This week RadixArk released <a href="https://huggingface.co/RadixArk/DaisyRose-27B">DaisyRose-27B</a>, its first open-weight model. DaisyRose-27B is an agentic coding model from RadixArk, post-trained from <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.8-27B</a> with reinforcement learning (RL). The <a href="https://huggingface.co/RadixArk/DaisyRose-27B">model card</a> page states that it used RL only, with no SFT or distillation. It ships under Apache 2.0 as a drop-in replacement for the base model. The main result: Terminal Bench 4.1 pass@1 rises from 5.6 to 12.0. You can check the deployment options and specs here through our <strong><a href="https://aicampaign.live/gpu-1">GPULeaderboard.com chrome extension</a></strong>.</p>
+
+
+
+<h2 id="h-tl-dr" class="wp-block-heading"><strong>TL;DR</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Size:</strong> 27.8B dense parameters (0.46B vision encoder, 0.42B MTP head), 262,144-token context.</li>
+
+
+
+<li><strong>Runs on:</strong> 1 GPU. BF16 is about 52 GB, FP8 about 29 GB, NVFP4 about 23 GB (Blackwell only). Listed targets: H200, B200, GB300, RTX PRO 6000, RTX 5090, DGX Spark. GGUF also available.</li>
+
+
+
+<li><strong>Performance:</strong> Beats its Qwen3.8-27B base on all 7 reported benchmarks.</li>
+
+
+
+<li><strong>Best:</strong> IFBench 82.4, the top score among the 9 models RadixArk compared.</li>
+
+
+
+<li><strong>Worst:</strong> HLE (text only) 34.3, only +0.4 over the base and below Inkling 2 Small&#8217;s 44.1.</li>
+
+
+
+<li><strong>Bottom line:</strong> Best: Terminal Bench 4.1 more than doubles after 18 days of RL. Worst: it still trails much larger MoE models on hard agentic tasks.</li>
+</ul>
+
+
+
+<h2 id="h-what-is-daisyrose-27b" class="wp-block-heading"><strong>What is DaisyRose-27B?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">DaisyRose-27B keeps the Qwen3.8-27B architecture unchanged. The <a href="https://huggingface.co/RadixArk/DaisyRose-27B">model card</a> lists 64 decoder layers in a 3:1 pattern. Three Gated DeltaNet linear-attention layers alternate with 1 full-attention layer. Hidden size is 5,120. A 27-layer vision encoder handles images. One multi-token-prediction layer supports speculative decoding. Input is text and images, output is text, and it is a thinking model.</p>
+
+
+
+<h2 id="h-how-was-daisyrose-27b-trained" class="wp-block-heading"><strong>How was DaisyRose-27B trained?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">RadixArk built about 1,200 curated tasks with <a href="https://www.eigent.ai/">Eigent AI</a>, chosen from thousands of candidates. Each task targets a specific failure of the base model. Each sandbox attempt allows up to 1.5 hours, 100+ tool calls and 256k+ output tokens. Agent sessions reach up to 1M tokens, per the <a href="https://www.radixark.com/blog/daisyrose-27b">blog</a>.</p>
+
+
+
+<p class="wp-block-paragraph">Training ran on <a href="https://miles.radixark.com/">Miles</a>, RadixArk&#8217;s open-source RL framework, in fully asynchronous mode. The run used 144 H200 GPUs for 18 days. Of those, 128 handled agent inference and 16 handled training. Total compute was 63,000 GPU-hours.</p>
+
+
+
+<p class="wp-block-paragraph">RadixArk reports 37% MFU on its internal backend. An open-source Megatron-based trainer reached 16%. End-to-end throughput was 16.8k tokens/s versus 8.3k, a 2.0x speedup. RadixArk says this cut GPU time by 57%.</p>
+
+
+
+<p class="wp-block-paragraph">Sandboxes ran on <a href="https://github.com/kvcache-ai/AgentENV">AgentENV</a>. RadixArk reports about 944,000 sandboxes from mid-September to mid-November. Peak concurrency hit 1,566. Creation success was 99% over 9 weeks. RadixArk puts the cost about 80% below popular cloud sandbox providers.</p>
+
+
+
+<h2 id="h-how-does-daisyrose-27b-perform-on-benchmarks" class="wp-block-heading"><strong>How does DaisyRose-27B perform on benchmarks?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">All scores are self-reported by RadixArk. DaisyRose scores are the higher of its BF16 and FP8 runs.</p>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Benchmark</th><th>DaisyRose-27B</th><th>Qwen3.8-27B</th><th>Change</th></tr></thead><tbody><tr><td>Terminal Bench 4.1 (pass@1)</td><td>12.0</td><td>5.6</td><td>+6.4</td></tr><tr><td>Terminal Bench 2.1</td><td>75.5</td><td>73.0</td><td>+2.5</td></tr><tr><td>DeepSWE v1.1</td><td>46.2</td><td>42.2</td><td>+4.0</td></tr><tr><td>SWE Bench Pro v2</td><td>94.7</td><td>91.3</td><td>+3.4</td></tr><tr><td>HLE (text only)</td><td>34.3</td><td>33.9</td><td>+0.4</td></tr><tr><td>IFBench</td><td>82.4</td><td>79.5</td><td>+2.9</td></tr><tr><td>GPQA Diamond</td><td>90.7</td><td>89.2</td><td>+1.5</td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph"><em><strong>Source:</strong> <a href="https://www.radixark.com/blog/daisyrose-27b">RadixArk blog</a> and <a href="https://huggingface.co/RadixArk/DaisyRose-27B">model card</a>.</em></p>
+
+
+
+<p class="wp-block-paragraph">The largest jump is Terminal Bench 4.1, which more than doubles. Coding gains are steady: +4.0 on DeepSWE v1.1 and +3.4 on SWE Bench Pro v2. Knowledge gains are small, at +0.4 on HLE and +1.5 on GPQA Diamond.</p>
+
+
+
+<p class="wp-block-paragraph">Against larger models, results are mixed. MiMo V2.6 Flash (309B total) leads Terminal Bench 4.1 at 16.1. Inkling 2 Small (594B total) leads DeepSWE at 72.1 and HLE at 44.1. DaisyRose-27B tops RadixArk&#8217;s 9-model table only on IFBench.</p>
+
+
+
+<div id="mtp-drose-wrap" style="max-width:880px;margin:24px auto;">
+<iframe id="mtp-drose-frame" title="DaisyRose-27B interactive explainer" loading="lazy" style="width:100%;height:600px;border:0;display:block;background:transparent;" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;DaisyRose-27B Explainer | Marktechpost&lt;/title&gt;
+&lt;style&gt;
+html,body{margin:0!important;padding:0!important;background:transparent!important;}
+#mtp-drose{--ink:#0f0f14;--card:#17171f;--line:#2a2a36;--rose:#e8457a;--gold:#f5c542;--txt:#ecebf2;--mut:#9a98ab;--green:#76B900;
+ max-width:880px;margin:0 auto!important;background:var(--ink)!important;color:var(--txt)!important;border:1px solid var(--line)!important;border-radius:14px;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;box-sizing:border-box}
+#mtp-drose *{box-sizing:border-box}
+#mtp-drose hr,#mtp-drose p:empty,#mtp-drose del,#mtp-drose s{display:none!important}
+#mtp-drose .hd{padding:20px 22px 14px;border-bottom:1px solid var(--line)!important;background:linear-gradient(120deg,rgba(232,69,122,.16),rgba(245,197,66,.06) 60%,transparent)!important}
+#mtp-drose .kick{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)!important;font-weight:700}
+#mtp-drose h3{margin:6px 0 4px!important;font-size:22px;line-height:1.25;color:var(--txt)!important;font-weight:800}
+#mtp-drose .sub{font-size:13.5px;color:var(--mut)!important;margin:0}
+#mtp-drose .tabs{display:flex;gap:4px;padding:10px 14px 0;border-bottom:1px solid var(--line)!important;overflow-x:auto;scrollbar-width:none}
+#mtp-drose .tab{background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;color:var(--mut)!important;font:600 13px Inter,sans-serif;padding:9px 12px;cursor:pointer;white-space:nowrap;transition:color .2s}
+#mtp-drose .tab:hover{color:var(--txt)!important}
+#mtp-drose .tab.on{color:var(--txt)!important;border-bottom-color:var(--rose)!important}
+#mtp-drose .pane{display:none;padding:20px 22px 22px;animation:drIn .35s ease}
+#mtp-drose .pane.on{display:block}
+@keyframes drIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#mtp-drose .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#mtp-drose .tile{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:10px;padding:12px;cursor:pointer;transition:transform .2s,border-color .2s}
+#mtp-drose .tile:hover{transform:translateY(-2px);border-color:var(--rose)!important}
+#mtp-drose .tile b{display:block;font-size:22px;color:var(--gold)!important;font-weight:800}
+#mtp-drose .tile span{font-size:12px;color:var(--mut)!important}
+#mtp-drose .tile em{display:none;font-style:normal;font-size:12px;color:var(--txt)!important;margin-top:6px;line-height:1.4}
+#mtp-drose .tile.open em{display:block}
+#mtp-drose .lbl{font-size:12px;color:var(--mut)!important;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+#mtp-drose .layers{display:grid;grid-template-columns:repeat(32,1fr);gap:3px}
+#mtp-drose .ly{height:22px;border-radius:3px;background:#2b2b38!important;transition:background .25s,transform .25s}
+#mtp-drose .ly.lin.lit{background:var(--rose)!important}
+#mtp-drose .ly.att.lit{background:var(--gold)!important;transform:scaleY(1.25)}
+#mtp-drose .legend{display:flex;gap:16px;font-size:12px;color:var(--mut)!important;margin-top:8px;flex-wrap:wrap}
+#mtp-drose .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#mtp-drose .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;position:relative}
+#mtp-drose .st{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:10px;padding:12px;opacity:.38;transition:opacity .3s,border-color .3s,box-shadow .3s;position:relative}
+#mtp-drose .st.on{opacity:1;border-color:var(--rose)!important;box-shadow:0 0 0 3px rgba(232,69,122,.18)}
+#mtp-drose .st .n{font-size:11px;color:var(--gold)!important;font-weight:800}
+#mtp-drose .st h4{margin:4px 0!important;font-size:14px;color:var(--txt)!important}
+#mtp-drose .st p{margin:0!important;font-size:12px;color:var(--mut)!important;line-height:1.45}
+#mtp-drose .track{height:6px;background:#23232e!important;border-radius:4px;margin:14px 0 6px;position:relative;overflow:hidden}
+#mtp-drose .track i{position:absolute;top:0;left:0;height:100%;background:linear-gradient(90deg,var(--rose),var(--gold))!important;transition:width .4s}
+#mtp-drose .pulse{position:absolute;top:-1px;width:8px;height:8px;border-radius:50%;background:#fff!important;animation:drRun 1.6s linear infinite}
+@keyframes drRun{from{left:-8px}to{left:100%}}
+#mtp-drose .detail{background:var(--card)!important;border-left:3px solid var(--gold)!important;border-radius:6px;padding:12px 14px;font-size:13.5px;line-height:1.55;color:var(--txt)!important;margin-top:10px;min-height:66px}
+#mtp-drose .ctrl{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#mtp-drose .btn{background:var(--card)!important;color:var(--txt)!important;border:1px solid var(--line)!important;border-radius:8px;padding:8px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer;transition:border-color .2s,background .2s}
+#mtp-drose .btn:hover{border-color:var(--rose)!important}
+#mtp-drose .btn.on{background:var(--rose)!important;border-color:var(--rose)!important;color:#fff!important}
+#mtp-drose .bars{margin-top:12px}
+#mtp-drose .br{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;margin:6px 0;font-size:12.5px}
+#mtp-drose .br .nm{color:var(--mut)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mtp-drose .br.me .nm{color:var(--txt)!important;font-weight:700}
+#mtp-drose .bg{height:16px;background:#1f1f29!important;border-radius:4px;overflow:hidden}
+#mtp-drose .fl{height:100%;width:0;background:#4a4a5c!important;border-radius:4px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+#mtp-drose .br.me .fl{background:linear-gradient(90deg,var(--rose),var(--gold))!important}
+#mtp-drose .br.base .fl{background:#7d7b92!important}
+#mtp-drose .vl{text-align:right;font-weight:700;color:var(--txt)!important}
+#mtp-drose .note{font-size:11.5px;color:var(--mut)!important;margin-top:10px;line-height:1.5}
+#mtp-drose .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#mtp-drose .big{font-size:34px;font-weight:800;color:var(--gold)!important}
+#mtp-drose pre,#mtp-drose code{background:#0a0a0e!important;color:#f3c9d7!important;border:1px solid var(--line)!important;font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:12px!important}
+#mtp-drose pre{padding:12px!important;border-radius:8px;overflow-x:auto;margin:10px 0 0!important;white-space:pre}
+#mtp-drose .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#mtp-drose .chip{font-size:12px;padding:5px 9px;border-radius:20px;border:1px solid var(--line)!important;color:var(--txt)!important;background:var(--card)!important}
+#mtp-drose .ft{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 22px;border-top:1px solid var(--line)!important;font-size:11.5px;color:var(--mut)!important}
+#mtp-drose .ft a{color:#76B900!important;text-decoration:none;font-weight:700}
+@media(max-width:640px){
+ #mtp-drose h3{font-size:18px}
+ #mtp-drose .tiles{grid-template-columns:repeat(2,1fr)}
+ #mtp-drose .flow{grid-template-columns:1fr 1fr}
+ #mtp-drose .grid2{grid-template-columns:1fr}
+ #mtp-drose .br{grid-template-columns:104px 1fr 40px;font-size:11.5px}
+ #mtp-drose .layers{grid-template-columns:repeat(16,1fr)}
+ #mtp-drose .pane{padding:16px}
+}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;div id=&quot;mtp-drose&quot;&gt;
+ &lt;div class=&quot;hd&quot;&gt;
+  &lt;div class=&quot;kick&quot;&gt;Interactive explainer · RadixArk&lt;/div&gt;
+  &lt;h3&gt;DaisyRose-27B: RL-only post-training on Qwen3.8-27B&lt;/h3&gt;
+  &lt;p class=&quot;sub&quot;&gt;How it is built, how it was trained, how it scores and how to run it. All figures from RadixArk's blog and model card.&lt;/p&gt;
+ &lt;/div&gt;
+ &lt;div class=&quot;tabs&quot; role=&quot;tablist&quot;&gt;
+  &lt;button class=&quot;tab on&quot; data-p=&quot;ov&quot;&gt;Overview&lt;/button&gt;
+  &lt;button class=&quot;tab&quot; data-p=&quot;tr&quot;&gt;Training loop&lt;/button&gt;
+  &lt;button class=&quot;tab&quot; data-p=&quot;bm&quot;&gt;Benchmarks&lt;/button&gt;
+  &lt;button class=&quot;tab&quot; data-p=&quot;ef&quot;&gt;Efficiency&lt;/button&gt;
+  &lt;button class=&quot;tab&quot; data-p=&quot;dp&quot;&gt;Deploy&lt;/button&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;pane on&quot; id=&quot;dr-ov&quot;&gt;
+  &lt;div class=&quot;tiles&quot;&gt;
+   &lt;div class=&quot;tile&quot;&gt;&lt;b&gt;27.8B&lt;/b&gt;&lt;span&gt;dense params&lt;/span&gt;&lt;em&gt;Includes a 0.46B vision encoder and a 0.42B multi-token-prediction head.&lt;/em&gt;&lt;/div&gt;
+   &lt;div class=&quot;tile&quot;&gt;&lt;b&gt;262,144&lt;/b&gt;&lt;span&gt;token context&lt;/span&gt;&lt;em&gt;Native context per the model card. The blog cites agent sessions up to 1M tokens.&lt;/em&gt;&lt;/div&gt;
+   &lt;div class=&quot;tile&quot;&gt;&lt;b&gt;1 GPU&lt;/b&gt;&lt;span&gt;single-card deploy&lt;/span&gt;&lt;em&gt;BF16 about 52 GB, FP8 about 29 GB, NVFP4 about 23 GB.&lt;/em&gt;&lt;/div&gt;
+   &lt;div class=&quot;tile&quot;&gt;&lt;b&gt;Apache 2.0&lt;/b&gt;&lt;span&gt;license&lt;/span&gt;&lt;em&gt;Same license as the Qwen3.8-27B base. Drop-in replacement.&lt;/em&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;lbl&quot;&gt;64 decoder layers · 3:1 hybrid pattern (click to animate)&lt;/div&gt;
+  &lt;div class=&quot;layers&quot; id=&quot;dr-layers&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;legend&quot;&gt;&lt;span&gt;&lt;i class=&quot;dot&quot; style=&quot;background:#e8457a&quot;&gt;&lt;/i&gt;Gated DeltaNet (linear attention) × 48&lt;/span&gt;&lt;span&gt;&lt;i class=&quot;dot&quot; style=&quot;background:#f5c542&quot;&gt;&lt;/i&gt;Full attention × 16&lt;/span&gt;&lt;span&gt;Hidden size 5,120 · 27-layer vision encoder · 1 MTP layer&lt;/span&gt;&lt;/div&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;pane&quot; id=&quot;dr-tr&quot;&gt;
+  &lt;div class=&quot;flow&quot; id=&quot;dr-flow&quot;&gt;
+   &lt;div class=&quot;st on&quot;&gt;&lt;div class=&quot;n&quot;&gt;STEP 1&lt;/div&gt;&lt;h4&gt;Curate tasks&lt;/h4&gt;&lt;p&gt;~1,200 tasks from thousands of candidates&lt;/p&gt;&lt;/div&gt;
+   &lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;n&quot;&gt;STEP 2&lt;/div&gt;&lt;h4&gt;Agent rollouts&lt;/h4&gt;&lt;p&gt;128 H200s in AgentENV sandboxes&lt;/p&gt;&lt;/div&gt;
+   &lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;n&quot;&gt;STEP 3&lt;/div&gt;&lt;h4&gt;Async RL update&lt;/h4&gt;&lt;p&gt;16 H200s train with Miles&lt;/p&gt;&lt;/div&gt;
+   &lt;div class=&quot;st&quot;&gt;&lt;div class=&quot;n&quot;&gt;STEP 4&lt;/div&gt;&lt;h4&gt;Ship weights&lt;/h4&gt;&lt;p&gt;18 days, 63,000 GPU-hours&lt;/p&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;track&quot;&gt;&lt;i id=&quot;dr-prog&quot; style=&quot;width:25%&quot;&gt;&lt;/i&gt;&lt;span class=&quot;pulse&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;detail&quot; id=&quot;dr-detail&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;ctrl&quot;&gt;&lt;button class=&quot;btn&quot; id=&quot;dr-prev&quot;&gt;← Prev&lt;/button&gt;&lt;button class=&quot;btn on&quot; id=&quot;dr-next&quot;&gt;Next →&lt;/button&gt;&lt;button class=&quot;btn&quot; id=&quot;dr-auto&quot;&gt;<img src="https://s.w.org/images/core/emoji/17.0.2/72x72/25b6.png" alt="▶" class="wp-smiley" style="height: 1em; max-height: 1em;" /> Auto-play&lt;/button&gt;&lt;/div&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;pane&quot; id=&quot;dr-bm&quot;&gt;
+  &lt;div class=&quot;ctrl&quot; id=&quot;dr-bsel&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;bars&quot; id=&quot;dr-bars&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;note&quot; id=&quot;dr-bnote&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;note&quot;&gt;Self-reported by RadixArk. DaisyRose scores are the higher of BF16 and FP8 runs. Competitor scores come from each developer's reports or cited leaderboards; some Terminal Bench 4.1 scores are 4.0 results. Missing bars were not reported.&lt;/div&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;pane&quot; id=&quot;dr-ef&quot;&gt;
+  &lt;div class=&quot;ctrl&quot;&gt;&lt;button class=&quot;btn on&quot; data-m=&quot;mfu&quot;&gt;MFU&lt;/button&gt;&lt;button class=&quot;btn&quot; data-m=&quot;tps&quot;&gt;Throughput&lt;/button&gt;&lt;button class=&quot;btn&quot; data-m=&quot;gpu&quot;&gt;GPU split&lt;/button&gt;&lt;/div&gt;
+  &lt;div class=&quot;bars&quot; id=&quot;dr-ebars&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;grid2&quot; style=&quot;margin-top:14px&quot;&gt;
+   &lt;div class=&quot;detail&quot;&gt;&lt;div class=&quot;big&quot;&gt;57%&lt;/div&gt;less GPU time reported for the release run versus the open-source baseline.&lt;/div&gt;
+   &lt;div class=&quot;detail&quot;&gt;&lt;div class=&quot;big&quot;&gt;~944,000&lt;/div&gt;sandboxes created mid-Sept to mid-Nov, peak 1,566 concurrent, 99% creation success over 9 weeks.&lt;/div&gt;
+  &lt;/div&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;pane&quot; id=&quot;dr-dp&quot;&gt;
+  &lt;div class=&quot;ctrl&quot; id=&quot;dr-psel&quot;&gt;&lt;button class=&quot;btn on&quot; data-q=&quot;bf16&quot;&gt;BF16&lt;/button&gt;&lt;button class=&quot;btn&quot; data-q=&quot;fp8&quot;&gt;FP8&lt;/button&gt;&lt;button class=&quot;btn&quot; data-q=&quot;nvfp4&quot;&gt;NVFP4&lt;/button&gt;&lt;button class=&quot;btn&quot; data-q=&quot;gguf&quot;&gt;GGUF&lt;/button&gt;&lt;/div&gt;
+  &lt;div class=&quot;grid2&quot; style=&quot;margin-top:12px&quot;&gt;
+   &lt;div class=&quot;detail&quot;&gt;&lt;div class=&quot;big&quot; id=&quot;dr-size&quot;&gt;~52 GB&lt;/div&gt;&lt;span id=&quot;dr-qnote&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+   &lt;div class=&quot;detail&quot;&gt;&lt;b&gt;Single-GPU targets listed by RadixArk&lt;/b&gt;&lt;div class=&quot;chips&quot;&gt;&lt;span class=&quot;chip&quot;&gt;H200&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;B200&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;GB300&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;RTX PRO 6000&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;RTX 5090&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;DGX Spark&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;ctrl&quot;&gt;&lt;button class=&quot;btn on&quot; data-s=&quot;sg&quot;&gt;SGLang + DSpark&lt;/button&gt;&lt;button class=&quot;btn&quot; data-s=&quot;vl&quot;&gt;vLLM&lt;/button&gt;&lt;/div&gt;
+  &lt;pre id=&quot;dr-code&quot;&gt;&lt;/pre&gt;
+  &lt;div class=&quot;note&quot;&gt;SGLang command abridged; see the model card for the full flag set. Thinking-mode sampling: temperature 1.0, top_p 0.95, top_k 20, min_p 0.&lt;/div&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;ft&quot;&gt;&lt;span&gt;Sources: radixark.com/blog/daisyrose-27b · huggingface.co/RadixArk/DaisyRose-27B&lt;/span&gt;&lt;a href=&quot;https://www.marktechpost.com/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;© Marktechpost&lt;/a&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+(function(){
+var R=document.getElementById('mtp-drose');
+function q(s,c){return (c||R).querySelector(s)}function qa(s,c){return Array.prototype.slice.call((c||R).querySelectorAll(s))}
+function resize(){try{parent.postMessage({mtpFrame:'drose',h:R.offsetHeight+40},'*')}catch(e){}}
+qa('.tab').forEach(function(t){t.addEventListener('click',function(){qa('.tab').forEach(function(x){x.classList.remove('on')});qa('.pane').forEach(function(x){x.classList.remove('on')});t.classList.add('on');q('#dr-'+t.dataset.p).classList.add('on');if(t.dataset.p==='bm')drawB(cur);if(t.dataset.p==='ef')drawE(em);setTimeout(resize,60)})});
+qa('.tile').forEach(function(t){t.addEventListener('click',function(){t.classList.toggle('open');setTimeout(resize,30)})});
+/* layers */
+var L=q('#dr-layers');for(var i=0;i&lt;64;i++){var d=document.createElement('div');d.className='ly '+((i%4===3)?'att':'lin');L.appendChild(d)}
+function anim(){var c=qa('.ly');c.forEach(function(x){x.classList.remove('lit')});c.forEach(function(x,i){setTimeout(function(){x.classList.add('lit')},i*28)})}
+L.addEventListener('click',anim);setTimeout(anim,300);
+/* training steps */
+var S=[
+ '&lt;b&gt;Curate tasks.&lt;/b&gt; RadixArk and Eigent AI picked about 1,200 tasks from thousands of candidates. Each task targets a specific failure of the Qwen3.8-27B base model.',
+ '&lt;b&gt;Agent rollouts.&lt;/b&gt; 128 H200s generate trajectories inside AgentENV sandboxes. Each attempt allows up to 1.5 hours, 100+ tool calls and 256k+ output tokens.',
+ '&lt;b&gt;Async RL update.&lt;/b&gt; 16 H200s train with Miles in fully asynchronous mode, so rollouts and optimizer steps overlap. No SFT or distillation is used.',
+ '&lt;b&gt;Ship weights.&lt;/b&gt; The run took 18 days on 144 H200s, about 63,000 GPU-hours. Result: Terminal Bench 4.1 pass@1 from 5.6 to 12.0.'];
+var si=0,timer=null;function step(n){si=(n+4)%4;qa('.st',q('#dr-flow')).forEach(function(x,i){x.classList.toggle('on',i&lt;=si)});q('#dr-prog').style.width=((si+1)*25)+'%';q('#dr-detail').innerHTML=S[si];resize()}
+q('#dr-next').onclick=function(){step(si+1)};q('#dr-prev').onclick=function(){step(si-1)};
+q('#dr-auto').onclick=function(){var b=this;if(timer){clearInterval(timer);timer=null;b.textContent='<img src="https://s.w.org/images/core/emoji/17.0.2/72x72/25b6.png" alt="▶" class="wp-smiley" style="height: 1em; max-height: 1em;" /> Auto-play';b.classList.remove('on')}else{b.textContent='❚❚ Pause';b.classList.add('on');timer=setInterval(function(){step(si+1)},2200)}};step(0);
+/* benchmarks */
+var M=['DaisyRose-27B','Qwen3.8-27B','Muse Glimmer-30B','Qwen3.6-35B-A3B','MiMo V2.6 Flash','Inkling 2 Small','Beam 1.0','Muse Spark Open','GPT-6 Luna'];
+var B={'Terminal Bench 4.1':[12.0,5.6,0.5,0.0,16.1,13.0,6.4,6.6,15.2],'Terminal Bench 2.1':[75.5,73.0,51.7,44.9,87.6,81.3,80.1,76.4,73.0],'DeepSWE v1.1':[46.2,42.2,4.4,0.0,67.9,72.1,43.3,60.0,66.6],'SWE Bench Pro v2':[94.7,91.3,80.4,73.3,null,97.7,null,95.0,null],'HLE (text only)':[34.3,33.9,22.0,22.2,35.1,44.1,34.7,43.9,38.5],'IFBench':[82.4,79.5,77.0,64.4,null,null,79.6,null,null],'GPQA Diamond':[90.7,89.2,83.5,86.0,88.7,93.0,90.6,89.0,90.5]};
+var cur='Terminal Bench 4.1',bs=q('#dr-bsel');Object.keys(B).forEach(function(k){var b=document.createElement('button');b.className='btn'+(k===cur?' on':'');b.textContent=k;b.onclick=function(){qa('.btn',bs).forEach(function(x){x.classList.remove('on')});b.classList.add('on');cur=k;drawB(k)};bs.appendChild(b)});
+function drawB(k){var v=B[k],mx=Math.max.apply(null,v.filter(function(x){return x!==null})),h='';M.forEach(function(m,i){if(v[i]===null)return;h+='&lt;div class=&quot;br'+(i===0?' me':i===1?' base':'')+'&quot;&gt;&lt;span class=&quot;nm&quot;&gt;'+m+'&lt;/span&gt;&lt;div class=&quot;bg&quot;&gt;&lt;div class=&quot;fl&quot; data-w=&quot;'+(mx?v[i]/mx*100:0)+'&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;vl&quot;&gt;'+v[i].toFixed(1)+'&lt;/span&gt;&lt;/div&gt;'});q('#dr-bars').innerHTML=h;setTimeout(function(){qa('.fl',q('#dr-bars')).forEach(function(f){f.style.width=f.dataset.w+'%'})},40);var d=(v[0]-v[1]).toFixed(1);q('#dr-bnote').innerHTML='&lt;b style=&quot;color:#f5c542&quot;&gt;DaisyRose vs base: +'+d+'&lt;/b&gt; ('+v[1].toFixed(1)+' → '+v[0].toFixed(1)+')';resize()}
+/* efficiency */
+var E={mfu:{rows:[['Miles internal backend',37,'37%'],['Open-source Megatron-based',16,'16%']],mx:37},tps:{rows:[['Release run (Miles)',16.8,'16.8k'],['Baseline',8.3,'8.3k']],mx:16.8},gpu:{rows:[['Agent inference',128,'128'],['Training',16,'16']],mx:128}};
+var em='mfu';qa('[data-m]').forEach(function(b){b.onclick=function(){qa('[data-m]').forEach(function(x){x.classList.remove('on')});b.classList.add('on');em=b.dataset.m;drawE(em)}});
+function drawE(k){var e=E[k],h='';e.rows.forEach(function(r,i){h+='&lt;div class=&quot;br'+(i===0?' me':'')+'&quot;&gt;&lt;span class=&quot;nm&quot;&gt;'+r[0]+'&lt;/span&gt;&lt;div class=&quot;bg&quot;&gt;&lt;div class=&quot;fl&quot; data-w=&quot;'+r[1]/e.mx*100+'&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;vl&quot;&gt;'+r[2]+'&lt;/span&gt;&lt;/div&gt;'});if(k==='tps')h+='&lt;div class=&quot;note&quot;&gt;Tokens/s end to end: a 2.0x speedup.&lt;/div&gt;';if(k==='gpu')h+='&lt;div class=&quot;note&quot;&gt;144 H200 GPUs total for 18 days.&lt;/div&gt;';q('#dr-ebars').innerHTML=h;setTimeout(function(){qa('.fl',q('#dr-ebars')).forEach(function(f){f.style.width=f.dataset.w+'%'})},40);resize()}
+drawE('mfu');
+/* deploy */
+var Qs={bf16:['~52 GB','Main repo: RadixArk/DaisyRose-27B.'],fp8:['~29 GB','RadixArk/DaisyRose-27B-FP8.'],nvfp4:['~23 GB','RadixArk/DaisyRose-27B-NVFP4. Requires a Blackwell GPU.'],gguf:['GGUF','RadixArk/DaisyRose-27B-GGUF for local runtimes. Size varies by quant.']};
+qa('[data-q]').forEach(function(b){b.onclick=function(){qa('[data-q]').forEach(function(x){x.classList.remove('on')});b.classList.add('on');q('#dr-size').textContent=Qs[b.dataset.q][0];q('#dr-qnote').textContent=Qs[b.dataset.q][1]}});q('#dr-qnote').textContent=Qs.bf16[1];
+var C={sg:'python3 -m sglang.launch_server \\\n  --model-path RadixArk/DaisyRose-27B \\\n  --tp-size 1 --context-length 262144 \\\n  --reasoning-parser qwen3 \\\n  --tool-call-parser qwen3_coder \\\n  --speculative-algorithm DSPARK \\\n  --speculative-draft-model-path RadixArk/Qwen3.8-27B-DSpark',vl:'pip install vllm\nvllm serve &quot;RadixArk/DaisyRose-27B&quot;   # OpenAI-compatible API on :8000'};
+q('#dr-code').textContent=C.sg;qa('[data-s]').forEach(function(b){b.onclick=function(){qa('[data-s]').forEach(function(x){x.classList.remove('on')});b.classList.add('on');q('#dr-code').textContent=C[b.dataset.s];resize()}});
+window.addEventListener('load',resize);window.addEventListener('resize',resize);setTimeout(resize,400);
+})();
+&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;
+"></iframe>
+</div>
+<script>
+(function(){var f=document.getElementById('mtp-drose-frame');window.addEventListener('message',function(e){var d=e.data;if(d&&d.mtpFrame==='drose'&&d.h&&f&&e.source===f.contentWindow){f.style.height=d.h+'px';}});})();
+</script>
+
+
+
+<h2 id="h-how-do-you-deploy-daisyrose-27b" class="wp-block-heading"><strong>How do you deploy DaisyRose-27B?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Weights are on Hugging Face in <a href="https://huggingface.co/RadixArk/DaisyRose-27B">BF16</a>, <a href="https://huggingface.co/RadixArk/DaisyRose-27B-FP8">FP8</a>, <a href="https://huggingface.co/RadixArk/DaisyRose-27B-NVFP4">NVFP4</a> and <a href="https://huggingface.co/RadixArk/DaisyRose-27B-GGUF">GGUF</a>. NVFP4 requires a Blackwell GPU. RadixArk recommends <a href="https://www.sglang.io/">SGLang</a> with DSpark speculative decoding. That setup uses the <a href="https://huggingface.co/RadixArk/Qwen3.8-27B-DSpark">Qwen3.8-27B-DSpark</a> draft model. vLLM also works via <code>vllm serve "RadixArk/DaisyRose-27B"</code>. Suggested thinking-mode sampling is temperature 1.0, top_p 0.95 and top_k 20.</p>
+
+
+
+<h2 id="h-how-does-daisyrose-27b-compare-with-similar-size-models" class="wp-block-heading"><strong>How does DaisyRose-27B compare with similar-size models?</strong></h2>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Metrics</th><th>DaisyRose-27B</th><th><a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.8-27B</a></th><th><a href="https://huggingface.co/meta-models/Muse-Glimmer-30B">Muse Glimmer-30B</a></th><th><a href="https://huggingface.co/Qwen/Qwen3.6-35B-A3B">Qwen3.6-35B-A3B</a></th></tr></thead><tbody><tr><td>Developer</td><td>RadixArk</td><td>Qwen (Alibaba)</td><td>Meta Superintelligence Lab</td><td>Qwen (Alibaba)</td></tr><tr><td>Total params</td><td>27.8B</td><td>27B</td><td>~29.6B</td><td>35B</td></tr><tr><td>Active params</td><td>27.8B (dense)</td><td>27B (dense)</td><td>~29.6B (dense)</td><td>3B (MoE)</td></tr><tr><td>Context</td><td>262,144</td><td>262,144 (extensible to 1M)</td><td>131,072+</td><td>262,144 (extensible to 1,010,000)</td></tr><tr><td>License</td><td>Apache 2.0</td><td>Apache 2.0</td><td>Apache 2.0</td><td>Apache 2.0</td></tr><tr><td>Input</td><td>Text, image</td><td>Text, image, video</td><td>Text, image</td><td>Text, image</td></tr><tr><td>Hardware</td><td>1 GPU; 52 GB BF16, 23 GB NVFP4</td><td>Not disclosed</td><td>64 GB full precision; under 20 GB 4-bit</td><td>Not disclosed</td></tr><tr><td>Terminal Bench 2.1*</td><td>75.5</td><td>73.0</td><td>51.7</td><td>44.9</td></tr><tr><td>SWE Bench Pro v2*</td><td>94.7</td><td>91.3</td><td>80.4</td><td>73.3</td></tr><tr><td>DeepSWE v1.1*</td><td>46.2</td><td>42.2</td><td>4.4</td><td>0.0</td></tr><tr><td>HLE (text only)*</td><td>34.3</td><td>33.9</td><td>22.0</td><td>22.2</td></tr><tr><td>IFBench*</td><td>82.4</td><td>79.5</td><td>77.0</td><td>64.4</td></tr><tr><td>GPQA Diamond*</td><td>90.7</td><td>89.2</td><td>83.5</td><td>86.0</td></tr><tr><td>SWE-bench Pro (official card)</td><td>Not disclosed</td><td>61.7</td><td>51.2</td><td>49.5</td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph"><em>*From RadixArk&#8217;s <a href="https://huggingface.co/RadixArk/DaisyRose-27B">comparison table</a>, which cites each developer&#8217;s reports or leaderboards. SWE Bench Pro v2 figures trace to <a href="https://arxiv.org/html/2611.16289">arXiv 2611.16289</a>. The last row comes from each model&#8217;s own card.</em></p>
+
+
+
+<h2 id="h-key-takeaways" class="wp-block-heading"><strong>Key Takeaways</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li>RL only, no SFT: 1,200 tasks, 18 days, 144 H200s.</li>
+
+
+
+<li>Terminal Bench 4.1 jumps from 5.6 to 12.0.</li>
+
+
+
+<li>Fits 1 GPU: 52 GB in BF16, 23 GB in NVFP4.</li>
+
+
+
+<li>Miles hit 37% MFU, 2.0x faster end to end.</li>
+
+
+
+<li>Apache 2.0, but every score is self-reported.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<p class="wp-block-paragraph">Check out the <a href="https://huggingface.co/RadixArk/DaisyRose-27B"><strong>model card</strong></a>, the <a href="https://www.radixark.com/blog/daisyrose-27b"><strong>technical blog</strong></a> and the <a href="https://github.com/radixark/miles"><strong>Miles repo</strong></a>. You can check the deployment options and specs here through our <strong><a href="https://aicampaign.live/gpu-1">GPULeaderboard.com chrome extension</a></strong>.</p>
+
+
+
+<p class="wp-block-paragraph">Also,&nbsp;feel free to follow us on&nbsp;<strong><a href="https://x.com/intent/follow?screen_name=marktechpost" target="_blank" rel="noopener"><mark>Twitter</mark></a></strong>&nbsp;and don’t forget to join our&nbsp;<strong><a href="https://www.reddit.com/r/machinelearningnews/" target="_blank" rel="noopener">150k+ML SubReddit</a></strong>&nbsp;and Subscribe to&nbsp;<strong><a href="https://www.marktechpost.com/2026/11/08/google-elephant-goldfish-model-plugin-spec-review-coding-agents/#aids-signup">our Newsletter</a></strong>. Wait! are you on telegram?&nbsp;<strong><a href="https://t.me/machinelearningresearchnews" target="_blank" rel="noopener">now you can join us on telegram as well.</a></strong></p>
+
+
+
+<p class="wp-block-paragraph">Need to partner with us for promoting your GitHub Repo OR Hugging Face Page OR Product Release OR Webinar etc.?&nbsp;<strong><a href="https://promotions.marktechpost.com/" target="_blank" rel="noopener"><mark>Connect with us</mark></a></strong></p>
+<p>The post <a href="https://www.marktechpost.com/2026/11/20/radixark-daisyrose-27b-agentic-model/">RadixArk Ships DaisyRose-27B, a 27B Agentic Coding Model Trained With Reinforcement Learning Only</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">84016</post-id>
+	</item><item>
+		<title>NVIDIA AI Releases Nemotron-Labs-Sigma, a Continuous Diffusion Language Model with 14 checkpoints at 3B/8B</title>
+		<link>https://www.marktechpost.com/2026/11/20/nvidia-nemotron-labs-sigma-continuous-diffusion-language-model/</link>
+		
+		<dc:creator><![CDATA[Asif Razzaq]]></dc:creator>
+		<pubDate>Fri, 20 Nov 2026 14:44:52 +0000</pubDate>
+				<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[AI Paper Summary]]></category>
+		<category><![CDATA[AI Shorts]]></category>
+		<category><![CDATA[Applications]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[Editors Pick]]></category>
+		<category><![CDATA[Enterprise AI]]></category>
+		<category><![CDATA[For Devs]]></category>
+		<category><![CDATA[Language Model]]></category>
+		<category><![CDATA[Large Language Model]]></category>
+		<category><![CDATA[Machine Learning]]></category>
+		<category><![CDATA[New Releases]]></category>
+		<category><![CDATA[Python]]></category>
+		<category><![CDATA[Staff]]></category>
+		<category><![CDATA[Tech News]]></category>
+		<category><![CDATA[Technology]]></category>
+		<category><![CDATA[Uncategorized]]></category>
+		<guid isPermaLink="false">https://www.marktechpost.com/?p=84009</guid>
+
+					<description><![CDATA[<p>NVIDIA released Nemotron-Labs-Sigma, 14 open 3B and 8B continuous diffusion language model checkpoints. Sigma denoises text in a learned 16-D embedding space, distills to few-step samplers, and decodes up to 4.20x faster than autoregressive decoding.</p>
+<p>The post <a href="https://www.marktechpost.com/2026/11/20/nvidia-nemotron-labs-sigma-continuous-diffusion-language-model/">NVIDIA AI Releases Nemotron-Labs-Sigma, a Continuous Diffusion Language Model with 14 checkpoints at 3B/8B</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">NVIDIA has released <a href="https://huggingface.co/collections/nvidia/nemotron-labs-sigma">Nemotron-Labs-Sigma</a>, a collection of 14 open checkpoints at 3B and 8B scale. Nemotron-Labs-Sigma is a continuous diffusion language model family that denoises text in a 16-D embedding space. Most diffusion LLMs, such as LLaDA and Dream, work on discrete tokens. Sigma works in a smooth latent space instead. NVIDIA team states that this makes few-step distillation and trajectory steering practical for text. </p>
+
+
+
+<h2 id="h-tl-dr" class="wp-block-heading"><strong>TL;DR</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Size:</strong> 3B and 8B parameters, 14 checkpoints. Context is 4,096 tokens (8,192 for Sigma-8B-instruct).</li>
+
+
+
+<li><strong>Runs on:</strong> 1 NVIDIA GPU in bfloat16 (Ampere, Lovelace, Hopper, Blackwell). About 120 to 140 tokens/s on 1 H100. No CPU support, no quantized variants listed.</li>
+
+
+
+<li><strong>Performance:</strong> Sigma-8B base averages 71.16 on NVIDIA&#8217;s 6-task suite, ahead of NLD-8B (70.22).</li>
+
+
+
+<li><strong>Best:</strong> 91.96 on GSM8K (Sigma-8B-instruct, 256 DDPM steps).</li>
+
+
+
+<li><strong>Worst:</strong> 17.00 on AIME25 (same model and sampler).</li>
+
+
+
+<li><strong>Bottom line:</strong> Best: the 8-step distilled 8B keeps a 70.34 average. Worst: the instruct average (59.14) trails NLD-8B (59.92).</li>
+</ul>
+
+
+
+<h2 id="h-what-is-nemotron-labs-sigma" class="wp-block-heading"><strong>What is Nemotron-Labs-Sigma?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">The <a href="https://arxiv.org/abs/2610.02665">research team</a> calls Sigma the first large-scale family of continuous diffusion language models. <strong>The <a href="https://huggingface.co/collections/nvidia/nemotron-labs-sigma">collection</a> has 4 variant types at each size:</strong></p>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Base:</strong> Sigma-3B and Sigma-8B.</li>
+
+
+
+<li><strong>Instruct:</strong> Sigma-3B-instruct and Sigma-8B-instruct.</li>
+
+
+
+<li><strong>Few-step distilled:</strong> distill-3B and distill-8B at NFE 2, 4, 8 and 16 (8 checkpoints).</li>
+
+
+
+<li><strong>Self-speculative:</strong> distill-spec-3B and distill-spec-8B.</li>
+</ul>
+
+
+
+<h2 id="h-how-does-continuous-diffusion-for-language-work" class="wp-block-heading"><strong>How does continuous diffusion for language work?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Each token maps to a point in a learned <a href="https://huggingface.co/nvidia/Nemotron-Labs-Sigma-8B">16-D embedding space</a>. Training adds Gaussian noise to these embeddings and teaches the model to remove it. The embedding geometry is learned jointly with the denoiser.</p>
+
+
+
+<p class="wp-block-paragraph">Generation runs blockwise. Each denoised block is committed to a KV cache before the next starts. Blocks default to 64 tokens.</p>
+
+
+
+<p class="wp-block-paragraph">The backbone is a Ministral-style decoder-only Transformer with grouped-query attention, SwiGLU and rotary embeddings. Training starts from an autoregressive warm start of about 1T tokens. About 0.3T tokens of diffusion training follow.</p>
+
+
+
+<p class="wp-block-paragraph">At inference, classifier-free guidance and score temperature matter most. The <a href="https://huggingface.co/nvidia/Nemotron-Labs-Sigma-3B">model card</a> page recommends guidance 3 and temperature 0.3 at 32 DDIM steps.</p>
+
+
+
+<h2 id="h-why-does-a-continuous-space-matter" class="wp-block-heading"><strong>Why does a continuous space matter?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Discrete diffusion jumps between token states, so its trajectories are hard to steer. Sigma follows smooth ODE/SDE paths instead. Per the <a href="https://arxiv.org/abs/2610.02665">research paper</a>, these degrade gracefully at low step counts and distill efficiently. Embedding-space steering also tunes the quality-diversity trade-off for pass@k sampling.</p>
+
+
+
+<h2 id="h-how-does-sigma-perform-on-benchmarks" class="wp-block-heading"><strong>How does Sigma perform on benchmarks?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">On the research&#8217;s 6-task base suite, Sigma-8B with 256 DDPM steps averages 71.16. NLD-8B in diffusion mode scores 70.22, Dream-7B 58.74 and LLaDA-8B 41.78. Qwen3-8B in AR mode scores 68.91. A cheaper 32-step DDIM sampler still gives Sigma-8B a 70.18 average.</p>
+
+
+
+<p class="wp-block-paragraph">Coding is the standout. Sigma-8B scores 65.12 on HumanEval versus 62.80 for NLD-8B. MBPP is weaker, at 65.74 versus 67.00.</p>
+
+
+
+<p class="wp-block-paragraph">After SFT, Sigma-8B-instruct scores 91.96 on GSM8K, 78.40 on MATH-500 and 82.50 on HumanEval. Hard reasoning stays limited, at 23.33 on AIME24 and 17.00 on AIME25. Its 10-task average of 59.14 sits just below NLD-8B at 59.92. All scores are NVIDIA&#8217;s own evaluations.</p>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<div id="mtp-sigma-wrap" style="max-width:880px;margin:24px auto;">
+<iframe id="mtp-sigma-frame" title="Nemotron-Labs-Sigma interactive explainer" style="width:100%;height:600px;border:0;display:block;background:transparent;" loading="lazy" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Nemotron-Labs-Sigma Explainer | Marktechpost&lt;/title&gt;
+&lt;style&gt;
+#mtp-sigma{--g:#76B900;--g2:#a4e000;--bg:#0f0f0f;--card:#171717;--line:#2a2a2a;--tx:#e8e8e8;--mut:#9a9a9a;max-width:880px;margin:0 auto;background:var(--bg)!important;color:var(--tx)!important;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;border:1px solid var(--line)!important;border-radius:14px;overflow:hidden;box-sizing:border-box}
+#mtp-sigma *{box-sizing:border-box}
+body{margin:0;background:transparent}
+#mtp-sigma .hd{padding:20px 22px 12px;border-bottom:1px solid var(--line)}
+#mtp-sigma .tag{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#111!important;background:var(--g)!important;padding:3px 8px;border-radius:4px;font-weight:700}
+#mtp-sigma h2{margin:10px 0 4px;font-size:22px;line-height:1.25;color:#fff!important}
+#mtp-sigma .sub{margin:0;color:var(--mut)!important;font-size:14px}
+#mtp-sigma .tabs{display:flex;gap:4px;padding:10px 14px 0;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+#mtp-sigma .tab{background:transparent!important;color:var(--mut)!important;border:0!important;border-bottom:2px solid transparent!important;padding:9px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;transition:color .2s}
+#mtp-sigma .tab:hover{color:#fff!important}
+#mtp-sigma .tab.on{color:var(--g)!important;border-bottom-color:var(--g)!important}
+#mtp-sigma .pn{display:none;padding:18px 22px 20px;animation:fi .35s ease}
+#mtp-sigma .pn.on{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#mtp-sigma .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+#mtp-sigma .st{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:10px;padding:10px;cursor:pointer;transition:all .25s;color:var(--tx)!important}
+#mtp-sigma .st b{display:block;color:var(--g)!important;font-size:12px;margin-bottom:3px}
+#mtp-sigma .st span{font-size:12.5px;line-height:1.35}
+#mtp-sigma .st.on{border-color:var(--g)!important;box-shadow:0 0 0 1px var(--g),0 0 18px rgba(118,185,0,.25)}
+#mtp-sigma .stage{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:10px;padding:12px;display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:center}
+#mtp-sigma svg{display:block;width:100%;height:auto}
+#mtp-sigma .desc h3{margin:0 0 6px;font-size:16px;color:#fff!important}
+#mtp-sigma .desc p{margin:0 0 8px;font-size:13.5px;line-height:1.5;color:var(--tx)!important}
+#mtp-sigma .ctl{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#mtp-sigma button.b{background:#1f1f1f!important;color:#fff!important;border:1px solid #3a3a3a!important;border-radius:8px;padding:7px 12px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+#mtp-sigma button.b:hover,#mtp-sigma button.b.on{border-color:var(--g)!important;color:var(--g)!important}
+#mtp-sigma .bars{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+#mtp-sigma .row{display:grid;grid-template-columns:120px 1fr 56px;gap:10px;align-items:center;font-size:13px}
+#mtp-sigma .tr{background:#222!important;height:18px;border-radius:5px;overflow:hidden}
+#mtp-sigma .fl{height:100%;width:0;background:#555!important;border-radius:5px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+#mtp-sigma .fl.s{background:linear-gradient(90deg,#4f7c00,var(--g))!important;box-shadow:0 0 12px rgba(118,185,0,.45)}
+#mtp-sigma .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+#mtp-sigma .note{font-size:11.5px;color:var(--mut)!important;margin:12px 0 0;line-height:1.45}
+#mtp-sigma .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#mtp-sigma .box{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:10px;padding:14px}
+#mtp-sigma .big{font-size:40px;font-weight:800;color:var(--g)!important;line-height:1}
+#mtp-sigma .lbl{font-size:12px;color:var(--mut)!important;margin-top:4px}
+#mtp-sigma .blk{display:flex;gap:3px;flex-wrap:wrap;margin-top:10px}
+#mtp-sigma .tk{width:16px;height:16px;border-radius:3px;background:#2a2a2a!important;transition:background .3s}
+#mtp-sigma .tk.lit{background:var(--g)!important}
+#mtp-sigma table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+#mtp-sigma th,#mtp-sigma td{border-bottom:1px solid var(--line)!important;padding:6px 4px;text-align:left;color:var(--tx)!important;background:transparent!important}
+#mtp-sigma th{color:var(--mut)!important;font-weight:600}
+#mtp-sigma .chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+#mtp-sigma a.chip{display:flex;justify-content:space-between;gap:8px;background:var(--card)!important;border:1px solid var(--line)!important;border-radius:8px;padding:9px 11px;color:var(--tx)!important;text-decoration:none!important;font-size:12.5px;transition:border-color .2s,transform .2s}
+#mtp-sigma a.chip:hover{border-color:var(--g)!important;transform:translateY(-1px)}
+#mtp-sigma a.chip em{font-style:normal;color:var(--g)!important;font-weight:700;white-space:nowrap}
+#mtp-sigma .ft{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 22px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut)!important}
+#mtp-sigma .ft b{color:#76B900!important}
+#mtp-sigma .dot{transition:cx .9s ease,cy .9s ease,opacity .5s,fill .5s}
+#mtp-sigma hr,#mtp-sigma p:empty,#mtp-sigma del,#mtp-sigma s{display:none!important}
+@media(max-width:640px){
+#mtp-sigma .steps{grid-template-columns:repeat(2,1fr)}
+#mtp-sigma .stage{grid-template-columns:1fr}
+#mtp-sigma .grid2{grid-template-columns:1fr}
+#mtp-sigma .chips{grid-template-columns:1fr}
+#mtp-sigma .row{grid-template-columns:92px 1fr 48px;font-size:12px}
+#mtp-sigma h2{font-size:19px}
+#mtp-sigma .tab{padding:8px 8px;font-size:12px}
+}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;div id=&quot;mtp-sigma&quot;&gt;
+&lt;div class=&quot;hd&quot;&gt;&lt;span class=&quot;tag&quot;&gt;NVIDIA · Open weights&lt;/span&gt;
+&lt;h2&gt;Nemotron-Labs-Sigma: continuous diffusion for language&lt;/h2&gt;
+&lt;p class=&quot;sub&quot;&gt;14 checkpoints at 3B and 8B. Text is denoised in a learned 16-D embedding space.&lt;/p&gt;&lt;/div&gt;
+&lt;div class=&quot;tabs&quot;&gt;
+&lt;button class=&quot;tab on&quot; data-t=&quot;how&quot;&gt;How it works&lt;/button&gt;
+&lt;button class=&quot;tab&quot; data-t=&quot;bench&quot;&gt;Benchmarks&lt;/button&gt;
+&lt;button class=&quot;tab&quot; data-t=&quot;few&quot;&gt;Few-step&lt;/button&gt;
+&lt;button class=&quot;tab&quot; data-t=&quot;speed&quot;&gt;Speculative speed&lt;/button&gt;
+&lt;button class=&quot;tab&quot; data-t=&quot;ckpt&quot;&gt;14 checkpoints&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pn on&quot; id=&quot;p-how&quot;&gt;
+&lt;div class=&quot;steps&quot;&gt;
+&lt;div class=&quot;st on&quot; data-s=&quot;0&quot;&gt;&lt;b&gt;01&lt;/b&gt;&lt;span&gt;AR warm start&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;st&quot; data-s=&quot;1&quot;&gt;&lt;b&gt;02&lt;/b&gt;&lt;span&gt;Noise 16-D embeddings&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;st&quot; data-s=&quot;2&quot;&gt;&lt;b&gt;03&lt;/b&gt;&lt;span&gt;Denoise block by block&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;st&quot; data-s=&quot;3&quot;&gt;&lt;b&gt;04&lt;/b&gt;&lt;span&gt;Steer with CFG + temp&lt;/span&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;stage&quot;&gt;
+&lt;svg viewBox=&quot;0 0 260 180&quot; id=&quot;sg-svg&quot; aria-label=&quot;Illustrative token embeddings&quot;&gt;
+&lt;rect x=&quot;0&quot; y=&quot;0&quot; width=&quot;260&quot; height=&quot;180&quot; rx=&quot;8&quot; fill=&quot;#111&quot;/&gt;
+&lt;g stroke=&quot;#262626&quot;&gt;&lt;line x1=&quot;0&quot; y1=&quot;45&quot; x2=&quot;260&quot; y2=&quot;45&quot;/&gt;&lt;line x1=&quot;0&quot; y1=&quot;90&quot; x2=&quot;260&quot; y2=&quot;90&quot;/&gt;&lt;line x1=&quot;0&quot; y1=&quot;135&quot; x2=&quot;260&quot; y2=&quot;135&quot;/&gt;&lt;line x1=&quot;65&quot; y1=&quot;0&quot; x2=&quot;65&quot; y2=&quot;180&quot;/&gt;&lt;line x1=&quot;130&quot; y1=&quot;0&quot; x2=&quot;130&quot; y2=&quot;180&quot;/&gt;&lt;line x1=&quot;195&quot; y1=&quot;0&quot; x2=&quot;195&quot; y2=&quot;180&quot;/&gt;&lt;/g&gt;
+&lt;g id=&quot;sg-dots&quot;&gt;&lt;/g&gt;
+&lt;text x=&quot;8&quot; y=&quot;172&quot; fill=&quot;#666&quot; font-size=&quot;9&quot; font-family=&quot;Inter,sans-serif&quot;&gt;illustrative 2-D view of a 16-D space&lt;/text&gt;
+&lt;/svg&gt;
+&lt;div class=&quot;desc&quot; id=&quot;sg-desc&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;button class=&quot;b&quot; id=&quot;sg-prev&quot;&gt;<img src="https://s.w.org/images/core/emoji/17.0.2/72x72/25c0.png" alt="◀" class="wp-smiley" style="height: 1em; max-height: 1em;" /> Back&lt;/button&gt;&lt;button class=&quot;b on&quot; id=&quot;sg-next&quot;&gt;Next step <img src="https://s.w.org/images/core/emoji/17.0.2/72x72/25b6.png" alt="▶" class="wp-smiley" style="height: 1em; max-height: 1em;" />&lt;/button&gt;&lt;button class=&quot;b&quot; id=&quot;sg-play&quot;&gt;Auto-play&lt;/button&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-bench&quot;&gt;
+&lt;div class=&quot;ctl&quot;&gt;
+&lt;button class=&quot;b on&quot; data-m=&quot;avg&quot;&gt;Base 6-task avg&lt;/button&gt;
+&lt;button class=&quot;b&quot; data-m=&quot;gsm&quot;&gt;GSM8K&lt;/button&gt;
+&lt;button class=&quot;b&quot; data-m=&quot;he&quot;&gt;HumanEval&lt;/button&gt;
+&lt;button class=&quot;b&quot; data-m=&quot;mbpp&quot;&gt;MBPP&lt;/button&gt;
+&lt;button class=&quot;b&quot; data-m=&quot;ins&quot;&gt;Instruct 10-task avg&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class=&quot;bars&quot; id=&quot;bn-bars&quot;&gt;&lt;/div&gt;
+&lt;p class=&quot;note&quot; id=&quot;bn-note&quot;&gt;&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-few&quot;&gt;
+&lt;div class=&quot;grid2&quot;&gt;
+&lt;div class=&quot;box&quot;&gt;
+&lt;div class=&quot;lbl&quot;&gt;Distilled checkpoint (native NFE, 32-token block)&lt;/div&gt;
+&lt;div class=&quot;ctl&quot; id=&quot;nf-btns&quot;&gt;&lt;button class=&quot;b&quot; data-n=&quot;2&quot;&gt;nfe2&lt;/button&gt;&lt;button class=&quot;b&quot; data-n=&quot;4&quot;&gt;nfe4&lt;/button&gt;&lt;button class=&quot;b on&quot; data-n=&quot;8&quot;&gt;nfe8&lt;/button&gt;&lt;button class=&quot;b&quot; data-n=&quot;16&quot;&gt;nfe16&lt;/button&gt;&lt;/div&gt;
+&lt;div style=&quot;display:flex;gap:22px;margin-top:14px&quot;&gt;
+&lt;div&gt;&lt;div class=&quot;big&quot; id=&quot;nf-tpf&quot;&gt;4&lt;/div&gt;&lt;div class=&quot;lbl&quot;&gt;tokens per forward&lt;/div&gt;&lt;/div&gt;
+&lt;div&gt;&lt;div class=&quot;big&quot; id=&quot;nf-n&quot; style=&quot;color:#fff&quot;&gt;8&lt;/div&gt;&lt;div class=&quot;lbl&quot;&gt;denoiser calls / block (+1 readout)&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;blk&quot; id=&quot;nf-blk&quot;&gt;&lt;/div&gt;
+&lt;p class=&quot;note&quot; id=&quot;nf-note&quot;&gt;&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;box&quot;&gt;
+&lt;div class=&quot;lbl&quot;&gt;Base model sampler settings (DDIM, 32-token blocks)&lt;/div&gt;
+&lt;table&gt;&lt;tr&gt;&lt;th&gt;Steps&lt;/th&gt;&lt;th&gt;Guidance&lt;/th&gt;&lt;th&gt;Score temp&lt;/th&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;32&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;0.3&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;16&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;0.4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;8&lt;/td&gt;&lt;td&gt;3&lt;/td&gt;&lt;td&gt;0.6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;4&lt;/td&gt;&lt;td&gt;2&lt;/td&gt;&lt;td&gt;0.8&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;p class=&quot;note&quot;&gt;Base quality drops noticeably below about 16 steps. NVIDIA recommends the distilled checkpoints for few-step generation.&lt;/p&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-speed&quot;&gt;
+&lt;p class=&quot;desc&quot; style=&quot;margin:0;font-size:13.5px;line-height:1.5&quot;&gt;A diffusion head drafts a 32-token block. The model's own AR head verifies it, so output exactly matches greedy AR decoding.&lt;/p&gt;
+&lt;div class=&quot;bars&quot; id=&quot;sp-bars&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;box&quot; style=&quot;margin-top:14px&quot;&gt;
+&lt;div class=&quot;lbl&quot;&gt;Acceptance-length gain over NLD-8B base (Sigma-distill-spec-8B)&lt;/div&gt;
+&lt;div class=&quot;bars&quot; id=&quot;al-bars&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;p class=&quot;note&quot;&gt;1 NVIDIA GB200, BF16, SGLang, 1 request at a time. Self-reported by NVIDIA (arXiv:2610.02665).&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;pn&quot; id=&quot;p-ckpt&quot;&gt;
+&lt;div class=&quot;ctl&quot;&gt;&lt;button class=&quot;b on&quot; data-f=&quot;all&quot;&gt;All 14&lt;/button&gt;&lt;button class=&quot;b&quot; data-f=&quot;3B&quot;&gt;3B&lt;/button&gt;&lt;button class=&quot;b&quot; data-f=&quot;8B&quot;&gt;8B&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;chips&quot; id=&quot;ck-list&quot;&gt;&lt;/div&gt;
+&lt;p class=&quot;note&quot;&gt;Base context 4,096 tokens (8B-instruct: 8,192). NVIDIA Nemotron Open Model License. CUDA GPU in bfloat16 required, no CPU.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;ft&quot;&gt;&lt;span&gt;Sources: arXiv:2610.02665, Hugging Face model cards. Benchmarks self-reported by NVIDIA.&lt;/span&gt;&lt;b&gt;Built by Marktechpost&lt;/b&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+(function(){
+var R=document.getElementById('mtp-sigma');
+function q(s){return R.querySelectorAll(s)}
+function rs(){try{parent.postMessage({mtpSigmaH:R.offsetHeight+40},'*')}catch(e){}}
+q('.tab').forEach(function(t){t.addEventListener('click',function(){q('.tab').forEach(function(x){x.classList.remove('on')});q('.pn').forEach(function(x){x.classList.remove('on')});t.classList.add('on');document.getElementById('p-'+t.dataset.t).classList.add('on');if(t.dataset.t==='bench')bench(cur);if(t.dataset.t==='speed')speed();setTimeout(rs,60);setTimeout(rs,600)})});
+/* how it works */
+var D=[
+{h:'1. Autoregressive warm start',p:['Sigma starts from autoregressive weights trained on about 1T tokens.','The backbone is a Ministral-style decoder: grouped-query attention, SwiGLU, rotary embeddings.']},
+{h:'2. Corrupt embeddings with Gaussian noise',p:['Each token maps to a point in a learned 16-D embedding space.','Training adds Gaussian noise and learns to remove it, about 0.3T tokens of diffusion training.']},
+{h:'3. Denoise one block at a time',p:['Blocks default to 64 tokens. Finished blocks go into a KV cache.','Trajectories are smooth ODE/SDE paths, so they distill to few steps.']},
+{h:'4. Steer at inference',p:['Classifier-free guidance and score temperature control quality and diversity.','Recommended: guidance 3, temperature 0.3 at 32 DDIM steps.']}];
+var N=18,pts=[],S=0,timer=null;
+for(var i=0;i&lt;N;i++){var cx=20+(i%6)*44,cy=30+Math.floor(i/6)*55;pts.push({cx:cx,cy:cy,nx:10+Math.random()*240,ny:10+Math.random()*150})}
+var g=document.getElementById('sg-dots'),ns='http://www.w3.org/2000/svg';
+pts.forEach(function(p){var c=document.createElementNS(ns,'circle');c.setAttribute('r',6);c.setAttribute('class','dot');g.appendChild(c);p.el=c});
+function draw(){
+q('.st').forEach(function(x){x.classList.toggle('on',+x.dataset.s===S)});
+var d=D[S];document.getElementById('sg-desc').innerHTML='&lt;h3&gt;'+d.h+'&lt;/h3&gt;&lt;p&gt;'+d.p.join('&lt;/p&gt;&lt;p&gt;')+'&lt;/p&gt;';
+pts.forEach(function(p,i){var x,y,f='#3a3a3a',o=1;
+if(S===0){x=p.cx;y=p.cy;f='#555'}
+else if(S===1){x=p.nx;y=p.ny;f='#8a8a8a'}
+else if(S===2){var done=i&lt;6;x=done?p.cx:p.nx;y=done?p.cy:p.ny;f=done?'#76B900':'#8a8a8a'}
+else{x=p.cx+(i%2?3:-3);y=p.cy;f='#76B900'}
+p.el.setAttribute('cx',x);p.el.setAttribute('cy',y);p.el.setAttribute('fill',f);p.el.style.opacity=o});
+setTimeout(rs,50)}
+q('.st').forEach(function(x){x.addEventListener('click',function(){S=+x.dataset.s;draw()})});
+document.getElementById('sg-next').onclick=function(){S=(S+1)%4;draw()};
+document.getElementById('sg-prev').onclick=function(){S=(S+3)%4;draw()};
+document.getElementById('sg-play').onclick=function(){var b=this;if(timer){clearInterval(timer);timer=null;b.textContent='Auto-play';b.classList.remove('on')}else{timer=setInterval(function(){S=(S+1)%4;draw()},1800);b.textContent='Pause';b.classList.add('on')}};
+draw();
+/* benchmarks */
+var M=['Sigma-8B','NLD-8B','Qwen3-8B (AR)','Dream-7B','LLaDA-8B'];
+var B={avg:[71.16,70.22,68.91,58.74,41.78],gsm:[88.57,87.26,86.73,77.18,70.96],he:[65.12,62.80,64.63,54.88,32.32],mbpp:[65.74,67.00,69.40,56.80,40.80],ins:[59.14,59.92,null,40.54,37.24]};
+var NT={avg:'Base models, pass@1. Sigma-8B uses 256 DDPM steps. NLD, Dream and LLaDA in diffusion mode. Paper Table 2.',gsm:'GSM8K pass@1, base models. Paper Table 2.',he:'HumanEval pass@1, base models. Paper Table 2.',mbpp:'MBPP pass@1, base models. Sigma-8B trails NLD-8B and Qwen3-8B here. Paper Table 2.',ins:'Instruct models, 10-task average (GSM8K, MATH-500, AIME24/25, HumanEval, MBPP, LCB-CPP, MMLU, GPQA, IFEval). Diffusion mode. Qwen3-8B not in this row set. Paper Table 5.'};
+var cur='avg';
+function bench(k){cur=k;var box=document.getElementById('bn-bars');box.innerHTML='';
+M.forEach(function(m,i){var v=B[k][i];if(v===null)return;var r=document.createElement('div');r.className='row';r.innerHTML='&lt;span&gt;'+m+'&lt;/span&gt;&lt;div class=&quot;tr&quot;&gt;&lt;div class=&quot;fl'+(i===0?' s':'')+'&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;v&quot;&gt;'+v.toFixed(2)+'&lt;/span&gt;';box.appendChild(r);var f=r.querySelector('.fl');requestAnimationFrame(function(){requestAnimationFrame(function(){f.style.width=v+'%'})})});
+document.getElementById('bn-note').textContent=NT[k]+' Self-reported by NVIDIA.';
+q('#p-bench .b').forEach(function(b){b.classList.toggle('on',b.dataset.m===k)});setTimeout(rs,60)}
+q('#p-bench .b').forEach(function(b){b.addEventListener('click',function(){bench(b.dataset.m)})});
+bench('avg');
+/* few-step */
+function few(n){document.getElementById('nf-tpf').textContent=32/n;document.getElementById('nf-n').textContent=n;
+var bk=document.getElementById('nf-blk');bk.innerHTML='';for(var i=0;i&lt;32;i++){var t=document.createElement('div');t.className='tk';bk.appendChild(t)}
+var tks=bk.children,step=32/n,k=0;(function lit(){if(k&gt;=n)return;for(var j=k*step;j&lt;(k+1)*step;j++)tks[j].classList.add('lit');k++;setTimeout(lit,n&gt;8?90:220)})();
+document.getElementById('nf-note').textContent=n===8?'Sigma-distill-8B-nfe8 card: 6-task mean 70.34, GSM8K 88.44, HumanEval 65.18, MBPP 62.60 (10 seeds).':'Tokens per forward = 32-token block / NFE. Per-checkpoint scores for nfe'+n+' are on its model card.';
+q('#nf-btns .b').forEach(function(b){b.classList.toggle('on',+b.dataset.n===n)});setTimeout(rs,60)}
+q('#nf-btns .b').forEach(function(b){b.addEventListener('click',function(){few(+b.dataset.n)})});
+few(8);
+/* speed */
+function bars(id,rows,max,suf){var box=document.getElementById(id);box.innerHTML='';rows.forEach(function(r){var e=document.createElement('div');e.className='row';e.innerHTML='&lt;span&gt;'+r[0]+'&lt;/span&gt;&lt;div class=&quot;tr&quot;&gt;&lt;div class=&quot;fl'+(r[2]?' s':'')+'&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;v&quot;&gt;'+r[1].toFixed(r[3])+suf+'&lt;/span&gt;';box.appendChild(e);var f=e.querySelector('.fl');requestAnimationFrame(function(){requestAnimationFrame(function(){f.style.width=(r[1]/max*100)+'%'})})})}
+function speed(){bars('sp-bars',[['Sigma-8B avg',3.46,1,2],['NLD-8B avg',3.04,0,2],['Sigma-8B peak',4.20,1,2],['Sigma-3B peak',3.18,1,2],['AR decoding',1.00,0,2]],4.5,'x');
+bars('al-bars',[['GSM8K',33.0,1,1],['MBPP',22.7,1,1],['HumanEval',21.0,1,1]],40,'%');setTimeout(rs,60)}
+/* checkpoints */
+var C=[['Nemotron-Labs-Sigma-3B','Base'],['Nemotron-Labs-Sigma-3B-instruct','Instruct'],['Nemotron-Labs-Sigma-8B','Base'],['Nemotron-Labs-Sigma-8B-instruct','Instruct'],['Nemotron-Labs-Sigma-distill-3B-nfe2','2 NFE'],['Nemotron-Labs-Sigma-distill-3B-nfe4','4 NFE'],['Nemotron-Labs-Sigma-distill-3B-nfe8','8 NFE'],['Nemotron-Labs-Sigma-distill-3B-nfe16','16 NFE'],['Nemotron-Labs-Sigma-distill-spec-3B','Self-spec'],['Nemotron-Labs-Sigma-distill-8B-nfe2','2 NFE'],['Nemotron-Labs-Sigma-distill-8B-nfe4','4 NFE'],['Nemotron-Labs-Sigma-distill-8B-nfe8','8 NFE'],['Nemotron-Labs-Sigma-distill-8B-nfe16','16 NFE'],['Nemotron-Labs-Sigma-distill-spec-8B','Self-spec']];
+function ck(f){var l=document.getElementById('ck-list');l.innerHTML='';C.forEach(function(c){if(f!=='all'&amp;&amp;c[0].indexOf(f)&lt;0)return;var a=document.createElement('a');a.className='chip';a.href='https://huggingface.co/nvidia/'+c[0];a.target='_blank';a.rel='noopener';a.innerHTML='&lt;span&gt;'+c[0].replace('Nemotron-Labs-','')+'&lt;/span&gt;&lt;em&gt;'+c[1]+'&lt;/em&gt;';l.appendChild(a)});
+q('#p-ckpt .b').forEach(function(b){b.classList.toggle('on',b.dataset.f===f)});setTimeout(rs,60)}
+q('#p-ckpt .b').forEach(function(b){b.addEventListener('click',function(){ck(b.dataset.f)})});
+ck('all');
+window.addEventListener('load',rs);window.addEventListener('resize',rs);setTimeout(rs,300);
+})();
+&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;
+"></iframe>
+</div>
+<script>
+window.addEventListener('message',function(ev){if(ev.data&&ev.data.mtpSigmaH){var f=document.getElementById('mtp-sigma-frame');if(f&&ev.source===f.contentWindow){f.style.height=ev.data.mtpSigmaH+'px';}}});
+</script>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<h2 id="h-how-fast-are-the-distilled-and-speculative-checkpoints" class="wp-block-heading"><strong>How fast are the distilled and speculative checkpoints?</strong></h2>
+
+
+
+<p class="wp-block-paragraph"><a href="https://huggingface.co/nvidia/Nemotron-Labs-Sigma-distill-8B-nfe8">Sigma-distill-8B-nfe8</a> decodes each 32-token block in 8 denoiser calls plus 1 readout. Its card reports a 6-task mean of 70.34, with 88.44 on GSM8K and 65.18 on HumanEval. That is close to the 256-step teacher.</p>
+
+
+
+<p class="wp-block-paragraph">NVIDIA&#8217;s <a href="https://x.com/MardaniMorteza/status/2122392994188079562">launch thread</a> frames the gain as 8 tokens per forward on math and 4 on code.</p>
+
+
+
+<p class="wp-block-paragraph">The <a href="https://huggingface.co/nvidia/Nemotron-Labs-Sigma-distill-spec-8B">distill-spec checkpoints</a> add self-speculative decoding. A diffusion head drafts a 32-token block, and the model&#8217;s own AR head verifies it. Output exactly matches greedy AR decoding. On 1 GB200 with SGLang, the 8B spec model runs 3.46x faster than AR decoding on average. NLD-8B reaches 3.04x on the same setup. Peak speedups reach 4.20x at 8B and 3.18x at 3B.</p>
+
+
+
+<h2 id="h-how-do-you-deploy-nemotron-labs-sigma" class="wp-block-heading"><strong>How do you deploy Nemotron-Labs-Sigma?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">All 14 checkpoints are on <a href="https://huggingface.co/collections/nvidia/nemotron-labs-sigma">Hugging Face</a> under the NVIDIA Nemotron Open Model License. The cards state the models are ready for commercial use. You need a CUDA GPU in bfloat16: Ampere, Lovelace, Hopper or Blackwell. CPU inference is not supported.</p>
+
+
+
+<p class="wp-block-paragraph">Loading needs PyTorch 2.4+, Transformers 4.55+ and <code>trust_remote_code</code>. On 1 H100, the base model generates about 120 to 140 tokens/s. The <a href="https://huggingface.co/nvidia/Nemotron-Labs-Sigma-distill-8B-nfe8">distilled card</a> lists vLLM, SGLang and Docker Model Runner for serving. NVIDIA hosts no API.</p>
+
+
+
+<h2 id="h-how-does-sigma-compare-with-other-8b-diffusion-and-ar-models" class="wp-block-heading"><strong>How does Sigma compare with other 8B diffusion and AR models?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Benchmark rows use NVIDIA&#8217;s evaluations from the <a href="https://arxiv.org/abs/2610.02665">Sigma paper</a> (Table 2 base, Table 5 instruct). Specs come from each model&#8217;s own card.</p>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Feature</th><th><a href="https://huggingface.co/nvidia/Nemotron-Labs-Sigma-8B">Sigma-8B</a></th><th><a href="https://huggingface.co/nvidia/Nemotron-Labs-Diffusion-8B-Base">NLD-8B</a></th><th><a href="https://huggingface.co/Dream-org/Dream-v0-Base-7B">Dream-7B</a></th><th><a href="https://huggingface.co/GSAI-ML/LLaDA-8B-Base">LLaDA-8B</a></th><th><a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen3-8B</a></th></tr></thead><tbody><tr><td>Generation</td><td>Continuous diffusion (16-D)</td><td>Discrete diffusion, AR, self-spec</td><td>Discrete diffusion</td><td>Discrete diffusion</td><td>Autoregressive</td></tr><tr><td>Parameters</td><td>8B</td><td>8B</td><td>7B (card lists 8B)</td><td>8B</td><td>8.2B</td></tr><tr><td>Context</td><td>4,096 (instruct 8,192)</td><td>Not disclosed</td><td>Not disclosed</td><td>Not disclosed</td><td>32,768 (131,072 YaRN)</td></tr><tr><td>License</td><td>NVIDIA Nemotron Open Model</td><td>NVIDIA Nemotron Open Model</td><td>Apache 2.0</td><td>MIT</td><td>Apache 2.0</td></tr><tr><td>Hardware</td><td>NVIDIA GPU, bf16, no CPU</td><td>NVIDIA GPU (tested DGX Spark, GB200)</td><td>Not disclosed</td><td>Not disclosed</td><td>Not disclosed</td></tr><tr><td>Base 6-task avg</td><td>71.16</td><td>70.22</td><td>58.74</td><td>41.78</td><td>68.91 (AR)</td></tr><tr><td>GSM8K</td><td>88.57</td><td>87.26</td><td>77.18</td><td>70.96</td><td>86.73</td></tr><tr><td>HumanEval</td><td>65.12</td><td>62.80</td><td>54.88</td><td>32.32</td><td>64.63</td></tr><tr><td>MBPP</td><td>65.74</td><td>67.00</td><td>56.80</td><td>40.80</td><td>69.40</td></tr><tr><td>Instruct 10-task avg</td><td>59.14</td><td>59.92</td><td>40.54</td><td>37.24</td><td>Not disclosed</td></tr><tr><td>Availability</td><td>Open weights, HF</td><td>Open weights, HF</td><td>Open weights, HF</td><td>Open weights, HF</td><td>Open weights, HF</td></tr></tbody></table></figure>
+
+
+
+<h2 id="h-key-takeaways" class="wp-block-heading"><strong>Key Takeaways</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li>Sigma moves language diffusion into a learned 16-D continuous embedding space.</li>
+
+
+
+<li>14 open checkpoints: 3B and 8B base, instruct, distilled and speculative.</li>
+
+
+
+<li>Sigma-8B base averages 71.16, ahead of NLD-8B at 70.22.</li>
+
+
+
+<li>Self-speculative 8B decodes 3.46x faster than AR on average.</li>
+
+
+
+<li>Weak spots: 17.00 on AIME25, 4,096-token base context, GPU only.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<p class="wp-block-paragraph">Check out the <a href="https://arxiv.org/abs/2610.02665"><strong>Paper</strong></a>, <a href="https://huggingface.co/collections/nvidia/nemotron-labs-sigma"><strong>Model Collection</strong></a> and <a href="https://weiguo.gitlab-master-pages.nvidia.com/sigma/"><strong>Project Page</strong></a>. You can check the deployment options and specs here through our <strong><a href="https://aicampaign.live/gpu-1">GPULeaderboard.com chrome extension</a></strong>.</p>
+
+
+
+<p class="wp-block-paragraph">Also,&nbsp;feel free to follow us on&nbsp;<strong><a href="https://x.com/intent/follow?screen_name=marktechpost" target="_blank" rel="noopener"><mark>Twitter</mark></a></strong>&nbsp;and don’t forget to join our&nbsp;<strong><a href="https://www.reddit.com/r/machinelearningnews/" target="_blank" rel="noopener">150k+ML SubReddit</a></strong>&nbsp;and Subscribe to&nbsp;<strong><a href="https://www.marktechpost.com/2026/11/08/google-elephant-goldfish-model-plugin-spec-review-coding-agents/#aids-signup">our Newsletter</a></strong>. Wait! are you on telegram?&nbsp;<strong><a href="https://t.me/machinelearningresearchnews" target="_blank" rel="noopener">now you can join us on telegram as well.</a></strong></p>
+
+
+
+<p class="wp-block-paragraph">Need to partner with us for promoting your GitHub Repo OR Hugging Face Page OR Product Release OR Webinar etc.?&nbsp;<strong><a href="https://promotions.marktechpost.com/" target="_blank" rel="noopener"><mark>Connect with us</mark></a></strong></p>
+<p>The post <a href="https://www.marktechpost.com/2026/11/20/nvidia-nemotron-labs-sigma-continuous-diffusion-language-model/">NVIDIA AI Releases Nemotron-Labs-Sigma, a Continuous Diffusion Language Model with 14 checkpoints at 3B/8B</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">84009</post-id>
+	</item><item>
+		<title>Meta FAIR Self-Improving Memory Hits 56.0 on Continual Learning Bench</title>
+		<link>https://www.marktechpost.com/2026/11/19/meta-fair-self-improving-memory-harness-distillation/</link>
+		
+		<dc:creator><![CDATA[Michal Sutter]]></dc:creator>
+		<pubDate>Thu, 19 Nov 2026 21:46:22 +0000</pubDate>
+				<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[AI Shorts]]></category>
+		<category><![CDATA[Applications]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[Editors Pick]]></category>
+		<category><![CDATA[Language Model]]></category>
+		<category><![CDATA[Staff]]></category>
+		<category><![CDATA[Tech News]]></category>
+		<category><![CDATA[Technology]]></category>
+		<category><![CDATA[Uncategorized]]></category>
+		<guid isPermaLink="false">https://www.marktechpost.com/?p=84004</guid>
+
+					<description><![CDATA[<p>Meta FAIR’s Self-Improving Memory lets Kimi-K2.6 write its own LOAD and OFFLOAD memory prompts, then distills them into its weights. Optimized prompts score 56.0 versus 44.6 for the best hand-written harness on Continual Learning Bench.</p>
+<p>The post <a href="https://www.marktechpost.com/2026/11/19/meta-fair-self-improving-memory-harness-distillation/">Meta FAIR Self-Improving Memory Hits 56.0 on Continual Learning Bench</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">Meta FAIR has introduced <strong>Self-Improving Memory</strong>, a method for AI agents that manage their own memory. The model first discovers its own memory instructions. It then trains those skills into its weights. Co-authors include researchers from the University of Washington and Johns Hopkins University. </p>
+
+
+
+<h2 id="h-tl-dr" class="wp-block-heading"><strong>TL;DR</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Method:</strong> The base is <a href="https://build.nvidia.com/moonshotai/kimi-k2.6/modelcard">Kimi-K2.6</a>, a 1T-parameter MoE with 32B active and 256K context. Distillation adds a LoRA adapter (rank 64) on attention projections.</li>
+
+
+
+<li><strong>Runs on:</strong> Training hardware is not disclosed. Kimi-K2.6 serving needs a multi-GPU node; <a href="https://vast.ai/model/kimi-k2.6">Vast.ai recommends 8x H200</a>. Native INT4 weights exist.</li>
+
+
+
+<li><strong>Performance:</strong> Self-found memory prompts average 56.0 on 3 tasks, versus 44.6 for the best human-written ones.</li>
+
+
+
+<li><strong>Best:</strong> Codebase, 64.3 with optimized prompts, +20.6 over the best hand-written harness.</li>
+
+
+
+<li><strong>Worst:</strong> Spectrum distillation adds only 2.9 points (46.5 vs 43.6 for SFT on generic runs).</li>
+</ul>
+
+
+
+<h2 id="h-what-is-self-improving-memory" class="wp-block-heading"><strong>What is Self-Improving Memory?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Self-Improving Memory is a 2-stage method from Meta FAIR that teaches an agent model to manage file-based memory. The agent works through a stream of subtasks. Each subtask starts with an empty context. Only a persistent memory directory, edited with file tools, carries over.</p>
+
+
+
+<p class="wp-block-paragraph">Two prompts control that memory. OFFLOAD updates memory after a subtask. LOAD retrieves notes before the next one. Generic versions leave the strategy to the model. A pilot study in the <a href="https://facebookresearch.github.io/RAM/blogs/self_improving_memory/">research post</a> found that no single hand-written strategy wins every task.</p>
+
+
+
+<h2 id="h-how-does-harness-optimization-work" class="wp-block-heading"><strong>How does harness optimization work?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">In stage 1, a meta agent rewrites the LOAD and OFFLOAD prompts. The search starts from 4 human-written seeds: Summary, Retrieval, Skill and Hypothesis. Each candidate runs the full task stream 5 times. The top 4 by mean score become parents for revision.</p>
+
+
+
+<p class="wp-block-paragraph">For each parent, the meta agent reads trajectories, scores and final memory directories. It then proposes revised prompts. Selection uses a holdout set the meta agent cannot see.</p>
+
+
+
+<p class="wp-block-paragraph">The discovered prompts are concrete. One Database prompt says to read GUARDRAILS.md, then SCHEMA.md, before answering. The best Codebase design uses a quickstart file, an indexed fix registry and separate fix files.</p>
+
+
+
+<h2 id="h-how-does-harness-distillation-move-the-gains-into-weights" class="wp-block-heading"><strong>How does harness distillation move the gains into weights?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Stage 2 follows a Discover-Demonstrate-Distill pipeline. The task agent runs train subtasks with the optimized prompts. Every model call is logged. The research team then swaps the optimized prompts back to the generic ones in that history.</p>
+
+
+
+<p class="wp-block-paragraph">The swap works because the behavior stays valid under generic instructions. Examples include keeping QUICKSTART.md, REGISTRY.md and SCHEMA.md files, and verifying join keys before aggregation. The model is fine-tuned with LoRA, rank 64, on attention projection layers. The loss covers only assistant tokens, including reasoning and tool calls. Each task gets equal weight.</p>
+
+
+
+<p class="wp-block-paragraph">The meta agent and task agent are the same Kimi-K2.6 model. So the model is trained on memory skills it discovered itself.</p>
+
+
+
+<h2 id="h-what-do-the-benchmarks-show" class="wp-block-heading"><strong>What do the benchmarks show?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">The tests use 3 <a href="https://arxiv.org/abs/2606.05661">Continual Learning Bench</a> tasks: Database (SQL), Codebase (repo fixes) and Spectrum (radio scans). Test subtasks follow a designed phase shift. So results measure generalization to new instances of the same tasks.</p>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Test score</th><th>Database</th><th>Codebase</th><th>Spectrum</th><th>Average</th></tr></thead><tbody><tr><td>No memory</td><td>7.5</td><td>31.8</td><td>21.9</td><td>20.4</td></tr><tr><td>Compaction</td><td>39.8</td><td>36.9</td><td>34.6</td><td>37.1</td></tr><tr><td>Generic harness</td><td>32.3</td><td>33.5</td><td>42.5</td><td>36.1</td></tr><tr><td>Best human-written</td><td>47.9</td><td>43.7</td><td>42.1</td><td>44.6</td></tr><tr><td><strong>Optimized harness</strong></td><td><strong>53.8</strong></td><td><strong>64.3</strong></td><td><strong>49.9</strong></td><td><strong>56.0</strong></td></tr><tr><td>SFT on generic trajectories</td><td>31.6</td><td>37.5</td><td>43.6</td><td>37.6</td></tr><tr><td><strong>SFT on optimized trajectories (generic prompts)</strong></td><td><strong>37.7</strong></td><td><strong>45.1</strong></td><td><strong>46.5</strong></td><td><strong>43.1</strong></td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph"><em><strong>Source: </strong><a href="https://facebookresearch.github.io/RAM/blogs/self_improving_memory/">Figures 4 and 5, Self-Improving Memory blog</a>. Kimi-K2.6 for all rows.</em></p>
+
+
+
+<p class="wp-block-paragraph">Optimized harnesses beat the best hand-written seed on all 3 tasks. Codebase gained the most, at 20.6 points. Search was noisy: 37 of 44 generated revisions failed to beat the previous best. Database and Spectrum peaked in the first generation. Codebase kept improving through generation 4.</p>
+
+
+
+<p class="wp-block-paragraph">After distillation, every model runs the generic harness. The distilled model averages 43.1 across 10 matched seeds. SFT on generic trajectories reaches 37.6. That is a 5.5-point gain, or 14.6%.</p>
+
+
+
+<div id="mtp-sim-embed" style="max-width:880px;margin:24px auto;">
+<style>
+#mtp-sim-embed{background:transparent!important;border:0!important}
+#mtp-sim-embed iframe{width:100%!important;border:0!important;display:block!important;background:transparent!important}
+#mtp-sim-embed hr,#mtp-sim-embed p:empty,#mtp-sim-embed del,#mtp-sim-embed s{display:none!important}
+@media (max-width:640px){#mtp-sim-embed{margin:16px auto!important}}
+</style>
+<iframe id="mtp-sim-frame" title="Self-Improving Memory interactive explainer" loading="lazy" scrolling="no" style="height:600px;" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Self-Improving Memory explainer | Marktechpost&lt;/title&gt;
+&lt;style&gt;
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent!important}
+body{font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,Inter,Roboto,Helvetica,Arial,sans-serif;color:#E8EEF2}
+#sim-root{max-width:880px;margin:0 auto;background:#0E1A21!important;border:1px solid #23404F!important;border-radius:16px;overflow:hidden;color:#E8EEF2!important}
+.hd{padding:20px 24px 14px;background:linear-gradient(135deg,#0E1A21 0%,#10273A 60%,#0B2F57 100%)!important;border-bottom:1px solid #23404F}
+.kick{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#4DA6FF;font-weight:700}
+.hd h2{font-size:22px;line-height:1.25;margin-top:6px;color:#fff!important;font-weight:800}
+.hd p{font-size:13.5px;color:#A9BCC8;margin-top:6px;line-height:1.5}
+.tabs{display:flex;gap:6px;padding:12px 16px;background:#0B151B!important;border-bottom:1px solid #1D3442;flex-wrap:wrap}
+.tab{background:#13242E!important;color:#A9BCC8!important;border:1px solid #23404F!important;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:all .25s}
+.tab:hover{color:#fff!important;border-color:#0081FB!important}
+.tab.on{background:#0081FB!important;color:#fff!important;border-color:#0081FB!important;box-shadow:0 0 0 3px rgba(0,129,251,.18)}
+.pane{display:none;padding:20px 24px 22px;animation:fade .45s ease}
+.pane.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lead{font-size:14px;color:#C9D6DE;line-height:1.55;margin-bottom:14px}
+/* pipeline */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;position:relative}
+.node{background:#13242E;border:1px solid #23404F;border-radius:12px;padding:12px;min-height:96px;transition:all .35s;cursor:pointer;position:relative}
+.node .n{font-size:11px;font-weight:800;color:#4DA6FF;letter-spacing:.08em}
+.node .t{font-size:14px;font-weight:700;color:#fff;margin-top:4px}
+.node .s{font-size:12px;color:#8FA5B2;margin-top:4px;line-height:1.4}
+.node.act{border-color:#0081FB;background:#0D2A45;box-shadow:0 0 0 2px rgba(0,129,251,.35),0 8px 24px rgba(0,100,224,.25);transform:translateY(-3px)}
+.node.done{border-color:#2B5B7E}
+.rail{height:4px;background:#1D3442;border-radius:4px;margin:14px 0 4px;overflow:hidden}
+.rail i{display:block;height:100%;width:25%;background:linear-gradient(90deg,#0064E0,#4DA6FF);border-radius:4px;transition:width .5s ease}
+.detail{margin-top:12px;background:#0B151B;border:1px solid #1D3442;border-radius:12px;padding:14px 16px;min-height:150px}
+.detail h4{font-size:14px;color:#fff;margin-bottom:6px}
+.detail p{font-size:13px;color:#C9D6DE;line-height:1.55}
+.memviz{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.file{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;background:#13242E;border:1px solid #2B5B7E;color:#9FD0FF;border-radius:6px;padding:4px 8px;opacity:0;transform:translateY(6px);animation:pop .4s forwards}
+.file:nth-child(2){animation-delay:.15s}.file:nth-child(3){animation-delay:.3s}.file:nth-child(4){animation-delay:.45s}
+@keyframes pop{to{opacity:1;transform:none}}
+.ctrl{display:flex;gap:8px;margin-top:12px;align-items:center}
+.btn{background:#0081FB!important;color:#fff!important;border:0!important;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.btn.ghost{background:#13242E!important;border:1px solid #23404F!important;color:#C9D6DE!important}
+.btn:disabled{opacity:.4;cursor:default}
+.step-lbl{font-size:12px;color:#8FA5B2;margin-left:auto}
+/* prompt compare */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.pc{border-radius:12px;padding:12px 14px;border:1px solid #23404F;background:#13242E;cursor:pointer;transition:all .3s}
+.pc h5{font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.pc.g h5{color:#E8A28A}.pc.o h5{color:#4DA6FF}
+.pc .body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55;color:#C9D6DE;max-height:0;overflow:hidden;transition:max-height .45s ease}
+.pc.open .body{max-height:220px}
+.pc .hint{font-size:11.5px;color:#8FA5B2}
+.pc.open .hint{display:none}
+.pc.o.open{border-color:#0081FB;box-shadow:0 0 0 2px rgba(0,129,251,.25)}
+.kw{color:#4DA6FF;font-weight:700}
+/* bars */
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.seg button{background:#13242E!important;color:#A9BCC8!important;border:1px solid #23404F!important;border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+.seg button.on{background:#0064E0!important;color:#fff!important;border-color:#0064E0!important}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar{display:grid;grid-template-columns:200px 1fr 56px;gap:10px;align-items:center;cursor:default}
+.bar .l{font-size:13px;color:#C9D6DE;text-align:right}
+.bar .trk{height:22px;background:#13242E;border-radius:6px;overflow:hidden;position:relative}
+.bar .f{height:100%;width:0;border-radius:6px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.bar .v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:700;color:#fff}
+.bar.hl .l{color:#fff;font-weight:700}
+.bar:hover .trk{outline:1px solid #4DA6FF}
+.note{font-size:12.5px;color:#8FA5B2;margin-top:12px;line-height:1.5}
+.delta{display:inline-block;margin-top:12px;background:#0D2A45;border:1px solid #0081FB;color:#9FD0FF;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
+/* search */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.st{background:#13242E;border:1px solid #23404F;border-radius:12px;padding:12px}
+.st b{display:block;font-size:24px;color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.st span{font-size:12px;color:#8FA5B2;line-height:1.4}
+.tl{position:relative;padding-left:22px}
+.tl:before{content:&quot;&quot;;position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:#23404F}
+.ev{position:relative;margin-bottom:10px;background:#13242E;border:1px solid #23404F;border-radius:10px;padding:10px 12px;cursor:pointer;transition:all .3s;opacity:.55}
+.ev:before{content:&quot;&quot;;position:absolute;left:-20px;top:14px;width:10px;height:10px;border-radius:50%;background:#2B5B7E;border:2px solid #0E1A21}
+.ev.on{opacity:1;border-color:#0081FB}
+.ev.on:before{background:#0081FB;box-shadow:0 0 0 4px rgba(0,129,251,.25)}
+.ev .top{display:flex;justify-content:space-between;gap:10px}
+.ev .top strong{font-size:13.5px;color:#fff}
+.ev .top em{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:#4DA6FF}
+.ev .why{font-size:12.5px;color:#A9BCC8;margin-top:4px;line-height:1.45;display:none}
+.ev.on .why{display:block}
+.ev.bad .top em{color:#E8A28A}
+.ft{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 24px;border-top:1px solid #1D3442;background:#0B151B!important;font-size:11.5px;color:#8FA5B2}
+.ft a{color:#4DA6FF!important;text-decoration:none}
+.ft .brand{color:#76B900!important;font-weight:700}
+@media (max-width:640px){
+ .hd{padding:16px}.hd h2{font-size:18px}.pane{padding:16px}
+ .flow{grid-template-columns:1fr 1fr}.cmp{grid-template-columns:1fr}
+ .bar{grid-template-columns:110px 1fr 46px}.bar .l{font-size:11.5px}
+ .stats{grid-template-columns:1fr}.ft{padding:12px 16px}
+}
+&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;sim-root&quot;&gt;
+ &lt;div class=&quot;hd&quot;&gt;
+  &lt;div class=&quot;kick&quot;&gt;Meta FAIR · Self-Improving Memory&lt;/div&gt;
+  &lt;h2&gt;How Kimi-K2.6 learns its own memory skills&lt;/h2&gt;
+  &lt;p&gt;Discover memory prompts, demonstrate them, then distill them into the weights. All numbers are test scores on 3 Continual Learning Bench tasks.&lt;/p&gt;
+ &lt;/div&gt;
+ &lt;div class=&quot;tabs&quot; role=&quot;tablist&quot;&gt;
+  &lt;button class=&quot;tab on&quot; data-p=&quot;p1&quot;&gt;How it works&lt;/button&gt;
+  &lt;button class=&quot;tab&quot; data-p=&quot;p2&quot;&gt;Harness results&lt;/button&gt;
+  &lt;button class=&quot;tab&quot; data-p=&quot;p3&quot;&gt;Distillation&lt;/button&gt;
+  &lt;button class=&quot;tab&quot; data-p=&quot;p4&quot;&gt;Search + case study&lt;/button&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;pane on&quot; id=&quot;p1&quot;&gt;
+  &lt;p class=&quot;lead&quot;&gt;Each subtask starts with an empty context. Only a memory directory carries over. Step through the pipeline, or click any stage.&lt;/p&gt;
+  &lt;div class=&quot;flow&quot; id=&quot;flow&quot;&gt;
+   &lt;div class=&quot;node act&quot; data-i=&quot;0&quot;&gt;&lt;div class=&quot;n&quot;&gt;00&lt;/div&gt;&lt;div class=&quot;t&quot;&gt;Generic harness&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;LOAD + OFFLOAD prompts, file tools&lt;/div&gt;&lt;/div&gt;
+   &lt;div class=&quot;node&quot; data-i=&quot;1&quot;&gt;&lt;div class=&quot;n&quot;&gt;01&lt;/div&gt;&lt;div class=&quot;t&quot;&gt;Discover&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;Meta agent rewrites the prompts&lt;/div&gt;&lt;/div&gt;
+   &lt;div class=&quot;node&quot; data-i=&quot;2&quot;&gt;&lt;div class=&quot;n&quot;&gt;02&lt;/div&gt;&lt;div class=&quot;t&quot;&gt;Demonstrate&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;Run optimized, swap to generic&lt;/div&gt;&lt;/div&gt;
+   &lt;div class=&quot;node&quot; data-i=&quot;3&quot;&gt;&lt;div class=&quot;n&quot;&gt;03&lt;/div&gt;&lt;div class=&quot;t&quot;&gt;Distill&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;LoRA fine-tune on the runs&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;rail&quot;&gt;&lt;i id=&quot;rail&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+  &lt;div class=&quot;detail&quot; id=&quot;detail&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;ctrl&quot;&gt;
+   &lt;button class=&quot;btn ghost&quot; id=&quot;prev&quot;&gt;Back&lt;/button&gt;
+   &lt;button class=&quot;btn&quot; id=&quot;next&quot;&gt;Next step&lt;/button&gt;
+   &lt;button class=&quot;btn ghost&quot; id=&quot;play&quot;&gt;Auto-play&lt;/button&gt;
+   &lt;span class=&quot;step-lbl&quot; id=&quot;slbl&quot;&gt;Step 1 of 4&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;cmp&quot;&gt;
+   &lt;div class=&quot;pc g&quot; id=&quot;pcg&quot;&gt;&lt;h5&gt;Generic prompts&lt;/h5&gt;&lt;div class=&quot;hint&quot;&gt;Click to reveal&lt;/div&gt;&lt;div class=&quot;body&quot;&gt;&lt;span class=&quot;kw&quot;&gt;LOAD&lt;/span&gt; Read your memory directory.&lt;br&gt;&lt;span class=&quot;kw&quot;&gt;OFFLOAD&lt;/span&gt; Update it. What to keep is your decision.&lt;/div&gt;&lt;/div&gt;
+   &lt;div class=&quot;pc o&quot; id=&quot;pco&quot;&gt;&lt;h5&gt;Optimized prompts (Database, Fig. 1)&lt;/h5&gt;&lt;div class=&quot;hint&quot;&gt;Click to reveal&lt;/div&gt;&lt;div class=&quot;body&quot;&gt;&lt;span class=&quot;kw&quot;&gt;LOAD&lt;/span&gt; Read GUARDRAILS.md, then SCHEMA.md. Before answering, check price unit and timestamp type; target 5 or fewer queries.&lt;br&gt;&lt;span class=&quot;kw&quot;&gt;OFFLOAD&lt;/span&gt; Record each group's price unit and timestamp format (CONFIRMED/UNTESTED); log failures as IF/THEN rules.&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;pane&quot; id=&quot;p2&quot;&gt;
+  &lt;p class=&quot;lead&quot;&gt;Harness optimization: the meta agent's best prompts vs baselines. Pick a task.&lt;/p&gt;
+  &lt;div class=&quot;seg&quot; id=&quot;seg2&quot;&gt;
+   &lt;button data-k=&quot;avg&quot; class=&quot;on&quot;&gt;Average&lt;/button&gt;&lt;button data-k=&quot;db&quot;&gt;Database&lt;/button&gt;&lt;button data-k=&quot;cb&quot;&gt;Codebase&lt;/button&gt;&lt;button data-k=&quot;sp&quot;&gt;Spectrum&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;bars&quot; id=&quot;bars2&quot;&gt;&lt;/div&gt;
+  &lt;span class=&quot;delta&quot; id=&quot;d2&quot;&gt;&lt;/span&gt;
+  &lt;p class=&quot;note&quot;&gt;Best human-written is the best of 4 seeds (Summary, Retrieval, Skill, Hypothesis) per task. Scores are the best observed candidates, selected by task score.&lt;/p&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;pane&quot; id=&quot;p3&quot;&gt;
+  &lt;p class=&quot;lead&quot;&gt;Harness distillation: every model below runs the generic prompts. Only the training data differs.&lt;/p&gt;
+  &lt;div class=&quot;seg&quot; id=&quot;seg3&quot;&gt;
+   &lt;button data-k=&quot;avg&quot; class=&quot;on&quot;&gt;Average&lt;/button&gt;&lt;button data-k=&quot;db&quot;&gt;Database&lt;/button&gt;&lt;button data-k=&quot;cb&quot;&gt;Codebase&lt;/button&gt;&lt;button data-k=&quot;sp&quot;&gt;Spectrum&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;bars&quot; id=&quot;bars3&quot;&gt;&lt;/div&gt;
+  &lt;span class=&quot;delta&quot; id=&quot;d3&quot;&gt;&lt;/span&gt;
+  &lt;p class=&quot;note&quot;&gt;LoRA rank 64 on attention projection layers. Loss on assistant tokens only. Averages over 10 matched evaluation seeds.&lt;/p&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;pane&quot; id=&quot;p4&quot;&gt;
+  &lt;div class=&quot;stats&quot;&gt;
+   &lt;div class=&quot;st&quot;&gt;&lt;b id=&quot;c1&quot;&gt;0&lt;/b&gt;&lt;span&gt;of 44 meta-agent revisions failed to beat the prior best&lt;/span&gt;&lt;/div&gt;
+   &lt;div class=&quot;st&quot;&gt;&lt;b&gt;Gen 1&lt;/b&gt;&lt;span&gt;Database (53.8) and Spectrum (49.9) peaked here&lt;/span&gt;&lt;/div&gt;
+   &lt;div class=&quot;st&quot;&gt;&lt;b&gt;Gen 4&lt;/b&gt;&lt;span&gt;Codebase kept climbing, to 64.3&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;p class=&quot;lead&quot;&gt;Codebase case study: click each revision to see what the trajectory report found.&lt;/p&gt;
+  &lt;div class=&quot;tl&quot; id=&quot;tl&quot;&gt;
+   &lt;div class=&quot;ev on&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;strong&gt;Generic harness&lt;/strong&gt;&lt;em&gt;33.5&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;why&quot;&gt;The baseline. Strategy is left to the model.&lt;/div&gt;&lt;/div&gt;
+   &lt;div class=&quot;ev&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;strong&gt;Summary seed&lt;/strong&gt;&lt;em&gt;34.3&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;why&quot;&gt;Report: notes grow into monolithic files, and the agent re-discovers the repository each time. The best seed scores 43.7.&lt;/div&gt;&lt;/div&gt;
+   &lt;div class=&quot;ev&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;strong&gt;Revision 1&lt;/strong&gt;&lt;em&gt;52.2&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;why&quot;&gt;Reuses recorded paths and keeps failure rules.&lt;/div&gt;&lt;/div&gt;
+   &lt;div class=&quot;ev&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;strong&gt;Revision 2&lt;/strong&gt;&lt;em&gt;55.7&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;why&quot;&gt;Report: append-only file with no index from symptoms to fixes. Fix: compact quickstart, indexed registry, separate fix files.&lt;/div&gt;&lt;/div&gt;
+   &lt;div class=&quot;ev bad&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;strong&gt;Alternative revision&lt;/strong&gt;&lt;em&gt;36.6&lt;/em&gt;&lt;/div&gt;&lt;div class=&quot;why&quot;&gt;Keeps details of only the last 2 fixes. Most revisions fail like this, so evaluation and selection matter.&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;
+ &lt;/div&gt;
+
+ &lt;div class=&quot;ft&quot;&gt;&lt;span&gt;Source: &lt;a href=&quot;https://facebookresearch.github.io/RAM/blogs/self_improving_memory/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Meta FAIR, Self-Improving Memory blog&lt;/a&gt; (Figures 1, 4 to 7)&lt;/span&gt;&lt;span class=&quot;brand&quot;&gt;Built by Marktechpost&lt;/span&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+(function(){
+var R=document.getElementById('sim-root');
+function size(){try{parent.postMessage({mtpSimH:R.offsetHeight+40},'*')}catch(e){}}
+window.addEventListener('load',size);window.addEventListener('resize',size);
+setInterval(size,800);
+/* tabs */
+var tabs=document.querySelectorAll('.tab');
+tabs.forEach(function(t){t.onclick=function(){tabs.forEach(function(x){x.classList.remove('on')});t.classList.add('on');document.querySelectorAll('.pane').forEach(function(p){p.classList.remove('on')});document.getElementById(t.dataset.p).classList.add('on');
+ if(t.dataset.p==='p2')draw2(cur2);if(t.dataset.p==='p3')draw3(cur3);if(t.dataset.p==='p4')count();setTimeout(size,60)}});
+/* pipeline */
+var steps=[
+ {h:'The generic harness',p:'The agent gets file read, write and edit tools. After each subtask, OFFLOAD tells it to update memory. Then the context is cleared. Before the next subtask, LOAD tells it to retrieve what it needs.',f:['memory/','README.md']},
+ {h:'Discover: harness optimization',p:'Start from 4 human-written seeds. Each candidate runs the task stream 5 times. The top 4 by mean score become parents. The meta agent (also Kimi-K2.6) reads trajectories and memory folders, finds failures and rewrites LOAD and OFFLOAD.',f:['Summary','Retrieval','Skill','Hypothesis']},
+ {h:'Demonstrate: record and swap',p:'The task agent runs train subtasks with the best prompts. Every call is logged. The optimized prompts are then swapped back to the generic ones, while the agent responses stay. The behavior is still valid under generic instructions.',f:['QUICKSTART.md','REGISTRY.md','SCHEMA.md']},
+ {h:'Distill: train into the weights',p:'Fine-tune with LoRA (rank 64) on attention projections. Loss covers only assistant tokens, including reasoning and tool calls. Each task gets equal weight. At deployment the model needs only generic prompts.',f:['LoRA r=64','generic prompts','43.1 avg']}
+];
+var si=0,timer=null,nodes=document.querySelectorAll('.node');
+function showStep(i){si=i;nodes.forEach(function(n,k){n.classList.toggle('act',k===i);n.classList.toggle('done',k&lt;i)});
+ document.getElementById('rail').style.width=((i+1)*25)+'%';
+ var s=steps[i];document.getElementById('detail').innerHTML='&lt;h4&gt;'+s.h+'&lt;/h4&gt;&lt;p&gt;'+s.p+'&lt;/p&gt;&lt;div class=&quot;memviz&quot;&gt;'+s.f.map(function(x){return '&lt;span class=&quot;file&quot;&gt;'+x+'&lt;/span&gt;'}).join('')+'&lt;/div&gt;';
+ document.getElementById('slbl').textContent='Step '+(i+1)+' of 4';
+ document.getElementById('prev').disabled=i===0;document.getElementById('next').disabled=i===3;setTimeout(size,60)}
+nodes.forEach(function(n){n.onclick=function(){stop();showStep(+n.dataset.i)}});
+document.getElementById('next').onclick=function(){stop();if(si&lt;3)showStep(si+1)};
+document.getElementById('prev').onclick=function(){stop();if(si&gt;0)showStep(si-1)};
+function stop(){if(timer){clearInterval(timer);timer=null;document.getElementById('play').textContent='Auto-play'}}
+document.getElementById('play').onclick=function(){if(timer){stop();return}this.textContent='Pause';showStep(0);timer=setInterval(function(){if(si&gt;=3){stop();return}showStep(si+1)},2600)};
+showStep(0);
+['pcg','pco'].forEach(function(id){document.getElementById(id).onclick=function(){this.classList.toggle('open');setTimeout(size,500)}});
+/* bars */
+var H={avg:[['No memory',20.4],['Compaction',37.1],['Generic',36.1],['Best human-written',44.6],['Optimized',56.0]],
+ db:[['No memory',7.5],['Compaction',39.8],['Generic',32.3],['Best human-written',47.9],['Optimized',53.8]],
+ cb:[['No memory',31.8],['Compaction',36.9],['Generic',33.5],['Best human-written',43.7],['Optimized',64.3]],
+ sp:[['No memory',21.9],['Compaction',34.6],['Generic',42.5],['Best human-written',42.1],['Optimized',49.9]]};
+var HD={avg:'+11.4 over best human-written',db:'+5.9 over best human-written',cb:'+20.6 over best human-written',sp:'+7.8 over best human-written'};
+var D={avg:[['No SFT',36.1],['SFT on generic trajectories',37.6],['SFT on optimized trajectories',43.1]],
+ db:[['No SFT',32.3],['SFT on generic trajectories',31.6],['SFT on optimized trajectories',37.7]],
+ cb:[['No SFT',33.5],['SFT on generic trajectories',37.5],['SFT on optimized trajectories',45.1]],
+ sp:[['No SFT',42.5],['SFT on generic trajectories',43.6],['SFT on optimized trajectories',46.5]]};
+var DD={avg:'+7.0 over No SFT, +5.5 over SFT on generic',db:'+5.4 over No SFT',cb:'+11.6 over No SFT',sp:'+4.0 over No SFT'};
+var cols=['#3A4F5C','#5E7380','#C9805F','#2B6CB0','#0081FB'];
+function draw(el,data,isD){var box=document.getElementById(el);box.innerHTML=data.map(function(r,k){var last=k===data.length-1;var c=isD?['#C9805F','#5E9BB8','#0081FB'][k]:cols[k];
+ return '&lt;div class=&quot;bar'+(last?' hl':'')+'&quot;&gt;&lt;div class=&quot;l&quot;&gt;'+r[0]+'&lt;/div&gt;&lt;div class=&quot;trk&quot;&gt;&lt;div class=&quot;f&quot; style=&quot;background:'+(last?'linear-gradient(90deg,#0064E0,#4DA6FF)':c)+'&quot; data-w=&quot;'+(r[1]/70*100)+'&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;'+r[1].toFixed(1)+'&lt;/div&gt;&lt;/div&gt;'}).join('');
+ requestAnimationFrame(function(){setTimeout(function(){box.querySelectorAll('.f').forEach(function(f){f.style.width=f.dataset.w+'%'})},40)});setTimeout(size,60)}
+var cur2='avg',cur3='avg';
+function draw2(k){cur2=k;draw('bars2',H[k],false);document.getElementById('d2').textContent=HD[k]}
+function draw3(k){cur3=k;draw('bars3',D[k],true);document.getElementById('d3').textContent=DD[k]}
+function seg(id,fn){var bs=document.querySelectorAll('#'+id+' button');bs.forEach(function(b){b.onclick=function(){bs.forEach(function(x){x.classList.remove('on')});b.classList.add('on');fn(b.dataset.k)}})}
+seg('seg2',draw2);seg('seg3',draw3);draw2('avg');draw3('avg');
+/* search */
+function count(){var el=document.getElementById('c1'),n=0;var t=setInterval(function(){n++;el.textContent=n;if(n&gt;=37)clearInterval(t)},25)}
+document.querySelectorAll('.ev').forEach(function(e){e.onclick=function(){e.classList.toggle('on');setTimeout(size,60)}});
+})();
+&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;
+"></iframe>
+<script>
+(function(){var f=document.getElementById('mtp-sim-frame');window.addEventListener('message',function(e){if(e.source===f.contentWindow&&e.data&&e.data.mtpSimH){f.style.height=e.data.mtpSimH+'px'}});})();
+</script>
+</div>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<h2 id="h-how-does-it-compare-with-alma-memevolve-and-harness-zero" class="wp-block-heading"><strong>How does it compare with ALMA, MemEvolve and Harness-Zero?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Several recent methods search over agent memory or harnesses. Self-Improving Memory searches memory prompts, then distills them into weights. Benchmarks differ, so headline numbers are not directly comparable.</p>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Feature</th><th><a href="https://facebookresearch.github.io/RAM/blogs/self_improving_memory/">Self-Improving Memory</a></th><th><a href="https://arxiv.org/abs/2602.07755">ALMA</a></th><th><a href="https://arxiv.org/abs/2512.18746">MemEvolve</a></th><th><a href="https://arxiv.org/abs/2609.24974">Harness-Zero</a></th></tr></thead><tbody><tr><td>Org</td><td>FAIR at Meta, UW, JHU</td><td>Xiong, Hu, Clune</td><td>OPPO AI Agent Team, LV-NUS</td><td>Peking University, Google, HKUST</td></tr><tr><td>What is searched</td><td>LOAD/OFFLOAD memory prompts</td><td>Memory designs as Python code</td><td>Memory architecture and contents</td><td>Full agent harness</td></tr><tr><td>Trains weights</td><td>Yes, LoRA rank 64</td><td>No</td><td>No</td><td>Yes, LoRA SFT</td></tr><tr><td>Models</td><td>Kimi-K2.6 (agent and meta agent)</td><td>GPT-5 meta agent, GPT-5-nano/mini task agent</td><td>GPT-5-mini (plus DeepSeek V3.2, Kimi K2)</td><td>Qwen3.5-9B student</td></tr><tr><td>Benchmarks</td><td>Continual Learning Bench (3 tasks)</td><td>ALFWorld, TextWorld, Baba Is AI, MiniHack</td><td>GAIA, WebWalkerQA, xBench-DeepSearch, TaskCraft</td><td>SpreadsheetBench Verified, AppWorld, USPTO Retrosynthesis</td></tr><tr><td>Headline result</td><td>56.0 vs 44.6 best human harness; 43.1 distilled</td><td>53.9% vs 41.1% no memory (GPT-5-mini)</td><td>Up to 17.06% gains</td><td>23.3% to 44.3% with harness removed</td></tr><tr><td>Code</td><td>Not released</td><td><a href="https://github.com/zksha/alma">GitHub</a></td><td><a href="https://github.com/bingreeky/MemEvolve">GitHub</a></td><td><a href="https://github.com/metaevo-ai/harness-zero">GitHub</a></td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph">Harness-Zero is the closest match, but it uses a separate agent to correct the student. Self-Improving Memory skips that step.</p>
+
+
+
+<h2 id="h-key-takeaways" class="wp-block-heading"><strong>Key Takeaways</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li>Kimi-K2.6 writes memory prompts that beat human ones: 56.0 vs 44.6.</li>
+
+
+
+<li>Codebase sees the biggest jump: 64.3, up 20.6 points.</li>
+
+
+
+<li>Distillation keeps part of the gain: 43.1 vs 37.6 with generic prompts.</li>
+
+
+
+<li>37 of 44 meta-agent revisions failed, so evaluation and selection matter.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<p class="wp-block-paragraph">Check out the <a href="https://facebookresearch.github.io/RAM/blogs/self_improving_memory/"><strong>blog post</strong></a>, the <strong><a href="https://x.com/jaseweston/status/2122691693543817397">X thread</a> </strong>and the<strong> <a href="https://arxiv.org/abs/2606.05661">Continual Learning Bench paper</a></strong>. You can check the deployment options and specs here through our <strong><a href="https://aicampaign.live/gpu-1">GPULeaderboard.com chrome extension</a></strong>.</p>
+
+
+
+<p class="wp-block-paragraph">Also,&nbsp;feel free to follow us on&nbsp;<strong><a href="https://x.com/intent/follow?screen_name=marktechpost" target="_blank" rel="noopener"><mark>Twitter</mark></a></strong>&nbsp;and don’t forget to join our&nbsp;<strong><a href="https://www.reddit.com/r/machinelearningnews/" target="_blank" rel="noopener">150k+ML SubReddit</a></strong>&nbsp;and Subscribe to&nbsp;<strong><a href="https://www.marktechpost.com/2026/11/08/google-elephant-goldfish-model-plugin-spec-review-coding-agents/#aids-signup">our Newsletter</a></strong>. Wait! are you on telegram?&nbsp;<strong><a href="https://t.me/machinelearningresearchnews" target="_blank" rel="noopener">now you can join us on telegram as well.</a></strong></p>
+
+
+
+<p class="wp-block-paragraph">Need to partner with us for promoting your GitHub Repo OR Hugging Face Page OR Product Release OR Webinar etc.?&nbsp;<strong><a href="https://promotions.marktechpost.com/" target="_blank" rel="noopener"><mark>Connect with us</mark></a></strong></p>
+<p>The post <a href="https://www.marktechpost.com/2026/11/19/meta-fair-self-improving-memory-harness-distillation/">Meta FAIR Self-Improving Memory Hits 56.0 on Continual Learning Bench</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">84004</post-id>
+	</item>

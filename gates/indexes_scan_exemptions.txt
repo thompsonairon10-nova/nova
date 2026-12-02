@@ -1,0 +1,12 @@
+# vc137: named G1 exemptions for the indexes bundle gate
+# (gates/gen_indexes_bundle.py). Format, one per line:
+# entry <TAB> detector <TAB> matched-shape <TAB> dated reason.
+# A shape starting with "=" requires the matched text to EQUAL
+# the rest; a bare shape is a substring test. This is the
+# adjudication format of record (vc125's source gate): an
+# exemption is keyed to one entry, one detector and the
+# matched text's own shape, so a different value at the same
+# site still fails. The cargo as built exercises NO
+# exemptions — lines are added only by a dated adjudication,
+# never by editing cargo.
+indexes/networking-failure-index/emnettest-ens.md	High-entropy token	=PurdueDualityLab/ICSE-23-EmNetTest-Artifact	2026-11-21 (vc137 freeze): the matched text is a public GitHub repository name (org/repo) — the ASE 2023 paper artifact named in the entry itself; a public identifier, not a credential.

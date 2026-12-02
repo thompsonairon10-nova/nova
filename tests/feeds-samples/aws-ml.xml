@@ -1,0 +1,484 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" version="2.0">
+
+<channel>
+	<title>Artificial Intelligence</title>
+	<atom:link href="https://aws.amazon.com/blogs/machine-learning/feed/" rel="self" type="application/rss+xml"/>
+	<link>https://aws.amazon.com/blogs/machine-learning/</link>
+	<description>Official Machine Learning Blog of Amazon Web Services</description>
+	<lastBuildDate>Sat, 21 Nov 2026 01:06:42 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	
+	<item>
+		<title>New in AWS Quick: More capable flows, an updated web experience, and agents that work together</title>
+		<link>https://aws.amazon.com/blogs/machine-learning/new-in-aws-quick-more-capable-flows-an-updated-web-experience-and-agents-that-work-together/</link>
+		
+		<dc:creator><![CDATA[Hillary Lovric]]></dc:creator>
+		<pubDate>Sat, 21 Nov 2026 01:06:42 +0000</pubDate>
+				<category><![CDATA[Announcements]]></category>
+		<category><![CDATA[AWS Quick]]></category>
+		<category><![CDATA[Foundational (100)]]></category>
+		<guid isPermaLink="false">02c52259bc83b8aa57b8410eb8c813a22ed5fd28</guid>
+
+					<description>AWS Quick is the AI workspace built only for work. Today we're releasing updates that help your team get more done: build and run business-process flows in chat, triage your day in the updated web app, get more complete answers from multiple agents at once, and connect new data sources like Meta ads and Amplitude.</description>
+										<content:encoded>&lt;p&gt;Turn one person’s process into your team’s process, get more done in the Quick web app, and get more complete answers from agents working together.&lt;/p&gt; 
+&lt;p&gt;AWS Quick is the AI workspace built only for work. Today, we are releasing updates that help your team get more of its everyday work done:&lt;/p&gt; 
+&lt;ul&gt; 
+ &lt;li&gt;&lt;strong&gt;Build, see, and improve business processes, all through conversation.&lt;/strong&gt; Describe a process in chat and Quick builds a flow to orchestrate agents, skills, and tools with access to structured data, knowledge, and apps. New deterministic steps help make your workflows consistent and verifiable, now with longer-running workflows and support for large data volumes.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Triage your day and keep agents working in the Quick web app.&lt;/strong&gt; The updated web app puts what needs your attention and a daily briefing on your home screen, adds the agents and skills you use on desktop, and keeps your work running after you close the tab.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Complete work spanning multiple agents through a single prompt.&lt;/strong&gt; With multi-agent orchestration, several specialized agents work on your request at the same time, and Quick combines what they find into one response.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Bring more of your data into Quick.&lt;/strong&gt; Connect to Meta ads and Amplitude, then ask in natural language and combine the answers with your other sources.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Skills on web, security and governance improvements, and more languages:&lt;/strong&gt; Turn the way you do a task into a skill Quick can reuse, now in the Quick web app. Set configurable content safety and sensitive-information controls for user prompts. Support for Japanese, German, Chinese (Simplified and Traditional), and Vietnamese.&lt;/li&gt; 
+&lt;/ul&gt; 
+&lt;p&gt;AI assistants make individuals faster, but the gains often stay with one person. The way one analyst builds the monthly report rarely becomes the way the team builds it, and work waits until someone is back at their desk. This release helps your team turn what one person knows into a process everyone can rely on, and keeps work moving when you step away.&lt;/p&gt; 
+&lt;h2 id="turn-one-persons-process-into-your-teams-process"&gt;Turn one person’s process into your team’s process&lt;/h2&gt; 
+&lt;p&gt;AWS Quick Flows already helps teams automate and standardize business processes so people can focus on their most important work. Now you can build, run, and refine flows entirely in chat. And your flows can take on more of your tough work, whether you start it from the web, desktop, or mobile app.&lt;/p&gt; 
+&lt;p&gt;For example, here is how flows could support a finance team. Maya is a financial planning and analysis manager at a retailer. Each month, she prepares a report for her VP of Finance that explains changes to costs and margins. For each region, she pulls last month’s results, compares them to the plan in a spreadsheet, writes commentary on the biggest changes, and sends the report. The process lives in her memory and a personal checklist. When she is out, a teammate has to rebuild the report from scratch, and it looks different every time.&lt;/p&gt; 
+&lt;p&gt;With Quick, Maya can standardize the process, automate it, and make it available to her team. She describes her process in chat, the way she would explain it to a new employee. Quick builds the flow from her description and she tests and refines it in the same conversation. A diagram beside the chat shows each step, so she can confirm it matches how she works.&lt;/p&gt; 
+&lt;div id="attachment_145991" style="width: 1486px" class="wp-caption alignnone"&gt;
+ &lt;img aria-describedby="caption-attachment-145991" class="wp-image-145991 size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/Screenshot-2026-11-20-at-4.58.42%E2%80%AFPM.png" alt="" width="1476" height="1526"&gt;
+ &lt;p id="caption-attachment-145991" class="wp-caption-text"&gt;Figure 1: Maya describes her monthly report in chat, and Quick builds the flow with a diagram beside it. Both views, enlarged here for visibility, appear side by side in the same Quick window&lt;/p&gt;
+&lt;/div&gt; 
+&lt;p&gt;&lt;img loading="lazy" class="alignnone size-full wp-image-145990" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/Screenshot-2026-11-20-at-4.58.51%E2%80%AFPM.png" alt="" width="1302" height="1170"&gt;&lt;/p&gt; 
+&lt;p&gt;A flow can now bring together agents, skills, tools, and data, and handle longer processes with more data. Fixed calculations and checks keep the results consistent, agents draft and analyze, and Maya decides what goes in the final report. On each run, her flow:&lt;/p&gt; 
+&lt;ol type="1"&gt; 
+ &lt;li&gt;Pulls last month’s results from the team’s monthly results dashboard in Quick, so she starts from the numbers her team already reports on.&lt;/li&gt; 
+ &lt;li&gt;Works through several regions at the same time, so the report is ready sooner, even as the company adds regions.&lt;/li&gt; 
+ &lt;li&gt;Compares each region to the annual plan in the team’s budget spreadsheet, using set formulas so the numbers are calculated the same way each month.&lt;/li&gt; 
+ &lt;li&gt;Flags regions that moved significantly from plan, based on thresholds Maya set, and drafts commentary on each using the team’s commentary skill.&lt;/li&gt; 
+ &lt;li&gt;Drafts a Microsoft Excel summary to the team’s shared Space and report email for Maya to review, and tells the team in Slack that the draft is ready.&lt;/li&gt; 
+&lt;/ol&gt; 
+&lt;p&gt;Maya publishes the flow for her team. At the next month-end, she is at a planning meeting, so Jordan, an analyst on her team, runs it from chat in the Quick desktop app. There, the flow can use a spreadsheet of regional adjustments saved on his computer. Before the report goes out, Jordan reviews the draft, including why each region was flagged, asks for a few changes in chat, and approves it for the VP of Finance. When Priya joins the team, she runs the same flow at her first month-end, and the report is built the same way.&lt;/p&gt; 
+&lt;p&gt;While this is a fictional example, real customers tell us they’re automating complex business processes to make them more consistent and repeatable. This gives their people back valuable time to focus on more strategic work. Take Pomelo, a Latin American fintech provider powering card issuance, processing, and payment operations for customers:&lt;/p&gt; 
+&lt;blockquote&gt;
+ &lt;p&gt;&lt;em&gt;“At Pomelo, AWS Quick changed who gets to build solutions. Before, every analysis or automation depended on the data team. Today, people across every area explore information, make decisions, and build their own agents and flows within a unified, governed environment. Without growing our team, nearly four times as many people now work with data each month, so our data team can focus on its most complex, high-impact work. A single use case already saves us 80 hours of work per month. But the real transformation isn’t the hours we save. Quick is transforming our data and innovation culture: we’ve gone from a few people building solutions for many to an organization where everyone can create, experiment, and change the way they work. And we’re just getting started.”&lt;/em&gt;&lt;/p&gt;
+&lt;/blockquote&gt; 
+&lt;p&gt;— Rodrigo Marini, Head of Data, Pomelo Fintech Services S.A.S.&lt;/p&gt; 
+&lt;h2 id="get-more-done-in-the-updated-quick-web-app"&gt;Get more done in the updated Quick web app&lt;/h2&gt; 
+&lt;p&gt;If you already use Quick in your browser, the updated web app puts the items that need your attention on the home screen as soon as you sign in. A reorganized left navigation brings agents, flows, skills, knowledge, and connectors together under Customize. It includes the agents and skills you built on desktop and ones others have shared with you. Your existing dashboards, topics, and spaces work as before, and you do not need to turn anything on.&lt;/p&gt; 
+&lt;ul&gt; 
+ &lt;li&gt;&lt;strong&gt;See what needs your attention, then act on it.&lt;/strong&gt; Your feed and a new daily briefing bring together the email and messages that need you, in priority order. Ask Quick about any item or have it draft replies for you to review and send.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Keep agents working when you step away.&lt;/strong&gt; Schedule a task or start a longer request before a meeting, and Quick keeps working after you close your browser. When you return, review the results and respond to any agents waiting on you in Mission Control.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Find your work in one place.&lt;/strong&gt; Library brings together your recent work, favorites, pinned items, and the documents and files you create in Quick. Your conversations, agents, and files sync across web, desktop, and mobile, so you can start in your browser and pick up on your phone or in the desktop app, where Quick can work with files on your computer.&lt;/li&gt; 
+&lt;/ul&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22322-3.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22322-3.png" alt="AWS Quick web app feed showing email and messages that need a reply in one view" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 2: The feed brings the morning’s email and messages that need a reply into one view&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h2 id="get-more-complete-answers-from-agents-working-together"&gt;Get more complete answers from agents working together&lt;/h2&gt; 
+&lt;p&gt;Some requests need the knowledge of more than one specialized agent. With multi-agent orchestration, the agent you ask can bring in several specialized agents at once, each working on the part it knows best. The agent then combines their work into one response. Each agent keeps its own instructions, knowledge, and context, so the people who know that work best can build and maintain it.&lt;/p&gt; 
+&lt;p&gt;For example, you might ask why shipping costs rose in one region. Your agent can bring in a forecasting agent built on your team’s planning data and a procurement agent built on the procurement team’s vendor contracts. You get one response that shows what each agent contributed, and you decide what to do with it.&lt;/p&gt; 
+&lt;h2 id="connect-quick-to-more-of-the-tools-your-team-already-uses"&gt;Connect Quick to more of the tools your team already uses&lt;/h2&gt; 
+&lt;p&gt;Work lives in many systems. This release adds new connectors so Quick can pull from the analytics and tools your team uses every day. Connect once, then ask in natural language.&lt;/p&gt; 
+&lt;p&gt;&lt;strong&gt;Meta ads.&lt;/strong&gt; Create, manage, and analyze Meta ad campaigns in natural language through a connector to Meta’s ads Model Context Protocol (MCP) server. Quick combines Meta ad data with your first-party and third-party sources, and asks for your permission before it creates a campaign, changes a budget, or takes any other write action in an ad account. &lt;a href="https://quick.aws.com/sn?offer_type=meta-ads-quick-promo" target="_blank" rel="noopener"&gt;Try Quick free for 3 months&lt;/a&gt; and invite up to 10 teammates at no cost.&lt;/p&gt; 
+&lt;p&gt;&lt;strong&gt;Amplitude.&lt;/strong&gt; Ask about product usage, customer behavior, and conversion in natural language. Quick connects to Amplitude through its MCP server, so product and marketing teams can pull behavioral insights into the dashboards, documents, and workflows they build in Quick.&lt;/p&gt; 
+&lt;p&gt;Connectors respect your existing permissions. Quick only shows each person what they already have access to. Quick asks before it takes any write action. Administrators choose which connectors teams can add.&lt;/p&gt; 
+&lt;h2 id="also-in-this-release"&gt;Also in this release&lt;/h2&gt; 
+&lt;ul&gt; 
+ &lt;li&gt;&lt;strong&gt;Skills in the Quick web app.&lt;/strong&gt; Skills are reusable instructions that teach Quick to do a task your way, such as reviewing a contract against your team’s checklist, or writing a project update in your company’s format. You can now browse, install, create, and manage skills in the web app, as on desktop.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Guardrails for prompts (preview).&lt;/strong&gt; Administrators can set policies that filter content, block denied topics and words, detect prompt attacks, and protect selected types of personal information in the prompts people send to Quick. They can test a policy in detect-only mode before enforcing it, then apply it to individual users, identity provider groups, or the whole account. This feature is available to all AWS Quick customers subscribed to Professional and Enterprise plans.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Permissions and limits by group.&lt;/strong&gt; Administrators can now assign custom permissions and limit profiles to groups from your identity provider, in addition to individual users, roles, and the whole account. For example, you can prevent your finance group from creating agents, or set how many agent hours each member of a group can use, without managing each person separately. This feature is available to all AWS Quick customers subscribed to Professional and Enterprise plans.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Choose which data sources people can add.&lt;/strong&gt; Administrators can now control which types of data sources people can create, update, or share. For example, you can let people connect Amazon Redshift while blocking file uploads, or stop people from sharing data sources from a specific connector. This feature is available to all AWS Quick customers subscribed to Professional and Enterprise plans.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;More languages.&lt;/strong&gt; Use Quick in Japanese, German, Chinese (Simplified and Traditional), and Vietnamese.&lt;/li&gt; 
+&lt;/ul&gt; 
+&lt;h2 id="every-decision-stays-yours"&gt;Every decision stays yours&lt;/h2&gt; 
+&lt;p&gt;Whether you build a monthly report, run one your manager built, or set up Quick for your organization, Quick works the way you do. Your data stays in your environment and does not train anyone else’s models. You bring the judgment, and Quick gives your team the capacity to match its goals.&lt;/p&gt; 
+&lt;p&gt;These features are available today in all Regions where AWS Quick is available.&lt;/p&gt; 
+&lt;p&gt;To try what’s new, &lt;a href="https://signup.aws.amazon.com/billing/signup/service?app=AmazonQuickSuite&amp;amp;tier=free&amp;amp;funnel=boost&amp;amp;trk=0ea79374-057c-4897-84f0-5fe792905a8f&amp;amp;sc_channel=ps&amp;amp;additionalState=ampDeviceId%3D0690ae49-ceec-4845-a08d-698221f6e326%26ampSessionId%3D1795214231829#/validation" target="_blank" rel="noopener"&gt;sign in to Quick&lt;/a&gt; or &lt;a href="https://aws.amazon.com/quick/download/?trk=0ea79374-057c-4897-84f0-5fe792905a8f&amp;amp;sc_channel=ps" target="_blank" rel="noopener"&gt;download Quick&lt;/a&gt; and get started in minutes. To learn about enterprise pricing plans, talk to your &lt;a href="https://aws.amazon.com/forms/quick-contact-us?trk=ece6a9f3-45c3-4893-a5f0-a5a64813a937&amp;amp;sc_channel=el&amp;amp;refid=0ea79374-057c-4897-84f0-5fe792905a8f" target="_blank" rel="noopener"&gt;AWS account team&lt;/a&gt;.&lt;/p&gt; 
+&lt;hr style="width: 100%"&gt; 
+&lt;h2&gt;About the author&lt;/h2&gt; 
+&lt;footer&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22322-4.jpg" alt="Hillary Lovric" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Hillary Lovric&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;Hillary is a Senior Product Marketing Manager for AWS Quick. She previously built and led product marketing and marketing organizations at FinTech startups across Canada and the US. She now focuses on go-to-market strategy for AWS Quick, helping customers see how AI can take on real work for them and their teams. Hillary lives in Seattle and enjoys skiing, traveling, and spending time on the ocean.&lt;/p&gt; 
+ &lt;/div&gt; 
+&lt;/footer&gt;</content:encoded>
+					
+		
+		
+			</item><item>
+		<title>Cut self-hosted LLM cost and latency with the distributed KV caching agent skill</title>
+		<link>https://aws.amazon.com/blogs/machine-learning/cut-self-hosted-llm-cost-and-latency-with-the-distributed-kv-caching-agent-skill/</link>
+		
+		<dc:creator><![CDATA[Ravi Yadav]]></dc:creator>
+		<pubDate>Sat, 21 Nov 2026 00:14:26 +0000</pubDate>
+				<category><![CDATA[Amazon ElastiCache]]></category>
+		<category><![CDATA[Expert (400)]]></category>
+		<category><![CDATA[Technical How-to]]></category>
+		<guid isPermaLink="false">d7bdb91bc1e6b32644ddf96aa43ed4840d83f174</guid>
+
+					<description>Self-hosting LLMs on GPUs means paying to recompute the same context on every turn. Distributed KV caching with Amazon ElastiCache can cut inference cost by up to 40% and time to first token by up to 80%. This post walks through the distributed KV caching skill in the Agent Toolkit for AWS, which evaluates and sets up the cache from your coding agent.</description>
+										<content:encoded>&lt;p&gt;Customers increasingly self-host large language models (LLMs) on GPUs for control over cost, accuracy, and latency. However, self-hosting often means paying for redundant GPU work because small, isolated caches on each server can’t hold or share the growing context AI agents and chat applications resend. Consider a legal AI assistant that can accumulate hundreds of thousands of tokens of case history in each conversation. When a lawyer returns to a thread after lunch, responses from the LLM can take minutes. The GPU server that picks up the request has none of that history in its memory. So, the GPU recomputes the key-value (KV) attention states for all of those tokens, a step called prefill, before it writes a word. The same pattern slows down resumed coding agents, agentic AI assistants, and document Q&amp;amp;A assistants. Distributed KV caching with Amazon ElastiCache can cut self-hosted LLM inference costs by up to 40% and time to first token (TTFT) by up to 80%. Distributed KV caching extends GPU-local caches with a shared tier beside your GPU fleet so any server can reuse KV state for days across sessions, routing shifts, and server failures. “&lt;a href="https://aws.amazon.com/blogs/database/announcing-distributed-kv-caching-for-self-hosted-llms-with-amazon-elasticache/" target="_blank" rel="noopener"&gt;Announcing distributed KV caching for self-hosted LLMs with Amazon ElastiCache&lt;/a&gt;” dives into the technical details and the performance benchmarks.&lt;/p&gt; 
+&lt;p&gt;This post details the &lt;a href="https://github.com/aws/agent-toolkit-for-aws/tree/main/skills/specialized-skills/database-skills/distributed-kv-caching" target="_blank" rel="noopener"&gt;distributed KV caching skill&lt;/a&gt; in the Agent Toolkit for AWS. With this skill, you can evaluate and set up distributed KV caching from within your coding agent in a few prompts. The skill guides the agent through checking whether your workload benefits from distributed KV caching, setting up a cache cluster for testing or production workload, and troubleshooting your LLM inference caching. The skill works with &lt;a href="https://kiro.dev/" target="_blank" rel="noopener"&gt;Kiro&lt;/a&gt;, Claude Code, OpenAI Codex, and other coding agents that support Agent Skills. We walk through how the skill works with four conversations: diagnosing a slow first token, sizing and pricing the cache, setting it up, and fixing a failed transfer.&lt;/p&gt; 
+&lt;h2 id="why-a-skill-for-kv-caching-and-what-can-it-do"&gt;Why a skill for KV caching and what can it do?&lt;/h2&gt; 
+&lt;p&gt;The benefits for your workload depend on characteristics such as LLM models used, user traffic patterns, and prompt routing choices, and can be complex to estimate. We created the &lt;a href="https://github.com/aws-samples/amazon-elasticache-samples/tree/main/kvtrace" target="_blank" rel="noopener"&gt;KVTrace tool&lt;/a&gt; to get close estimates of the benefits for your workload, from your own model and traffic before you deploy any infrastructure, at no additional charge. The skill simplifies this evaluation and the setup, and guides your coding agent through the following best practices before changing anything:&lt;/p&gt; 
+&lt;ul&gt; 
+ &lt;li&gt;&lt;strong&gt;A fit check before any spend.&lt;/strong&gt; The agent reads your GPU fleet with a read-only &lt;code&gt;describe-instances&lt;/code&gt; call and counts Elastic Fabric Adapter (EFA) interfaces. It asks only for what it can’t see: engine, model, tensor-parallel (TP) size, KV data type, server price, and how often prompts repeat. It stops and explains when something doesn’t fit.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Numbers from your workload.&lt;/strong&gt; For short prompts, loading KV state can take longer than computing it again. Above a certain prompt length (the cutover point), the read wins. That cutover and how often your prompts repeat decide whether the cache is worth its price. The agent estimates savings from your own traffic with KVTrace, at no additional charge, and stops if they don’t cover the cache’s cost. Every number says where it came from.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Manage configuration across inference servers with the stack you already run.&lt;/strong&gt; The agent adds the LMCache connector to your existing vLLM or SGLang engine, including vLLM workers under serving frameworks such as llm-d and Ray Serve. It keeps your routing and the engine’s settings and sets the servers in your inference fleet to one KV ID mechanism (hash and seed) and an explicit KV data type. Matching settings avoid key mismatches, where each server writes KV state the others can’t find.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Implements best practices.&lt;/strong&gt; Before production traffic, the agent empties the local tiers and checks that two cache-loaded runs give the same output, because a layout mismatch can produce healthy hit counters and wrong answers. The skill guides the agent to seek explicit approval for high-impact operations such as creating, changing, or deleting resources.&lt;/li&gt; 
+&lt;/ul&gt; 
+&lt;h2 id="prerequisites"&gt;Prerequisites&lt;/h2&gt; 
+&lt;p&gt;These flows, from estimating benefits to setup, require the following:&lt;/p&gt; 
+&lt;ul&gt; 
+ &lt;li&gt;A coding agent that supports Agent Skills, such as Kiro or Claude Code.&lt;/li&gt; 
+ &lt;li&gt;GPU instances that support EFA RDMA write, such as p5.&lt;/li&gt; 
+ &lt;li&gt;LMCache 0.5.8rc1 or later and vLLM 0.11.1 or later (SGLang 0.5.13 or later).&lt;/li&gt; 
+ &lt;li&gt;ElastiCache for Valkey 9.1 or later, on cache.i8ge.48xlarge nodes (if setting up the cache).&lt;/li&gt; 
+&lt;/ul&gt; 
+&lt;h2 id="flow-1-can-distributed-kv-caching-help"&gt;Flow 1: Can distributed KV caching help?&lt;/h2&gt; 
+&lt;p&gt;We gave the agent this prompt: &lt;em&gt;“My vLLM fleet serves a legal assistant with 64K-token contexts on p5 instances. Returning conversations take 13 seconds for the first token because the GPU recomputes the full conversation history every turn. How do I fix this?”&lt;/em&gt;&lt;/p&gt; 
+&lt;p&gt;The agent matches the request to the skill and, in Kiro, asks for approval before loading it. The answer identifies that the latency was caused by cold prefill, and three things in the answer matter for a real deployment. First, it checks for fixes that need no new infrastructure. If you turned off prefix caching, turning it back on can speed up back-to-back turns. If the GPU prefix cache hit rate is already above 90% with session affinity, you might not need a shared KV cache. Second, it identifies constraints specific to the legal AI assistant. A shared KV cache can let one tenant tell from response times whether another tenant sent the same text. Cases that must stay isolated get separate caches, and tenants that share a cache add their own ID to the KV hash. Third, it doesn’t guess the size. It asks for the model and TP size, KV data type, replica count and routing, and how long users wait between turns.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-1.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-1.png" alt="Diagram of the agent’s diagnosis and the proposed distributed KV caching architecture for the legal assistant" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 1: The diagnosis and proposed architecture for the legal assistant&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h2 id="flow-2-estimating-savings"&gt;Flow 2: Estimating savings&lt;/h2&gt; 
+&lt;p&gt;To size the savings, we gave the agent an example fleet of 8 p5 instances that serve 64,000-token prompts for a multi-turn retrieval-augmented generation (RAG) assistant. The agent looked up the GPU and cache node prices and derived the prefill rate and KV size from benchmarks. Finally, the agent recommended two cache.i8ge.48xlarge nodes for distributed KV caching. The following figure shows the agent’s summary and the inputs it used.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-2.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-2.png" alt="The agent’s cost summary showing the GPU and cache node prices it looked up and the two recommended cache.i8ge.48xlarge nodes" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 2: The agent’s summary and inputs. It looked up both prices in the AWS price list and explains how it arrived at the recompute figure&lt;/p&gt;
+&lt;/div&gt; 
+&lt;p&gt;We didn’t provide a cache hit rate, which is the share of recomputed tokens the cache would serve. The agent therefore presents scenarios and recommends a KVTrace run to identify the cache hit rate. KVTrace &lt;a href="https://aws.amazon.com/blogs/database/announcing-distributed-kv-caching-for-self-hosted-llms-with-amazon-elasticache/#savings-for-your-workload" target="_blank" rel="noopener"&gt;records the KV cache events&lt;/a&gt; from vLLM or SGLang. It then replays them offline against a shared KV cache of each candidate size. The recorder never writes token IDs or prompt text. Traces hold block hashes and token counts. Block hashes come from token content, so pass &lt;code&gt;--anonymize-key-file&lt;/code&gt; when your prompts are sensitive. The skill records on every GPU server for a representative window, such as a full business day. The agent also notes that freed GPU time turns into dollars only if you run fewer servers or serve more traffic on the same ones.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-3.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-3.png" alt="KVTrace report showing net savings at four cache hit shares, TTFT benchmarks, and the recommended shard count" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 3: The top of a KVTrace report from synthetic demo traffic. It recommends the smallest capacity that reaches 90% of the savings ceiling.&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h2 id="flow-3-setting-up-a-distributed-kv-cache"&gt;Flow 3: Setting up a distributed KV cache&lt;/h2&gt; 
+&lt;p&gt;We prompted the agent with: “Set up a shared L2 KV cache for LLM inference, starting from scratch.” Before it creates anything, the agent requests your confirmation to set up the suggested cache node count in your Availability Zone, at the estimated price. Once confirmed, it creates the right security group with EFA permissions, and a Valkey 9.1 cluster that uses a custom parameter group with caching eviction policies. LMCache gets &lt;a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/distributed-kv-caching-security.html#distributed-kv-caching-security.lmcache-user" target="_blank" rel="noopener"&gt;its own cache user&lt;/a&gt;, with the password in &lt;a href="https://aws.amazon.com/secrets-manager/" target="_blank" rel="noopener"&gt;AWS Secrets Manager&lt;/a&gt;. The agent prepares the GPU servers and starts one LMCache server per GPU server. Then it checks the cluster with a small test object and confirms that repeated prompts load their KV state from the cache over Remote Direct Memory Access (RDMA). On a GPU fleet, the skill checks the measured L2 share against the KVTrace prediction. For the full setup with every command, see &lt;a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/distributed-kv-caching-getting-started.html" target="_blank" rel="noopener"&gt;Getting started with distributed KV caching&lt;/a&gt; in the Amazon ElastiCache documentation.&lt;/p&gt; 
+&lt;h2 id="flow-4-troubleshooting"&gt;Flow 4: Troubleshooting&lt;/h2&gt; 
+&lt;blockquote&gt;
+ &lt;p&gt;Prompt: “My LMCache server connects to the ElastiCache cluster and BLOB.RDMA_HELLO succeeds, but actual data transfers are failing. INFO largeobj shows rdma_write_errors climbing. What’s wrong?”&lt;/p&gt;
+&lt;/blockquote&gt; 
+&lt;p&gt;Following the skill’s troubleshooting guide, the agent reasons from the symptom pattern and identifies the likely cause as a security group that blocks EFA traffic between its own members. It provides you commands to check and fix the rule.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-4.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-4.png" alt="The agent’s troubleshooting answer: the most likely cause is a missing self-referencing egress rule. It explains why HELLO succeeds while RDMA transfers fail, gives a describe-security-groups command to check the rules and authorize-security-group-egress and ingress commands to fix them, and lists four checks to run if the rules are already correct." width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 4: The agent explains the symptom, then gives commands to check and fix the security group&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h2 id="get-started"&gt;Get started&lt;/h2&gt; 
+&lt;p&gt;You can get the &lt;a href="https://github.com/aws/agent-toolkit-for-aws/tree/main/skills/specialized-skills/database-skills/distributed-kv-caching" target="_blank" rel="noopener"&gt;distributed KV caching&lt;/a&gt; skill or the AWS MCP Server from the &lt;a href="https://aws.amazon.com/products/developer-tools/agent-toolkit-for-aws/" target="_blank" rel="noopener"&gt;Agent Toolkit for AWS&lt;/a&gt;. Then describe your problem or ask your AI agent to cut costs and latency on your GPU fleet to get started. To learn more about distributed KV caching with ElastiCache and the performance benchmarks see &lt;a href="https://aws.amazon.com/blogs/database/announcing-distributed-kv-caching-for-self-hosted-llms-with-amazon-elasticache/" target="_blank" rel="noopener"&gt;the AWS blog&lt;/a&gt;. You can see getting started with the AWS Command Line Interface (AWS CLI) at &lt;a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/distributed-kv-caching-getting-started.html" target="_blank" rel="noopener"&gt;Amazon ElastiCache documentation&lt;/a&gt; and learn more about KVTrace at the &lt;a href="https://github.com/aws-samples/amazon-elasticache-samples/tree/main/kvtrace" target="_blank" rel="noopener"&gt;GitHub repo&lt;/a&gt;.&lt;/p&gt; 
+&lt;hr style="width: 100%"&gt; 
+&lt;h2&gt;About the authors&lt;/h2&gt; 
+&lt;footer&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-5.jpg" alt="Ravi Yadav" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Ravi Yadav&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://www.linkedin.com/in/yravi88/" target="_blank" rel="noopener"&gt;Ravi&lt;/a&gt; is a Principal WW Specialist at AWS where he leads go-to-market for Data and AI. Before AWS, Ravi worked in product management, strategy, and engineering at Moody’s, Mesosphere, IBM, and Cerner.&lt;/p&gt; 
+ &lt;/div&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-6.jpg" alt="Neeraj Ramachandran" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Neeraj Ramachandran&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://www.linkedin.com/in/neeraj-ramachandran/" target="_blank" rel="noopener"&gt;Neeraj&lt;/a&gt; is a Software Development Engineer at Amazon ElastiCache. He is a maintainer of the valkey-large-object module with a focus on developing distributed systems for in-memory data stores. He previously worked on data streaming at Amazon Managed Streaming for Apache Kafka (Amazon MSK).&lt;/p&gt; 
+ &lt;/div&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22449-7.jpg" alt="Chaitanya Nuthalapati" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Chaitanya Nuthalapati&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://www.linkedin.com/in/chaitanyanuthalapati/" target="_blank" rel="noopener"&gt;Chaitanya&lt;/a&gt; is a Senior Technical Product Manager in AWS In-Memory Database Services, focused on Amazon ElastiCache for Valkey. Previously, he built solutions with generative AI, machine learning, and graph networks. Off the clock, Chaitanya is busy collecting hobbies, which currently include tennis, skateboarding, and paddle-boarding.&lt;/p&gt; 
+ &lt;/div&gt; 
+&lt;/footer&gt;</content:encoded>
+					
+		
+		
+			</item><item>
+		<title>Introducing managed cluster extensions for observability and user management in Amazon SageMaker HyperPod Slurm</title>
+		<link>https://aws.amazon.com/blogs/machine-learning/introducing-managed-cluster-extensions-for-observability-and-user-management-in-amazon-sagemaker-hyperpod-slurm/</link>
+		
+		<dc:creator><![CDATA[Austin Cherian]]></dc:creator>
+		<pubDate>Fri, 20 Nov 2026 23:07:03 +0000</pubDate>
+				<category><![CDATA[Amazon SageMaker HyperPod]]></category>
+		<category><![CDATA[Announcements]]></category>
+		<category><![CDATA[Intermediate (200)]]></category>
+		<guid isPermaLink="false">d2380cae67e4f5d5655c6b63e914ed4170fdafd6</guid>
+
+					<description>Amazon SageMaker HyperPod now offers managed cluster extensions for observability and user management, bringing declarative, API- and console-driven configuration to the software running on Slurm cluster nodes. This post explains how the extensions work and follows a platform team through a quarter of running a shared Slurm cluster with them.</description>
+										<content:encoded>&lt;p&gt;Keeping a shared Slurm cluster for foundation model development in sync entails keeping several separately maintained pieces of configuration matched to what’s running on the nodes. The cluster’s shape lives on multiple configuration files, its software in custom scripts, its network topology in files that must be edited as nodes change, and its users in a roster that an administrator must maintain and rerun. Over time these pieces drift away from what’s actually running, and nothing tells you when they do.&lt;/p&gt; 
+&lt;p&gt;We believe cluster configurations should be managed the way you manage the rest of your AWS infrastructure. You declare what you want through an API or the console, AWS validates it before it’s applied, the cluster is kept in that state continuously, and you can see whether it’s working. During 2026, Amazon SageMaker HyperPod brought that approach to Slurm clusters, with API-driven Slurm configuration, AMI-based configuration, continuous provisioning, automatic topology management, and deep health checks. Today, we launched cluster extensions, which bring the same approach to the software and settings on running nodes, with managed extensions for observability and user management. However, through all of it, you still keep full access to every node in your cluster, including the controller node. You can SSH in, configure nodes directly, and run your own lifecycle scripts. The APIs give you less to maintain, direct access gives you more control, and you choose the balance.&lt;/p&gt; 
+&lt;p&gt;In this post, we walk through the features we introduced in 2026 and explain why the software on running nodes needed a different mechanism. We then show how cluster extensions work, through both the API and the console, and follow a platform team through a quarter on a cluster that uses them.&lt;/p&gt; 
+&lt;h2 id="a-declarative-foundation-for-slurm-cluster-operations"&gt;A declarative foundation for Slurm cluster operations&lt;/h2&gt; 
+&lt;p&gt;&lt;img loading="lazy" class="size-full wp-image-145969 alignright" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/image_43512305-1.jpg" alt="" width="400" height="293"&gt;&lt;/p&gt; 
+&lt;p&gt;We can think of a Slurm cluster’s configuration grouped into six layers. Five of them describe the cluster itself: its definition, node setup, capacity, network topology, and hardware health. The sixth covers the software running on its nodes, which we discuss in the next section. The following figure shows the six layers.&lt;/p&gt; 
+&lt;p&gt;Earlier in 2026, we brought declarative management to the first five layers. With &lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/02/amazon-sagemaker-hyperpod-slurm/" target="_blank" rel="noopener"&gt;API-driven Slurm configuration&lt;/a&gt;, administrators define node roles, partitions, and Amazon FSx for Lustre and Amazon FSx for OpenZFS mounts in CreateCluster and UpdateCluster requests, and connect &lt;a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-external-accounting-db-slurm.html" target="_blank" rel="noopener"&gt;an external accounting database&lt;/a&gt;. HyperPod updates partition settings while preserving other controller-node Slurm customizations. &lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/05/amazon-sagemaker-hyperpod-ami-based-node/" target="_blank" rel="noopener"&gt;AMI-based configuration&lt;/a&gt; replaces routine setup scripts with images preconfigured with Slurm, Docker, Enroot, Pyxis, and home directories. A &lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/07/hyperpod-custom-ami-slurm/" target="_blank" rel="noopener"&gt;custom AMI&lt;/a&gt; or OnInitComplete script handles organization-specific software. &lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/03/amazon-sagemaker-hyperpod-continuous-provisioning/" target="_blank" rel="noopener"&gt;Continuous provisioning for Slurm&lt;/a&gt; retries capacity requests in the background; &lt;a href="https://aws.amazon.com/about-aws/whats-new/2025/06/ami-configuration-continuous-slurm/" target="_blank" rel="noopener"&gt;AMI-based configuration works with it&lt;/a&gt;, &lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/05/amazon-sagemaker-hyperpod-mincount/" target="_blank" rel="noopener"&gt;minimum capacity requirements&lt;/a&gt; let teams specify MinInstanceCount, and &lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/11/sagemaker-hyperpod-cluster-ops/" target="_blank" rel="noopener"&gt;cluster operations&lt;/a&gt; track scaling requests.&lt;/p&gt; 
+&lt;p&gt;&lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/04/amazon-sagemaker-hyperpod-automatic-slurm-topology/" target="_blank" rel="noopener"&gt;Automatic topology management&lt;/a&gt; maintains the network layout as nodes scale or are replaced. On Slurm 25.11 or later, &lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/07/hyperpod-partition-topology-slurm/" target="_blank" rel="noopener"&gt;partition-level topology&lt;/a&gt; supports tree or block topology per partition. For hardware health, &lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/04/amazon-sagemaker-hyperpod-on-demand-deep-health-check/" target="_blank" rel="noopener"&gt;on-demand deep health checks&lt;/a&gt; stress GPUs and test NVIDIA Collective Communications Library (NCCL) connectivity, while &lt;a href="https://aws.amazon.com/about-aws/whats-new/2026/07/deep-health-check-continuous-slurm/" target="_blank" rel="noopener"&gt;deep health checks with continuous provisioning&lt;/a&gt; run as nodes are provisioned. Nodes under check stay in Slurm maintenance reservations until checks finish, keeping jobs off them.&lt;/p&gt; 
+&lt;h2 id="introducing-cluster-extensions"&gt;Introducing cluster extensions&lt;/h2&gt; 
+&lt;p&gt;The five layers described so far are configurations that HyperPod can derive or apply once, when it provisions a node. The sixth layer, the software that runs on the nodes, behaves differently because it keeps changing for the life of the cluster. As researchers join and leave, a team asks for deeper GPU metrics for a week, and an exporter ships a fix. For this layer, lifecycle scripts have been the main mechanism so far, and they have drawbacks when the software keeps changing. A script runs only when a node is provisioned, so each change means editing it and then replacing nodes or rerunning it across the fleet. A mistake shows only when the script runs on a node, and nothing reports what’s installed, so nodes drift apart over time.&lt;/p&gt; 
+&lt;p&gt;We wanted the software to be declared in one place, checked when you submit it, kept consistent across nodes, and visible afterward. In November 2026, we launched cluster extensions, which are software packages managed by AWS that you install, configure, update, and remove through APIs or the Amazon SageMaker AI console, starting with observability and user management, including directory integration, as the first software extensions. Compared with scripts, extensions have these advantages:&lt;/p&gt; 
+&lt;ul&gt; 
+ &lt;li&gt;&lt;strong&gt;Validated up front:&lt;/strong&gt; HyperPod checks an extension’s settings against its schema when you submit them, through the API or the console, so a misspelled setting is rejected before anything reaches a node.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Consistent on every node:&lt;/strong&gt; HyperPod applies the extension to every node, including nodes added by scale-up or replacement, and keeps the nodes consistent as the cluster scales and heals.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Changed through the API or the console:&lt;/strong&gt; You change a setting or upgrade a version with an API call, or from the SageMaker AI console, instead of editing scripts and replacing nodes. Both paths use the same validated configuration, and this post shows console screenshots alongside the API examples.&lt;/li&gt; 
+ &lt;li&gt;&lt;strong&gt;Visible:&lt;/strong&gt; Each extension reports its status and per-node health.&lt;/li&gt; 
+&lt;/ul&gt; 
+&lt;p&gt;Use cluster extensions when HyperPod offers a managed software capability. Use custom AMIs and lifecycle scripts for organization-specific software or initialization that the available extensions don’t cover. HyperPod supports two cluster managed extensions today:&lt;/p&gt; 
+&lt;ul&gt; 
+ &lt;li&gt;The observability extension (sagemaker-observability) collects node, GPU, Elastic Fabric Adapter (EFA), Slurm job, and Slurm cluster metrics and sends them to &lt;a href="https://aws.amazon.com/cloudwatch/" target="_blank" rel="noopener"&gt;Amazon CloudWatch&lt;/a&gt; or &lt;a href="https://aws.amazon.com/prometheus/" target="_blank" rel="noopener"&gt;Amazon Managed Service for Prometheus&lt;/a&gt;.&lt;/li&gt; 
+ &lt;li&gt;The user management extension (sagemaker-user-management) creates users and groups with the same IDs on every node, controls who can use SSH and sudo on each node type, and registers users with Slurm accounting. It can also connect the cluster to Active Directory, for example &lt;a href="https://aws.amazon.com/directoryservice/" target="_blank" rel="noopener"&gt;AWS Directory Service for Microsoft Active Directory&lt;/a&gt;.&lt;/li&gt; 
+&lt;/ul&gt; 
+&lt;p&gt;The following diagram shows how an extension reaches your nodes.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-2.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-2.png" alt="Flow from HyperPod recording an extension’s desired configuration to a node agent applying the extension package on every node, including new and replaced nodes, with health probes reporting status and health issues back" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 2: HyperPod can install, edit, or remove an extension. HyperPod records the desired configuration, a node agent applies the extension package on every node, including new and replaced ones, and health probes report status and health issues back&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h3 id="using-cluster-extensions"&gt;Using cluster extensions&lt;/h3&gt; 
+&lt;p&gt;You can use cluster extensions from the SageMaker AI console or through an API. On the console, the Extensions tab on a cluster’s details page lists each extension with its status, version, and ARN, and it’s where you install a new one. Each extension adds controls of its own, such as the metric store and an open dashboard in Grafana button for observability, and the number of users and groups and a Manage users button for user management. You can also manage every extension through APIs, from the AWS CLI or an SDK, to script installs, keep settings in version control, repeat a setup across clusters, or check status and health from your own tooling. The following table lists the six cluster extension APIs, from installing an extension to listing the versions you can upgrade to, along with console view for extensions.&lt;/p&gt; 
+&lt;div id="attachment_145946" style="width: 1044px" class="wp-caption alignnone"&gt;
+ &lt;img aria-describedby="caption-attachment-145946" loading="lazy" class="size-full wp-image-145946" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ml-22428-figure-3.png" alt="" width="1034" height="240"&gt;
+ &lt;p id="caption-attachment-145946" class="wp-caption-text"&gt;Figure 3: Left, the six cluster extension APIs and what each one does. Right, the console view to add and remove extensions&lt;/p&gt;
+&lt;/div&gt; 
+&lt;p&gt;The following diagram shows what happens after you call one of these APIs.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-4.jpg" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-4.jpg" alt="Flow showing an extension’s version and settings declared through the API, validated and recorded by HyperPod, applied to every node for its role, with status and health reported back" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 4: You declare an extension’s version and settings through the API. HyperPod validates and records them, applies them to every node for its role, and reports status and health&lt;/p&gt;
+&lt;/div&gt; 
+&lt;p&gt;When you create or update an extension, HyperPod validates your settings against the version’s schema during the API call, so a misspelled setting is rejected immediately. It then records the version and settings as the desired state and applies them, with each node installing only what its role needs, such as GPU exporters on GPU nodes only. New and replacement nodes get the same state a few minutes after they start, and every node reports whether the extension applied and whether it’s healthy.&lt;/p&gt; 
+&lt;p&gt;Updates send only the settings that you want to change, and HyperPod merges them into the stored settings. Problems that show up only on a node, such as a port or user ID that something else already uses, appear in the Health field of DescribeClusterExtension, grouped by cause with a code, a message, and a count of affected nodes. HyperPod retries internal failures on its own, and for anything else you fix the cause and call UpdateClusterExtension with no changes to retry the affected nodes.&lt;/p&gt; 
+&lt;p&gt;An extension’s status is Creating or Updating while a change rolls out, Active when every node runs the requested version and settings and none reports a problem, and Degraded when some nodes failed or report a problem. Each extension has its own ARN, so a platform team can own sagemaker-user-management while a monitoring team owns sagemaker-observability. Each health issue names the component, describes the effect on your cluster, gives the next step, and counts the affected nodes, so you can see where to look without signing in to each node, as the following figure shows.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-5.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-5.png" alt="An extension’s status display with an example health issue for a node exporter that isn’t running" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 5: An extension’s status, and an example health issue for a node exporter that isn’t running&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h3 id="when-to-use-cluster-extensions-and-when-to-use-lifecycle-scripts"&gt;When to use cluster extensions and when to use lifecycle scripts&lt;/h3&gt; 
+&lt;p&gt;A useful way to decide is to ask who owns the software and how often it changes. Some of the software on a cluster is specific to your organization, such as security agents, license servers, and the storage layout your data pipeline expects. Lifecycle scripts and custom AMIs are the right tools for it, because only your team knows what it needs. The rest is software that almost every cluster needs, like GPU and job metrics and user accounts with consistent IDs and access rules. That software must match on every node and keeps changing, so cluster extensions are the better fit, because you declare it once, HyperPod validates it, and each extension reports whether it’s healthy.&lt;/p&gt; 
+&lt;p&gt;The two approaches can coexist, but each component should have one owner. Don’t manage the same exporter, user, or service through both a lifecycle script and an extension, because competing configurations can cause installation or runtime conflicts. Cluster extensions work with every lifecycle configuration option.&lt;/p&gt; 
+&lt;p&gt;If you already run these capabilities from scripts, you can move to extensions one capability at a time, and scripts and extensions can run side by side while you do. For each capability, the migration takes four steps:&lt;/p&gt; 
+&lt;ol type="1"&gt; 
+ &lt;li&gt;Call UpdateClusterSoftware to move the cluster to the November 2026 HyperPod AMI or later.&lt;/li&gt; 
+ &lt;li&gt;Turn the capability off in your lifecycle scripts and upload them to your S3 bucket, so that new nodes skip it.&lt;/li&gt; 
+ &lt;li&gt;During a planned maintenance window, stop and remove the script-installed agents on every node. This is the only manual, fleet-wide step.&lt;/li&gt; 
+ &lt;li&gt;Call CreateClusterExtension to install the extension on the clean cluster.&lt;/li&gt; 
+&lt;/ol&gt; 
+&lt;p&gt;If anything is left behind, the install names the conflict, such as a port that’s already in use, and DescribeClusterExtension shows it under Health. With user management, you keep the same usernames and user IDs. The following figure shows four steps.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-6.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-6.png" alt="The four steps to move an existing cluster from lifecycle scripts to extensions, one capability at a time" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 6: Moving an existing cluster from lifecycle scripts to extensions, one capability at a time&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h3 id="what-you-need-to-get-started-with-cluster-extensions"&gt;What you need to get started with cluster extensions&lt;/h3&gt; 
+&lt;p&gt;You need a HyperPod Slurm cluster on or after the November 2, 2026 HyperPod AMI or later with &lt;a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-scaling-slurm.html" target="_blank" rel="noopener"&gt;continuous provisioning enabled&lt;/a&gt;. An extension runs software as root on every node, so treat CreateClusterExtension, UpdateClusterExtension, and DeleteClusterExtension as administrator permissions. We suggest that you do not grant them to the cluster’s execution role, because every user who can sign in to the nodes can use its credentials. That role does need access to the destinations that the extensions use, which means Amazon CloudWatch or aps:RemoteWrite for observability and secretsmanager:GetSecretValue for the Active Directory secrets that user management reads. If those secrets are encrypted with a customer managed AWS Key Management Service (AWS KMS) key, the role also needs kms:Decrypt on that key. User management also needs a shared file system, such as Amazon FSx for Lustre, for home directories.&lt;/p&gt; 
+&lt;p&gt;For procedures, IAM policies, and configuration references, see &lt;a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-extensions.html" target="_blank" rel="noopener"&gt;Cluster extensions for Amazon SageMaker HyperPod Slurm clusters&lt;/a&gt; in the Amazon SageMaker AI Developer Guide.&lt;/p&gt; 
+&lt;h2 id="a-platform-teams-journey-managing-a-shared-slurm-cluster-using-cluster-extensions"&gt;A platform team’s journey managing a shared Slurm cluster using cluster extensions&lt;/h2&gt; 
+&lt;p&gt;To see how cluster extensions are used in practice, consider a platform team that manages a shared Slurm cluster for several research groups. The team needs a reviewable cluster definition, GPU and job metrics, corporate directory access, local accounts for a partner lab, and separate ownership of observability and user management. The following examples show how the team configures these capabilities and responds to routine changes and failures.&lt;/p&gt; 
+&lt;h3 id="create-the-cluster-from-one-definition"&gt;Create the cluster from one definition&lt;/h3&gt; 
+&lt;p&gt;The administrator declares the whole cluster, including node roles, partitions, FSx mounts, minimum capacity, deep health checks, and the external accounting database, in a single CreateCluster request. For a complete example request, see &lt;a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-getting-started-slurm-cli.html" target="_blank" rel="noopener"&gt;Getting started with SageMaker HyperPod using the AWS CLI&lt;/a&gt;.&lt;/p&gt; 
+&lt;p&gt;The request has no lifecycle configuration, topology file, or Slurm configuration file. Each SlurmConfig gives its instance group a role, and the GPU group joins the train partition. AMI-based configuration sets up the nodes, and the security team’s compliance agent is already in the custom AMI. The GPU group asks for 8 nodes and requires 6, so jobs can start as soon as 6 are ready while HyperPod provisions the rest and health checks each GPU node as it arrives. HyperPod selects tree topology for the P5 nodes on its own, and accounting writes to an Amazon Relational Database Service (Amazon RDS) database that the team owns. The administrator can still SSH into the controller node to inspect or tune Slurm directly.&lt;/p&gt; 
+&lt;h3 id="install-observability"&gt;Install observability&lt;/h3&gt; 
+&lt;p&gt;Leadership wants GPU and job metrics, so the administrator installs the observability extension. In the SageMaker AI console, on the cluster’s Extensions tab, the administrator chooses the observability extension, picks the metric categories and their levels and the collection interval, and selects one of two metric stores: Amazon CloudWatch or Amazon Managed Service for Prometheus. The following screenshot shows the install form with one store selected. The other option is available in the same field.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-7.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-7.png" alt="Console install form for the observability extension, with configurable metric levels and a choice of metric store" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 7: Installing the observability extension from the console, with configurable metric levels and a choice of metric store&lt;/p&gt;
+&lt;/div&gt; 
+&lt;p&gt;The same installation through the API takes one create-cluster-extension call. The following example uses Amazon CloudWatch as the metric store. To send metrics to Amazon Managed Service for Prometheus instead, you set the Prometheus destination in the same configuration.&lt;/p&gt; 
+&lt;p&gt;The administrator installs the extension with one create-cluster-extension call:&lt;/p&gt; 
+&lt;div class="hide-language"&gt; 
+ &lt;pre&gt;&lt;code class="language-bash"&gt;aws sagemaker create-cluster-extension \
+    --cluster-arn arn:aws:sagemaker:us-west-2:{{111122223333}}:cluster/{{abcd1234efgh}} \
+    --extension-name sagemaker-observability \
+    --configuration-values file://observability-config.json&lt;/code&gt;&lt;/pre&gt; 
+&lt;/div&gt; 
+&lt;p&gt;The call returns the extension’s ARN, which the administrator uses in later calls:&lt;/p&gt; 
+&lt;div class="hide-language"&gt; 
+ &lt;pre&gt;&lt;code class="language-json"&gt;{
+    "ExtensionArn": "arn:aws:sagemaker:us-west-2:111122223333:extension/sagemaker-abcd1234efgh/sagemaker-observability/0a1b2c3d4e5f"
+}&lt;/code&gt;&lt;/pre&gt; 
+&lt;/div&gt; 
+&lt;p&gt;Whichever way it’s installed, each node runs only the components relevant to its role, such as DCGM and EFA exporters on GPU nodes and Slurm cluster metrics on the controller. Schema errors are rejected before rollout, while node-specific conflicts appear in extension health.&lt;/p&gt; 
+&lt;p&gt;After the install, the extension appears on the cluster’s Extensions tab with its version, status, and ARN. The screenshot shows the tab for a cluster that has both the observability and user management extensions installed, and both are Active.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-8.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-8.png" alt="The Extensions tab for a cluster with both the observability and user management extensions installed and Active" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 8: The Extensions tab for a cluster with both the observability and user management extensions installed&lt;/p&gt;
+&lt;/div&gt; 
+&lt;p&gt;Whichever metric store you choose, you can add an Amazon Managed Grafana workspace to the installation, so the team doesn’t need to build dashboards from scratch. After signing in to Grafana, they find two pre-created dashboards, Clusters and Jobs, as shown in the following screenshot.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-9.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-9.png" alt="Pre-created Clusters and Jobs dashboards in Amazon Managed Grafana" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 9: The Clusters and Jobs dashboards that come with the observability extension in Amazon Managed Grafana&lt;/p&gt;
+&lt;/div&gt; 
+&lt;p&gt;The Clusters dashboard gives a single view of your HyperPod Slurm clusters, built on the metrics that the extension collects and sends to your chosen metric store. At the top, it summarizes cluster health: instance count and health, GPU and GPU memory totals, vCPUs, memory, and Amazon FSx for Lustre capacity. It also shows the state of Slurm itself, including node states (idle, allocated, mixed, down, and draining), job queues, failed or preempted jobs, and scheduler activity. From there, you can filter by cluster, node, or GPU to drill into EFA networking, GPU performance and errors, and host-level CPU, memory, disk, and network metrics, as shown in the following screenshots. That lets you go from “is my cluster healthy?” to the root cause of an issue without leaving the dashboard.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-10.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-10.png" alt="Clusters dashboard summary of cluster health, down to per-node GPU, EFA, and host metrics" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 10: The Clusters dashboard, from cluster-wide health and Slurm state down to per-node GPU, EFA, and host metrics&lt;/p&gt;
+&lt;/div&gt; 
+&lt;p&gt;The Jobs dashboard moves from cluster-level health down to individual Slurm jobs. It ties each job’s resource to use back to the job itself, using metrics from the Slurm job exporter in either metric store. You can filter by cluster, job ID, job name, partition, user, or account, and see CPU, memory, GPU utilization, GPU memory, and disk I/O for each job, plus accelerator and NCCL metrics. That makes it easier to spot underused GPUs, stuck jobs, or communication bottlenecks in distributed training, as in the following screenshot.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-11.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-11.png" alt="Jobs dashboard showing resource use for individual Slurm jobs" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 11: The Jobs dashboard, showing resource use for individual Slurm jobs&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h3 id="turn-on-deeper-gpu-and-nccl-metrics"&gt;Turn on deeper GPU and NCCL metrics&lt;/h3&gt; 
+&lt;p&gt;Later, a research team that is tuning multi-node training asks for more detail, so the administrator sends only the settings to change:&lt;/p&gt; 
+&lt;div class="hide-language"&gt; 
+ &lt;pre&gt;&lt;code class="language-bash"&gt;aws sagemaker update-cluster-extension \
+    --cluster-arn {{cluster-arn}} \
+    --extension-arn {{observability-extension-arn}} \
+    --configuration-values '{"metricsProvider":{"acceleratedComputeMetrics":{"level":"ADVANCED"},"ncclMetrics":{"level":"ENABLED"}}}'&lt;/code&gt;&lt;/pre&gt; 
+&lt;/div&gt; 
+&lt;p&gt;HyperPod merges these settings into the stored configuration and applies them to every node, restarting only the components whose settings changed. When the investigation is over, setting both to null returns them to their defaults, and at no point are nodes replaced or scripts rerun.&lt;/p&gt; 
+&lt;h3 id="fix-a-metrics-delivery-problem"&gt;Fix a metrics delivery problem&lt;/h3&gt; 
+&lt;p&gt;One morning the extension shows as Degraded. A new instance group has an execution role that lacks aps:RemoteWrite, and describe-cluster-extension shows the effect:&lt;/p&gt; 
+&lt;div class="hide-language"&gt; 
+ &lt;pre&gt;&lt;code class="language-json"&gt;{
+    "NodeSummary": { "TotalCount": 19, "ActiveCount": 11 },
+    "Health": {
+        "Issues": [
+            {
+                "Code": "ExtensionUnhealthy",
+                "Message": "otel-exporter-health: no successful exports in 5m6s",
+                "NodeCount": 8
+            }
+        ]
+    }
+}&lt;/code&gt;&lt;/pre&gt; 
+&lt;/div&gt; 
+&lt;p&gt;Once the administrator adds the permission, the nodes report healthy and the extension returns to Active, with nothing to reinstall.&lt;/p&gt; 
+&lt;h3 id="give-people-access"&gt;Give people access&lt;/h3&gt; 
+&lt;p&gt;The user management extension manages the Linux users and groups on every node, and who can sign in and use sudo on each node type. You declare who should exist and what they can do, and HyperPod applies it to every node, including nodes added later or replaced, so no one connects to nodes or runs scripts to add or remove a user. Users come from local accounts that you list in the configuration, from Active Directory over LDAPS, or from both, and each group names the node types (controller, login, or compute) where its members can sign in over SSH and where they get passwordless sudo.&lt;/p&gt; 
+&lt;p&gt;For the platform team, security wants corporate identities, with sudo reserved for administrators, and a partner lab that isn’t in the directory needs accounts of its own. The administrator declares both sources in one configuration, with group rules that say which node types each group can sign in to and use sudo on:&lt;/p&gt; 
+&lt;div class="hide-language"&gt; 
+ &lt;pre&gt;&lt;code class="language-json"&gt;{
+    "sharedFilesystemMount": "/fsx",
+    "userSources": {
+        "localUsers": {
+            "groups": [
+                { "name": "cluster-admins", "gid": 3002,
+                  "ssh": [ { "nodeTypes": ["controller", "login", "compute"] } ],
+                  "sudo": [ { "nodeTypes": ["controller", "login", "compute"] } ] },
+                { "name": "partner-lab", "gid": 3101,
+                  "ssh": [ { "nodeTypes": ["login", "compute"] } ] }
+            ],
+            "users": [
+                { "username": "admin-1", "uid": 2001, "groups": ["cluster-admins"] },
+                { "username": "partner-1", "uid": 2101, "groups": ["partner-lab"] }
+            ]
+        },
+        "ldap": {
+            "ldapUri": ["ldaps://{{ad.example.com}}"],
+            "ldapSearchBase": "{{dc=example,dc=com}}",
+            "ldapDefaultBindDn": "{{CN=ReadOnly,OU=Users,DC=example,DC=com}}",
+            "ldapDefaultAuthtokSecretArn": "arn:aws:secretsmanager:us-west-2:{{111122223333}}:secret:{{ad-readonly-AbCdEf}}",
+            "ldapTlsCacertSecretArn": "arn:aws:secretsmanager:us-west-2:{{111122223333}}:secret:{{ldaps-ca-GhIjKl}}",
+            "domain": "{{example.com}}",
+            "useFullyQualifiedNames": "ENABLED",
+            "ldapGroups": [
+                { "name": "{{ClusterAdmin@example.com}}",
+                  "ssh": [ { "nodeTypes": ["controller", "login", "compute"] } ],
+                  "sudo": [ { "nodeTypes": ["controller", "login", "compute"] } ] },
+                { "name": "{{ml-researchers@example.com}}",
+                  "ssh": [ { "nodeTypes": ["login", "compute"] } ] }
+            ]
+        }
+    }
+}&lt;/code&gt;&lt;/pre&gt; 
+&lt;/div&gt; 
+&lt;p&gt;Access is explicit, so after the extension is installed only the groups that grant SSH access, along with the default ubuntu user, can sign in. Directory users keep their identities and group membership in Active Directory, while the partner lab’s users get the same IDs, home directories, and the default Slurm root account.&lt;/p&gt; 
+&lt;p&gt;The same configuration can be managed from the console. Choosing Manage users on the user management extension opens the cluster’s Users tab, where the administrator can add, edit, and remove groups and users, and set which node types each group can sign in to and use sudo on, as shown in the following screenshot.&lt;/p&gt; 
+&lt;div id="attachment_145960" style="width: 2736px" class="wp-caption alignnone"&gt;
+ &lt;img aria-describedby="caption-attachment-145960" loading="lazy" class="size-full wp-image-145960" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ml-22428-figure-12.png" alt="" width="2726" height="1166"&gt;
+ &lt;p id="caption-attachment-145960" class="wp-caption-text"&gt;Figure 12: Managing groups and users for the user management extension on the console&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h3 id="upgrade-an-extension-to-get-new-features-without-ami-updates"&gt;Upgrade an extension to get new features without AMI updates&lt;/h3&gt; 
+&lt;p&gt;When AWS publishes a new version of an extension, the administrator lists the versions that can be installed and upgrades in place without AMI updates:&lt;/p&gt; 
+&lt;div class="hide-language"&gt; 
+ &lt;pre&gt;&lt;code class="language-bash"&gt;aws sagemaker list-cluster-extension-versions \
+    --extension-name sagemaker-observability
+
+aws sagemaker update-cluster-extension \
+    --cluster-arn {{cluster-arn}} \
+    --extension-arn {{observability-extension-arn}} \
+    --extension-version {{new-version}}&lt;/code&gt;&lt;/pre&gt; 
+&lt;/div&gt; 
+&lt;p&gt;HyperPod checks the stored settings against the new version’s schema and rejects the request, changing nothing, if they aren’t valid for it. Otherwise, the new version rolls out to every node, and nodes that join later get it too. Upgrades only go forward, so the administrator picks a maintenance window. Any new settings or capabilities that come with the version can then be turned on with an update like the earlier one.&lt;/p&gt; 
+&lt;h3 id="scale-the-cluster-and-replace-failed-nodes"&gt;Scale the cluster and replace failed nodes&lt;/h3&gt; 
+&lt;p&gt;Before the end-of-quarter run, the administrator starts an on-demand deep health check on the GPU group and then adds nodes with batch-add-cluster-nodes. The request returns as soon as HyperPod accepts it, so the administrator follows it as a cluster operation:&lt;/p&gt; 
+&lt;div class="hide-language"&gt; 
+ &lt;pre&gt;&lt;code class="language-bash"&gt;aws sagemaker list-cluster-operations \
+    --cluster-name shared-gpu-cluster \
+    --status InProgress&lt;/code&gt;&lt;/pre&gt; 
+&lt;/div&gt; 
+&lt;p&gt;As capacity arrives, each node is health checked, joins Slurm, takes its place in the topology, and gets both extensions with the same version and settings as every other node. If a GPU fails during the run, the replacement is configured and picks up the extensions the same way.&lt;/p&gt; 
+&lt;h3 id="review-who-has-access"&gt;Review who has access&lt;/h3&gt; 
+&lt;p&gt;At the end of the quarter, security asks who has sudo on the controller, and the administrator answers from the API without signing in to a node:&lt;/p&gt; 
+&lt;div class="hide-language"&gt; 
+ &lt;pre&gt;&lt;code class="language-bash"&gt;aws sagemaker describe-cluster-extension \
+    --cluster-arn {{cluster-arn}} \
+    --extension-arn {{user-management-extension-arn}} \
+    --query ExtensionDetails.ConfigurationValues --output text |
+jq '[.userSources.localUsers.groups[]?, .userSources.ldap.ldapGroups[]?]
+    | map(select(any(.sudo[]?; .nodeTypes | index("controller")))) | map(.name)'&lt;/code&gt;&lt;/pre&gt; 
+&lt;/div&gt; 
+&lt;p&gt;The answer is cluster-admins and ClusterAdmin@example.com, and the directory group’s membership is audited in the directory. Because each extension has its own ARN, the platform team’s role can update only sagemaker-user-management and the monitoring team’s role only sagemaker-observability, while security has read-only access to both. None of these permissions belongs on the cluster’s execution role. When an extension is Active, ActiveCount equals TotalCount, and Health is empty, every node runs exactly that configuration.&lt;/p&gt; 
+&lt;h2 id="availability-and-pricing"&gt;Availability and pricing&lt;/h2&gt; 
+&lt;p&gt;Cluster extensions, including the observability and user management extensions, have been available since November 2026 in all the regions where Amazon SageMaker HyperPod is supported, and the other improvements in this post were announced earlier in 2026, with each announcement listing its Regions. There’s no additional charge for cluster extensions. You pay for the AWS resources that you use with them, such as Amazon CloudWatch, Amazon Managed Service for Prometheus, and AWS Secrets Manager.&lt;/p&gt; 
+&lt;div style="width: 810px" class="wp-caption alignnone"&gt;
+ &lt;a href="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-13.png" target="_blank" rel="noopener"&gt;&lt;img src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-13.png" alt="Summary of the two extensions available since November 2026. Observability sends node, accelerator, network, cluster, and Slurm job metrics to Amazon CloudWatch or Amazon Managed Service for Prometheus with dashboards in Amazon Managed Grafana and configurable metric levels and intervals. User management provides the same Linux users and groups on every node, control over who can sign in with SSH and use sudo, and users from a local list or an LDAP directory" width="800"&gt;&lt;/a&gt;
+ &lt;p class="wp-caption-text"&gt;Figure 13: The two extensions that have been available since November 2026&lt;/p&gt;
+&lt;/div&gt; 
+&lt;h2 id="conclusion"&gt;Conclusion&lt;/h2&gt; 
+&lt;p&gt;A cluster is easier to run when more of it is declared, validated, converged, and observable. This year’s improvements brought that to a HyperPod Slurm cluster’s definition, node setup, capacity, network topology, and hardware health, and cluster extensions, available since November 2026, bring it to the software on the nodes, the layer that changes most often. Lifecycle scripts and custom AMIs stay focused on what’s specific to your organization, and the controller node stays yours.&lt;/p&gt; 
+&lt;p&gt;To create a cluster as described in this post, see &lt;a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-getting-started-slurm-cli.html" target="_blank" rel="noopener"&gt;Getting started with SageMaker HyperPod using the AWS CLI&lt;/a&gt;. To get started with cluster extensions, see &lt;a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-extensions.html" target="_blank" rel="noopener"&gt;Cluster Extensions in the Amazon SageMaker AI Developer Guide&lt;/a&gt;. Share your feedback in the comments or through your AWS account team.&lt;/p&gt; 
+&lt;h3 id="acknowledgment"&gt;Acknowledgment&lt;/h3&gt; 
+&lt;p&gt;This feature has contributions across several teams. Some of the people involved in developing this include Hengyu Lou, Aman Pratap Singh, Karthick Ravi, Shubh Nisar, Nitish Sai Kommasai, Uday Singamala, Min Badar, Devanshi Desai, Yahya Hassan, Connie Chen, Kashish Tayal, Oleg Talalov, Takuma Yoshitami, Kiran Penta, Dhawal Parkar, Pradeep Cruz.&lt;/p&gt; 
+&lt;hr style="width: 100%"&gt; 
+&lt;h2&gt;About the authors&lt;/h2&gt; 
+&lt;footer&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-14.jpg" alt="Austin Cherian" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Austin Cherian&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://www.linkedin.com/in/austin-cherian-ab07703" target="_blank" rel="noopener"&gt;Austin&lt;/a&gt; is a Product Manager for Amazon SageMaker AI at AWS, where he focuses on Amazon SageMaker HyperPod and helps customers make the most of AWS for their AI workloads at scale, drawing on a background in high-performance computing. Prior to this role, he was part of the AWS HPC organization as the product manager leading the development of AWS ParallelCluster, making sure it grew to give customers a smooth journey deploying their HPC workloads on AWS. His earlier roles at AWS were as an HPC Solutions Architect and an HPC Developer Advocate for APJ, based in Singapore.&lt;/p&gt; 
+ &lt;/div&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-15.jpg" alt="Aravind Neelakantan" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Aravind Neelakantan&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://www.linkedin.com/in/aravind-neelakantan/" target="_blank" rel="noopener"&gt;Aravind&lt;/a&gt; is a Specialist Solutions Architect at AWS, focusing on generative AI training and inference. His expertise spans AI and high-performance computing, with research interests in performance optimization of AI workloads on heterogeneous architectures. Prior to AWS, he developed reference architectures for large-scale AI clusters and specialized in inference optimization with hardware accelerators. He has a Ph.D.&amp;nbsp;from the University of Florida in heterogeneous HPC architecture.&lt;/p&gt; 
+ &lt;/div&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-16.jpg" alt="Mayank Gupta" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Mayank Gupta&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://uk.linkedin.com/in/neurosage" target="_blank" rel="noopener"&gt;Mayank&lt;/a&gt; is a Senior AI/ML Specialist with deep expertise in machine learning frameworks and enterprise AI architecture. He brings strong hands-on experience with AWS AI services, including SageMaker AI and SageMaker HyperPod, and leads the design and delivery of end-to-end AI solutions spanning model development, distributed training, and production-scale deployment. With deep experience in performance optimization and scalable ML architectures, Mayank partners with customers to translate complex business challenges into secure, high-impact, production-ready AI systems that drive measurable outcomes.&lt;/p&gt; 
+ &lt;/div&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-17.jpg" alt="Ajay Mahendru" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Ajay Mahendru&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://www.linkedin.com/in/ajaymahendru/" target="_blank" rel="noopener"&gt;Ajay&lt;/a&gt; is an Engineering Leader on the Amazon SageMaker HyperPod team, where he works on the cluster control and data plane for large-scale AI training infrastructure. He has nearly two decades of software engineering experience, including nine years across SageMaker Inference, Processing, and HyperPod. He focuses on designing and delivering reliable, scalable platforms for GPU clusters.&lt;/p&gt; 
+ &lt;/div&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-18.jpg" alt="Anirban Roy" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Anirban Roy&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://www.linkedin.com/in/anirban-roy-0375327/" target="_blank" rel="noopener"&gt;Anirban&lt;/a&gt; is a Principal Engineer at AWS with the SageMaker team, primarily focusing on AI training infra, resiliency and observability. He holds a Master’s in Computer Science from Indian Statistical Institute in Kolkata. Anirban is a seasoned distributed software system builder with more than 20 years of experience and multiple patents and publications. He enjoys road biking, reading non-fiction, gardening, and nature traveling.&lt;/p&gt; 
+ &lt;/div&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-19.jpg" alt="Sai Kiran Akula" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Sai Kiran Akula&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://www.linkedin.com/in/saikiranakula/" target="_blank" rel="noopener"&gt;Sai&lt;/a&gt; is an Engineering Manager on the Amazon SageMaker HyperPod team, leading observability and agentic platform initiatives for large-scale ML training and inference. He has built cloud infrastructure and distributed systems across EC2, ECS, AWS Fargate, and SageMaker, and enables teams to deliver reliable, scalable AI infrastructure.&lt;/p&gt; 
+ &lt;/div&gt; 
+ &lt;div class="blog-author-box" style="padding-top: 2.0em"&gt; 
+  &lt;div class="blog-author-image" style="margin-right: 1.0em"&gt;
+   &lt;img loading="lazy" class="alignnone size-full" src="https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/11/20/ML-22428-20.jpg" alt="Satish Gollaprolu" width="100" height="133"&gt;
+  &lt;/div&gt; 
+  &lt;h3 class="lb-h4"&gt;Satish Gollaprolu&lt;/h3&gt; 
+  &lt;p style="overflow: hidden"&gt;&lt;a href="https://www.linkedin.com/in/satishgollaprolu/" target="_blank" rel="noopener"&gt;Satish&lt;/a&gt; is a software engineer on the Amazon SageMaker HyperPod team, building GPU cluster infrastructure for large-scale ML training. He has spent 7+ years at AWS across SageMaker Clarify, Training, and HyperPod, solving distributed systems problems to make infrastructure more reliable for customers.&lt;/p&gt; 
+ &lt;/div&gt; 
+&lt;/footer&gt;</content:encoded>
+					
+		
+		
+			</item>

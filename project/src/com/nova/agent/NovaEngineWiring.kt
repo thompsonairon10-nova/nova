@@ -1,0 +1,508 @@
+package com.nova.agent
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * vc218 §ENGINE-WIRING (the 125 engines charter's forks F1 + F2,
+ * moved into this build by the owner's word, 2026-12-02 07:30
+ * EST: "the wiring is the heart of real").
+ *
+ * F2 — HER WORK TURNS ROUTE THROUGH THE ENGINES. On a turn's
+ * first work call, the wiring asks the PLANNING engine
+ * (NovaEngineBrains.planFor, over her router) for a plan of the
+ * turn's goal: every step carrying its acceptance check, or the
+ * plan is REFUSED by the engine and the turn says so in its own
+ * step record — a turn that cannot be planned with checks works
+ * WITHOUT an engine-held plan and names that, never dresses a
+ * plan up. A held plan is admitted to the registry ledger as a
+ * PLANNING job and stands as a step record in the turn. At the
+ * turn's settle, the REASONING engine (reasonAbout) judges the
+ * work against the plan's checks from the turn's own record —
+ * claims each carrying a check, schema-verified, or a named
+ * refusal — and the plan run settles mechanically against the
+ * recorded work (see settlePlanRun: successes land steps in
+ * order, the first failure blocks the run naming the step it
+ * died on, unrun steps are reported unrun). Her loop stays the
+ * conductor throughout (charter §4): the engines hold, check
+ * and record; they never drive.
+ *
+ * F1 — THE CHAT TOOL DOOR. The `engines` tool addresses the
+ * registry from chat: list the 18 engines, start a registry
+ * job by engine name, stop a job (or all), read the ledger.
+ * The door works the registry + ledger exactly as they stand;
+ * a started job is a ledger record holding the engine's seat —
+ * the reply names that plainly, never a fake run.
+ *
+ * STOP: a stopped turn settles its plan job STOPPED and makes
+ * NO verdict call. The wiring never breaks a round: every shell
+ * is guarded at its NovaChat seam, and the cores are pure over
+ * (ledger, brain port, clock) so the fixture exercises the
+ * whole circuit without a device.
+ */
+object NovaEngineWiring {
+
+    // ---------- the brain port (her router) ----------
+
+    private const val PORT_SYSTEM =
+        "You are Nova's engine room. Answer only what the engine asks, in the exact shape it asks for — no prose around it."
+
+    /** A brain port that also carries the router's own record
+     *  of which model served its last call — BrainReply.dispatch
+     *  names the answering slot, fallthrough included. §SHOW-USAGE
+     *  reads the display's model name from this record only. */
+    interface ServedModelPort {
+        val lastServedModel: String
+    }
+
+    /** Her router as the engines' brain port: one sync round
+     *  trip through NovaBrains, no tools offered. An errored
+     *  call answers empty — the engines name that as a failed
+     *  reply, never as content. Every reply's dispatch record
+     *  updates [lastServedModel] — the model that actually
+     *  served, even when the walk fell through to it. */
+    class RouterPort(private val stopRequested: () -> Boolean) :
+        NovaEngineBrains.BrainPort, ServedModelPort {
+        @Volatile
+        override var lastServedModel: String = ""
+            private set
+
+        override fun ask(prompt: String): String {
+            if (stopRequested()) return ""
+            val msgs = JSONArray().put(JSONObject().put("role", "user").put("content", prompt))
+            val reply = NovaBrains.sendSync(PORT_SYSTEM, msgs, false, null, stopRequested)
+            reply.dispatch?.model?.takeIf { it.isNotEmpty() }?.let { lastServedModel = it }
+            return if (reply.error != null) "" else reply.text
+        }
+    }
+
+    fun routerPort(stopRequested: () -> Boolean): RouterPort = RouterPort(stopRequested)
+
+    /** §SHOW-USAGE: an engine step's usage string — the
+     *  engine's name from the registry's own descriptor (for
+     *  the plan step, the LEDGER JOB's engine field is what
+     *  gets passed here — the job record's own name for its
+     *  engine) and the serving model from the port's dispatch
+     *  record. A fact with no record behind it is left out,
+     *  never filled in. */
+    fun usageVia(engine: NovaEngines.EngineId, port: NovaEngineBrains.BrainPort): String {
+        val title = NovaEngines.descriptor(engine).title
+        val model = (port as? ServedModelPort)?.lastServedModel?.takeIf { it.isNotEmpty() }
+        return if (model != null) "$title · $model" else title
+    }
+
+    // ---------- the shared ledger (persisted in her settings) ----------
+
+    private const val LEDGER_KEY = "enginesLedger.v1"
+
+    @Volatile
+    private var ledgerCache: NovaEngines.EngineLedger? = null
+
+    /** The one registry ledger, loaded from her settings on
+     *  first touch and saved on every change — engine jobs
+     *  persist across restarts like every other record of hers
+     *  (charter §1). */
+    @Synchronized
+    fun ledger(): NovaEngines.EngineLedger {
+        ledgerCache?.let { return it }
+        val loaded = try {
+            val raw = NovaStore.settings().optString(LEDGER_KEY, "")
+            if (raw.isEmpty()) NovaEngines.EngineLedger()
+            else NovaEngines.EngineLedger.fromJson(JSONObject(raw))
+        } catch (e: Exception) {
+            NovaEngines.EngineLedger()
+        }
+        ledgerCache = loaded
+        return loaded
+    }
+
+    @Synchronized
+    fun saveLedger() {
+        try {
+            NovaStore.settings().put(LEDGER_KEY, ledger().toJson().toString())
+            NovaStore.saveSoon()
+        } catch (e: Exception) { }
+    }
+
+    // ---------- F2 cores: the plan gate ----------
+
+    /** What the plan gate settled for one turn. [lines] are
+     *  the record lines the shell journals + shows. */
+    sealed class PlanGate {
+        data class Held(
+            val run: NovaEngineBrains.PlanRun,
+            val steps: List<NovaEngineBrains.PlanStep>,
+            val jobId: String,
+            val lines: List<String>,
+            /** §SHOW-USAGE: engine (from the ledger job's own
+             *  record) + serving model (from the dispatch
+             *  record), for the plan step's display. */
+            val via: String = ""
+        ) : PlanGate()
+
+        data class Refused(val why: String, val lines: List<String>) : PlanGate()
+    }
+
+    /** The plan gate, pure: ask the planning engine for the
+     *  turn's plan; a validated plan is admitted to the ledger
+     *  as a RUNNING PLANNING job and held as a PlanRun; a
+     *  refusal admits nothing and names itself. */
+    fun planGate(
+        goal: String,
+        port: NovaEngineBrains.BrainPort,
+        ledger: NovaEngines.EngineLedger,
+        nowMs: Long
+    ): PlanGate {
+        return when (val outcome = NovaEngineBrains.planFor(goal, port)) {
+            is NovaEngineBrains.PlanOutcome.Failed -> PlanGate.Refused(
+                outcome.why,
+                listOf("The planning engine refused this turn's plan: ${outcome.why} — the turn works without an engine-held plan.")
+            )
+            is NovaEngineBrains.PlanOutcome.Planned -> {
+                val job = ledger.admit(NovaEngines.EngineId.PLANNING, nowMs)
+                if (job == null) {
+                    return PlanGate.Refused(
+                        "the planning engine is at its job cap",
+                        listOf("The planning engine is at its job cap — the turn works without an engine-held plan.")
+                    )
+                }
+                ledger.transition(job.jobId, NovaEngines.JobState.RUNNING, nowMs, "turn plan: ${goal.take(120)}")
+                val lines = ArrayList<String>()
+                lines.add("Plan held by the planning engine — ${outcome.steps.size} steps, each with its check:")
+                for (s in outcome.steps) lines.add("• ${s.title} — check: ${s.check}")
+                PlanGate.Held(
+                    NovaEngineBrains.PlanRun(outcome.steps), outcome.steps, job.jobId, lines,
+                    via = usageVia(job.engine, port)
+                )
+            }
+        }
+    }
+
+    // ---------- F2 cores: the settle (verdict + plan run) ----------
+
+    /** One recorded work call of the turn, in order. */
+    data class WorkOutcome(val tool: String, val ok: Boolean)
+
+    /** Settle a held plan run against the turn's recorded
+     *  work, mechanically and honestly: steps land in run
+     *  order, one per successful call; the first failed call
+     *  fails the next step (the run blocks on it, its
+     *  dependents skip); steps the work never reached stay
+     *  unrun and are counted as unrun — never dressed as done.
+     *  Returns (done, total, blockedByStepTitle). */
+    fun settlePlanRun(
+        run: NovaEngineBrains.PlanRun,
+        steps: List<NovaEngineBrains.PlanStep>,
+        outcomes: List<WorkOutcome>
+    ): Triple<Int, Int, String> {
+        val byId = steps.associateBy { it.id }
+        var successesLeft = outcomes.count { it.ok }
+        val firstFailure = outcomes.firstOrNull { !it.ok }
+        var failureSpent = false
+        var guard = 0
+        while (guard++ < 64) {
+            val ready = run.readySteps()
+            if (ready.isEmpty()) break
+            val step = ready.first()
+            // Decide BEFORE beginning: a step the record cannot
+            // settle is never begun — it stays READY (unrun),
+            // which is the truth the counts below report.
+            when {
+                successesLeft > 0 -> {
+                    if (!run.begin(step.id)) break
+                    run.settle(step.id, true)
+                    successesLeft--
+                }
+                firstFailure != null && !failureSpent -> {
+                    if (!run.begin(step.id)) break
+                    run.settle(step.id, false)
+                    failureSpent = true
+                }
+                else -> break
+            }
+        }
+        val (done, total) = run.progress()
+        val blockedBy = if (run.isBlocked()) byId[run.blockedBy]?.title ?: run.blockedBy else ""
+        return Triple(done, total, blockedBy)
+    }
+
+    /** What the settle settled. [lines] are the record lines. */
+    sealed class SettleGate {
+        data class Judged(
+            val conclusion: String,
+            val claimLines: List<String>,
+            val planDone: Int,
+            val planTotal: Int,
+            val blockedBy: String,
+            val lines: List<String>,
+            /** §SHOW-USAGE: the reasoning engine's name from
+             *  the registry descriptor + the model the dispatch
+             *  record says served the verdict call. */
+            val via: String = ""
+        ) : SettleGate()
+
+        data class VerdictRefused(
+            val why: String,
+            val planDone: Int,
+            val planTotal: Int,
+            val blockedBy: String,
+            val lines: List<String>
+        ) : SettleGate()
+    }
+
+    /** The settle gate, pure: the reasoning engine judges the
+     *  turn (goal + the plan's checks + the recorded work);
+     *  the plan run settles against the same record; the
+     *  ledger job lands DONE only when the plan completed AND
+     *  a checked verdict stands, BLOCKED otherwise, with the
+     *  note carrying both halves. */
+    fun settleGate(
+        goal: String,
+        held: PlanGate.Held,
+        outcomes: List<WorkOutcome>,
+        port: NovaEngineBrains.BrainPort,
+        ledger: NovaEngines.EngineLedger,
+        nowMs: Long
+    ): SettleGate {
+        val evidence = StringBuilder()
+        evidence.append("Goal: ").append(goal.take(400)).append('\n')
+        evidence.append("The plan the planning engine held:\n")
+        for (s in held.steps) evidence.append("- ").append(s.title).append(" — check: ").append(s.check).append('\n')
+        evidence.append("The work record:\n")
+        if (outcomes.isEmpty()) evidence.append("- no tool calls ran\n")
+        for (o in outcomes) evidence.append("- ").append(o.tool).append(if (o.ok) " landed" else " FAILED").append('\n')
+        evidence.append("Judge the work against the plan's checks, claim by claim.")
+        val (done, total, blockedBy) = settlePlanRun(held.run, held.steps, outcomes)
+        val planComplete = held.run.isComplete()
+        return when (val outcome = NovaEngineBrains.reasonAbout(evidence.toString(), port)) {
+            is NovaEngineBrains.ReasonOutcome.Failed -> {
+                ledger.transition(
+                    held.jobId, NovaEngines.JobState.BLOCKED, nowMs,
+                    "verdict refused: ${outcome.why}; plan $done/$total${if (blockedBy.isNotEmpty()) ", blocked at: $blockedBy" else ""}"
+                )
+                SettleGate.VerdictRefused(
+                    outcome.why, done, total, blockedBy,
+                    listOf(
+                        "The reasoning engine refused its verdict on this turn: ${outcome.why}",
+                        "Plan: $done of $total steps landed${if (blockedBy.isNotEmpty()) "; blocked at: $blockedBy" else ""}."
+                    )
+                )
+            }
+            is NovaEngineBrains.ReasonOutcome.Reasoned -> {
+                val v = outcome.verdict
+                ledger.transition(
+                    held.jobId,
+                    if (planComplete) NovaEngines.JobState.DONE else NovaEngines.JobState.BLOCKED,
+                    nowMs,
+                    "verdict: ${v.conclusion.take(160)}; plan $done/$total${if (blockedBy.isNotEmpty()) ", blocked at: $blockedBy" else ""}"
+                )
+                val claimLines = v.claims.map { "• ${it.text} (check: ${it.check})" }
+                SettleGate.Judged(
+                    v.conclusion, claimLines, done, total, blockedBy,
+                    listOf("Engine verdict: ${v.conclusion}") + claimLines +
+                        listOf("Plan: $done of $total steps landed${if (blockedBy.isNotEmpty()) "; blocked at: $blockedBy" else ""}."),
+                    via = usageVia(NovaEngines.EngineId.REASONING, port)
+                )
+            }
+        }
+    }
+
+    /** Settle a held plan job as STOPPED — no verdict call,
+     *  no further engine work (STOP supremacy). */
+    fun stopGate(held: PlanGate.Held, ledger: NovaEngines.EngineLedger, nowMs: Long) {
+        ledger.transition(held.jobId, NovaEngines.JobState.STOPPED, nowMs, "the turn was stopped")
+    }
+
+    // ---------- F1 core: the chat tool door ----------
+
+    fun engineByName(raw: String): NovaEngines.EngineId? {
+        val norm = raw.trim().uppercase().replace('-', '_').replace(' ', '_')
+        return NovaEngines.EngineId.values().firstOrNull { it.name == norm }
+    }
+
+    /** The `engines` tool's whole logic, pure over the ledger:
+     *  list / start / stop / ledger. Every refusal is named. */
+    fun toolCore(action: String, engineName: String, jobId: String, ledger: NovaEngines.EngineLedger, nowMs: Long): String {
+        return when (action.trim().lowercase()) {
+            "list" -> {
+                val sb = StringBuilder("Her engines — the registry of record (18):\n")
+                for (d in NovaEngines.DESCRIPTORS) {
+                    val jobs = ledger.jobsFor(d.id)
+                    val live = jobs.count { it.state == NovaEngines.JobState.RUNNING || it.state == NovaEngines.JobState.QUEUED }
+                    sb.append("• ").append(d.id.name.lowercase()).append(" — ").append(d.title)
+                        .append(" (").append(d.backing).append(")")
+                    if (live > 0) sb.append(" — ").append(live).append(" job(s) live")
+                    sb.append('\n')
+                }
+                sb.append("Start one with action=start and engine=<name>; stop with action=stop and job=<id> (or engine=<name>, or job=all).")
+                sb.toString().trim()
+            }
+            "start" -> {
+                val engine = engineByName(engineName)
+                    ?: return "No engine named \"$engineName\" stands in the registry — action=list names all 18."
+                val job = ledger.admit(engine, nowMs)
+                    ?: return "The ${engine.name.lowercase()} engine is at its job cap (${NovaEngines.budgetFor(engine).maxConcurrent}) — its standing jobs finish or stop first."
+                ledger.transition(job.jobId, NovaEngines.JobState.RUNNING, nowMs, "started from chat")
+                "Started a registry job for the ${engine.name.lowercase()} engine: ${job.jobId}. It is a ledger record holding the engine's seat — the engine's machinery runs when her loop addresses it; stop it with action=stop, job=${job.jobId}."
+            }
+            "stop" -> {
+                if (jobId.trim().equals("all", ignoreCase = true)) {
+                    val n = ledger.stopAll(nowMs)
+                    return "Stopped $n engine job(s) — every queued or running job in the ledger now stands STOPPED."
+                }
+                if (jobId.isNotBlank()) {
+                    val job = ledger.job(jobId.trim())
+                        ?: return "No engine job \"${jobId.trim()}\" stands in the ledger — action=ledger reads what stands."
+                    if (!ledger.transition(job.jobId, NovaEngines.JobState.STOPPED, nowMs, "stopped from chat")) {
+                        return "Job ${job.jobId} already stands ${job.state.name.lowercase()} — a settled job cannot be stopped."
+                    }
+                    return "Stopped engine job ${job.jobId} (${job.engine.name.lowercase()})."
+                }
+                val engine = engineByName(engineName)
+                    ?: return "Name the job (job=<id>), the engine (engine=<name>), or job=all — action=ledger reads what stands."
+                val live = ledger.jobsFor(engine).filter {
+                    it.state == NovaEngines.JobState.RUNNING || it.state == NovaEngines.JobState.QUEUED
+                }
+                if (live.isEmpty()) return "No live job of the ${engine.name.lowercase()} engine stands to stop."
+                var n = 0
+                for (j in live) if (ledger.transition(j.jobId, NovaEngines.JobState.STOPPED, nowMs, "stopped from chat")) n++
+                "Stopped $n live job(s) of the ${engine.name.lowercase()} engine."
+            }
+            "ledger" -> {
+                val all = NovaEngines.EngineId.values().flatMap { ledger.jobsFor(it) }
+                    .sortedBy { it.admittedAtMs }
+                if (all.isEmpty()) return "The engine ledger stands empty — no engine job has been admitted yet."
+                val sb = StringBuilder("The engine ledger — ${all.size} job(s):\n")
+                for (j in all) {
+                    sb.append("• ").append(j.jobId).append(" — ").append(j.engine.name.lowercase())
+                        .append(" — ").append(j.state.name.lowercase())
+                    if (j.note.isNotEmpty()) sb.append(" — ").append(j.note)
+                    sb.append('\n')
+                }
+                sb.toString().trim()
+            }
+            else -> "The engines door takes action=list, action=start (engine=<name>), action=stop (job=<id>, engine=<name>, or job=all), or action=ledger."
+        }
+    }
+
+    /** The tool shell: run the core over the shared ledger,
+     *  persist, answer. */
+    fun toolEngines(args: JSONObject): String {
+        val out = toolCore(
+            args.optString("action", "list"),
+            args.optString("engine", ""),
+            args.optString("job", ""),
+            ledger(),
+            System.currentTimeMillis()
+        )
+        saveLedger()
+        return out
+    }
+
+    // ---------- F2 shells: the turn circuit ----------
+
+    private class TurnWire(val goal: String) {
+        var gate: PlanGate? = null
+        val outcomes = ArrayList<WorkOutcome>()
+        var planning = false
+    }
+
+    private val turns = java.util.concurrent.ConcurrentHashMap<String, TurnWire>()
+
+    /** The failure read the loop's own daemon uses — the same
+     *  markers, so the wiring's record never disagrees with
+     *  the turn's other records about what failed. */
+    fun outcomeOk(resultText: String): Boolean =
+        !(resultText.contains(" failed — ") || resultText.contains(" failed: ") ||
+            resultText.contains("not made —") || resultText.contains(" is not connected") ||
+            resultText.startsWith("Unknown ") || resultText.contains(" refused") ||
+            resultText.contains("not opened") || resultText.contains("not found"))
+
+    /** Seam 1 (NovaChat, at the work-call funnel): the turn's
+     *  first work call runs the plan gate; every work call is
+     *  recorded by name. Guarded by the caller; never throws
+     *  into the round. */
+    fun onWorkCall(ctx: NovaTurnContext, toolName: String) {
+        val wire = turns.getOrPut(ctx.turnId) { TurnWire(ctx.userText) }
+        if (wire.gate == null && !wire.planning) {
+            wire.planning = true
+            try {
+                if (!ctx.stopRequested && NovaBrains.routerCanRun()) {
+                    val gate = planGate(ctx.userText, routerPort { ctx.stopRequested || ctx.stale() }, ledger(), System.currentTimeMillis())
+                    wire.gate = gate
+                    saveLedger()
+                    val lines = when (gate) {
+                        is PlanGate.Held -> gate.lines
+                        is PlanGate.Refused -> gate.lines
+                    }
+                    for (line in lines) journal(line)
+                    val step = NovaSteps.emit(
+                        "tool", "plan",
+                        if (gate is PlanGate.Held) "Plan held by the planning engine" else "No engine-held plan for this turn",
+                        lines.firstOrNull()?.take(300) ?: "",
+                        tell = lines.drop(1).joinToString("\n").take(1200)
+                    )
+                    // §SHOW-USAGE: a held plan's step names the
+                    // engine + serving model from their records.
+                    if (gate is PlanGate.Held && gate.via.isNotEmpty()) step.via = gate.via
+                    step.done()
+                }
+            } catch (e: Exception) { }
+            wire.planning = false
+        }
+    }
+
+    /** Seam 2 (NovaChat, after the call's result): record the
+     *  outcome against the turn's work record. */
+    fun onWorkResult(ctx: NovaTurnContext, toolName: String, resultText: String) {
+        val wire = turns[ctx.turnId] ?: return
+        synchronized(wire.outcomes) { wire.outcomes.add(WorkOutcome(toolName, outcomeOk(resultText))) }
+    }
+
+    /** Seam 3 (NovaChat, at the settle's head): a planned turn
+     *  is judged + settled here, before its record is captured;
+     *  a stopped turn settles STOPPED with no verdict call; an
+     *  unplanned turn passes untouched. */
+    fun onTurnSettle(ctx: NovaTurnContext) {
+        val wire = turns.remove(ctx.turnId) ?: return
+        val gate = wire.gate ?: return
+        if (gate !is PlanGate.Held) return
+        try {
+            if (ctx.stopRequested || ctx.stale()) {
+                stopGate(gate, ledger(), System.currentTimeMillis())
+                saveLedger()
+                journal("The turn was stopped — its engine plan job ${gate.jobId} settled STOPPED; no verdict was called.")
+                return
+            }
+            val outcomes = synchronized(wire.outcomes) { ArrayList(wire.outcomes) }
+            val settled = settleGate(
+                wire.goal, gate, outcomes,
+                routerPort { ctx.stopRequested || ctx.stale() },
+                ledger(), System.currentTimeMillis()
+            )
+            saveLedger()
+            val lines = when (settled) {
+                is SettleGate.Judged -> settled.lines
+                is SettleGate.VerdictRefused -> settled.lines
+            }
+            for (line in lines) journal(line)
+            val step = NovaSteps.emit(
+                "tool", "brain",
+                "Engine verdict on this turn",
+                lines.firstOrNull()?.take(300) ?: "",
+                tell = lines.drop(1).joinToString("\n").take(1200)
+            )
+            // §SHOW-USAGE: a judged verdict's step names the
+            // reasoning engine + its serving model, from the
+            // registry descriptor + the dispatch record.
+            if (settled is SettleGate.Judged && settled.via.isNotEmpty()) step.via = settled.via
+            step.done()
+        } catch (e: Exception) { }
+    }
+
+    private fun journal(line: String) {
+        try {
+            NovaJournal.write("engines", "wiring", line)
+        } catch (e: Exception) { }
+    }
+}

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><feed
+	xmlns="http://www.w3.org/2005/Atom"
+	xmlns:thr="http://purl.org/syndication/thread/1.0"
+	xml:lang="en-US"
+	>
+	<title type="text">AI | The Verge</title>
+	<subtitle type="text">The Verge is about technology and how it makes us feel. Founded in 2011, we offer our audience everything from breaking news to reviews to award-winning features and investigations, on our site, in video, and in podcasts.</subtitle>
+
+	<updated>2026-11-20T18:50:19+00:00</updated>
+
+	<link rel="alternate" type="text/html" href="https://www.theverge.com/ai-artificial-intelligence" />
+	<id>https://www.theverge.com/rss/ai-artificial-intelligence/index.xml</id>
+	<link rel="self" type="application/atom+xml" href="https://www.theverge.com/rss/ai-artificial-intelligence/index.xml" />
+
+	<icon>https://platform.theverge.com/wp-content/uploads/sites/2/2025/01/verge-rss-large_80b47e.png?w=150&amp;h=150&amp;crop=1</icon>
+		<entry>
+			
+			<author>
+				<name>Lauren Feiner</name>
+			</author>
+			
+			<title type="html"><![CDATA[Trump threatens ‘tremendous tax’ for moving AI data centers outside the US]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/policy/1038892/trump-foreign-data-centers-tax" />
+			<id>https://www.theverge.com/?p=1038892</id>
+			<updated>2026-11-20T13:50:19-05:00</updated>
+			<published>2026-11-20T13:50:19-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="News" /><category scheme="https://www.theverge.com" term="Policy" /><category scheme="https://www.theverge.com" term="Politics" />
+							<summary type="html"><![CDATA[President Donald Trump promised to put a "tremendous tax" on companies that build data centers outside of the US, even as states and cities around the country are placing restrictions on new applications to build them. "We're not going to allow our companies to build data centers outside of our country," Trump said at a [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="A photo of Donald Trump with an illustrated background." data-caption="" data-portal-copyright="Image: Cath Virginia / The Verge" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2025/09/STK466_ELECTION_2024_CVirginia_E.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">President Donald Trump <a href="https://apnews.com/article/trump-artificial-intelligence-data-centers-f1ac03b73d13445400eeed8631d9d879">promised</a> to put a "tremendous tax" on companies that build data centers outside of the US, even as states and cities around the country are placing restrictions on new applications to build them.</p>
+<p class="wp-block-paragraph">"We're not going to allow our companies to build data centers outside of our country," Trump said at a press conference Friday following his summit with China President Xi Jinping and Russia President Vladimir Putin. "They allowed that to happen with chips and everything else, and it was very destructive to our country. It's where we started going behind." Should the US allow data centers to be built outside of the country, T …</p>
+<p><a href="https://www.theverge.com/policy/1038892/trump-foreign-data-centers-tax">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry><entry>
+			
+			<author>
+				<name>Robert Hart</name>
+			</author>
+			
+			<author>
+				<name>Emma Roth</name>
+			</author>
+			
+			<title type="html"><![CDATA[Anthropic mathematician claims to have solved prestigious Millennium Prize problem with Claude]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/ai-artificial-intelligence/1010051/anthropic-riemann-hypothesis-millennium-prize-problem" />
+			<id>https://www.theverge.com/?p=1010051</id>
+			<updated>2026-11-20T11:57:47-05:00</updated>
+			<published>2026-11-20T11:34:13-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="Anthropic" /><category scheme="https://www.theverge.com" term="News" /><category scheme="https://www.theverge.com" term="Science" />
+							<summary type="html"><![CDATA[Anthropic mathematician Levent Alp&#246;ge claims he has proved the Riemann hypothesis, one of mathematics's most notoriously difficult problems, with the help of Claude, cracking a puzzle that has eluded some of the world's best mathematicians for decades. If verified, it would mark yet another seismic achievement for AI in mathematics and add to the upheaval [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="" data-caption="Anthropic went public on November 19th, 2026. | Photo: Getty Images" data-portal-copyright="Photo: Getty Images" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/11/gettyimages-2305894185.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+	Anthropic went public on November 19th, 2026. | Photo: Getty Images	</figcaption>
+</figure>
+<p class="wp-block-paragraph">Anthropic mathematician Levent Alp&ouml;ge claims he has proved the Riemann hypothesis, one of mathematics's most notoriously difficult problems, with the help of Claude, cracking a puzzle that has eluded some of the world's best mathematicians for decades. If verified, it would mark yet another seismic achievement for AI in mathematics and add to the <a href="https://www.theverge.com/ai-artificial-intelligence/1004933/ai-math-openai-breakthrough-solution">upheaval already unleashed by OpenAI's previous, often inelegant forays</a> into the field.</p>
+<p class="wp-block-paragraph">Alp&ouml;ge's solution has yet to be verified independently. Anthropic has not commented or involved itself in Alp&ouml;ge's announcement. In <a href="https://alpo.ge/remark.pdf">a document on his website</a>, Alp&ouml;ge says he texted Anthropic CEO Dario Amodei abo …</p>
+<p><a href="https://www.theverge.com/ai-artificial-intelligence/1010051/anthropic-riemann-hypothesis-millennium-prize-problem">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry><entry>
+			
+			<author>
+				<name>David Pierce</name>
+			</author>
+			
+			<title type="html"><![CDATA[The week everything fell apart]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/podcast/1038419/outage-outlook-ground-stop-tech-failure-vergecast" />
+			<id>https://www.theverge.com/?p=1038419</id>
+			<updated>2026-11-20T09:06:59-05:00</updated>
+			<published>2026-11-20T09:06:59-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="Nvidia" /><category scheme="https://www.theverge.com" term="Podcasts" /><category scheme="https://www.theverge.com" term="Policy" /><category scheme="https://www.theverge.com" term="Tech" /><category scheme="https://www.theverge.com" term="Vergecast" />
+							<summary type="html"><![CDATA[There was a dayslong Outlook outage. A nationwide ground stop for only the second time in 25 years. Banks seemed to suddenly stop working. Even iCloud couldn't stay up and running. This week, it felt like the technological world simply collapsed. And it felt like this might be the beginning of something even bigger. On [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="" data-caption="" data-portal-copyright="Image: Alex Parkin / The Verge" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/11/VRG_VST_111926_Site.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">There was a <a href="https://www.theverge.com/tech/1035364/microsoft-outlook-outage-notepad">dayslong Outlook outage</a>. A <a href="https://www.theverge.com/transportation/1034039/faa-aviation-glitch-meltdown-ground-stop">nationwide ground stop</a> for only the second time in 25 years. Banks <a href="https://www.theverge.com/news/1034952/chase-bank-outage-down-bank-of-america-wells-fargo-zelle">seemed to suddenly stop working</a>. Even iCloud <a href="https://www.theverge.com/tech/1035826/some-apple-services-are-down">couldn't stay up and running</a>. This week, it felt like the technological world simply collapsed. And it felt like this might be the beginning of something even bigger.</p>
+<p class="wp-block-paragraph">On <a href="https://pod.link/vergecast">this episode of <em>The Vergecast</em></a>, Nilay and David go through the week's many calamities, and try to explain both what happened in each case - which was generally much milder than the conspiracy theories would have you believe - and why all these small issues might still add up to something worth worrying about. In a world filled …</p>
+<p><a href="https://www.theverge.com/podcast/1038419/outage-outlook-ground-stop-tech-failure-vergecast">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture Portal — Setup Wizard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:sans-serif;margin:2em;max-width:34em}fieldset{margin-bottom:1.5em}label{display:block;margin:.6em 0 .2em}input,select{width:100%;padding:.5em}button{padding:.6em 1.2em;margin-top:1em}.step{display:none}.step.on{display:block}.note{background:#eef;border:1px solid #99b;padding:.6em}</style>
+</head>
+<body>
+<p class="note">LOCAL FIXTURE PORTAL — a Slot 65 test page. Nothing here is a real
+service, nothing is sent anywhere, and every value is fictional.</p>
+<h1>Fixture Mail — account setup</h1>
+
+<form id="wizard" action="#" onsubmit="return false">
+  <fieldset class="step on" id="step1">
+    <legend>Step 1 of 3 — Your details</legend>
+    <label for="fullname">Full name</label>
+    <input id="fullname" name="fullname" type="text" autocomplete="name">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email">
+    <button type="button" onclick="show('step2')">Continue</button>
+  </fieldset>
+
+  <fieldset class="step" id="step2">
+    <legend>Step 2 of 3 — Preferences</legend>
+    <label for="notify">Notification preference</label>
+    <select id="notify" name="notify">
+      <option value="">Choose…</option>
+      <option value="email">Email only</option>
+      <option value="text">Text only</option>
+      <option value="both">Email and text</option>
+    </select>
+    <label for="digest">Digest frequency</label>
+    <select id="digest" name="digest">
+      <option value="daily">Daily</option>
+      <option value="weekly">Weekly</option>
+    </select>
+    <button type="button" onclick="show('step3')">Continue</button>
+  </fieldset>
+
+  <fieldset class="step" id="step3">
+    <legend>Step 3 of 3 — Review</legend>
+    <p id="review">Review your details, then finish.</p>
+    <button type="button" onclick="finish()">Finish setup</button>
+  </fieldset>
+
+  <fieldset class="step" id="done">
+    <legend>Setup complete</legend>
+    <p>Setup complete — you are all set. (Fixture end state; nothing was saved anywhere.)</p>
+  </fieldset>
+</form>
+
+<script>
+function show(id){
+  document.querySelectorAll('.step').forEach(function(s){ s.classList.remove('on'); });
+  document.getElementById(id).classList.add('on');
+  if(id === 'step3'){
+    var n = document.getElementById('fullname').value || '(no name)';
+    var e = document.getElementById('email').value || '(no email)';
+    document.getElementById('review').textContent = 'Review: ' + n + ' — ' + e;
+  }
+}
+function finish(){ show('done'); }
+</script>
+</body>
+</html>

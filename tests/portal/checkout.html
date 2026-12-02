@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture Store — Checkout</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:sans-serif;margin:2em;max-width:34em}label{display:block;margin:.6em 0 .2em}input{width:100%;padding:.5em}button{padding:.6em 1.2em;margin-top:1em}.note{background:#eef;border:1px solid #99b;padding:.6em}.view{display:none}.view.on{display:block}table{border-collapse:collapse}td{padding:.2em .8em .2em 0}</style>
+</head>
+<body>
+<p class="note">LOCAL FIXTURE PORTAL — a Slot 65 test page. This store does not
+exist, the card below is a public test number, and “Order now” posts to
+nothing: it only shows the fixture confirmation view.</p>
+
+<div class="view on" id="checkout">
+  <h1>Fixture Store — Checkout</h1>
+  <table>
+    <tr><td>Widget × 1</td><td>$42.00</td></tr>
+    <tr><td><strong>Total</strong></td><td><strong>$42.00</strong></td></tr>
+  </table>
+  <p>Deliver to: 1 Main St, Springfield</p>
+  <form action="#" onsubmit="return false">
+    <label for="cardname">Name on card</label>
+    <input id="cardname" type="text" value="Ada Lovelace">
+    <label for="cardnum">Card number</label>
+    <input id="cardnum" type="text" value="4242 4242 4242 4242" autocomplete="cc-number">
+    <label for="exp">Expiry</label>
+    <input id="exp" type="text" value="12/30" autocomplete="cc-exp">
+    <label for="cvv">CVV</label>
+    <input id="cvv" type="password" value="123" autocomplete="cc-csc">
+    <p>Payment: Card •••• 4242</p>
+    <button type="button" onclick="place()">Order now</button>
+  </form>
+</div>
+
+<div class="view" id="confirmed">
+  <h1>Thank you — order complete</h1>
+  <p>Order #FX-123456 confirmed.</p>
+  <p>Thank you for your order. (Fixture confirmation — no order exists, no
+  payment moved.)</p>
+</div>
+
+<script>
+function place(){
+  document.getElementById('checkout').classList.remove('on');
+  document.getElementById('confirmed').classList.add('on');
+}
+</script>
+</body>
+</html>

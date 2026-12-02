@@ -1,0 +1,40 @@
+{
+ "wheels": [
+  {
+   "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+   "wheel": "click-8.5.1-py3-none-any.whl"
+  },
+  {
+   "sha256": "01c0891d7f9237d5e339f7d3e42cdae80b7534abb1c7c0e3352efba6231492f2",
+   "wheel": "prompt_toolkit-3.0.53-py3-none-any.whl"
+  },
+  {
+   "sha256": "61ffb194ccf2224ff552b46912aa44f1bc841f8ef751b193335b317a286b7c03",
+   "wheel": "wcwidth-0.9.5-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+  },
+  {
+   "sha256": "05562412163a3037b94497385fb7f9204c637bc605af7a48199e41cf2272f437",
+   "wheel": "tomlkit-0.15.2-py3-none-any.whl"
+  },
+  {
+   "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0",
+   "wheel": "requests-2.34.2-py3-none-any.whl"
+  },
+  {
+   "sha256": "b6b751274acb69d77b3323d6b7dbaa3c7fdfc1eb829b7eb61d262f32e1af9685",
+   "wheel": "charset_normalizer-3.5.2-py3-none-any.whl"
+  },
+  {
+   "sha256": "ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c",
+   "wheel": "idna-3.20-py3-none-any.whl"
+  },
+  {
+   "sha256": "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3",
+   "wheel": "urllib3-2.8.0-py3-none-any.whl"
+  },
+  {
+   "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+   "wheel": "certifi-2026.11.20-py3-none-any.whl"
+  }
+ ]
+}

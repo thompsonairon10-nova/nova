@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture Portal — Verification</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:sans-serif;margin:2em;max-width:34em}label{display:block;margin:.6em 0 .2em}input{width:100%;padding:.5em}button{padding:.6em 1.2em;margin-top:1em}.note{background:#eef;border:1px solid #99b;padding:.6em}.view{display:none}.view.on{display:block}</style>
+</head>
+<body>
+<p class="note">LOCAL FIXTURE PORTAL — a Slot 65 test page. The fixture code is
+<strong>924817</strong> (printed here on purpose: this page is the test, not a
+real challenge). Nothing is sent anywhere.</p>
+
+<div class="view on" id="ask">
+  <h1>Verification</h1>
+  <p>Enter the verification code we sent you.</p>
+  <form action="#" onsubmit="return false">
+    <label for="code">Verification code</label>
+    <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code">
+    <button type="button" onclick="verify()">Verify</button>
+  </form>
+  <p id="err" role="alert"></p>
+</div>
+
+<div class="view" id="accepted">
+  <h1>Verified</h1>
+  <p>Code accepted — you are verified. (Fixture end state.)</p>
+</div>
+
+<script>
+function verify(){
+  var v = document.getElementById('code').value.replace(/\s+/g,'');
+  if(v === '924817'){
+    document.getElementById('ask').classList.remove('on');
+    document.getElementById('accepted').classList.add('on');
+  } else {
+    document.getElementById('err').textContent = 'That code did not match — try again.';
+  }
+}
+</script>
+</body>
+</html>
