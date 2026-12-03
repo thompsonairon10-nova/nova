@@ -227,7 +227,10 @@ object NovaSelfMaintainDoor {
             val path = c.optString("path", "").trim()
             val newText = c.optString("text", "")
             if (path.isEmpty()) return "SelfMaintain: a change carried no path — nothing was filed."
-            NovaSelfMaintain.refuseOwnPackage(NovaSelfMaintain.packageOf(newText))?.let {
+            NovaSelfMaintain.refuseOwnPackage(
+                NovaSelfMaintain.packageOf(newText),
+                NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)
+            )?.let {
                 return "SelfMaintain: $it Nothing was filed."
             }
             if (path.startsWith("/") || path.split('/').any { it == ".." || it.isEmpty() }) {
@@ -543,7 +546,10 @@ object NovaSelfMaintainDoor {
             emptyList()
         } else {
             try {
-                NovaSelfMaintain.validateRecord(JSONObject(f.readText()))
+                NovaSelfMaintain.validateRecord(
+                    JSONObject(f.readText()),
+                    NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)
+                )
             } catch (e: Exception) {
                 listOf("the record does not parse: ${e.message ?: "no reason given"}")
             }

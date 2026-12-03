@@ -44,7 +44,7 @@ object BlockersTabOutFixture {
 
         // ---------- the tab is out of the index ----------
         val keys = NovaSettings.CATEGORIES.map { it.key }
-        check("cats.count-20", keys.size == 20, keys.size)
+        check("cats.count-18", keys.size == 18, keys.size)
         check("cats.no-blockers", "blockers" !in keys, keys.toString())
         check("cats.neighbours-stand", "permissions" in keys && "wallet" in keys)
         check("title.blockers-falls-to-settings", NovaSettings.pageTitle("blockers") == "Settings",

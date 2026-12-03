@@ -55,10 +55,13 @@ object GroupChatFixture {
         ok(NovaGroupChat.append(storeDir, "agent-researcher", "agent line", 3000L), "an agent's line lands under its slug")
         ok(!NovaGroupChat.append(storeDir, "pc", "faked pc line", 4000L), "a PC line can NEVER be authored on the phone (refused by construction)")
         ok(!NovaGroupChat.append(storeDir, "nova", "   ", 5000L), "blank lines are refused")
-        // A sister-folder note in the same vault is not a group line.
-        NovaBus.writeVaultNote(storeDir, NovaSister.noteFor("nova", 6000L, "sister thread line"))
+        // A note in another folder of the same vault is not a group line.
+        NovaBus.writeVaultNote(storeDir, NovaBus.BusNote(
+            "foreign-m-6000-nova", "sister/m-6000-nova.md",
+            "---\nid: foreign-m-6000-nova\nupdated: 1970-01-01T00:00:00Z\n---\nother thread line\n"
+        ))
         val thread = NovaGroupChat.thread(storeDir)
-        ok(thread.size == 3, "the group thread reads back exactly its own 3 lines (the Sister note stays in its folder)")
+        ok(thread.size == 3, "the group thread reads back exactly its own 3 lines (the foreign-folder note stays in its folder)")
         ok(thread.map { it.speaker } == listOf("you", "nova", "agent-researcher"), "lines read back in order, speakers intact")
         ok(thread[0].text == "first word" && thread[2].text == "agent line", "line texts survive the note round trip")
 

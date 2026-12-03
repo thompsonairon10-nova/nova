@@ -46,12 +46,11 @@ import android.widget.LinearLayout
  *  - NovaSettingsPicker.pickerPage        (Providers API —
  *    vc118-A: the baked-keys picker page replacing the removed
  *    API-keys page in the same "keys" real estate)
- *  - NovaSettingsVoice.voicePage          (Voice and Avatar —
- *    restored by vc88 Change 29 with the speaking-speed
- *    control; the category joins the index after "assistant")
  *  - NovaSettingsVoices.voicesPage        (Voices — build 94:
  *    the ElevenLabs free shelf's own page, with a sample on
- *    every voice; the category joins the index after "voice")
+ *    every voice; the category joins the index after "keys"
+ *    — it stood after "voice" till build 31 §TABS-OUT removed
+ *    the Voice and Avatar category and its page whole)
  *  - NovaSettingsMemory.memoryPage        (Memory — vc90
  *    Change 5: the owner's hand controls over the one
  *    memories[] store — add / edit / delete / save — as
@@ -91,13 +90,22 @@ object NovaSettings {
         Category("notifications", "Notifications", "When she may post a notification", "ic_step_spark", "🔔"),
         Category("appearance", "Appearance", "Your icon and colour, theme, her picture size", "ic_step_eye", "◐"),
         Category("keys", "Providers API", "Keys are built in — the sections, the models, the local brain", "ic_step_terminal", "⚿"),
-        Category("voice", "Voice and Avatar", "Her speaking voice and speed", "ic_line_mic", "🎙"),
+        // BUILD 31 §TABS-OUT (owner's 👍 on the preview,
+        // 2026-12-02 20:49 EST): the "voice" category (Voice
+        // and Avatar) is REMOVED — its Category entry stood
+        // here, after "keys". Its page is
+        // deleted whole with its file, and the setpage arm +
+        // pageTitle branch below are out with it. Her voice
+        // machinery is untouched (Bella the default,
+        // ElevenLabs speaking, Whisper hearing all stand) —
+        // only the settings door goes.
         // BUILD 94 (owner order 2026-11-28): the ElevenLabs
         // free shelf in its OWN page, the Voices tab — every
         // voice with a sample to hear first, a tap on the
         // voice switches her to it. It joins the index right
-        // after "voice"; the shelf leaves Voice and Avatar
-        // entire (NovaSettingsVoices carries the page).
+        // after "keys" (after "voice" till build 31); the
+        // shelf leaves Voice and Avatar entire
+        // (NovaSettingsVoices carries the page).
         Category("voices", "Voices", "Her ElevenLabs voices — hear one, pick one", "ic_line_mic", "🎙"),
         // BUILD 94 (owner, 2026-11-28): the Logs tab — his
         // journal, watchdog log and snapshot logs in their
@@ -121,7 +129,14 @@ object NovaSettings {
         Category("datacontrols", "Data controls", "Export your data; where each control lives", "ic_step_file", "⇩"),
         Category("report", "Report an issue", "Start an issue report in your mail app", "ic_step_mail", "✉"),
         Category("help", "Help & support", "How Nova works, in plain words", "ic_step_spark", "?"),
-        Category("legal", "Legal info", "Privacy and terms of record", "ic_step_shield", "§"),
+        // BUILD 31 §TABS-OUT (same order): the "legal"
+        // category (Legal info) is REMOVED — its Category
+        // entry stood here, after "help". Its page body in
+        // NovaSettingsMore is out with it, and the setpage arm +
+        // pageTitle branch below. Nothing routed through the
+        // page (no first-run consent, no inbound link — grep
+        // of record at the freeze); the legal document asset
+        // itself is untouched.
         Category("account", "Your account", "The account signed in on this phone", "ic_step_file", "◉"),
         Category("homescreen", "Add to home screen", "Pin Nova's shortcut to your home screen", "ic_step_package", "⌂"),
         Category("applock", "App lock", "Ask for your PIN when Nova opens", "ic_step_shield", "⚿"),
@@ -158,7 +173,6 @@ object NovaSettings {
         "appearance" -> "Appearance"
         "keys" -> "Providers API"
         "email" -> "Email"
-        "voice" -> "Voice and Avatar"
         "voices" -> "Voices"
         "memory" -> "Memory"
         "rollback" -> "Rollback"
@@ -176,7 +190,6 @@ object NovaSettings {
         "datacontrols" -> "Data controls"
         "report" -> "Report an issue"
         "help" -> "Help & support"
-        "legal" -> "Legal info"
         "account" -> "Your account"
         "homescreen" -> "Add to home screen"
         "applock" -> "App lock"
@@ -528,7 +541,6 @@ object NovaSettings {
             // its new home, never on a dead page.
             "email" -> NovaSettingsMore.connectorsPage(act, inner, refresh)
             "keys" -> NovaSettingsPicker.pickerPage(act, inner, refresh)
-            "voice" -> NovaSettingsVoice.voicePage(act, inner, refresh)
             "voices" -> NovaSettingsVoices.voicesPage(act, inner, refresh)
             // THE CABINET BUILD (owner, 2026-11-24: everything
             // in one place): the cabinet home is the ONE records
@@ -555,7 +567,6 @@ object NovaSettings {
             "datacontrols" -> NovaSettingsMore.dataControlsPage(act, inner, refresh)
             "report" -> NovaSettingsMore.reportPage(act, inner, refresh)
             "help" -> NovaSettingsMore.helpPage(act, inner, refresh)
-            "legal" -> NovaSettingsMore.legalPage(act, inner, refresh)
             "account" -> NovaSettingsMore.accountPage(act, inner, refresh)
             "homescreen" -> NovaSettingsMore.homeScreenPage(act, inner, refresh)
             "applock" -> NovaSettingsMore.appLockPage(act, inner, refresh)
@@ -834,8 +845,15 @@ object NovaSettings {
         var free = 0
         var ask = 0
         var never = 0
+        // BUILD 31 §GATES-TO-PERMISSIONS: purchases reads
+        // locked only while his money-lock switch stands
+        // (NovaGate.moneyLockStanding); stood down by him,
+        // purchases counts and renders like every other
+        // capability — the header and the card below read
+        // the same standing, so they can never disagree.
+        val moneyLocked = NovaGate.moneyLockStanding()
         for ((cap, _) in NovaGate.CAPS) {
-            if (cap == "purchases") continue
+            if (cap == "purchases" && moneyLocked) continue
             when (NovaGate.mode(cap)) {
                 "free" -> free++
                 "never" -> never++
@@ -844,7 +862,8 @@ object NovaSettings {
         }
         NovaScreens.mutedText(
             act, inner,
-            "Right now: $free free · $ask ask first · $never never · 1 locked"
+            "Right now: $free free · $ask ask first · $never never" +
+                if (moneyLocked) " · 1 locked" else ""
         )
         // The intro card: the three words as pills, each with
         // its meaning (the shipped sentences, verbatim).
@@ -857,9 +876,12 @@ object NovaSettings {
         for ((cap, label) in NovaGate.CAPS) {
             val current = NovaGate.mode(cap)
             // The locked Purchases card wears the amber care
-            // border (the approved form); every other card is
-            // the standard card.
-            val card = if (cap == "purchases") NovaScreens.warnCard(act, inner) else NovaScreens.v14Card(act, inner)
+            // border (the approved form) — while the money
+            // lock stands (§GATES-TO-PERMISSIONS: the branch
+            // keys on NovaGate.moneyLockStanding, read at
+            // the page head). Stood down, Purchases is the
+            // standard card with the standard three options.
+            val card = if (cap == "purchases" && moneyLocked) NovaScreens.warnCard(act, inner) else NovaScreens.v14Card(act, inner)
             // The card head: the capability's name + its
             // CURRENT setting as a pill.
             val head = LinearLayout(act)
@@ -868,7 +890,7 @@ object NovaSettings {
             val lt = NovaUi.text(act, label, 15f, act.theme.text)
             head.addView(lt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val (pillText, pillTone) = when {
-                cap == "purchases" -> "LOCKED" to NovaScreens.PillTone.WARN
+                cap == "purchases" && moneyLocked -> "LOCKED" to NovaScreens.PillTone.WARN
                 current == "free" -> "FREE" to NovaScreens.PillTone.ON
                 current == "never" -> "NEVER" to NovaScreens.PillTone.NEVER
                 else -> "ASK FIRST" to NovaScreens.PillTone.WARN
@@ -876,14 +898,17 @@ object NovaSettings {
             head.addView(NovaScreens.pillView(act, pillText, pillTone))
             card.addView(head)
             when {
-                cap == "purchases" -> {
-                    // NovaGate locks purchases to 'always':
-                    // it can never be free or never (enforced
-                    // in NovaGate.setMode/mode, not just here).
+                cap == "purchases" && moneyLocked -> {
+                    // NovaGate locks purchases to 'always'
+                    // while the money lock stands: it can
+                    // never be free or never (enforced in
+                    // NovaGate.setMode/mode, not just here).
+                    // The lock's own switch stands in Her
+                    // gates, at this page's end.
                     NovaScreens.radioRow(act, card, modeLabel("always") + " (locked)", "", "", checked = true, enabled = false) {}
                     NovaScreens.mutedText(
                         act, card,
-                        "Purchases are locked to Always ask — they can never be set to Free or Never."
+                        "Purchases are locked to Always ask while the money lock stands — its switch is in Her gates, at the end of this page."
                     )
                 }
                 // vc88 (owner order 2026-11-18 14:03 EST,
@@ -1032,6 +1057,31 @@ object NovaSettings {
                 refresh()
             }
         }
+        // §SHELL-PERMISSION (BUILD 31; owner's tap, 2026-12-02
+        // 23:18 EST: "Yes — Shell permission door in 31"): the
+        // standing grant for her launching and running shell
+        // SCRIPT FILES through her Linux — the full-path launch
+        // road (the apk-build.sh road she proved on device).
+        // It stands here, immediately after Her rooted
+        // permission, in his hand alone. Default ON — exactly
+        // how she ships today, so nothing he already has
+        // breaks; stood down, a script launch is refused and
+        // the refusal is named in the chat/steps (NovaLinux
+        // surfaces NovaGateSwitchesCore.SHELL_REFUSAL_LINE),
+        // never silent, never a fake run. Her built-in Linux
+        // steps (the terminal road) are NOT under this switch.
+        NovaScreens.section(act, inner, "Shell permission")
+        val shellCard = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, shellCard, "Running shell scripts", 15f)
+        NovaScreens.switchRow(
+            act, shellCard,
+            "Shell permission",
+            "On — she may launch and run shell script files through her Linux (the build roads). Off — a script launch is refused, the refusal is named where it lands, and nothing runs. Her own built-in Linux steps are not under this switch.",
+            NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS)
+        ) { on ->
+            NovaGateSwitches.setStanding(NovaGateSwitchesCore.SHELL_SCRIPTS, on)
+            refresh()
+        }
         // BLOCKER MASTER (owner order 2026-11-29 07:29 EST:
         // "Add the master to permissions tab"; Episode 56):
         // the ONE master choice over every blocker's chat
@@ -1090,6 +1140,101 @@ object NovaSettings {
         // checkinsPage), standing at this page's end; its old
         // appended Settings door is gone.
         NovaSettingsMemory.checkinsPage(act, inner, refresh)
+        // §GATES-TO-PERMISSIONS (BUILD 31; owner's orders,
+        // 2026-12-02 23:19 EST: "Any thing that has gates
+        // refusal make it like the rest in permissions" +
+        // "And add it to permissions"): the gates census
+        // stands at this page's end — see gatesSection.
+        gatesSection(act, inner, refresh)
+    }
+
+    // ---------- Her gates (BUILD 31 §GATES-TO-PERMISSIONS):
+    // every gate / refusal mechanism in her source, named on
+    // this page like the rest of her permissions. The gates
+    // with a real governing seam stand as switch cards in his
+    // hand — ON: the gate stands (refuses exactly as it does
+    // today); OFF: the gate stands down at the seam the
+    // census names. Every default is today's behaviour, so
+    // nothing silently changes when this build lands. The
+    // gates with no seam a switch could honestly govern
+    // stand in the records card, NAMED, with NO switch — a
+    // switch with nothing behind it would be a fake switch.
+    // The full census table rides in the build's freeze
+    // report; this section is its on-device face.
+    // ----------
+
+    private fun gatesSection(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        NovaScreens.section(act, inner, "Her gates")
+        NovaScreens.bodyText(
+            act, inner,
+            "Every gate and refusal in her source, named here with the rest of her permissions. On — the gate stands and refuses as it does today. Off — the gate stands down. Every switch ships standing, so nothing changes until you flip one."
+        )
+        val ownPkgCard = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, ownPkgCard, "Her own package", 15f)
+        NovaScreens.switchRow(
+            act, ownPkgCard,
+            "Own-package refusal",
+            "On — Nova herself is never built on the phone: her own-package workflow and her self-evolve road refuse her package, by name. Off — the refusal stands down at those seams.",
+            NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)
+        ) { on ->
+            NovaGateSwitches.setStanding(NovaGateSwitchesCore.OWN_PACKAGE, on)
+            refresh()
+        }
+        val moneyCard = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, moneyCard, "Money", 15f)
+        NovaScreens.switchRow(
+            act, moneyCard,
+            "Money lock",
+            "On — purchases are locked to Always ask: they can never be Free or Never, and the Purchases card above renders locked. Off — purchases take a mode like every other capability, set on its card above.",
+            NovaGateSwitches.standing(NovaGateSwitchesCore.MONEY_LOCK)
+        ) { on ->
+            NovaGateSwitches.setStanding(NovaGateSwitchesCore.MONEY_LOCK, on)
+            refresh()
+        }
+        val swarmCard = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, swarmCard, "Her workers", 15f)
+        NovaScreens.switchRow(
+            act, swarmCard,
+            "Swarm gate",
+            NovaSwarmGate.statusText(),
+            NovaSwarmGate.gateEnabled()
+        ) { on ->
+            NovaSwarmGate.setGateEnabled(on)
+            refresh()
+        }
+        // THE RECORDS CARD — census-only entries: named,
+        // what each refuses, and NO switch (the no-fake-
+        // switches rule: no seam, no switch).
+        val recordsCard = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, recordsCard, "Named, with no switch", 15f)
+        NovaScreens.bodyText(
+            act, recordsCard,
+            "Account lock — her app opens only for the account's PIN or fingerprint. It stands as it ships; no switch governs it."
+        )
+        NovaScreens.bodyText(
+            act, recordsCard,
+            "Promotion gate — a candidate build is promoted only when its device proofs stand. It keeps its own record; no switch governs it."
+        )
+        NovaScreens.bodyText(
+            act, recordsCard,
+            "Blocker family — the walls that stop a step cold and write it to the blocker log. Their chat narration is governed by Blocker narration above; the walls themselves carry no switch."
+        )
+        NovaScreens.bodyText(
+            act, recordsCard,
+            "Law-book PIN — the master law book opens by its PIN and nothing else. The PIN is the door; no switch governs it."
+        )
+        NovaScreens.bodyText(
+            act, recordsCard,
+            "Approvals — the capability modes at the top of this page (Free / Ask first / Never, and the purchases lock). They are governed on their own cards, not by a second switch here."
+        )
+        NovaScreens.bodyText(
+            act, recordsCard,
+            "App lock — the lock her app itself opens behind. It stands as it ships; no switch governs it."
+        )
+        NovaScreens.bodyText(
+            act, recordsCard,
+            "Watchdog — his own machinery, standing watch over her runs as he built it. It is named here in the census; no switch governs it."
+        )
     }
 
     // ---------- Autonomous reply (owner orders, 2026-11-23

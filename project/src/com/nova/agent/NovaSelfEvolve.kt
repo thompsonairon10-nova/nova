@@ -246,7 +246,10 @@ object NovaSelfEvolve {
             )
             return out
         }
-        val forged = NovaSelfMaintain.validateRecord(recordJson)
+        val forged = NovaSelfMaintain.validateRecord(
+            recordJson,
+            NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)
+        )
         if (forged.isNotEmpty()) {
             out.add("the run's record does not validate: " + forged.joinToString("; "))
             return out
@@ -731,7 +734,8 @@ object NovaSelfEvolve {
         facts: ReturnFacts,
         crossing: Crossing,
         runningVersionCode: Int,
-        expectedCertSha256: String = NovaRecovery.LINEAGE_CERT_SHA256
+        expectedCertSha256: String = NovaRecovery.LINEAGE_CERT_SHA256,
+        ownPackageStanding: Boolean = true
     ): List<String> {
         val out = ArrayList<String>()
         val cert = facts.certSha256
@@ -743,7 +747,13 @@ object NovaSelfEvolve {
                     "fingerprint of record (${expectedCertSha256.take(16)}…) — this package was not signed with her lineage key"
             )
         }
-        if (facts.packageName != NovaSelfMaintain.OWN_PACKAGE) {
+        // BUILD 31 §GATES-TO-PERMISSIONS: the own-package
+        // line of this return check stands under the same
+        // Permissions switch as the rest of the
+        // refuseOwnPackage family — stood down, the line
+        // is not spoken. The signer, version and stamp
+        // legs are separate checks and are untouched.
+        if (ownPackageStanding && facts.packageName != NovaSelfMaintain.OWN_PACKAGE) {
             out.add("the returned package is '${facts.packageName}', not her own package (${NovaSelfMaintain.OWN_PACKAGE})")
         }
         val floor = maxOf(crossing.baseVersionCode, runningVersionCode)

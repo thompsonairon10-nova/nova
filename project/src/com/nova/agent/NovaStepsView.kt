@@ -2936,6 +2936,9 @@ object NovaStepsView {
             val line = rec.line
             visible.add(line)
             val expanded = expandedKeys.contains(line.id)
+            // BUILD 29 LEG 4: the row's chevron, held so the
+            // row's tap can turn it in place (below).
+            var chevTv: android.widget.TextView? = null
             val row = LinearLayout(act)
             row.orientation = LinearLayout.VERTICAL
             row.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
@@ -3010,6 +3013,7 @@ object NovaStepsView {
                 // word: every tool line carries its own ⌄);
                 // the tap drops down this line's detail only.
                 val chev = NovaUi.text(act, if (expanded) "⌃" else "⌄", 11f, t.faint)
+                chevTv = chev
                 val cLp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -3035,9 +3039,46 @@ object NovaStepsView {
                 row.addView(sub, subLp)
             }
             if (line.breakdown.isNotEmpty()) {
-                row.setOnClickListener { onToggle(line.id) }
-            }
-            if (expanded) {
+                // BUILD 29 LEG 4 — FOLD TAP FIX (owner device
+                // report, 2026-12-02 14:44 EST, on shipped 28:
+                // every step stands with its ⌄ and tapping a
+                // step does not fold it — the tap does not
+                // take). Diagnosis (the vc224 register, leg 4):
+                // the shipped chain — row tap → toggleRailLine
+                // → railExpanded → railExpansionStamp in both
+                // version computations (RP-218-F1) → the list
+                // model's diff → the adapter's rebind — is
+                // complete in the shipped source and in the
+                // shipped binary (dex-verified: both stamp
+                // calls and both toggle calls stand in the
+                // baked dex), and this combine re-proved its
+                // pure seams end to end with production
+                // classes (formation → stamp → buildItems →
+                // diff → Change, live and settled). The leg
+                // that does not hold on his phone is the
+                // DELIVERY: the breakdown's standing was
+                // decided only at bind time, so the tap's
+                // whole effect rode on a full chat-list
+                // reconcile repainting the row. The tap now
+                // folds its OWN row in place as well: it flips
+                // the row's standing and the chevron directly,
+                // and still calls onToggle — the set + stamp
+                // stay the record, and both derive from the
+                // same flip, so any repaint that lands renders
+                // exactly what the tap showed, live and settled
+                // alike. The breakdown build itself is the
+                // shipped build verbatim (flat plain text, the
+                // thumbnail strip first), run at bind when the
+                // line stands open and on first open otherwise.
+                var foldOpen = expanded
+                var bdView: LinearLayout? = null
+                val bdLp = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                bdLp.leftMargin = NovaUi.dp(act, 22)
+                bdLp.topMargin = NovaUi.dp(act, 2)
+                fun buildBreakdown(): LinearLayout {
                 // The breakdown stands FLAT under its line —
                 // plain text lines, no background, no border,
                 // no box (owner, 2026-12-01 14:32 EST: "don't
@@ -3046,12 +3087,6 @@ object NovaStepsView {
                 // own text ([railStepBreakdown]).
                 val bd = LinearLayout(act)
                 bd.orientation = LinearLayout.VERTICAL
-                val bdLp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                bdLp.leftMargin = NovaUi.dp(act, 22)
-                bdLp.topMargin = NovaUi.dp(act, 2)
                 // vc216 §STEPS-INFORMATION: the breakdown
                 // opens with the step's ONE thumbnail strip
                 // (<=4, each tappable to its link) above its
@@ -3098,7 +3133,22 @@ object NovaStepsView {
                     bv.setPadding(0, NovaUi.dp(act, 1), 0, NovaUi.dp(act, 1))
                     bd.addView(bv)
                 }
-                row.addView(bd, bdLp)
+                return bd
+                }
+                if (expanded) {
+                    bdView = buildBreakdown()
+                    row.addView(bdView, bdLp)
+                }
+                row.setOnClickListener {
+                    foldOpen = !foldOpen
+                    if (foldOpen && bdView == null) {
+                        bdView = buildBreakdown()
+                        row.addView(bdView, bdLp)
+                    }
+                    bdView?.visibility = if (foldOpen) View.VISIBLE else View.GONE
+                    chevTv?.text = if (foldOpen) "⌃" else "⌄"
+                    onToggle(line.id)
+                }
             }
             col.addView(row)
         }

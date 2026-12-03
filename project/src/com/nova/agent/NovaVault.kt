@@ -93,21 +93,14 @@ object NovaVault {
         // the phone. Deliberately NOT the "link" slot above:
         // that one is Stripe Link's.
         "pc-link" to "pcLinkSecret",
-        // vc218 (Maus Build A): the OpenMausBot device token
-        // (NovaMausLink) — host-minted at pairing, stored only
-        // as an enc1: token here; it leaves the phone only as
-        // the Bearer header on her own crossings to that host,
-        // and it is revocable on the PC at any time.
-        "maus-link" to "mausLinkToken",
-        // vc220 (Maus Build B, dissolved into the ONE build
-        // vc218): the work road's two slots — per-bot Bot API
-        // key records (confined-only, NovaMausWork) and the
-        // deployed-bot roster. Host-minted credentials only;
-        // nothing of hers is ever written here for the host.
-        // Build A's "maus-link" device-token slot joins this
-        // same map on the 126 tree — the combine carries both.
-        "maus-botkeys" to "mausBotKeys",
-        "maus-deploys" to "mausDeploys"
+        // vc220 (build 29, OpenCode): the OpenCode session
+        // token (NovaOpenCodeLink) — minted by HIS PC's
+        // server from its own password at pairing, stored
+        // only as an enc1: token here; it leaves the phone
+        // only as the Basic-auth password on her own calls
+        // to that server. The server password itself never
+        // crosses and is never stored anywhere.
+        "opencode-link" to "opencodeLinkToken"
     )
 
     /** The settings field for a slot, or null for an unknown
@@ -395,7 +388,9 @@ object NovaVault {
         "github" to "GitHub", "plaid" to "Plaid", "spotify" to "Spotify", "dropbox" to "Dropbox", "zoom" to "Zoom",
         "stripe" to "Stripe", "link" to "Link", "shoppay" to "Shop Pay", "paypal" to "PayPal",
         // vc102: the PC link's pairing secret.
-        "pc-link" to "PC link"
+        "pc-link" to "PC link",
+        // vc220 (build 29): the OpenCode session token.
+        "opencode-link" to "OpenCode link"
     )
 
     fun slotLabel(slot: String): String = SLOT_LABELS[slot] ?: slot

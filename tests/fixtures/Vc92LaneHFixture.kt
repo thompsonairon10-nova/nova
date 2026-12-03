@@ -84,7 +84,7 @@ object Vc92LaneHFixture {
 
         // ---------- P-17: settings census ----------
         val keys = NovaSettings.CATEGORIES.map { it.key }
-        val spec = listOf("connectors", "devices", "datacontrols", "report", "help", "legal", "account", "logout", "homescreen", "applock")
+        val spec = listOf("connectors", "devices", "datacontrols", "report", "help", "account", "logout", "homescreen", "applock")
         check("p17.all-spec-categories", spec.all { it in keys })
         // vc102 gate-expectation correction, pre-freeze
         // (2026-11-19, owner order 2026-11-19 15:58 EST —
@@ -116,7 +116,14 @@ object Vc92LaneHFixture {
         // "blockers" category is removed whole by the
         // owner's steer — the count stands at the new
         // membership, 21 -> 20. The census intent stands.
-        check("p17.category-count", keys.size == 20)
+        // vc226 (build 31) §TABS-OUT RE-PIN (2026-12-02 —
+        // owner's 👍 on the tabs-out preview): the "voice"
+        // (Voice and Avatar) and "legal" (Legal info)
+        // categories are removed whole by the owner's order
+        // — "legal" leaves the P-17 spec list above and the
+        // count stands at the new membership, 20 -> 18.
+        // The census intent stands.
+        check("p17.category-count", keys.size == 18)
         val settingsKt = src(tree, "$agent/NovaSettings.kt")
         for (k in keys) {
             check("p17.dispatch-$k", settingsKt.contains("\"$k\" ->"))

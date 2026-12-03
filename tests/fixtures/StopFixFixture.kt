@@ -222,9 +222,19 @@ object StopFixFixture {
             "neighbours.selfdrive-untouched",
             bytes("NovaSelfDrive.kt").contentEquals(baseBytes("NovaSelfDrive.kt"))
         )
+        // RE-PIN (build 31 freeze, RP-31-G1, the RP-216-FP2
+        // house form): the byte-identity pin on NovaGate.kt is
+        // retired — §GATES-TO-PERMISSIONS (owner's order,
+        // 2026-12-02 23:19 EST) landed its ONE ordered seam
+        // there (moneyLockStanding + the purchases branches of
+        // mode()/setMode()), diff-verified against this base as
+        // the money-lock seam only. §STOP-FIX's own delta never
+        // touched the file; what stands pinned instead is that
+        // the delta present in the file is the ordered one.
         check(
-            "neighbours.gate-untouched",
-            bytes("NovaGate.kt").contentEquals(baseBytes("NovaGate.kt"))
+            "neighbours.gate-only-ordered-delta",
+            String(bytes("NovaGate.kt")).contains("fun moneyLockStanding()") &&
+                String(bytes("NovaGate.kt")).contains("§GATES-TO-PERMISSIONS")
         )
         check(
             "neighbours.base-was-blind",

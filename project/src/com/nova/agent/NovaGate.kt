@@ -120,7 +120,7 @@ object NovaGate {
      * except purchases, which always reads 'always' (always ask).
      */
     fun mode(cap: String): String = try {
-        if (cap == "purchases") {
+        if (cap == "purchases" && moneyLockStanding()) {
             "always"
         } else {
             when (NovaStore.approval(cap)) {
@@ -374,9 +374,19 @@ object NovaGate {
         ask.latch.countDown()
     }
 
+    /** BUILD 31 §GATES-TO-PERMISSIONS (owner's order,
+     *  2026-12-02 23:19 EST): the money lock stands under
+     *  his Permissions switch (NovaGateSwitches). Standing
+     *  (the default, and today's behaviour): purchases is
+     *  locked to 'always' below, in mode() and setMode()
+     *  alike. Stood down BY HIM: purchases reads and takes
+     *  a stored mode like every other capability. */
+    fun moneyLockStanding(): Boolean =
+        NovaGateSwitches.standing(NovaGateSwitchesCore.MONEY_LOCK)
+
     fun setMode(cap: String, mode: String) {
         val effective = when {
-            cap == "purchases" -> "always" // locked: always ask
+            cap == "purchases" && moneyLockStanding() -> "always" // locked: always ask
             // vc88 (owner order 2026-11-18 14:03 EST, Change 8):
             // callsTexts CAN be set Free — the former standing
             // confirmation rule ("callsTexts never offers free")

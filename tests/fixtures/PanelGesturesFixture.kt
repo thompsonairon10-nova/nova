@@ -123,8 +123,8 @@ object PanelGesturesFixture {
             "the chat thread carries the swipe observer, judged by the pure classifier"
         )
         ok(
-            recycler.contains("!anyOverlayOpen() && !sisterPanelOpen") && recycler.contains("screen == \"chat\""),
-            "the observer stands down off the chat screen, under any overlay, and while the Sister panel stands open"
+            recycler.contains("!anyOverlayOpen()") && !recycler.contains("sisterPanelOpen") && recycler.contains("screen == \"chat\""),
+            "the observer stands down off the chat screen and under any overlay (no Sister panel term — build 31 §PC-MESSAGE-OUT)"
         )
         ok(
             recycler.contains("swipeFired = true") && recycler.contains("openPanel()"),

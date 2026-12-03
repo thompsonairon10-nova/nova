@@ -208,7 +208,15 @@ object NovaSelfMaintain {
      * at its step 0 (DESIGN §6); this is that fence one layer
      * earlier, so a request dies before a run record exists.
      */
-    fun refuseOwnPackage(targetPackage: String): String? {
+    fun refuseOwnPackage(targetPackage: String, standing: Boolean = true): String? {
+        // BUILD 31 §GATES-TO-PERMISSIONS (owner's order,
+        // 2026-12-02 23:19 EST): this refusal stands under
+        // his Permissions switch — the door passes the
+        // switch's standing; stood down, the refusal is
+        // not spoken. The default is the shipped behaviour
+        // (standing), so every other caller and record
+        // keeps today's reading.
+        if (!standing) return null
         val t = targetPackage.trim()
         if (t == OWN_PACKAGE || t.startsWith("$OWN_PACKAGE.")) {
             return "Refused: $t is Nova's own package — this workflow prepares candidates only, and Nova herself " +
@@ -925,7 +933,7 @@ object NovaSelfMaintain {
      * forgery. An empty list is a record this workflow could
      * have written.
      */
-    fun validateRecord(o: JSONObject): List<String> {
+    fun validateRecord(o: JSONObject, ownPackageStanding: Boolean = true): List<String> {
         val out = ArrayList<String>()
         val rec = Record.fromJson(o)
         if (!BUILD_ID.matches(rec.buildId)) out.add("build id '${rec.buildId}' is not in the sm-<yyyymmdd>-<seq> grammar")
@@ -943,7 +951,13 @@ object NovaSelfMaintain {
         if (rec.libraryHashAtOpen.isEmpty() || rec.libraryHashAtOpen != rec.libraryHashAtSettle) {
             out.add("the library preservation witness fails: the pristine library's hash at settle differs from its hash at open")
         }
-        if (rec.candidatePackage == OWN_PACKAGE || rec.candidatePackage.startsWith("$OWN_PACKAGE.")) {
+        // BUILD 31 §GATES-TO-PERMISSIONS: the own-package
+        // line of this validation stands under the same
+        // Permissions switch as [refuseOwnPackage] — with
+        // the gate stood down, a run of this workflow CAN
+        // produce that candidate, and the line is not a
+        // deviation. Every other line is untouched.
+        if (ownPackageStanding && (rec.candidatePackage == OWN_PACKAGE || rec.candidatePackage.startsWith("$OWN_PACKAGE."))) {
             out.add("the candidate names Nova's own package — no run of this workflow can produce that")
         }
         return out

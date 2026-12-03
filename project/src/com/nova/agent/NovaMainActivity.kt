@@ -374,6 +374,15 @@ class NovaMainActivity : Activity() {
     // refreshOpeningFace is driven from renderChat's
     // reconcile (the model's item list empty ⇔ opening) and
     // from show() (leaving the chat retires the state).
+    // BUILD 29 LEG 3 (owner, 2026-12-02 14:29 EST) settles
+    // the opening face's logos + bar on top of that form:
+    // the FIRST logo (the top bar's centre mark) stood
+    // only till the first message till build 31
+    // §LOGO-OVER-FLOW, which keeps it floating over the
+    // flow at all times in the chat; the SECOND logo (the
+    // banner's hero tile) is removed whole; the bar's
+    // middle seat till the first message is the spacer
+    // drive below. The decision is NovaOpeningFace's.
     private var openingBanner: LinearLayout? = null
     private var openingSpacer: View? = null
     private var openingFaceOn: Boolean = false
@@ -381,9 +390,19 @@ class NovaMainActivity : Activity() {
     private var openingIconHost: android.widget.FrameLayout? = null
 
     private fun refreshOpeningFace(opening: Boolean) {
-        val on = opening && screen == "chat"
+        // BUILD 29 LEG 3 (owner, 2026-12-02 14:29 EST): the
+        // opening decision is NovaOpeningFace's pure rule —
+        // the second logo is removed whole, the bar centred
+        // till the first message. BUILD 31 §LOGO-OVER-FLOW
+        // (owner's 👍, 2026-12-02 20:49 EST) amends the
+        // first logo's part: the mark floats over the flow
+        // at ALL times in the chat and no longer retires at
+        // the first message. This function renders it.
+        val face = NovaOpeningFace.state(onChat = screen == "chat", chatEmpty = opening)
+        val on = face.opening
         openingFaceOn = on
-        openingBanner?.visibility = if (on) View.VISIBLE else View.GONE
+        openingBanner?.visibility = if (face.bannerShown) View.VISIBLE else View.GONE
+        applyOpeningMark(face)
         if (on) {
             // The greeting + the top-right icon are re-derived
             // from his account record every time the opening
@@ -403,10 +422,31 @@ class NovaMainActivity : Activity() {
         }
         openingSpacer?.let { sp ->
             val lp = sp.layoutParams as? LinearLayout.LayoutParams
-            if (lp != null && lp.weight != if (on) 1f else 0f) {
-                lp.weight = if (on) 1f else 0f
+            val w = if (face.barCentered) 1f else 0f
+            if (lp != null && lp.weight != w) {
+                lp.weight = w
                 sp.layoutParams = lp
             }
+        }
+    }
+
+    /** BUILD 29 LEG 3: the one seam that renders the top
+     *  bar's mark from the opening-face state — VISIBLE at
+     *  ALL times on the chat screen since build 31
+     *  §LOGO-OVER-FLOW (the mark floats fixed over the
+     *  steps and messages, behind the fade scrim's top; it
+     *  no longer retires at the first message), INVISIBLE
+     *  never on chat (logoSeatHeld is pinned false — the
+     *  branch stands for the state's shape), GONE off the
+     *  chat screen. Its seat and the bar's 84dp height
+     *  stand exact either way, so every seat derived from
+     *  the bar stands. show() renders through the same
+     *  seam. */
+    private fun applyOpeningMark(face: NovaOpeningFace.State) {
+        headerMarkImg?.visibility = when {
+            face.logoShown -> View.VISIBLE
+            face.logoSeatHeld -> View.INVISIBLE
+            else -> View.GONE
         }
     }
     private var threadHost: FrameLayout? = null
@@ -476,34 +516,33 @@ class NovaMainActivity : Activity() {
     private var stepListRowsBox: LinearLayout? = null
     private var stepListOpen = false
     private var stepListSig: String = ""
-    /** SISTER PANEL (Level 5 Lane F; owner spec
-     *  2026-11-29 09:20–09:22 EST): the header-right icon
-     *  (its green live dot stands while Sister is live —
-     *  the bus road open), the Sister chip that stands by
-     *  the step pill while she is live, and the panel
-     *  itself, docked at the foot of the chat column above
-     *  the chat bar. The panel has NO tab, strip or
-     *  handle: the icon opens it, a swipe down closes it,
-     *  and the chat bar's tap is the keyboard's alone
-     *  (focusComposer closes the panel). While open it
-     *  always stands at the conversation's last message. */
-    private var sisterBtnHost: FrameLayout? = null
-    private var sisterDot: View? = null
-    private var sisterChip: TextView? = null
-    private var sisterPanel: LinearLayout? = null
-    private var sisterPanelScroll: android.widget.ScrollView? = null
-    private var sisterPanelBody: LinearLayout? = null
-    private var sisterPanelOpen: Boolean = false
-    // vc206 (Section E): the group chat sheet — same docking
-    // family as the Sister panel, its own composer + thread.
+    // vc206 (Section E): the group chat sheet — its own composer + thread.
     private var groupPanel: LinearLayout? = null
     private var groupPanelScroll: android.widget.ScrollView? = null
     private var groupPanelBody: LinearLayout? = null
     private var groupPanelOpen: Boolean = false
     private var groupInput: android.widget.EditText? = null
     private var groupShownVersion: Long = -1L
+    // BUILD 31 §GROUP-DM: the group sheet's DM view — the
+    // member whose direct thread stands (null = the room
+    // floor), its thread-version bookkeeping, the sheet
+    // composer's send button (the OpenCode DM reads Stop
+    // while its turn runs), and the OpenCode DM's probe
+    // standing (its state line names the link from the
+    // probe's answer — dead named, never dressed).
+    private var groupPanelDm: String? = null
+    private var dmShownVersion: Long = -1L
+    private var dmLive: Boolean? = null
+    // BUILD 31 (room additions): the job board's shown
+    // version, the room asks' shown signature (either
+    // door's answer re-reads the same standing record),
+    // and the OpenCode DM's board job (settled by the
+    // tick when its turn's running flag falls).
+    private var boardShownVersion: Long = -1L
+    private var roomAsksSig: String = ""
+    private var dmBoardJob: String? = null
+    private var groupSendBtn: TextView? = null
     private var groupTab: View? = null
-    private var sisterShownVersion: Long = -1L
     /** vc73 Amendment 10 (owner order 2026-11-18 04:53 EST):
      *  the DP-10 working dim — the 45% black veil over the chat
      *  column while a turn was live — is REMOVED, field and all.
@@ -616,12 +655,6 @@ class NovaMainActivity : Activity() {
      *  to whatever sits behind the bar. */
     private fun focusComposer() {
         if (!::composerInput.isInitialized) return
-        // SISTER PANEL (owner spec 2026-11-29): the chat
-        // bar's tap brings the KEYBOARD ONLY — the panel
-        // never rides this tap. Panel and keyboard share
-        // the dock space, never both at once, so the panel
-        // closes as the keyboard's door opens.
-        closeSisterPanel()
         // vc206 (Section E): the group sheet shares the
         // dock space on the same terms — the chat bar's tap
         // is the keyboard's alone.
@@ -633,47 +666,9 @@ class NovaMainActivity : Activity() {
         } catch (e: Exception) { }
     }
 
-    /** SISTER PANEL — open (owner spec 2026-11-29): the
-     *  header icon's tap. The panel docks above the chat
-     *  bar (the chat column shrinks; the bar is never
-     *  covered), the keyboard is put away — panel and
-     *  keyboard share the dock space, never both at once
-     *  — and the conversation stands at its LAST message:
-     *  it opens on the newest Nova⇄Sister message. */
-    private fun openSisterPanel() {
-        if (screen != "chat") return
-        sisterPanelOpen = true
-        sisterPanel?.visibility = View.VISIBLE
-        try {
-            val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-            if (::composerInput.isInitialized) {
-                imm.hideSoftInputFromWindow(composerInput.windowToken, 0)
-            }
-        } catch (e: Exception) { }
-        refreshSisterPanel(scrollToEnd = true)
-    }
-
-    /** SISTER PANEL — close: the icon's second tap, a
-     *  swipe down on the panel, the chat bar's tap
-     *  (focusComposer), or leaving the chat screen. */
-    private fun closeSisterPanel() {
-        sisterPanelOpen = false
-        sisterPanel?.visibility = View.GONE
-    }
-
     /** GROUP SHEET — open (vc206, Section E): the Group
      *  tab's tap. The sheet docks at the foot of the chat
-     *  column like the Sister panel; the thread stands at
-     *  its last message. */
-    /** vc206 (Section G4): the /sister command's face door —
-     *  lands on the chat (her panel lives there) and opens
-     *  the panel. Public because NovaChat's slash seat calls
-     *  it; the panel machinery itself is unchanged. */
-    fun openSisterPanelDoor() {
-        if (screen != "chat") show("chat")
-        openSisterPanel()
-    }
-
+     *  column; the thread stands at its last message. */
     /** vc206 (Section G3): the /group command's face door —
      *  the same landing as the Group tab's tap. */
     fun openGroupPanelDoor() {
@@ -689,14 +684,6 @@ class NovaMainActivity : Activity() {
         if (groupPanelOpen) closeGroupPanel() else openGroupPanelDoor()
     }
 
-    /** vc213 §ICONS: the share menu's Message row — the
-     *  removed Sister icon's own toggle, reached from
-     *  inside the share icon's menu. The panel's
-     *  machinery is unchanged. */
-    fun toggleSisterPanelDoor() {
-        if (sisterPanelOpen) closeSisterPanel() else openSisterPanelDoor()
-    }
-
     private fun openGroupPanel() {
         if (screen != "chat") return
         groupPanelOpen = true
@@ -708,6 +695,10 @@ class NovaMainActivity : Activity() {
      *  down on the sheet, or leaving the chat screen. */
     private fun closeGroupPanel() {
         groupPanelOpen = false
+        // BUILD 31 §GROUP-DM: the sheet always reopens on
+        // the room floor; a DM is entered by its member's
+        // tap, per open.
+        groupPanelDm = null
         groupPanel?.visibility = View.GONE
     }
 
@@ -717,33 +708,150 @@ class NovaMainActivity : Activity() {
      *  with its speaker's coloured initial avatar + name
      *  in the speaker's fixed colour, Nova included (this
      *  surface's form by his direct word; the main chat
-     *  and the Sister panel keep their standing forms). */
+     *  keep their standing forms). */
     private fun refreshGroupPanel(scrollToEnd: Boolean) {
         val body = groupPanelBody ?: return
         val scroll = groupPanelScroll ?: return
         val dir = NovaStore.storeFile(applicationContext).parentFile
             ?: java.io.File(filesDir, NovaStore.STORE_DIR)
+        // BUILD 31 §GROUP-DM: while a member's DM thread
+        // stands, this sheet renders it instead of the
+        // room floor.
+        if (groupPanelDm != null) {
+            refreshDmPanel(body, scroll, dir)
+            return
+        }
+        groupInput?.hint = "Message the group…"
+        groupSendBtn?.text = "Send"
         val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (e: Exception) { emptyList() }
-        val participants = NovaGroupChat.participants(shapes, NovaMausLink.seatLive())
+        val participants = NovaGroupChat.participants(shapes, NovaOpenCodeLink.seatLive())
         val msgs = try { NovaGroupChat.thread(dir) } catch (e: Exception) { emptyList() }
         body.removeAllViews()
-        // vc218: while the Maus seat stands live, opening or
-        // refreshing the room runs the receive road once
-        // (throttled inside the seat) so the host's replies
-        // and approval asks land here.
-        // Build 28 (combine): the room surface also installs
-        // the seat's production Port binding (build 127's
-        // contract over build 126's link), idempotently.
-        NovaMausSeat.installProductionPort()
-        if (NovaMausLink.seatLive()) {
-            NovaMausSeat.pollRepliesAsync(this)
+        // vc220 (build 29): while the OpenCode seat stands
+        // live, opening or refreshing the room kicks the
+        // seat's follow — the designated session's event
+        // stream, whose events trigger re-reads that land
+        // the session's work here (the follow guards itself
+        // to one stream per session; when no stream holds,
+        // the kick's re-read is the bounded watch).
+        if (NovaOpenCodeLink.seatLive()) {
+            NovaOpenCodeSeat.followAsync(this)
+        }
+        // BUILD 31 §ROOM-JOBBOARD: the board pins at the
+        // TOP of the room — one card per live job, naming
+        // the member and the job, standing until the job
+        // settles (its outcome then stands in the thread
+        // below). Simultaneous jobs stand side by side.
+        val boardJobs = NovaRoomJobs.liveJobs(System.currentTimeMillis())
+        boardShownVersion = NovaRoomJobs.version
+        if (boardJobs.isNotEmpty()) {
+            val boardHead = NovaUi.text(this, "On the board", 12f, theme.muted, bold = true)
+            boardHead.setPadding(0, 0, 0, NovaUi.dp(this, 2))
+            body.addView(boardHead)
+            for (job in boardJobs) {
+                val jColor = android.graphics.Color.rgb(
+                    (NovaGroupChat.colorFor(job.member) shr 16) and 0xFF,
+                    (NovaGroupChat.colorFor(job.member) shr 8) and 0xFF,
+                    NovaGroupChat.colorFor(job.member) and 0xFF
+                )
+                val card = NovaUi.text(
+                    this,
+                    NovaGroupChat.nameFor(job.member, shapes) + " — " + job.title + " · working",
+                    13f, jColor, bold = true
+                )
+                card.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 4), 0, NovaUi.dp(this, 4))
+                body.addView(card)
+            }
         }
         val rosterLine = participants.joinToString(" · ") { it.name } +
             "\n" + NovaGroupChat.pcStateLine(NovaStore.settings()) +
-            "\n" + NovaGroupChat.mausStateLine(NovaStore.settings())
+            "\n" + NovaGroupChat.opencodeStateLine(NovaStore.settings())
         val roster = NovaUi.text(this, rosterLine, 12f, theme.muted)
         roster.setPadding(0, 0, 0, NovaUi.dp(this, 8))
         body.addView(roster)
+        // BUILD 31 §GROUP-DM: the DM roster — the members
+        // he can open a direct thread with, each a tappable
+        // name in the member's own colour: Nova, her
+        // agents, and OpenCode while a pairing stands (its
+        // DM is pairing-gated — the seat switch does not
+        // govern the DM road; the DM view's state line
+        // names the link's standing from the probe). "You"
+        // takes no DM, and the PC stands in the room but
+        // takes none here — its lines arrive over the bus
+        // and no DM road is authored for it. A tap opens
+        // the member's DM thread inside this sheet; the
+        // thread belongs to this room and lives nowhere
+        // else (no menu door, no separate list).
+        val dmRoster = NovaGroupChat.participants(
+            shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot())
+        )
+        val dmRow = LinearLayout(this)
+        dmRow.orientation = LinearLayout.HORIZONTAL
+        for (p in dmRoster) {
+            if (p.id == NovaGroupChat.SPEAKER_YOU || p.id == NovaGroupChat.SPEAKER_PC) continue
+            val pColor = android.graphics.Color.rgb(
+                (p.color shr 16) and 0xFF,
+                (p.color shr 8) and 0xFF,
+                p.color and 0xFF
+            )
+            val chip = NovaUi.text(this, p.name + " ›", 13f, pColor, bold = true)
+            chip.setPadding(0, NovaUi.dp(this, 2), NovaUi.dp(this, 18), NovaUi.dp(this, 10))
+            NovaUi.pressClean(chip)
+            val memberId = p.id
+            chip.setOnClickListener { openDmView(memberId) }
+            dmRow.addView(chip)
+        }
+        if (dmRow.childCount > 0) body.addView(dmRow)
+        // BUILD 31 §ROOM-MUTE: the quiet switches — one per
+        // member (the room's full roster, the PC included;
+        // "You" takes none). A muted member's lines stop
+        // landing on this floor; its work continues and
+        // its DM thread still lands. The record is the
+        // room's own (settings "groupRoom.v1"), persistent
+        // across chats; one tap restores.
+        val mutedNow = NovaGroupChat.mutedSpeakers(NovaStore.settings())
+        val muteRow = LinearLayout(this)
+        muteRow.orientation = LinearLayout.HORIZONTAL
+        for (p in participants) {
+            if (p.id == NovaGroupChat.SPEAKER_YOU) continue
+            val isMuted = p.id in mutedNow
+            val toggle = NovaUi.text(
+                this,
+                p.name + if (isMuted) " · quiet: ON" else " · quiet: off",
+                12f, if (isMuted) theme.accent else theme.muted, bold = isMuted
+            )
+            toggle.setPadding(0, 0, NovaUi.dp(this, 16), NovaUi.dp(this, 10))
+            NovaUi.pressClean(toggle)
+            val memberId = p.id
+            toggle.setOnClickListener {
+                try {
+                    NovaStore.mutate {
+                        val settings = NovaStore.settings()
+                        val roomRoot = settings.optJSONObject("groupRoom.v1")
+                            ?: JSONObject().also { settings.put("groupRoom.v1", it) }
+                        val current = NovaGroupChat.mutedSpeakers(settings).toMutableSet()
+                        if (memberId in current) current.remove(memberId) else current.add(memberId)
+                        val arr = org.json.JSONArray()
+                        for (m in current) arr.put(m)
+                        roomRoot.put("muted", arr)
+                    }
+                    NovaStore.saveSoon()
+                } catch (e: Exception) {
+                }
+                refreshGroupPanel(scrollToEnd = false)
+            }
+            muteRow.addView(toggle)
+        }
+        if (muteRow.childCount > 0) body.addView(muteRow)
+        // BUILD 31 §ROOM-APPROVALS: standing asks from a
+        // member land IN THE ROOM, answered in place —
+        // OpenCode's permission and question asks above
+        // all, read from the same standing record the
+        // Settings › Connection › OpenCode door reads
+        // (one ask, two doors: an answer at either settles
+        // it everywhere, because both doors answer the
+        // same server-side ask and the record clears).
+        renderRoomAsks(body, shapes)
         if (msgs.isEmpty()) {
             body.addView(NovaUi.text(this, "No group conversation yet — say the first word below and Nova and her agents answer here, each under their own name.", 13f, theme.muted))
         }
@@ -776,50 +884,209 @@ class NovaMainActivity : Activity() {
         }
     }
 
-    /** Rebuild the panel's conversation from the vault
-     *  thread (NovaSister) and, when [scrollToEnd], stand
-     *  it at the last message — on open and on every new
-     *  message while open (the chrome tick calls this on
-     *  a thread-version change). SPEAKER MARK: Sister's
-     *  rows carry her name — the only name shown — and
-     *  Nova's rows carry NO tag, here exactly as in chat. */
-    private fun refreshSisterPanel(scrollToEnd: Boolean) {
-        val body = sisterPanelBody ?: return
-        val scroll = sisterPanelScroll ?: return
-        val dir = NovaStore.storeFile(applicationContext).parentFile
-            ?: java.io.File(filesDir, NovaStore.STORE_DIR)
+    /** BUILD 31 §ROOM-APPROVALS: the standing asks'
+     *  signature — the tick compares it to rebuild an
+     *  open room when an ask lands or settles (at either
+     *  door). Pure over the link's root record. */
+    private fun roomAsksSignature(): String {
+        val root = NovaOpenCodeLink.ocRoot()
+        val sb = StringBuilder()
+        for (a in NovaOpenCodeLink.permsOf(root)) sb.append("p:").append(a.id).append(";")
+        for (a in NovaOpenCodeLink.questionsOf(root)) sb.append("q:").append(a.id).append(";")
+        return sb.toString()
+    }
+
+    /** BUILD 31 §ROOM-APPROVALS: render the standing
+     *  OpenCode asks as cards in the room — the ask in the
+     *  server's own fields, answered IN PLACE: a
+     *  permission ask takes the standing surface's three
+     *  answers (Allow once / Always allow / Reject); a
+     *  single-question ask with options takes a tap on an
+     *  option (the answer core accepts the option label he
+     *  picked, exactly as the standing surface's typed
+     *  form); a multi-question ask names the second door
+     *  (its typed answers stand there). Every answer
+     *  crosses through NovaOpenCodeSeat's shells — the
+     *  same cores the Settings door calls — so an answer
+     *  here settles the ask everywhere, and an ask already
+     *  settled at the other door simply fails its tap
+     *  named in the core's own words and the card leaves
+     *  on the re-read. Nothing is answered by anyone but
+     *  him: there is no auto-answer path. */
+    private fun renderRoomAsks(body: LinearLayout, shapes: List<NovaSubAgents.Shape>) {
+        val root = NovaOpenCodeLink.ocRoot()
+        roomAsksSig = roomAsksSignature()
+        if (!NovaOpenCodeLink.isPaired(root)) return
+        val perms = NovaOpenCodeLink.permsOf(root)
+        val questions = NovaOpenCodeLink.questionsOf(root)
+        if (perms.isEmpty() && questions.isEmpty()) return
+        val head = NovaUi.text(this, "OpenCode is asking — your call", 12f, theme.muted, bold = true)
+        head.setPadding(0, NovaUi.dp(this, 4), 0, NovaUi.dp(this, 2))
+        body.addView(head)
+        for (a in perms) {
+            val what = if (a.patterns.isEmpty()) a.permission
+            else "${a.permission} — ${a.patterns.joinToString(", ")}"
+            val line = NovaUi.text(this, "May it $what?", 14f, theme.text)
+            line.setPadding(0, NovaUi.dp(this, 2), 0, NovaUi.dp(this, 2))
+            body.addView(line)
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            for ((label, reply) in listOf("Allow once" to "once", "Always allow" to "always", "Reject" to "reject")) {
+                val btn = NovaUi.text(this, label, 13f, theme.accent, bold = true)
+                btn.setPadding(0, NovaUi.dp(this, 4), NovaUi.dp(this, 18), NovaUi.dp(this, 8))
+                NovaUi.pressClean(btn)
+                val askId = a.id
+                btn.setOnClickListener {
+                    Thread {
+                        try {
+                            NovaOpenCodeSeat.answerPermission(this, askId, reply)
+                        } catch (e: Exception) {
+                        }
+                        runOnUiThread {
+                            if (groupPanelOpen && groupPanelDm == null) refreshGroupPanel(scrollToEnd = false)
+                        }
+                    }.start()
+                }
+                row.addView(btn)
+            }
+            body.addView(row)
+        }
+        for (a in questions) {
+            for (q in a.questions) {
+                val qHead = if (q.header.isNotEmpty()) "${q.header}: " else ""
+                val line = NovaUi.text(this, qHead + q.question, 14f, theme.text)
+                line.setPadding(0, NovaUi.dp(this, 2), 0, NovaUi.dp(this, 2))
+                body.addView(line)
+            }
+            val single = a.questions.singleOrNull()
+            if (single != null && single.options.isNotEmpty()) {
+                val row = LinearLayout(this)
+                row.orientation = LinearLayout.HORIZONTAL
+                for (opt in single.options) {
+                    val chip = NovaUi.text(this, opt, 13f, theme.accent, bold = true)
+                    chip.setPadding(0, NovaUi.dp(this, 4), NovaUi.dp(this, 18), NovaUi.dp(this, 8))
+                    NovaUi.pressClean(chip)
+                    val askId = a.id
+                    chip.setOnClickListener {
+                        Thread {
+                            try {
+                                NovaOpenCodeSeat.answerQuestion(this, askId, listOf(opt))
+                            } catch (e: Exception) {
+                            }
+                            runOnUiThread {
+                                if (groupPanelOpen && groupPanelDm == null) refreshGroupPanel(scrollToEnd = false)
+                            }
+                        }.start()
+                    }
+                    row.addView(chip)
+                }
+                body.addView(row)
+            } else {
+                val door = NovaUi.text(this, "Answer at Settings › Connection › OpenCode ›", 13f, theme.accent, bold = true)
+                door.setPadding(0, NovaUi.dp(this, 2), 0, NovaUi.dp(this, 8))
+                NovaUi.pressClean(door)
+                door.setOnClickListener {
+                    try {
+                        show("setpage", "link")
+                    } catch (e: Exception) {
+                    }
+                }
+                body.addView(door)
+            }
+        }
+    }
+
+    /** BUILD 31 §GROUP-DM: enter a member's DM thread —
+     *  the roster chip's tap. The view stands in this
+     *  sheet, over the room floor; for the OpenCode member
+     *  the entry kicks its liveness probe (the provider
+     *  leg's one presence rule), whose answer the view's
+     *  state line names. */
+    private fun openDmView(member: String) {
+        groupPanelDm = member
+        dmLive = null
+        if (member == NovaGroupChat.SPEAKER_OPENCODE) {
+            NovaOpenCodeProvider.probeLiveAsync { live ->
+                runOnUiThread {
+                    dmLive = live
+                    if (groupPanelOpen && groupPanelDm == member) refreshGroupPanel(scrollToEnd = false)
+                }
+            }
+        }
+        refreshGroupPanel(scrollToEnd = true)
+    }
+
+    /** BUILD 31 §GROUP-DM: the DM view of the group sheet
+     *  — one member's direct thread, rendered in the
+     *  room's own labelled-row form narrowed to its two
+     *  speakers, with a back row to the room floor. The
+     *  OpenCode member's thread is NovaOpenCodeDirect's
+     *  (its session machinery; its state line names the
+     *  link from the probe — dead named, never dressed);
+     *  Nova's and the agents' threads are NovaGroupDm's,
+     *  their lines landed from their own 1:1 runs. The
+     *  composer below routes to the open member's direct
+     *  line while this view stands, and reads Stop while
+     *  the OpenCode member's turn runs. */
+    private fun refreshDmPanel(body: LinearLayout, scroll: android.widget.ScrollView, dir: java.io.File) {
+        val member = groupPanelDm ?: return
+        val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (e: Exception) { emptyList() }
+        val memberName = NovaGroupChat.nameFor(member, shapes)
+        body.removeAllViews()
+        val back = NovaUi.text(this, "‹ Group room", 13f, theme.accent, bold = true)
+        back.setPadding(0, 0, 0, NovaUi.dp(this, 6))
+        NovaUi.pressClean(back)
+        back.setOnClickListener {
+            groupPanelDm = null
+            refreshGroupPanel(scrollToEnd = true)
+        }
+        body.addView(back)
+        val isOpenCode = member == NovaGroupChat.SPEAKER_OPENCODE
         val msgs = try {
-            NovaSister.thread(dir)
+            if (isOpenCode) NovaOpenCodeDirect.thread(dir) else NovaGroupDm.thread(dir, member)
         } catch (e: Exception) {
             emptyList()
         }
-        body.removeAllViews()
+        val stateText = if (isOpenCode) {
+            NovaOpenCodeDirect.stateLine(NovaOpenCodeLink.ocRoot(), dmLive)
+        } else {
+            "$memberName — direct thread inside the room. Its lines land from its own runs; yours land as you send them."
+        }
+        val state = NovaUi.text(this, stateText, 12f, theme.muted)
+        state.setPadding(0, 0, 0, NovaUi.dp(this, 8))
+        body.addView(state)
         if (msgs.isEmpty()) {
-            val empty = NovaUi.text(this, "No conversation yet — when Nova and Sister talk over the bus, it stands here.", 13f, theme.muted)
-            body.addView(empty)
+            body.addView(NovaUi.text(this, "No direct conversation yet — your lines go to $memberName alone here, and its answers land under its own name.", 13f, theme.muted))
         }
-        for (msg in msgs) {
-            val col = LinearLayout(this)
-            col.orientation = LinearLayout.VERTICAL
-            col.setPadding(0, 0, 0, NovaUi.dp(this, 8))
-            if (msg.speaker == NovaSister.SPEAKER_SISTER) {
-                val tag = NovaUi.text(this, NovaSister.SISTER_NAME, 12f, theme.muted, bold = true)
-                tag.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
-                col.addView(tag)
-            }
-            val bubble = NovaUi.text(this, msg.text, 14.5f, NovaTheme.chatInk())
-            bubble.background = NovaUi.bubbleNova(this)
-            bubble.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
-            val bLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            bLp.gravity = Gravity.START
-            col.addView(bubble, bLp)
-            body.addView(col)
+        for (m in msgs) {
+            val name = NovaGroupChat.nameFor(m.speaker, shapes)
+            val color = android.graphics.Color.rgb(
+                (NovaGroupChat.colorFor(m.speaker) shr 16) and 0xFF,
+                (NovaGroupChat.colorFor(m.speaker) shr 8) and 0xFF,
+                NovaGroupChat.colorFor(m.speaker) and 0xFF
+            )
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.setPadding(0, NovaUi.dp(this, 5), 0, NovaUi.dp(this, 5))
+            val avatar = NovaUi.text(this, name.take(1).uppercase(), 12f, 0xFFFFFFFF.toInt(), bold = true)
+            avatar.gravity = Gravity.CENTER
+            avatar.background = NovaUi.flatCircle(this, color)
+            row.addView(avatar, LinearLayout.LayoutParams(NovaUi.dp(this, 26), NovaUi.dp(this, 26)))
+            val texts = LinearLayout(this)
+            texts.orientation = LinearLayout.VERTICAL
+            texts.addView(NovaUi.text(this, name, 12f, color, bold = true))
+            texts.addView(NovaUi.text(this, m.text, 14f, theme.text))
+            val tlp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            tlp.leftMargin = NovaUi.dp(this, 10)
+            row.addView(texts, tlp)
+            body.addView(row)
         }
-        sisterShownVersion = NovaSister.threadVersion
-        if (scrollToEnd) {
-            scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
-        }
+        groupInput?.hint = "Message $memberName directly…"
+        groupSendBtn?.text = if (isOpenCode && NovaOpenCodeDirect.running) "Stop" else "Send"
+        dmShownVersion = if (isOpenCode) NovaOpenCodeDirect.threadVersion else NovaGroupDm.threadVersion
+        scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
     }
+
     private lateinit var filesPillBar: LinearLayout
     private lateinit var filesPillText: TextView
     private lateinit var filesPillAdds: TextView
@@ -1011,6 +1278,18 @@ class NovaMainActivity : Activity() {
         // with the fixed-dark sweep — no night-mode flag is read,
         // because no appearance pick exists to resolve.
         NovaChat.appCtx = applicationContext
+        // BUILD 31 §ROOM-MUTE: install the room floor's
+        // mute read — the gate at NovaGroupChat's landing
+        // doors reads the room's own record (settings,
+        // "groupRoom.v1") live at every landing, so a
+        // toggle in the room takes effect at once.
+        NovaGroupChat.muteProvider = {
+            try {
+                NovaGroupChat.mutedSpeakers(NovaStore.settings())
+            } catch (e: Exception) {
+                emptySet()
+            }
+        }
 
         // vc117: a cold start through the share sheet carries
         // its text on this intent — take it off now (the extra
@@ -1496,14 +1775,6 @@ class NovaMainActivity : Activity() {
                 try {
                     NovaRollbackAutoSave.armNext(this@NovaMainActivity)
                 } catch (e: Exception) { }
-                // SISTER PANEL (Level 5 Lane F): face open
-                // surfaces any Sister messages that crossed
-                // while the face was closed — they stand in
-                // the chat under her name tag, once each
-                // (NovaChat.surfaceSisterArrivals).
-                try {
-                    NovaChat.surfaceSisterArrivals()
-                } catch (e: Exception) { }
             } catch (e: Exception) {
                 NovaJournal.write("reminders", "reschedule", "face-open reschedule failed: ${e.message}")
             }
@@ -1532,7 +1803,7 @@ class NovaMainActivity : Activity() {
         NovaBrains.onPickChanged = { _, _ ->
             runOnUiThread {
                 if (::modelBtn.isInitialized) {
-                    val labels = NovaBrains.barLabels(this)
+                    val labels = seatBarLabels()
                     modelBtn.text = labels.second
                     modelBtn.contentDescription = labels.first
                 }
@@ -1545,7 +1816,7 @@ class NovaMainActivity : Activity() {
         NovaBrains.onServingChanged = {
             runOnUiThread {
                 if (::modelBtn.isInitialized) {
-                    val labels = NovaBrains.barLabels(this)
+                    val labels = seatBarLabels()
                     modelBtn.text = labels.second
                     modelBtn.contentDescription = labels.first
                 }
@@ -1855,17 +2126,14 @@ class NovaMainActivity : Activity() {
         // vc93 A2-6: 48dp hit box, glyph centred, look unchanged.
         rightZone.addView(reviewButton, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
         // vc213 §ICONS (owner, 2026-12-01): the SISTER PANEL
-        // ICON that stood here — the ic_tab_chat (message)
-        // glyph at the header's right edge with its green
-        // live dot, contentDescription "Sister conversation",
-        // whose tap toggled the Sister panel — is REMOVED
-        // from the header. It stands now as the Message row
-        // inside the share icon's menu (NovaChatExport
-        // .buildOpenMenuRows), reaching the same toggle
-        // through toggleSisterPanelDoor(). The panel, the
-        // bus and the live state are untouched; the dot's
-        // field (sisterDot) simply never stands in a header
-        // now, so tickChrome's drive of it is a no-op.
+        // ICON that stood here was removed from the header
+        // in that build and stood for a time as the Message
+        // row inside the share icon's menu. BUILD 31
+        // §PC-MESSAGE-OUT (owner, 2026-12-02 21:10 EST:
+        // "Delete the pc message") removes the conversation
+        // whole — the menu row, the panel, the /sister
+        // door and the thread machinery are all out; the
+        // bus road and the PC link stand untouched.
         top.addView(rightZone, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         // vc216 amendment 3 §OVERLAY (owner's word, 2026-12-01
         // 21:40 EST — the chat messages go all the way to the
@@ -1935,8 +2203,8 @@ class NovaMainActivity : Activity() {
         cc.orientation = LinearLayout.VERTICAL
         chatColumn = cc
         row.addView(cc, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        // Appearance build: THE OPENING BANNER — her mark +
-        // "Nova AI" at the top of the chat column, standing
+        // Appearance build: THE OPENING BANNER — "Nova AI"
+        // at the top of the chat column, standing
         // only while the chat is empty (he called the banner
         // "good one"; it stays, and the first message retires
         // it — refreshOpeningFace drives it). No words of
@@ -1959,9 +2227,14 @@ class NovaMainActivity : Activity() {
         openingIconHost = obIconHost
         obTopRow.addView(obIconHost, LinearLayout.LayoutParams(NovaUi.dp(this, 36), NovaUi.dp(this, 36)))
         ob.addView(obTopRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        val obMarkLp = LinearLayout.LayoutParams(NovaUi.dp(this, 72), NovaUi.dp(this, 72))
-        obMarkLp.topMargin = NovaUi.dp(this, 20)
-        ob.addView(NovaUi.logoTile(this, 72, 20), obMarkLp)
+        // BUILD 29 LEG 3 (owner, 2026-12-02 14:29 EST —
+        // "the second one remove it"): the banner's hero
+        // tile that stood here (the 72dp logo tile, radius
+        // 20, above the name) is REMOVED — it is not built.
+        // The first logo (the top bar's mark) is the one
+        // that stands on the opening face, till the first
+        // message (NovaOpeningFace). The name and the
+        // greeting below stand as they are.
         val obName = NovaUi.text(this, "Nova AI", 22f, theme.text, bold = true)
         obName.gravity = Gravity.CENTER
         obName.setPadding(0, NovaUi.dp(this, 12), 0, 0)
@@ -2026,53 +2299,9 @@ class NovaMainActivity : Activity() {
         secureHost.visibility = View.GONE
         secureCardHost = secureHost
         cc.addView(secureHost, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        // SISTER PANEL (Level 5 Lane F, owner spec
-        // 2026-11-29 09:20–09:22 EST): the Nova⇄Sister
-        // conversation, docked at the foot of the chat
-        // column directly above the chat bar — standing it
-        // shrinks the thread host above it; the bar below
-        // is never covered. It carries NO tab, strip or
-        // handle: the header-right icon opens it, a swipe
-        // down on it (from its top) closes it, and the
-        // chat bar's tap never raises it (that tap is the
-        // keyboard's alone — focusComposer closes the
-        // panel, and opening the panel puts the keyboard
-        // away: the two share this dock space, never both
-        // at once). It always stands at the last message:
-        // refreshSisterPanel scrolls it to the bottom on
-        // open and on every new message while open.
-        val sPanel = LinearLayout(this)
-        sPanel.orientation = LinearLayout.VERTICAL
-        sPanel.background = NovaUi.panelGround(this)
-        sPanel.visibility = View.GONE
-        val sScroll = android.widget.ScrollView(this)
-        val sBody = LinearLayout(this)
-        sBody.orientation = LinearLayout.VERTICAL
-        sBody.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 10), NovaUi.dp(this, 16), NovaUi.dp(this, 10))
-        sScroll.addView(sBody)
-        sPanel.addView(sScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        var sisterSwipeY = -1f
-        sScroll.setOnTouchListener { _, ev ->
-            when (ev.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> sisterSwipeY = ev.y
-                android.view.MotionEvent.ACTION_UP -> {
-                    if (sisterSwipeY >= 0f && sScroll.scrollY == 0 &&
-                        ev.y - sisterSwipeY > NovaUi.dp(this, 56)
-                    ) {
-                        closeSisterPanel()
-                    }
-                    sisterSwipeY = -1f
-                }
-            }
-            false
-        }
-        sisterPanel = sPanel
-        sisterPanelScroll = sScroll
-        sisterPanelBody = sBody
-        cc.addView(sPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 320)))
         // vc206 (Section E): the GROUP SHEET — slides up from
         // the bottom over the chat, docked at the foot of the
-        // chat column in the Sister panel's family (the bar
+        // chat column (the bar
         // below is never covered). It carries its OWN
         // composer and its OWN persistent thread (the vault
         // group/ notes, NovaGroupChat). A swipe down on it
@@ -2103,6 +2332,42 @@ class NovaMainActivity : Activity() {
         gSend.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 4), NovaUi.dp(this, 8))
         NovaUi.pressClean(gSend)
         gSend.setOnClickListener {
+            // BUILD 31 §GROUP-DM: while a member's DM
+            // thread stands, the composer is that member's
+            // direct line — OpenCode's reads Stop while its
+            // turn runs (the tap requests the stop); the
+            // others go down NovaChat's DM road. Nothing
+            // sent here touches the room floor.
+            val dm = groupPanelDm
+            if (dm != null) {
+                if (dm == NovaGroupChat.SPEAKER_OPENCODE) {
+                    if (NovaOpenCodeDirect.running) {
+                        NovaOpenCodeDirect.requestStop()
+                        return@setOnClickListener
+                    }
+                    val dtext = gInput.text?.toString()?.trim().orEmpty()
+                    if (dtext.isNotEmpty()) {
+                        // §ROOM-JOBBOARD: the OpenCode DM
+                        // turn stands on the board while it
+                        // runs; the tick settles it when the
+                        // core's running flag falls.
+                        dmBoardJob = NovaRoomJobs.start(
+                            NovaGroupChat.SPEAKER_OPENCODE, dtext, System.currentTimeMillis()
+                        )
+                        NovaOpenCodeDirect.sendFromPanel(this, dtext)
+                        gInput.setText("")
+                        refreshGroupPanel(scrollToEnd = true)
+                    }
+                    return@setOnClickListener
+                }
+                val dtext = gInput.text?.toString()?.trim().orEmpty()
+                if (dtext.isNotEmpty()) {
+                    NovaChat.postGroupDmMessage(dm, dtext)
+                    gInput.setText("")
+                    refreshGroupPanel(scrollToEnd = true)
+                }
+                return@setOnClickListener
+            }
             val text = gInput.text?.toString()?.trim().orEmpty()
             if (text.isNotEmpty()) {
                 NovaChat.postGroupMessage(text)
@@ -2131,6 +2396,7 @@ class NovaMainActivity : Activity() {
         groupPanelScroll = gScroll
         groupPanelBody = gBody
         groupInput = gInput
+        groupSendBtn = gSend
         cc.addView(gPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 380)))
 
         // The LIVE files-changed pill (tweak 11): sits at the
@@ -2316,15 +2582,6 @@ class NovaMainActivity : Activity() {
         // what let a stale system copy fight the real draft.
         composerInput.id = 0x00C09001
         composerInput.isSaveEnabled = false
-        // SISTER PANEL (owner spec 2026-11-29): a direct
-        // tap into the field itself is also the chat bar's
-        // tap — it brings the KEYBOARD ONLY, so the panel
-        // closes the moment the field takes focus. (The
-        // card/bar surface tap reaches the same law
-        // through focusComposer.)
-        composerInput.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus && sisterPanelOpen) closeSisterPanel()
-        }
         // The approved fix face's field text (his Muse
         // picture's bare "Message" is the one place the
         // approved Nova render differs from it — the render of
@@ -2390,8 +2647,8 @@ class NovaMainActivity : Activity() {
         // LINE — the Settings pick surface stands untouched
         // and reads the same chain; the busy guard below is
         // unchanged: a pick never changes mid-turn.
-        modelBtn = NovaUi.text(this, NovaBrains.barLabels(this).second, 14.5f, NovaTheme.logoLabel())
-        modelBtn.contentDescription = NovaBrains.barLabels(this).first
+        modelBtn = NovaUi.text(this, seatBarLabels().second, 14.5f, NovaTheme.logoLabel())
+        modelBtn.contentDescription = seatBarLabels().first
         modelBtn.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 4), NovaUi.dp(this, 2), NovaUi.dp(this, 4))
         NovaUi.pressClean(modelBtn)
         val seatTap = {
@@ -2707,7 +2964,7 @@ class NovaMainActivity : Activity() {
         // vc216 amendment 3 §OVERLAY: the top bar's root seat
         // — after the column, before the overlay host, so
         // every root child added later (the under-logo zone,
-        // the step list, the sister chip, the new-message
+        // the step list, the new-message
         // pill) keeps its shipped order above the bar, and
         // the drawer (in the overlay host) still covers the
         // bar when open, exactly as shipped. The bar carries
@@ -2907,24 +3164,6 @@ class NovaMainActivity : Activity() {
         root.addView(slScroll, slLp)
         zone.isClickable = true
         zone.setOnClickListener { toggleStepList() }
-        // SISTER CHIP (Level 5 Lane F, owner spec
-        // 2026-11-29): a small chip reading her name — the
-        // only name the face shows — standing BY THE STEP
-        // PILL, in the pill's own band at the row's right
-        // edge, exactly while Sister is live (the bus road
-        // open). tickChrome drives it with the panel icon's
-        // green dot, off the same truth (NovaSister.isLive).
-        val sChip = NovaUi.text(this, NovaSister.SISTER_NAME, 11.5f, NovaTheme.chatInk(), bold = true)
-        sChip.background = NovaUi.rounded(NovaTheme.surfaceAlt(), 999, this, NovaTheme.hairline())
-        sChip.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 4), NovaUi.dp(this, 10), NovaUi.dp(this, 4))
-        sChip.visibility = View.GONE
-        sChip.contentDescription = "Sister is live"
-        val sChipLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        sChipLp.gravity = Gravity.TOP or Gravity.END
-        sChipLp.topMargin = NovaUi.dp(this, 68 + NovaUnderLogo.GAP_DP)
-        sChipLp.rightMargin = NovaUi.dp(this, 16)
-        root.addView(sChip, sChipLp)
-        sisterChip = sChip
         chromeHandler.post(chromeTick)
 
         // New-message jump button (INV-051, restyled vc58 D10):
@@ -3542,22 +3781,6 @@ class NovaMainActivity : Activity() {
         // floating logo (overlay up / side panel open) are
         // retired with it: in-flow furniture cannot paint
         // over a drawer or an overlay.
-        // SISTER chrome (Level 5 Lane F, owner spec
-        // 2026-11-29): the panel icon's green dot and the
-        // chip by the step pill stand exactly while Sister
-        // is live (the bus road open — NovaSister.isLive)
-        // on the chat screen; an open panel force-closes
-        // off the chat, and a thread change while it stands
-        // open rebuilds it scrolled to the last message.
-        try {
-            val sisterLive = screen == "chat" && NovaSister.isLive(NovaBus.busRoot())
-            sisterDot?.visibility = if (sisterLive) View.VISIBLE else View.GONE
-            sisterChip?.visibility = if (sisterLive) View.VISIBLE else View.GONE
-            if (screen != "chat" && sisterPanelOpen) closeSisterPanel()
-            if (sisterPanelOpen && NovaSister.threadVersion != sisterShownVersion) {
-                refreshSisterPanel(scrollToEnd = true)
-            }
-        } catch (e: Exception) { }
         // vc206 (Section E): the group sheet's chrome — it
         // force-closes off the chat screen, and a thread
         // change while it stands open rebuilds it at the
@@ -3566,6 +3789,36 @@ class NovaMainActivity : Activity() {
             if (screen != "chat" && groupPanelOpen) closeGroupPanel()
             if (groupPanelOpen && NovaGroupChat.threadVersion != groupShownVersion) {
                 refreshGroupPanel(scrollToEnd = true)
+            }
+            // BUILD 31 §GROUP-DM: an open DM view rides
+            // the same tick on its member's thread version
+            // (either DM core's counter).
+            if (groupPanelOpen && groupPanelDm != null) {
+                val v = if (groupPanelDm == NovaGroupChat.SPEAKER_OPENCODE) {
+                    NovaOpenCodeDirect.threadVersion
+                } else {
+                    NovaGroupDm.threadVersion
+                }
+                if (v != dmShownVersion) refreshGroupPanel(scrollToEnd = true)
+            }
+            // BUILD 31 (room additions): the room floor
+            // rides the same tick on the job board's
+            // version and the standing asks' signature —
+            // a job taken or settled, an ask landed or
+            // answered (at either door), rebuilds the room.
+            // The OpenCode DM's board job settles here,
+            // when its core's running flag falls.
+            if (groupPanelOpen && groupPanelDm == null) {
+                val pendingDmJob = dmBoardJob
+                if (pendingDmJob != null && !NovaOpenCodeDirect.running) {
+                    NovaRoomJobs.settle(pendingDmJob)
+                    dmBoardJob = null
+                }
+                if (NovaRoomJobs.version != boardShownVersion ||
+                    roomAsksSignature() != roomAsksSig
+                ) {
+                    refreshGroupPanel(scrollToEnd = false)
+                }
             }
         } catch (e: Exception) { }
         // The under-logo step line rides the same tick (lane
@@ -3584,7 +3837,15 @@ class NovaMainActivity : Activity() {
         // the predicate's running term, so a banned or empty
         // word never rides the zone.
         underLogoZone?.let { zone ->
-            val logoUp = headerMarkImg?.visibility == View.VISIBLE
+            // BUILD 29 LEG 3: the zone keys off the mark's
+            // SEAT standing in the bar (not GONE), not off
+            // the mark being drawn — since leg 3 the mark
+            // itself stands only till the first message,
+            // while this zone (the steps display's up-top
+            // home) keeps its shipped behaviour in every
+            // state: on the chat the seat stands (VISIBLE or
+            // INVISIBLE), off the chat it does not.
+            val logoUp = headerMarkImg?.visibility != View.GONE
             var runningLine = ""
             var runningIcon = ""
             if (logoUp) {
@@ -5191,8 +5452,13 @@ class NovaMainActivity : Activity() {
                 topTitle.visibility = if (name == "chat") View.INVISIBLE else View.VISIBLE
                 // vc131: the mark stands on chat exactly where
                 // the title stands down; the readout refreshes
-                // with the screen.
-                headerMarkImg?.visibility = if (name == "chat") View.VISIBLE else View.GONE
+                // with the screen. BUILD 29 LEG 3: on the chat
+                // the mark now follows the opening state (it
+                // stands only till the first message) — show()
+                // renders it through the same applyOpeningMark
+                // seam from the standing openingFaceOn, and
+                // renderChat's reconcile settles it live.
+                applyOpeningMark(NovaOpeningFace.state(onChat = name == "chat", chatEmpty = openingFaceOn))
                 refreshContextToken()
             }
             if (name == "chat" && ::capName.isInitialized) {
@@ -5880,16 +6146,6 @@ class NovaMainActivity : Activity() {
     // so its own interceptor answers it. No pending state is
     // held either way.
     private fun onSlashPick(cmd: NovaSlashRegistry.Command) {
-        // vc206 (Section G4): a tap on /sister FILLS it —
-        // his words for her follow as ordinary typing, and
-        // a bare send opens her panel (the seat's door).
-        if (cmd.slash == "sister") {
-            val fill = "/sister "
-            composerInput.setText(fill)
-            composerInput.setSelection(fill.length)
-            composerInput.requestFocus()
-            return
-        }
         val noArgsDoor = when (cmd.route) {
             NovaSlashRegistry.Route.DOOR -> cmd.slash != "term"
             NovaSlashRegistry.Route.PAGE, NovaSlashRegistry.Route.SELF -> true
@@ -6422,6 +6678,14 @@ class NovaMainActivity : Activity() {
         val chatIdNow = NovaChat.activeChat().optString("id")
         if (chatIdNow != lastChatId) {
             lastChatId = chatIdNow
+            // vc222 §OPENCODE-PROVIDER: the seat line follows
+            // the chat — a provider-picked chat names the
+            // provider; leaving it restores the chain's face.
+            if (::modelBtn.isInitialized) {
+                val labels = seatBarLabels()
+                modelBtn.text = labels.second
+                modelBtn.contentDescription = labels.first
+            }
             lastMsgCount = -1
             lastLiveCount = -1
             // UI SCROLL-1: the in-place baselines are per-chat
@@ -6686,9 +6950,8 @@ class NovaMainActivity : Activity() {
         // two to one, so a vertical scroll can never trip
         // it). No edge start: the swipe may begin anywhere
         // on the thread. It stands down while any overlay
-        // is up (the panel itself included) and while the
-        // Sister panel stands open, so it never fights
-        // their gestures.
+        // is up (the panel itself included), so it never
+        // fights their gestures.
         var swipeDownX = 0f
         var swipeDownY = 0f
         var swipeFired = false
@@ -6701,7 +6964,7 @@ class NovaMainActivity : Activity() {
                         swipeFired = false
                     }
                     android.view.MotionEvent.ACTION_MOVE -> {
-                        if (!swipeFired && screen == "chat" && !anyOverlayOpen() && !sisterPanelOpen &&
+                        if (!swipeFired && screen == "chat" && !anyOverlayOpen() &&
                             NovaPanelLogic.panelOpenSwipe(
                                 e.x - swipeDownX, e.y - swipeDownY,
                                 NovaUi.dp(this@NovaMainActivity, NovaPanelLogic.PANEL_SWIPE_MIN_DX_DP).toFloat()
@@ -8355,8 +8618,15 @@ class NovaMainActivity : Activity() {
                 // Nova's own messages (the else branch
                 // below) carry NO name tag, ever; his carry
                 // his icon, not a name. The bubble wears
-                // her side's standing form.
-                val sisTag = NovaUi.text(this, NovaSister.SISTER_NAME, 12f, theme.muted, bold = true)
+                // her side's standing form. BUILD 31
+                // §PC-MESSAGE-OUT: the conversation's
+                // surface is removed whole (the menu door,
+                // the panel, the /sister door, the thread
+                // machinery) — this branch stands ONLY to
+                // render records already in his chats under
+                // their own name; nothing new can arrive
+                // under this kind.
+                val sisTag = NovaUi.text(this, "Sister", 12f, theme.muted, bold = true)
                 sisTag.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                 wrap.addView(sisTag)
                 val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")).first, 16f, NovaTheme.chatInk(), 1.5f, markedUp = true)
@@ -8960,6 +9230,20 @@ class NovaMainActivity : Activity() {
         renderChatNow()
     }
 
+    /** vc222 §OPENCODE-PROVIDER: the composer bar's
+     *  labels — while the ACTIVE chat is picked to the
+     *  OpenCode provider, the seat line names the
+     *  provider (that chat's pick of record); every other
+     *  chat reads NovaBrains.barLabels exactly as
+     *  shipped. Read fresh at every label site, so a pick
+     *  change and a chat switch both land at once. */
+    private fun seatBarLabels(): Pair<String, String> =
+        if (NovaChat.chatProviderOpenCode(NovaChat.activeChat().optString("id"))) {
+            "Nova · OpenCode (provider)" to "OpenCode"
+        } else {
+            NovaBrains.barLabels(this)
+        }
+
     /** vc215 §STEPS-VSCODE: the seat line's dropdown — her
      *  router chain (NovaBrains.pickChain of Pick.MAIN, in
      *  chain order, friendly names), the head wearing
@@ -8970,7 +9254,21 @@ class NovaMainActivity : Activity() {
      *  same chain) — and folds the list. Built fresh at each
      *  opening from the chain as it stands; a second tap on
      *  the seat line folds it unbuilt. The busy guard lives
-     *  at the tap site (a pick never changes mid-turn). */
+     *  at the tap site (a pick never changes mid-turn).
+     *
+     *  vc222 §OPENCODE-PROVIDER: the list also carries the
+     *  OpenCode PROVIDER row — standing only while a
+     *  pairing stands AND a live GET /api/info answers at
+     *  this opening (NovaOpenCodeProvider.probeLiveAsync;
+     *  the row lands when the answer lands, and never
+     *  lands at all when it doesn't — no fake pick). The
+     *  row is the ACTIVE CHAT's pick: tapping it picks
+     *  this chat to the provider (NovaChat.setChatProvider)
+     *  and the bar re-labels to the provider's name;
+     *  tapping any model seat clears the chat's provider
+     *  pick whole, so the chain serves the chat again.
+     *  While the provider pick stands, no chain row wears
+     *  " · ON" — the chain is not serving this chat. */
     private fun toggleSeatDrop() {
         val drop = seatDrop ?: return
         if (drop.visibility == View.VISIBLE) {
@@ -8978,9 +9276,11 @@ class NovaMainActivity : Activity() {
             return
         }
         drop.removeAllViews()
+        val activeId = NovaChat.activeChat().optString("id")
+        val providerPicked = NovaChat.chatProviderOpenCode(activeId)
         val chain = NovaBrains.pickChain(NovaBrains.Pick.MAIN)
         for ((idx, id) in chain.withIndex()) {
-            val head = idx == 0
+            val head = idx == 0 && !providerPicked
             val rowTv = NovaUi.text(
                 this,
                 NovaBrains.pickSlotFriendly(id) + if (head) " · ON" else "",
@@ -8989,6 +9289,7 @@ class NovaMainActivity : Activity() {
             rowTv.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 9), NovaUi.dp(this, 8), NovaUi.dp(this, 9))
             NovaUi.pressClean(rowTv)
             rowTv.setOnClickListener {
+                NovaChat.setChatProvider(activeId, false)
                 NovaBrains.setPickChain(
                     NovaBrains.Pick.MAIN,
                     NovaBrains.promotedChain(NovaBrains.pickChain(NovaBrains.Pick.MAIN), id)
@@ -8998,6 +9299,37 @@ class NovaMainActivity : Activity() {
             drop.addView(rowTv)
         }
         drop.visibility = View.VISIBLE
+        // vc222: the provider row's liveness half — probed
+        // at this list-build; the row is added only on a
+        // live answer, while the list still stands.
+        if (NovaOpenCodeLink.paired()) {
+            NovaOpenCodeProvider.probeLiveAsync { live ->
+                if (!live) return@probeLiveAsync
+                runOnUiThread {
+                    if (drop.visibility != View.VISIBLE) return@runOnUiThread
+                    if (drop.findViewWithTag<View>("opencode-provider-row") != null) return@runOnUiThread
+                    val on = NovaChat.chatProviderOpenCode(activeId)
+                    val rowTv = NovaUi.text(
+                        this,
+                        "OpenCode" + if (on) " · ON" else "",
+                        14.5f, if (on) NovaTheme.logoLabel() else theme.text, bold = on
+                    )
+                    rowTv.tag = "opencode-provider-row"
+                    rowTv.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 9), NovaUi.dp(this, 8), NovaUi.dp(this, 9))
+                    NovaUi.pressClean(rowTv)
+                    rowTv.setOnClickListener {
+                        NovaChat.setChatProvider(activeId, true)
+                        drop.visibility = View.GONE
+                        if (::modelBtn.isInitialized) {
+                            val labels = seatBarLabels()
+                            modelBtn.text = labels.second
+                            modelBtn.contentDescription = labels.first
+                        }
+                    }
+                    drop.addView(rowTv)
+                }
+            }
+        }
     }
 
     /** Fold the seat dropdown (screen changes, above). */
@@ -10153,6 +10485,19 @@ class NovaMainActivity : Activity() {
     // received through NovaAttach.receiptFromBytes — still a
     // real photo in the receipt, at thumbnail size, and the
     // staging note says so. Never a dead row.
+    //
+    // §CAMERA-FIX (build 29, leg 1; owner order 2026-12-02):
+    // the pending record ALSO lives in the store. The fields
+    // below are the fast path; the durable record
+    // (NovaPendingCapture, written at launch through NovaChat)
+    // is the survival path — Android closing Nova while the
+    // camera is open no longer loses the photo, because the
+    // result handler restores the record and takes the same
+    // MediaStore road. Diagnosed by Nova herself on device:
+    // her report named this unwritten record as the break —
+    // the in-memory fields alone came back empty, the handler
+    // fell to a thumbnail Samsung's camera never sends, and
+    // the shot died behind the hand-back note.
 
     @Volatile private var pendingCameraUri: Uri? = null
     @Volatile private var pendingCameraName: String = ""
@@ -10176,6 +10521,17 @@ class NovaMainActivity : Activity() {
         if (uri != null) {
             pendingCameraUri = uri
             pendingCameraName = name
+            // §CAMERA-FIX (build 29, leg 1): the record is
+            // written DOWN before the intent fires — if
+            // Android closes Nova while the camera is open,
+            // the result handler restores the capture from
+            // the store (NovaPendingCapture) instead of
+            // falling to a thumbnail Samsung never sends.
+            NovaChat.savePendingCapture(
+                NovaPendingCapture.Record(
+                    uri.toString(), name, CAMERA_REQUEST, System.currentTimeMillis()
+                )
+            )
             intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
             intent.addFlags(
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -10183,6 +10539,10 @@ class NovaMainActivity : Activity() {
         } else {
             pendingCameraUri = null
             pendingCameraName = name
+            // No MediaStore door: nothing exists to restore,
+            // and no earlier record may stand for this
+            // capture (§CAMERA-FIX consume law).
+            NovaChat.clearPendingCapture()
         }
         try {
             startActivityForResult(intent, CAMERA_REQUEST)
@@ -10196,6 +10556,7 @@ class NovaMainActivity : Activity() {
                 }
             }
             pendingCameraUri = null
+            NovaChat.clearPendingCapture()
             NovaChat.surfaceNote("The camera didn't open: ${e.message}")
         }
     }
@@ -10203,12 +10564,30 @@ class NovaMainActivity : Activity() {
     /** A camera result (CAMERA_REQUEST): the MediaStore capture
      *  lands in the ordinary receipt; a cancelled capture deletes
      *  its pending entry and says nothing (he just backed out);
-     *  the thumbnail fallback is received from its bytes. */
+     *  the thumbnail fallback is received from its bytes. A
+     *  process-death return restores the capture from its
+     *  durable record first (§CAMERA-FIX). */
     private fun handleCameraResult(resultCode: Int, data: Intent?) {
-        val uri = pendingCameraUri
-        val name = pendingCameraName.ifEmpty { "photo.jpg" }
+        var uri = pendingCameraUri
+        var restoredName = pendingCameraName
         pendingCameraUri = null
         pendingCameraName = ""
+        // §CAMERA-FIX (build 29, leg 1): a process-death
+        // return — including the activity-recreation delivery
+        // of an outstanding result — finds the in-memory
+        // fields empty; restore the capture from its durable
+        // record, bound to this request, and flow into the
+        // same MediaStore success path below. The record is
+        // consumed FIRST (read, then cleared before any
+        // branch): spent exactly once, and a stale record can
+        // never hijack a later, unrelated result.
+        val storedCapture = NovaChat.pendingCapture()
+        NovaChat.clearPendingCapture()
+        if (uri == null && NovaPendingCapture.shouldRestore(storedCapture, CAMERA_REQUEST)) {
+            uri = Uri.parse(storedCapture!!.uri)
+            if (restoredName.isEmpty()) restoredName = storedCapture.name
+        }
+        val name = restoredName.ifEmpty { "photo.jpg" }
         if (resultCode != RESULT_OK) {
             if (uri != null) {
                 try {
@@ -10588,8 +10967,7 @@ class NovaMainActivity : Activity() {
             if (NovaAccounts.gate() != NovaLoginLogic.Gate.UNLOCKED) {
                 pendingSharedText = sharedText
             } else {
-                show("chat")
-                NovaChat.sendUser(sharedText)
+                deliverSharedTextNow(sharedText)
             }
         }
         // ASSIST FACE: the assistant session's start lands here
@@ -10625,8 +11003,37 @@ class NovaMainActivity : Activity() {
         val text = pendingSharedText
         pendingSharedText = ""
         if (text.isBlank()) return
+        deliverSharedTextNow(text)
+    }
+
+    /** vc220 (build 29 leg 6): shared-in text that IS a
+     *  pairing link or code never becomes a chat message —
+     *  NovaLinkIntake classifies it and it routes to its
+     *  door on the Connection page, which redeems it on
+     *  arrival (OpenCode) or stands it in the field
+     *  ready to pair (her own NOVA1- code). Anything else
+     *  takes the vc117 road whole: the chat, through the
+     *  one send funnel. */
+    private fun deliverSharedTextNow(text: String) {
+        val found = NovaLinkIntake.classify(text)
+        if (found != null) {
+            routeIncomingPair(found)
+            return
+        }
         show("chat")
         NovaChat.sendUser(text)
+    }
+
+    /** vc220 leg 6: open the Connection page and hand the
+     *  link to its own door — the OpenCode door redeems on
+     *  arrival; the Tailscale door stands the code in its
+     *  field, ready to pair. */
+    private fun routeIncomingPair(found: NovaLinkIntake.Found) {
+        show("setpage", "link")
+        when (found.door) {
+            NovaLinkIntake.Door.OPENCODE -> NovaSettingsOpenCode.acceptIncoming(this, found.payload)
+            NovaLinkIntake.Door.TAILSCALE -> NovaSettingsLink.acceptIncomingCode(found.payload)
+        }
     }
 
     /** ASSIST FACE: deliver an assistant-call payload held by

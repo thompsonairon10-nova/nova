@@ -13,11 +13,7 @@ import java.io.File
  *
  * Participants: Harlem ("you"), Nova ("nova"), the PC
  * seat ("pc"), her agents (defined shapes from
- * NovaSubAgents, by slug), and — vc218 (build 126, Maus
- * Build A) — the Maus seat ("maus"): the OpenMausBot host
- * as ONE member of the room, per his settlement "put maus
- * in the group and message pc" — a line to the room IS
- * the message to the PC; there is no second surface.
+ * NovaSubAgents, by slug).
  * EVERY speaker renders with an icon label — a coloured
  * initial avatar + the name in a fixed per-participant
  * colour (colorFor) — on THIS surface only; the main chat
@@ -37,14 +33,19 @@ import java.io.File
  * not remote-control anything and runs no jobs; it is a
  * voice in this thread when a paired PC writes one.
  *
- * THE MAUS SEAT IS HONEST THE SAME WAY: append() refuses
- * a "maus" line exactly as it refuses "pc" — no code path
- * composes Maus's words locally. A maus line lands ONLY
- * through appendMausArrival, whose caller (NovaMausSeat's
- * receive road) passes the host's own words verbatim,
- * carried across the companion link (NovaMausLink). The
- * seat is live exactly while NovaMausLink.seatLive — a
- * pairing by his hand and his seat switch on.
+ * THE OPENCODE SEAT (vc220, build 29) IS HONEST THE SAME
+ * WAY AGAIN: append() refuses an "opencode" line exactly
+ * as it refuses "pc". An opencode line lands
+ * ONLY through appendOpenCodeArrival, whose caller
+ * (NovaOpenCodeSeat's watch) passes lines RENDERED FROM
+ * the designated session's own server records — its text
+ * verbatim, its steps from its ToolParts — carried across
+ * NovaOpenCodeLink. The seat is narrow by nature: it
+ * fronts ONE coding session on the PC, not a team. It is
+ * live exactly while NovaOpenCodeLink.seatLive — a
+ * pairing by his hand and his seat switch on. The two
+ * counterparts (pc, opencode) are never merged: separate
+ * speakers, separate doors, separate vault slots.
  *
  * Fan-out (NovaChat.postGroupMessage): his line appends,
  * then one swarm run launches through the standing
@@ -63,9 +64,10 @@ object NovaGroupChat {
     const val SPEAKER_NOVA = "nova"
     const val SPEAKER_PC = "pc"
 
-    /** vc218: the OpenMausBot host's seat — one member of
-     *  the room, its Chief/team behind it (NovaMausLink). */
-    const val SPEAKER_MAUS = "maus"
+    /** vc220 (build 29): the OpenCode seat — one member
+     *  of the room, fronting the designated coding
+     *  session on the PC (NovaOpenCodeLink). */
+    const val SPEAKER_OPENCODE = "opencode"
 
     /** The group seat shape's name — Nova's own seat in
      *  the swarm, defined from her standing text on first
@@ -78,7 +80,7 @@ object NovaGroupChat {
      *  from this side (his posts, absorbed answers) — the
      *  sheet's chrome tick reads this counter only to
      *  decide whether an open sheet needs a rebuild (the
-     *  NovaSister.threadVersion idiom). */
+     *  the vault-thread version idiom). */
     @Volatile
     var threadVersion: Long = 0L
         private set
@@ -98,7 +100,7 @@ object NovaGroupChat {
         SPEAKER_YOU -> 0x9AA5B1
         SPEAKER_NOVA -> 0x4C8DFF
         SPEAKER_PC -> 0x3FA7A0
-        SPEAKER_MAUS -> 0xD98E2B
+        SPEAKER_OPENCODE -> 0x7A8699
         else -> {
             var h = 0
             for (c in speaker) h = (h * 31 + c.code) and 0x7fffffff
@@ -117,12 +119,12 @@ object NovaGroupChat {
     // COMBINE JOIN (build 28): bot-name resolution needs
     // the botNames map the old signature lacks; the old
     // 2-arg nameFor delegates with emptyMap() and keeps
-    // its exact old behaviour (incl. vc218's Maus branch).
+    // its exact old behaviour.
     fun nameFor(speaker: String, shapes: List<NovaSubAgents.Shape>, botNames: Map<String, String>): String = when (speaker) {
         SPEAKER_YOU -> "You"
         SPEAKER_NOVA -> "Nova"
         SPEAKER_PC -> "PC"
-        SPEAKER_MAUS -> "Maus"
+        SPEAKER_OPENCODE -> "OpenCode"
         else -> if (speaker.startsWith("bot-")) {
             val botId = speaker.removePrefix("bot-")
             botNames[botId]
@@ -134,19 +136,19 @@ object NovaGroupChat {
     }
 
     /** The roster as it stands: him, Nova, the PC seat,
-     *  every defined agent shape — and, while his seat
-     *  switch stands on for a paired host, the Maus seat
-     *  (vc218; [mausSeat] is the caller's live read of
-     *  NovaMausLink.seatLive, so an unpaired or switched-
-     *  off host takes no seat at the table). */
-    fun participants(shapes: List<NovaSubAgents.Shape>, mausSeat: Boolean = false): List<Participant> {
+     *  every defined agent shape — and, while its seat
+     *  switch stands on for a paired server, the OpenCode
+     *  seat ([opencodeSeat] is the caller's live read of
+     *  NovaOpenCodeLink.seatLive, so an unpaired or
+     *  switched-off server takes no seat at the table). */
+    fun participants(shapes: List<NovaSubAgents.Shape>, opencodeSeat: Boolean = false): List<Participant> {
         val out = mutableListOf(
             Participant(SPEAKER_YOU, "You", colorFor(SPEAKER_YOU)),
             Participant(SPEAKER_NOVA, "Nova", colorFor(SPEAKER_NOVA)),
             Participant(SPEAKER_PC, "PC", colorFor(SPEAKER_PC))
         )
-        if (mausSeat) {
-            out.add(Participant(SPEAKER_MAUS, "Maus", colorFor(SPEAKER_MAUS)))
+        if (opencodeSeat) {
+            out.add(Participant(SPEAKER_OPENCODE, "OpenCode", colorFor(SPEAKER_OPENCODE)))
         }
         for (s in shapes) {
             if (s.name == NOVA_SEAT_NAME) continue
@@ -156,17 +158,16 @@ object NovaGroupChat {
     }
 
     // COMBINE JOIN (build 28; build 127 / vc219, leg 3):
-    // the roster WITH the Maus seat standing and one seat
-    // per host bot. The vc218 participants above keeps its
-    // own live-seat discipline (the caller's seatLive
-    // read); this overload is the registry-side roster the
-    // room's bot seats render from.
+    // the registry-side roster with one seat per host bot.
+    // The participants above keeps its own live-seat
+    // discipline (the caller's seatLive read); this
+    // overload is the roster the room's bot seats render
+    // from.
     fun participants(shapes: List<NovaSubAgents.Shape>, botNames: Map<String, String>): List<Participant> {
         val out = mutableListOf(
             Participant(SPEAKER_YOU, "You", colorFor(SPEAKER_YOU)),
             Participant(SPEAKER_NOVA, "Nova", colorFor(SPEAKER_NOVA)),
-            Participant(SPEAKER_PC, "PC", colorFor(SPEAKER_PC)),
-            Participant(SPEAKER_MAUS, "Maus", colorFor(SPEAKER_MAUS))
+            Participant(SPEAKER_PC, "PC", colorFor(SPEAKER_PC))
         )
         for ((botId, botName) in botNames) {
             val speaker = botSpeaker(botId)
@@ -180,38 +181,13 @@ object NovaGroupChat {
     }
 
     /** The PC seat's truth: the bus road open (paired +
-     *  switch on) — the same read NovaSister.isLive makes. */
+     *  switch on) — NovaBus.roadOpen, read directly. */
     fun pcConnected(settings: JSONObject): Boolean =
         NovaBus.roadOpen(NovaBus.stateRoot(settings))
 
     fun pcStateLine(settings: JSONObject): String =
         if (pcConnected(settings)) "PC — connected over the bus"
         else "PC — not connected (no PC paired, or the bus switch is off) — it posts nothing until then"
-
-    /** The Maus seat's truth (vc218): the seat live (paired
-     *  + his seat switch on) and the link's last check
-     *  standing — the same honesty grade as the PC seat's
-     *  line: it posts nothing until then. */
-    fun mausConnected(settings: JSONObject): Boolean {
-        val root = NovaMausLink.stateRoot(settings)
-        return NovaMausLink.seatLive(root) && root.optBoolean("verified", false)
-    }
-
-    fun mausStateLine(settings: JSONObject): String {
-        val root = NovaMausLink.stateRoot(settings)
-        return when {
-            !NovaMausLink.isPaired(root) ->
-                "Maus — not in the room (no OpenMausBot host paired — pair it in Settings › Link)"
-            !NovaMausLink.seatOn(root) ->
-                "Maus — paired, but its seat switch is off — it hears nothing and posts nothing until you switch the seat on"
-            root.optBoolean("verified", false) -> {
-                val bot = root.optString("botName", "").ifEmpty { "its Chief" }
-                "Maus — in the room, connected over ${root.optString("transport", "")} (the room's lines go to $bot)"
-            }
-            else ->
-                "Maus — its seat is on, but the link is not proven right now — lines to Maus are attempted and their failures named, never faked"
-        }
-    }
 
     // ---------- the thread (vault notes, group/ folder) ----------
 
@@ -231,51 +207,110 @@ object NovaGroupChat {
         return NovaBus.BusNote(id, rel, body)
     }
 
+    /** BUILD 31 §ROOM-MUTE (owner, 2026-12-02 21:17 EST):
+     *  the room's own quiet record — the speakers whose
+     *  lines do not land on the room floor while muted.
+     *  The record lives in settings under "groupRoom.v1"
+     *  (the room's own record, per member, persistent
+     *  across chats). Pure over the settings object. */
+    fun mutedSpeakers(settings: JSONObject): Set<String> {
+        val out = HashSet<String>()
+        val arr = settings.optJSONObject("groupRoom.v1")?.optJSONArray("muted") ?: return out
+        for (i in 0 until arr.length()) {
+            val v = arr.optString(i, "").trim()
+            if (v.isNotEmpty()) out.add(v)
+        }
+        return out
+    }
+
+    /** The mute gate's seam: the app installs the live
+     *  read (settings-backed); the default is no member
+     *  muted, so a reader without the app installed (the
+     *  fixture host) lands lines exactly as shipped. The
+     *  gate applies at the FLOOR's landing doors only —
+     *  a muted member's work continues, and its DM thread
+     *  (NovaGroupDm / NovaOpenCodeDirect) is another
+     *  folder, never gated here. */
+    @Volatile
+    var muteProvider: () -> Set<String> = { emptySet() }
+
+    fun isMuted(speaker: String): Boolean =
+        speaker != SPEAKER_YOU && speaker in muteProvider()
+
+    /** A bus arrival's floor gate (§ROOM-MUTE): a note
+     *  bound for the group floor from a muted speaker is
+     *  HELD at the sync's write door — it does not land,
+     *  and the sync's own bookkeeping carries it as not
+     *  landed, so it is offered again on the next crossing
+     *  (unmuting lets it land then). Pure over the note's
+     *  vault path. */
+    fun floorArrivalMuted(relPath: String, muted: Set<String>): Boolean {
+        if (!relPath.startsWith("$FOLDER/")) return false
+        val fileName = relPath.substringAfterLast('/')
+        val m = NAME_RE.matchEntire(fileName) ?: return false
+        return m.groupValues[2] in muted
+    }
+
     /** Append one line to the group thread. The PC seat is
      *  refused here by construction: a "pc" line may only
      *  ARRIVE over the bus, never be authored on the phone.
-     *  The Maus seat is refused the same way (vc218): a
-     *  "maus" line may only ARRIVE over the link, through
-     *  [appendMausArrival], in the host's own words. */
+     *  The OpenCode seat is refused the same way (vc220):
+     *  an "opencode" line may only ARRIVE over its link,
+     *  through [appendOpenCodeArrival], rendered from the
+     *  session's own server records. §ROOM-MUTE: a muted
+     *  member's line does not land on the floor (its work
+     *  continues; its DM thread is another folder). */
     fun append(storeDir: File, speaker: String, text: String, ts: Long): Boolean {
         if (speaker == SPEAKER_PC) return false
-        if (speaker == SPEAKER_MAUS) return false
+        if (speaker == SPEAKER_OPENCODE) return false
+        if (isMuted(speaker)) return false
         if (text.isBlank()) return false
         val ok = NovaBus.writeVaultNote(storeDir, noteFor(speaker, ts, text))
         if (ok) threadVersion++
         return ok
     }
 
-    /** A Maus line ARRIVES (vc218): the host's own words,
-     *  carried across the link by NovaMausSeat's receive
-     *  road and written here verbatim — the one door a
-     *  "maus" note ever comes through. [text] is the host's
-     *  text, untrimmed by composition (only the note's own
-     *  standing trim applies); nothing is added, softened,
-     *  or summarised on the way in. */
-    fun appendMausArrival(storeDir: File, text: String, ts: Long): Boolean {
+    /** An OpenCode line ARRIVES (vc220, build 29): a line
+     *  rendered by NovaOpenCodeSeat's watch FROM the
+     *  designated session's own server records — its text
+     *  verbatim, its steps from its ToolParts — carried
+     *  across NovaOpenCodeLink and written here. The one
+     *  door an "opencode" note ever comes through; nothing
+     *  is composed, softened, or summarised on the way in
+     *  beyond the renderer's plain step frames, which are
+     *  built from the record's own fields. */
+    fun appendOpenCodeArrival(storeDir: File, text: String, ts: Long): Boolean {
+        if (isMuted(SPEAKER_OPENCODE)) return false
         if (text.isBlank()) return false
-        val ok = NovaBus.writeVaultNote(storeDir, noteFor(SPEAKER_MAUS, ts, text))
+        val ok = NovaBus.writeVaultNote(storeDir, noteFor(SPEAKER_OPENCODE, ts, text))
         if (ok) threadVersion++
         return ok
     }
 
-    // COMBINE JOIN (build 28; build 127 / vc219, leg 3):
-    // the room-side contract's name for the same one door
-    // (NovaMausSeat.onHostLine calls this). It delegates
-    // to appendMausArrival so a "maus" note still ever
-    // comes through ONE write path, in the host's own
-    // words — never authored locally.
-    fun appendArrivedMaus(storeDir: File, text: String, ts: Long): Boolean =
-        appendMausArrival(storeDir, text, ts)
+    /** The OpenCode seat's truth (vc220): the seat live
+     *  (paired + his seat switch on) and the link's last
+     *  check standing — the same honesty grade as the
+     *  PC seat's line: it posts nothing until then. */
+    fun opencodeConnected(settings: JSONObject): Boolean {
+        val root = NovaOpenCodeLink.stateRoot(settings)
+        return NovaOpenCodeLink.seatLive(root) && root.optBoolean("verified", false)
+    }
 
-    /** The Maus seat's truth, in the pcStateLine idiom
-     *  (build 127 / vc219, leg 3 — the room-side read over
-     *  a plain connected flag; the settings-root form
-     *  above is vc218's fuller read and stands beside it). */
-    fun mausStateLine(connected: Boolean): String =
-        if (connected) "Maus — connected over the link"
-        else "Maus — not connected (no host paired, or the link switch is off) — it posts nothing until then"
+    fun opencodeStateLine(settings: JSONObject): String {
+        val root = NovaOpenCodeLink.stateRoot(settings)
+        return when {
+            !NovaOpenCodeLink.isPaired(root) ->
+                "OpenCode — not in the room (no OpenCode server paired — pair it in Settings › Link)"
+            !NovaOpenCodeLink.seatOn(root) ->
+                "OpenCode — paired, but its seat switch is off — it hears nothing and posts nothing until you switch the seat on"
+            root.optBoolean("verified", false) -> {
+                val title = root.optString("sessionTitle", "").ifEmpty { "its most recent session" }
+                "OpenCode — in the room, connected over ${root.optString("road", "")} (the seat fronts $title)"
+            }
+            else ->
+                "OpenCode — its seat is on, but the link is not proven right now — its crossings are attempted and their failures named, never faked"
+        }
+    }
 
     // COMBINE JOIN (build 28; build 127 / vc219, leg 3):
     // parallels' stand-down. Parallels ride the agent
@@ -320,5 +355,77 @@ object NovaGroupChat {
         }
         sb.append("Harlem just said: ").append(text.take(1200))
         return sb.toString()
+    }
+
+    /** BUILD 31 §GROUP-DM + §ROOM-MENTIONS (owner,
+     *  2026-12-02 21:11 EST: "And we all can talk to each
+     *  other at the same time as well"; 21:17 EST: a line
+     *  beginning/naming @<member> is addressed to that
+     *  member alone): per-member ADDRESSING in the room.
+     *  Pure. Two forms designate, tried in this order:
+     *  (1) §ROOM-MENTIONS — an "@<member>" naming ANYWHERE
+     *  in the line (@Nova, @OpenCode, @<agent name or
+     *  slug>, @<bot name or id>); (2) the name-prefix form
+     *  — the line OPENS with a member's name. The names
+     *  tried, longest first so a longer name wins its own
+     *  line: the agent shapes' names + slugs (their slugs
+     *  answer), the bots' names + ids (their bot speakers
+     *  answer — a bot so addressed is designated, and the
+     *  room's roads serve designations they have a road
+     *  for), "OpenCode" (the seat's speaker, only while
+     *  the seat stands in the room), "Nova" (her own
+     *  speaker). A name must be followed by a boundary
+     *  (space, comma, colon, dash) or end the line — a
+     *  line merely mentioning a member mid-sentence
+     *  without the @ designates nobody under form (1)'s
+     *  terms only when no form matches, and an
+     *  unaddressed line returns null (heard by all — the
+     *  standing fan-out serves it, Nova routing). */
+    fun addresseeOf(
+        text: String,
+        shapes: List<NovaSubAgents.Shape>,
+        opencodeSeat: Boolean,
+        botNames: Map<String, String> = emptyMap()
+    ): String? {
+        val t = text.trim()
+        if (t.isEmpty()) return null
+        val candidates = ArrayList<Pair<String, String>>()
+        for (s in shapes) {
+            if (s.name == NOVA_SEAT_NAME) continue
+            candidates.add(s.name to s.slug)
+            candidates.add(s.slug to s.slug)
+        }
+        for ((id, name) in botNames) {
+            candidates.add(name to botSpeaker(id))
+            candidates.add(id to botSpeaker(id))
+        }
+        if (opencodeSeat) candidates.add("OpenCode" to SPEAKER_OPENCODE)
+        candidates.add("Nova" to SPEAKER_NOVA)
+        candidates.sortByDescending { it.first.length }
+        fun boundaryAfter(hay: String, end: Int): Boolean {
+            if (hay.length == end) return true
+            val next = hay[end]
+            return next == ' ' || next == ',' || next == ':' || next == '-' || next == '—' || next == '\n'
+        }
+        // Form (1): the @naming, anywhere in the line.
+        var at = t.indexOf('@')
+        while (at >= 0) {
+            val rest = t.substring(at + 1)
+            for ((name, speaker) in candidates) {
+                if (name.isEmpty()) continue
+                if (rest.length < name.length) continue
+                if (!rest.regionMatches(0, name, 0, name.length, ignoreCase = true)) continue
+                if (boundaryAfter(rest, name.length)) return speaker
+            }
+            at = t.indexOf('@', at + 1)
+        }
+        // Form (2): the name prefix.
+        for ((name, speaker) in candidates) {
+            if (name.isEmpty()) continue
+            if (t.length < name.length) continue
+            if (!t.regionMatches(0, name, 0, name.length, ignoreCase = true)) continue
+            if (boundaryAfter(t, name.length)) return speaker
+        }
+        return null
     }
 }

@@ -416,9 +416,17 @@ object LoopRecoveryFixture {
         // pinned by StopFixFixture and by this fixture's standing.*
         // source legs; this pin's subject is §LOOP-RECOVERY's own
         // delta, which never touched the file.
+        // RE-PIN (build 31 freeze, RP-31-G1, same house form):
+        // NovaGate.kt leaves this list — §GATES-TO-PERMISSIONS
+        // (owner's order, 2026-12-02 23:19 EST) landed its ONE
+        // ordered seam there: moneyLockStanding + the purchases
+        // branches of mode()/setMode() keyed on it, diff-verified
+        // against this base as the money-lock seam only (3 hunks).
+        // §LOOP-RECOVERY's own delta never touched the file; the
+        // seam itself stands pinned by GatesToPermissionsFixture.
         for (untouched in listOf(
             "NovaTurnWall.kt", "NovaLoopHarness.kt",
-            "NovaSelfDrive.kt", "NovaGate.kt", "NovaAccessibilityService.java"
+            "NovaSelfDrive.kt", "NovaAccessibilityService.java"
         )) {
             check(
                 "neighbours.${untouched}-untouched",

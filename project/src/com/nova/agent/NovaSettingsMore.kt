@@ -553,8 +553,11 @@ object NovaSettingsMore {
         docPage(act, inner, "product/help-and-support.md", "The help document is not in this build.")
     }
 
-    fun legalPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) =
-        docPage(act, inner, "security/legal.md", "The legal document is not in this build.")
+    // BUILD 31 §TABS-OUT (owner's 👍 on the preview,
+    // 2026-12-02 20:49 EST): legalPage stood here — the Legal
+    // info page is REMOVED with its Settings category. The
+    // legal document asset (security/legal.md) is untouched;
+    // nothing routed through the page.
 
     // ---------- Your account ----------
 

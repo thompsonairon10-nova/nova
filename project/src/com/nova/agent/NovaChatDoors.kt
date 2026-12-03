@@ -3641,7 +3641,16 @@ object NovaChatDoors {
         }
         if (sent <= 0) {
             settleStep(step, false, "The build could not be started")
-            NovaChat.noteWithIdleSteps("The build could not be started in my Linux \u2014 nothing is building. Ask me \u201cphone builder status\u201d and I'll name the state and the one next step here.")
+            // BUILD 31 §SHELL-PERMISSION: a refusal the
+            // submit named (above all the Shell permission's)
+            // is named in the chat, never swallowed by the
+            // general line.
+            val refusal = NovaLinux.lastSendRefusal
+            if (refusal != null) {
+                NovaChat.noteWithIdleSteps(refusal)
+            } else {
+                NovaChat.noteWithIdleSteps("The build could not be started in my Linux \u2014 nothing is building. Ask me \u201cphone builder status\u201d and I'll name the state and the one next step here.")
+            }
             NovaJournal.logAction("Phone build from chat could not be started ($project)", "failed")
             return
         }

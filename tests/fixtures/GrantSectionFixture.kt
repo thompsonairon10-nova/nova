@@ -56,7 +56,7 @@ object GrantSectionFixture {
 
         // ---------- census unmoved ----------
         val keys = NovaSettings.CATEGORIES.map { it.key }
-        check("cats.count-20", keys.size == 20, keys.size)
+        check("cats.count-18", keys.size == 18, keys.size)
         check("cats.permissions-stands", "permissions" in keys, keys.toString())
         check("cats.title-permissions", NovaSettings.pageTitle("permissions") == "Permissions",
             NovaSettings.pageTitle("permissions"))

@@ -149,6 +149,17 @@ object NovaChat {
         // thread), and each road halts at its next action
         // boundary and settles stopped.
         try { NovaAutoRun.stopAllUnsettled() } catch (e: Exception) { }
+        // vc220 (build 29, OpenCode): the stop also reaches
+        // the OpenCode seat — while the seat stands live and
+        // the designated PC session stood EXECUTING at the
+        // seat's last read, his stop fires the session's
+        // interrupt verb on the PC (the seat's own road,
+        // fired on its own thread; the outcome is journalled
+        // there, named either way). A seat that is not live,
+        // or a session that is not executing, is not reached.
+        try {
+            if (NovaOpenCodeLink.sessionActive()) NovaOpenCodeSeat.interruptAsync()
+        } catch (e: Exception) { }
         // vc88 Change 26: a stop settles any reveal instantly —
         // the revealed message renders whole from here on.
         clearReveal()
@@ -474,6 +485,48 @@ object NovaChat {
                     chatId, System.currentTimeMillis()
                 )
             )
+        }
+        NovaStore.saveNow()
+    }
+
+    // ---------- build 29, leg 1 (§CAMERA-FIX): pending camera capture record ----------
+    // The ONLY store touch for the capture record; every
+    // decision (serialise, restore gate) lives in the pure
+    // NovaPendingCapture. One capture can be outstanding at
+    // a time (one camera, one request), so the record is a
+    // single object in the store root: written by the face
+    // at launch, before the camera intent fires, and
+    // consumed + cleared by the result handler before any
+    // branch — the survival road for a process-death return,
+    // beside the draft survival above.
+
+    /** The stored pending-capture record, or null. Restore
+     *  still requires NovaPendingCapture.shouldRestore at
+     *  the call site. */
+    fun pendingCapture(): NovaPendingCapture.Record? =
+        NovaPendingCapture.readRecord(
+            NovaStore.store().optJSONObject(NovaPendingCapture.STORE_KEY)
+        )
+
+    /** Record the outstanding capture (launch, before the
+     *  camera intent fires). */
+    fun savePendingCapture(record: NovaPendingCapture.Record) {
+        NovaStore.mutate {
+            NovaStore.store().put(
+                NovaPendingCapture.STORE_KEY,
+                NovaPendingCapture.recordToJson(record)
+            )
+        }
+        NovaStore.saveNow()
+    }
+
+    /** Consume the record: called by the result handler on
+     *  every settle, before any branch, and by a launch that
+     *  has nothing to restore — a spent record can never be
+     *  restored twice or stand for a later capture. */
+    fun clearPendingCapture() {
+        NovaStore.mutate {
+            NovaStore.store().remove(NovaPendingCapture.STORE_KEY)
         }
         NovaStore.saveNow()
     }
@@ -2213,6 +2266,30 @@ object NovaChat {
             if (c.optString("id") == id) return c
         }
         return null
+    }
+
+    /** vc222 §OPENCODE-PROVIDER: whether [chatId]'s chat
+     *  is picked to the OpenCode provider — the pure door
+     *  (NovaOpenCodeProvider) over the chat's own record.
+     *  No field = the model chain serves, exactly as
+     *  shipped. Read at a turn's head: the pick of record
+     *  when the turn started is the pick that serves it. */
+    fun chatProviderOpenCode(chatId: String): Boolean =
+        NovaOpenCodeProvider.isProviderChat(chatById(chatId))
+
+    /** vc222 §OPENCODE-PROVIDER: write a chat's provider
+     *  pick (the composer's seat dropdown is the writer):
+     *  on — the OpenCode provider serves this chat's
+     *  turns; off — the pick clears whole and the chain
+     *  serves again. The pick rides the chat's own
+     *  record, so it survives exactly as the chat
+     *  survives. */
+    fun setChatProvider(chatId: String, openCode: Boolean) {
+        val chat = chatById(chatId) ?: return
+        NovaStore.mutate {
+            NovaOpenCodeProvider.applyPick(chat, openCode)
+        }
+        NovaStore.saveSoon()
     }
 
     // ---------------- AUTO-RESUME (owner order 2026-11-25) ----------------
@@ -4806,15 +4883,6 @@ object NovaChat {
                     return
                 }
                 NovaSlashTrigger.Kind.RUN -> {
-                    // vc206 (Section G4): /sister is intercepted
-                    // here, before dispatch — dispatch's DOOR
-                    // outcome carries no arguments, and /sister
-                    // with words needs them (bare /sister opens
-                    // her panel; words go into her thread).
-                    if (slashMatch.command?.slash == "sister") {
-                        sisterSlashDoor(slashMatch.args)
-                        return
-                    }
                     when (val outcome = NovaSlashDispatch.dispatch(slashMatch)) {
                         is NovaSlashDispatch.Outcome.Turn -> {
                             // The template, {args} replaced verbatim,
@@ -5692,6 +5760,102 @@ object NovaChat {
         }
     }
 
+    /** vc222 §OPENCODE-PROVIDER: one provider turn's
+     *  shell — the core (NovaOpenCodeProvider.turnCore)
+     *  over the live root, the vault's token and the HTTP
+     *  transport. The session's rendered work lands in
+     *  this turn's steps as it comes: one rail step for
+     *  the crossing, its breakdown the seat-rendered
+     *  lines (steps inside steps), its via the serving
+     *  name of record. The session's final word lands as
+     *  her answer through the standing settle seam
+     *  (appendNovaWithSteps); a failure lands the same
+     *  way with its stage named — the chain is never
+     *  consulted on this road. The prompt is the turn's
+     *  composed content (userContent: an attachment's
+     *  text rides as text, a stored file as its note —
+     *  the same truth the chain is shown). */
+    private fun runOpenCodeProviderTurn(ctx: NovaTurnContext) {
+        ctx.currentModel = NovaOpenCodeProvider.SERVING_NAME
+        val root = NovaOpenCodeLink.ocRoot()
+        val sessionTitle = root.optString("sessionTitle", "")
+            .ifEmpty { NovaOpenCodeLink.designatedId(root) }
+        val parent = NovaSteps.emit(
+            "tool", "pc",
+            "OpenCode — a provider turn",
+            "This chat is picked to the OpenCode provider: the turn runs in the paired session on his computer."
+        )
+        parent.via = NovaOpenCodeProvider.SERVING_NAME
+        val outcome = try {
+            NovaOpenCodeProvider.turnCore(
+                root,
+                NovaOpenCodeLink.sessionToken(),
+                NovaOpenCodeLink.HttpOpenCodeTransport(),
+                userContent(ctx.userText, ctx.attachment),
+                stopped = { ctx.stopRequested },
+                nowMs = { System.currentTimeMillis() },
+                sleep = { ms ->
+                    try {
+                        Thread.sleep(ms)
+                    } catch (e: InterruptedException) {
+                    }
+                },
+                onStep = { line -> parent.termLine(line.text) }
+            )
+        } catch (e: Exception) {
+            parent.fail("the provider turn itself failed: ${e.message ?: "no answer"}")
+            val line = "The OpenCode provider turn failed before it could settle: ${e.message ?: "no answer"}. Nothing fell back to the model chain."
+            ctx.replyText = line
+            appendNovaWithSteps(ctx, line)
+            settleProviderTurn(ctx, stopped = false)
+            return
+        }
+        try {
+            NovaOpenCodeLink.saveOc()
+        } catch (e: Exception) {
+        }
+        when {
+            outcome.stopped -> {
+                parent.fail("stopped")
+                appendNovaWithSteps(ctx, stoppedLine(null), stopped = true)
+                settleProviderTurn(ctx, stopped = true)
+            }
+            outcome.failure != null -> {
+                parent.fail(outcome.failure)
+                ctx.replyText = outcome.failure
+                appendNovaWithSteps(ctx, outcome.failure)
+                settleProviderTurn(ctx, stopped = false)
+            }
+            else -> {
+                parent.done("the session answered")
+                ctx.replyText = outcome.answer
+                NovaJournal.write("chat", "brain", NovaOpenCodeProvider.servedLine(sessionTitle))
+                appendNovaWithSteps(ctx, outcome.answer)
+                settleProviderTurn(ctx, stopped = false)
+            }
+        }
+    }
+
+    /** vc222 §OPENCODE-PROVIDER: the provider branch's
+     *  settle — the visible essentials of the chain
+     *  turn's finally, in its order, because the branch
+     *  returns before that finally's try: the steps
+     *  archive, the registry exit (which re-fires the
+     *  composer, so the mic returns), the UI owner
+     *  hand-off, the journal's settle word, the save. A
+     *  provider turn opens no daemon card and streams
+     *  nothing, so those legs of the finally have
+     *  nothing to settle here. */
+    private fun settleProviderTurn(ctx: NovaTurnContext, stopped: Boolean) {
+        NovaSteps.finishTurn(ctx.turnId)
+        markSettledAndNotify(ctx)
+        if (NovaSteps.uiOwnerKey == ctx.turnId) {
+            NovaSteps.uiOwnerKey = NovaTurnRegistry.runningTurnFor(ctx.chatId)?.turnId
+        }
+        NovaJournal.logAction("Chat turn", if (stopped) "stopped" else "done")
+        NovaStore.saveNow()
+    }
+
     /** The stopped-settle line: with a tool named, the halt is
      *  named after the last tool that ran (the remaining calls
      *  of that round did not run); without one, the shipped
@@ -5839,6 +6003,17 @@ object NovaChat {
                 JSONObject().put("steps", prot),
                 chatId = ctx.chatId
             )
+        }
+        // vc222 §OPENCODE-PROVIDER: a chat picked to the
+        // OpenCode provider is served by the paired PC
+        // session, never the chain — the branch stands
+        // ahead of every dispatch seam below, and the
+        // provider turn settles through its own seam
+        // (runOpenCodeProviderTurn mirrors the settle
+        // bookkeeping the chain turn's finally performs).
+        if (chatProviderOpenCode(ctx.chatId)) {
+            runOpenCodeProviderTurn(ctx)
+            return
         }
         val actx = appCtx
         val (provider, model) = NovaBrains.pick()
@@ -9930,12 +10105,51 @@ object NovaChat {
                 val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
                 val recent = NovaGroupChat.thread(dir)
                 val task = NovaGroupChat.fanOutTask(trimmed, recent, shapes)
+                // BUILD 31 §GROUP-DM + §ROOM-MENTIONS:
+                // per-member addressing — a line naming a
+                // member (its name at the head, or an
+                // @<member> naming anywhere) is FOR that
+                // member alone: Nova's seat or that agent
+                // runs alone (OpenCode's designation is
+                // served by the steering crossing below,
+                // which is already address-gated). A bot so
+                // addressed is designated, but a bot takes
+                // its work from its trigger, not from a
+                // room line — no run launches for it and no
+                // line is authored for it; the designation
+                // is journalled. An unaddressed line is
+                // heard by all — the standing fan-out whole.
+                val botNames = try {
+                    NovaBotRegistry.bots(dir).associate { it.id to it.name }
+                } catch (e: Exception) {
+                    emptyMap()
+                }
+                val addressee = NovaGroupChat.addresseeOf(
+                    trimmed, shapes, NovaOpenCodeLink.seatLive(), botNames
+                )
                 val subtasks = mutableListOf<RosterExecutor.Subtask>()
-                ensureGroupNovaSeat()?.let { subtasks.add(RosterExecutor.Subtask(it, task)) }
-                for (s in shapes) {
-                    if (s.name == NovaGroupChat.NOVA_SEAT_NAME) continue
-                    if (subtasks.size >= 6) break
-                    subtasks.add(RosterExecutor.Subtask(s.slug, task))
+                when {
+                    addressee == NovaGroupChat.SPEAKER_NOVA ->
+                        ensureGroupNovaSeat()?.let { subtasks.add(RosterExecutor.Subtask(it, task)) }
+                    addressee != null && addressee.startsWith("bot-") -> {
+                        NovaJournal.write(
+                            "chat", "group",
+                            "A room line was addressed to ${NovaGroupChat.nameFor(addressee, shapes, botNames)} alone. Bots take their work from their triggers, not from room lines — no run was launched and nothing was authored for it."
+                        )
+                    }
+                    addressee != null && addressee != NovaGroupChat.SPEAKER_OPENCODE -> {
+                        if (shapes.any { it.slug == addressee }) {
+                            subtasks.add(RosterExecutor.Subtask(addressee, task))
+                        }
+                    }
+                    else -> {
+                        ensureGroupNovaSeat()?.let { subtasks.add(RosterExecutor.Subtask(it, task)) }
+                        for (s in shapes) {
+                            if (s.name == NovaGroupChat.NOVA_SEAT_NAME) continue
+                            if (subtasks.size >= 6) break
+                            subtasks.add(RosterExecutor.Subtask(s.slug, task))
+                        }
+                    }
                 }
                 if (subtasks.isEmpty()) return@Thread
                 val genAtStart = accountGeneration
@@ -9945,19 +10159,56 @@ object NovaChat {
                     chatId, genAtStart, scopeAtStart, TurnOrigin.OWNER,
                     trimmed, false, null
                 )
-                launchPartsRun(ctx, NovaSubAgents.Kind.SWARM, "group chat — ${trimmed.take(40)}", subtasks)
-                // vc218 (Maus Build A): the Maus seat — while
-                // it stands live, his room line IS the message
-                // to the PC: it crosses to the designated host
-                // bot on this same worker thread, under this
-                // turn's stop flag (a stopped turn's line never
-                // crosses). The seat's failures are journalled
-                // by the seat itself, named, never faked.
+                // BUILD 31 §ROOM-JOBBOARD: every seat that
+                // takes this line takes a job on the board
+                // — one card per subtask, settled by the
+                // run's absorb.
+                val novaSeatSlug = shapes.firstOrNull { it.name == NovaGroupChat.NOVA_SEAT_NAME }?.slug
+                val jobIds = subtasks.map { st ->
+                    val member = if (st.slug == novaSeatSlug) NovaGroupChat.SPEAKER_NOVA else st.slug
+                    NovaRoomJobs.start(member, trimmed, System.currentTimeMillis())
+                }
+                val run = launchPartsRun(ctx, NovaSubAgents.Kind.SWARM, "group chat — ${trimmed.take(40)}", subtasks)
+                NovaRoomJobs.bindRun(run.id, jobIds)
+                // vc220 (build 29, OpenCode): the OpenCode
+                // seat — while the seat and his steering
+                // switch stand live, a room line ADDRESSED
+                // to the seat (it opens with the seat's
+                // name, "opencode") crosses into the
+                // designated PC session as a prompt, on this
+                // same worker thread, under this turn's stop
+                // flag (a stopped turn's prompt never
+                // crosses). An unaddressed line never steers.
+                // An addressed line with no words is named in
+                // the journal and sends nothing. The seat's
+                // failures are journalled by the seat itself,
+                // named, never faked.
                 try {
-                    if (NovaMausLink.seatLive()) {
+                    if (NovaOpenCodeLink.steerLive()) {
                         val c = appCtx
-                        if (c != null) {
-                            NovaMausSeat.crossRoomLine(c, trimmed) { ctx.stopRequested || ctx.stale() }
+                        val prompt = NovaOpenCodeSeat.addressedPrompt(trimmed)
+                        if (c != null && prompt != null) {
+                            if (prompt.isEmpty()) {
+                                NovaOpenCodeLink.journalOc(
+                                    "crossing-refused",
+                                    NovaOpenCodeLink.crossingLine(
+                                        "steer",
+                                        "Harlem named the OpenCode seat but gave it no words — nothing was sent."
+                                    )
+                                )
+                            } else {
+                                // §ROOM-JOBBOARD: the steering
+                                // crossing is the OpenCode
+                                // member's job while it runs.
+                                val steerJob = NovaRoomJobs.start(
+                                    NovaGroupChat.SPEAKER_OPENCODE, prompt, System.currentTimeMillis()
+                                )
+                                try {
+                                    NovaOpenCodeSeat.steerFromRoom(c, prompt) { ctx.stopRequested || ctx.stale() }
+                                } finally {
+                                    NovaRoomJobs.settle(steerJob)
+                                }
+                            }
                         }
                     }
                 } catch (e: Exception) {
@@ -9965,6 +10216,107 @@ object NovaChat {
             } catch (e: Exception) {
             }
         }.start()
+    }
+
+    /** BUILD 31 §GROUP-DM: one of his lines in a member's
+     *  DM thread (NovaGroupDm's members: Nova and the agent
+     *  shapes — OpenCode's DM is its own core and never
+     *  reaches here). His line lands first; a 1:1 parts run
+     *  over the standing sub-agent road carries it to the
+     *  member's seat alone, and the settled part lands in
+     *  the DM thread as the member's line
+     *  (absorbGroupDmRun). Per-member standing: a second
+     *  line while THIS member's turn runs is refused in
+     *  words in the thread; no other member and no room
+     *  turn is ever blocked by it — the room is
+     *  many-to-many and simultaneous (his word,
+     *  2026-12-02 21:11 EST). */
+    fun postGroupDmMessage(member: String, text: String) {
+        val dir = groupStoreDir() ?: return
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        Thread {
+            try {
+                val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
+                if (!NovaGroupDm.isDmMember(member, shapes)) return@Thread
+                val now = System.currentTimeMillis()
+                if (NovaGroupDm.isRunning(member)) {
+                    NovaGroupDm.append(
+                        dir, member, NovaGroupChat.SPEAKER_NOVA,
+                        "That member is still answering your last direct line — this one was not sent. Let it settle first.",
+                        now
+                    )
+                    return@Thread
+                }
+                NovaGroupDm.append(dir, member, NovaGroupChat.SPEAKER_YOU, trimmed, now)
+                val seatSlug = if (member == NovaGroupChat.SPEAKER_NOVA) ensureGroupNovaSeat() else member
+                if (seatSlug == null) return@Thread
+                val recent = NovaGroupDm.thread(dir, member)
+                val task = NovaGroupDm.dmTask(trimmed, recent, shapes)
+                val genAtStart = accountGeneration
+                val scopeAtStart = try { NovaStore.accountScope } catch (e: Exception) { "" }
+                val chatId = try { activeChat().optString("id", "") } catch (e: Exception) { "" }
+                val ctx = NovaTurnRegistry.create(
+                    chatId, genAtStart, scopeAtStart, TurnOrigin.OWNER,
+                    trimmed, false, null
+                )
+                NovaGroupDm.markRunning(member)
+                // §ROOM-JOBBOARD: a DM turn is work taken
+                // in the room — it stands on the board
+                // until its absorb settles it.
+                val dmJob = NovaRoomJobs.start(member, trimmed, System.currentTimeMillis())
+                try {
+                    val dmRun = launchPartsRun(ctx, NovaSubAgents.Kind.SWARM, "group dm — $member", listOf(RosterExecutor.Subtask(seatSlug, task)))
+                    NovaRoomJobs.bindRun(dmRun.id, listOf(dmJob))
+                } catch (e: Exception) {
+                    NovaRoomJobs.settle(dmJob)
+                    NovaGroupDm.unmarkRunning(member)
+                }
+            } catch (e: Exception) {
+            }
+        }.start()
+    }
+
+    /** A settled DM run's answer lands in the member's DM
+     *  thread as the member's own line — only its own
+     *  part, from its own run (the §GROUP-DM honesty: a
+     *  member's lines land only from its real records).
+     *  A failed part posts nothing — the run's journal
+     *  entry carries it, under the room absorb's rules. */
+    private fun absorbGroupDmRun(run: NovaSubAgents.Run) {
+        val prefix = "group dm — "
+        if (!run.title.startsWith(prefix)) return
+        val member = run.title.removePrefix(prefix)
+        try {
+            val dir = groupStoreDir() ?: return
+            val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
+            val novaSlug = shapes.firstOrNull { it.name == NovaGroupChat.NOVA_SEAT_NAME }?.slug
+            val now = System.currentTimeMillis()
+            // §ROOM-JOBBOARD: the DM job settles with its
+            // run; a part that produced no answer has its
+            // outcome stood in the DM thread by Nova's
+            // report, in her name.
+            for (id in NovaRoomJobs.jobsForRun(run.id)) NovaRoomJobs.settle(id)
+            var answered = false
+            for ((i, p) in run.parts().withIndex()) {
+                if (!p.ok || p.text.isBlank()) continue
+                val speaker = if (p.slug == novaSlug) NovaGroupChat.SPEAKER_NOVA else p.slug
+                if (speaker != member) continue
+                answered = true
+                NovaGroupDm.append(dir, member, speaker, p.text.trim(), now + i)
+            }
+            if (!answered) {
+                val line = if (run.state == NovaSubAgents.State.STOPPED) {
+                    "That job was stopped before it finished."
+                } else {
+                    "That job failed — nothing was faked; the failure stands in her journal."
+                }
+                NovaGroupDm.append(dir, member, NovaGroupChat.SPEAKER_NOVA, line, System.currentTimeMillis())
+            }
+        } catch (e: Exception) {
+        } finally {
+            NovaGroupDm.unmarkRunning(member)
+        }
     }
 
     /** A settled group run's answers land in the group
@@ -9977,10 +10329,54 @@ object NovaChat {
             val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
             val novaSlug = shapes.firstOrNull { it.name == NovaGroupChat.NOVA_SEAT_NAME }?.slug
             val now = System.currentTimeMillis()
+            // BUILD 31 §ROOM-JOBBOARD: the run's jobs
+            // settle with it — each part's job leaves the
+            // board, and a part that produced no line of
+            // its own (failed, or the run stopped) has its
+            // outcome stood in the thread by Nova's report,
+            // in her name. A settled part's own line IS its
+            // outcome and lands as before.
+            val jobIds = NovaRoomJobs.jobsForRun(run.id).toMutableList()
+            fun settleJobFor(speaker: String) {
+                val idx = jobIds.indexOfFirst { id ->
+                    NovaRoomJobs.liveFor(speaker).any { it.id == id }
+                }
+                if (idx >= 0) {
+                    NovaRoomJobs.settle(jobIds[idx])
+                    jobIds.removeAt(idx)
+                }
+            }
+            val seenSpeakers = HashSet<String>()
             for ((i, p) in run.parts().withIndex()) {
-                if (!p.ok || p.text.isBlank()) continue
                 val speaker = if (p.slug == novaSlug) NovaGroupChat.SPEAKER_NOVA else p.slug
+                seenSpeakers.add(speaker)
+                settleJobFor(speaker)
+                if (!p.ok) {
+                    val name = NovaGroupChat.nameFor(speaker, shapes)
+                    NovaGroupChat.append(
+                        dir, NovaGroupChat.SPEAKER_NOVA,
+                        "$name — that job failed. The failure stands in her journal; nothing was faked.",
+                        now + i
+                    )
+                    continue
+                }
+                if (p.text.isBlank()) continue
                 NovaGroupChat.append(dir, speaker, p.text.trim(), now + i)
+            }
+            // Jobs whose parts never stood settle with the
+            // run's own state word — stopped when the run
+            // was stopped, failed when it failed — reported
+            // the same way.
+            for (id in jobIds) {
+                val job = NovaRoomJobs.settle(id) ?: continue
+                if (job.member in seenSpeakers) continue
+                val name = NovaGroupChat.nameFor(job.member, shapes)
+                val line = if (run.state == NovaSubAgents.State.STOPPED) {
+                    "$name — that job was stopped before it finished."
+                } else {
+                    "$name — that job failed. The failure stands in her journal; nothing was faked."
+                }
+                NovaGroupChat.append(dir, NovaGroupChat.SPEAKER_NOVA, line, System.currentTimeMillis())
             }
         } catch (e: Exception) {
         }
@@ -9989,6 +10385,7 @@ object NovaChat {
     private fun journalSubAgentSettle(run: NovaSubAgents.Run) {
         try {
             absorbGroupRun(run)
+            absorbGroupDmRun(run)
             val parts = run.parts()
             val detail = parts.joinToString("; ") { p ->
                 if (p.ok) "${p.name}: done"
@@ -10478,104 +10875,6 @@ object NovaChat {
     private fun busStoreDir(): java.io.File =
         NovaStore.storeFile(appCtx).parentFile ?: java.io.File(appCtx.filesDir, NovaStore.STORE_DIR)
 
-    /** SISTER PANEL (Level 5 Lane F, owner spec
-     *  2026-11-29): after a crossing — and at face open —
-     *  Sister's messages that crossed into the vault and
-     *  have not yet stood in this chat are appended here
-     *  as kind "sister": the one kind the renderer tags
-     *  with her name (NovaSister holds the thread law; the
-     *  shown-ledger lives in settings under sisterPanel.v1
-     *  so a message surfaces exactly once). Her messages
-     *  are hers — they never enter the brain's context as
-     *  Nova's words (the history roads skip unknown kinds),
-     *  and Nova's own messages are never echoed in from a
-     *  sync. A surfacing failure is journalled, never
-     *  swallowed silently and never faked. */
-    fun surfaceSisterArrivals() {
-        try {
-            val settings = NovaStore.settings()
-            val root = settings.optJSONObject("sisterPanel.v1")
-                ?: JSONObject().also { settings.put("sisterPanel.v1", it) }
-            val shownArr = root.optJSONArray("shown")
-                ?: JSONArray().also { root.put("shown", it) }
-            val shown = HashSet<String>()
-            for (i in 0 until shownArr.length()) {
-                val id = shownArr.optString(i)
-                if (id.isNotEmpty()) shown.add(id)
-            }
-            val now = NovaSister.surface(busStoreDir(), shown) { msg ->
-                appendMessage("sister", msg.text)
-            }
-            if (now != shown) {
-                val arr = JSONArray()
-                for (id in now) arr.put(id)
-                root.put("shown", arr)
-                NovaStore.saveNow()
-            }
-        } catch (e: Exception) {
-            NovaJournal.write("sister", "surface", "surfacing Sister arrivals failed: ${e.message}")
-        }
-    }
-
-    /** vc206 (Section G4 — owner order 2026-11-30 07:51
-     *  EST: "everything on the app to be a command even
-     *  talking to sister"): the /sister door. Bare /sister
-     *  opens her panel (her standing surface). /sister with
-     *  words puts HIS words into her thread verbatim, as
-     *  the phone side's line (NovaSister.append — the
-     *  thread's own road), and when the bus road stands
-     *  open the crossing runs at once on the bus_sync sync
-     *  road's own calls; her answer crosses back and lands
-     *  by the standing form (surfaceSisterArrivals into
-     *  this chat + her panel thread). When the road is
-     *  closed the line waits in the thread and the note
-     *  says so — nothing is faked, nothing pretends to
-     *  have crossed. */
-    private fun sisterSlashDoor(argsRaw: String) {
-        val words = argsRaw.trim()
-        if (words.isEmpty()) {
-            val act = NovaMainActivity.current
-            if (act != null) {
-                act.runOnUiThread { act.openSisterPanelDoor() }
-            } else {
-                surfaceNote("Sister's panel needs the app face up.")
-            }
-            return
-        }
-        Thread {
-            try {
-                val dir = busStoreDir()
-                val ok = NovaSister.append(dir, NovaSister.SPEAKER_NOVA, words, System.currentTimeMillis())
-                if (!ok) {
-                    surfaceNote("That did not reach Sister's thread — the write failed. Nothing was sent.")
-                    return@Thread
-                }
-                val root = NovaBus.busRoot()
-                if (NovaBus.roadOpen(root)) {
-                    val scan = NovaBus.scanVault(dir)
-                    val outcome = NovaBus.runSync(
-                        root, scan.notes, NovaBus.HttpBusTransport(),
-                        write = { note -> NovaBus.writeVaultNote(dir, note) },
-                        journal = { line -> NovaBus.journalBus("sync", line) },
-                        nowMs = System.currentTimeMillis()
-                    )
-                    NovaBus.saveBus()
-                    if (outcome.ok) {
-                        surfaceSisterArrivals()
-                        surfaceNote("Sent to Sister: \"$words\" — it crossed now. Her answer lands here and in her panel when she writes back.")
-                    } else {
-                        surfaceNote("Your words are in Sister's thread, but the crossing did not complete: ${outcome.report} They cross on the next sync.")
-                    }
-                } else {
-                    surfaceNote("Your words are in Sister's thread: \"$words\" — the bus road is closed (not paired, or the switch is off), so they cross when the road opens. Nothing has reached her yet.")
-                }
-            } catch (e: Exception) {
-                NovaJournal.write("sister", "slash-door", "the /sister door failed: ${e.message}")
-                surfaceNote("That did not reach Sister — ${e.message}. Nothing was sent.")
-            }
-        }.start()
-    }
-
     private fun runBusSyncTool(args: JSONObject): String {
         val action = args.optString("action", "").trim().lowercase()
         val root = NovaBus.busRoot()
@@ -10630,12 +10929,24 @@ object NovaChat {
                 val scan = NovaBus.scanVault(dir)
                 val outcome = NovaBus.runSync(
                     root, scan.notes, NovaBus.HttpBusTransport(),
-                    write = { note -> NovaBus.writeVaultNote(dir, note) },
+                    // BUILD 31 §ROOM-MUTE: a group-floor note
+                    // from a muted member is HELD at this
+                    // door — the write reports not-landed,
+                    // so the note is offered again on the
+                    // next crossing and lands when the
+                    // member is unmuted. Every other note
+                    // crosses exactly as shipped.
+                    write = { note ->
+                        if (NovaGroupChat.floorArrivalMuted(note.relPath, NovaGroupChat.mutedSpeakers(NovaStore.settings()))) {
+                            false
+                        } else {
+                            NovaBus.writeVaultNote(dir, note)
+                        }
+                    },
                     journal = { line -> NovaBus.journalBus("sync", line) },
                     nowMs = System.currentTimeMillis()
                 )
                 NovaBus.saveBus()
-                if (outcome.ok) surfaceSisterArrivals()
                 outcome.report
             }
             else -> "Unknown bus_sync action \"$action\" — the actions are status, pair, unpair, switch and sync."

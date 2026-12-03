@@ -506,7 +506,7 @@ object NovaChatExport {
         openMenuCard = card
     }
 
-    /** The menu's rows: Share, Group, Message, Download,
+    /** The menu's rows: Share, Group, Download,
      *  SOUL.md — and the speaker row (read-messages lane, owner order
      *  2026-11-27 02:39 EST, from his screenshot of this
      *  menu: a speaker icon inside this tab, speaking all
@@ -540,14 +540,15 @@ object NovaChatExport {
             closeOpenMenu()
             act.toggleGroupPanelDoor()
         }
-        // vc213 §ICONS: the Message row — the header's
-        // Sister (message) icon, moved inside this menu;
-        // its tap is the icon's own toggle (the Sister
-        // panel opens/closes exactly as before).
-        menuRow(act, card, "ic_tab_chat", "⇄", "Message") {
-            closeOpenMenu()
-            act.toggleSisterPanelDoor()
-        }
+        // BUILD 31 §PC-MESSAGE-OUT (owner, 2026-12-02
+        // 21:10 EST: "Delete the pc message"): the Message
+        // row that stood here — the PC message
+        // conversation's door — is OUT, with the
+        // conversation's whole surface (the panel, the
+        // /sister door, the thread machinery). The Group
+        // row above stands; her PC link (the Tailscale
+        // pairing, the Connection-page door, NovaLink)
+        // is untouched by the cut.
         menuRow(act, card, "ic_line_download", "↓", "Download") {
             showFormatChoices(act, card)
         }

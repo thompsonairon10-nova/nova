@@ -12,10 +12,12 @@ import java.io.File
  *    construction, no rightZone addView for either);
  *  - the SHARE icon stands (its tap still opens the
  *    share menu);
- *  - inside the share menu, the Group row and the
- *    Message row stand, wired to the same toggles the
- *    removed icons carried (toggleGroupPanelDoor /
- *    toggleSisterPanelDoor — the panels' own machinery);
+ *  - inside the share menu, the Group row stands, wired
+ *    to the same toggle the removed tab carried
+ *    (toggleGroupPanelDoor — the sheet's own machinery);
+ *    the Message row is OUT (build 31 §PC-MESSAGE-OUT:
+ *    the PC message conversation and its door are
+ *    removed whole);
  *  - the SPEAKER stands in there with them: both
  *    speaker rows (read-aloud toggle + the §TALK
  *    talk-back toggle) still stand in the menu, wired
@@ -50,16 +52,16 @@ object HeaderIconsFixture {
         // ---------- the share icon stands ----------
         check("the share (Open) button still opens the menu", act.contains("NovaChatExport.showOpenMenu(this)"))
 
-        // ---------- group + message stand inside the shared icon ----------
+        // ---------- group stands inside the shared icon; the Message row is out ----------
         check("the Group row stands in the menu", export.contains("\"Group\""))
         check("the Group row carries the tab's own toggle", export.contains("act.toggleGroupPanelDoor()"))
-        check("the Message row stands in the menu", export.contains("\"Message\""))
-        check("the Message row carries the icon's own toggle", export.contains("act.toggleSisterPanelDoor()"))
-        check("the toggle doors stand on the activity", act.contains("fun toggleGroupPanelDoor()") && act.contains("fun toggleSisterPanelDoor()"))
+        check("the Message row is OUT of the menu (build 31 §PC-MESSAGE-OUT)", !export.contains("\"Message\""))
+        check("no Sister toggle is called from the menu", !export.contains("toggleSisterPanelDoor"))
+        check("the Group toggle door stands on the activity; the Sister toggle is gone",
+            act.contains("fun toggleGroupPanelDoor()") && !act.contains("fun toggleSisterPanelDoor()"))
         check(
-            "the toggles reach the panels' own machinery",
-            act.contains("if (groupPanelOpen) closeGroupPanel() else openGroupPanelDoor()") &&
-                act.contains("if (sisterPanelOpen) closeSisterPanel() else openSisterPanelDoor()")
+            "the toggle reaches the sheet's own machinery",
+            act.contains("if (groupPanelOpen) closeGroupPanel() else openGroupPanelDoor()")
         )
 
         // ---------- the speaker stands in there with them ----------

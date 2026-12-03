@@ -567,8 +567,17 @@ object LearnLoopFixture {
         // seam only (§STOP-FIX dispatch untouched). §LEARN-LOOP
         // itself never touched the file; the pin's subject — this
         // cut's own delta — stands.
+        // RE-PIN (build 31 freeze, RP-31-G1, same house form):
+        // NovaGate.kt leaves this list — §GATES-TO-PERMISSIONS
+        // (owner's order, 2026-12-02 23:19 EST) landed its ONE
+        // ordered seam there (moneyLockStanding + the purchases
+        // branches), diff-verified as the money-lock seam only.
+        // §LEARN-LOOP never touched the file; the seam stands
+        // pinned by GatesToPermissionsFixture. (NovaLogin.kt
+        // stays on this list and stays byte-identical — the
+        // account lock ships census-only in build 31.)
         for (untouched in listOf(
-            "NovaLoop.kt", "NovaLoopRecovery.kt", "NovaTurnWall.kt", "NovaGate.kt",
+            "NovaLoop.kt", "NovaLoopRecovery.kt", "NovaTurnWall.kt",
             "NovaSelfDrive.kt", "NovaAccessibilityService.java",
             "NovaLogin.kt", "NovaPermState.kt", "NovaAnswerStraight.kt"
         )) {

@@ -27,6 +27,15 @@ import android.widget.LinearLayout
  *
  * Dispatch contract: NovaSettingsLink.linkPage(act, inner,
  * refresh) — same shape as the sibling settings pages.
+ *
+ * BUILD 29 LEG 5 (2026-12-02): the page is stripped to
+ * TWO DOORS — OpenCode link, Tailscale link — in that
+ * order, and nothing else (build 30 removed the third
+ * door on his order): this file now carries only the
+ * Tailscale door (NovaLink's own) and the dispatch; the
+ * OpenCode door renders from its own file. The header
+ * doc above stands as the record of the page's earlier
+ * form.
  */
 object NovaSettingsLink {
 
@@ -41,13 +50,25 @@ object NovaSettingsLink {
     private var rescueDraft: String = ""
 
     fun linkPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
-        NovaScreens.mutedText(
-            act, inner,
-            "One connection: Nova on this phone to Nova on your computer. This page is the standing switch — the live state, a check you can run, and the pairing door."
-        )
+        // BUILD 29 LEG 5 (owner order 2026-12-02 15:19 EST)
+        // stripped this page to nothing but its doors;
+        // BUILD 30 (his order 2026-12-02 18:56 EST) took the
+        // first door out whole: this page now holds NOTHING
+        // BUT TWO DOORS — OpenCode, Tailscale. The
+        // Status essay, the Rescue section, the "How this
+        // connection works" essay and every explainer
+        // paragraph are GONE. Each door keeps only what it
+        // needs to work: its heading, ONE status line in
+        // plain words, its pairing intake, its switches and
+        // buttons. No door borrows another's state.
+        NovaSettingsOpenCode.section(act, inner, refresh)
+        tailscaleDoor(act, inner, refresh)
+    }
 
-        // ---------- Status ----------
-        NovaScreens.section(act, inner, "Status")
+    // ---------- the Tailscale door (her own link) ----------
+
+    private fun tailscaleDoor(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        NovaScreens.section(act, inner, "Tailscale link")
         val status = NovaUi.text(act, NovaLink.statusText(act), 13.5f, act.theme.text)
         inner.addView(status)
         NovaScreens.actionButton(act, inner, "Check now") {
@@ -56,51 +77,21 @@ object NovaSettingsLink {
                 act.runOnUiThread { refresh() }
             }
         }
-
         if (NovaLink.paired()) {
-            pairedSection(act, inner, refresh, status)
+            pairedButtons(act, inner, refresh, status)
         } else {
-            unpairedSection(act, inner, refresh)
+            unpairedIntake(act, inner, refresh)
         }
-
-        // ---------- OpenMausBot (vc218, Maus Build A) ----------
-        // The second computer road on this page: the Maus
-        // host and its group seat (NovaMausLink/NovaMausSeat),
-        // with its own pairing, its own two switches, and its
-        // own honesty — nothing here borrows NovaLink's state.
-        NovaSettingsMaus.section(act, inner, refresh)
-
-        // ---------- Honest status ----------
-        NovaScreens.section(act, inner, "How this connection works")
-        NovaScreens.mutedText(
-            act, inner,
-            "This connection rides your Tailscale app — Nova has no VPN of her own."
-        )
-        NovaScreens.mutedText(
-            act, inner,
-            "If Tailscale is off or signed out, or Nova is shut out by Tailscale's per-app routing, she cannot reach your computer — and she will say so here, plainly."
-        )
-        NovaScreens.mutedText(
-            act, inner,
-            "The pair is proven only when this phone actually reaches your computer. Nothing on this page claims more than the last check found."
-        )
     }
 
     // ---------- paired ----------
 
-    private fun pairedSection(
+    private fun pairedButtons(
         act: NovaMainActivity,
         inner: LinearLayout,
         refresh: () -> Unit,
         status: android.widget.TextView
     ) {
-        NovaScreens.section(act, inner, "Your computer")
-        val host = NovaLink.endpointHost()
-        val port = NovaLink.endpointPort()
-        NovaScreens.bodyText(
-            act, inner,
-            if (host.isNotEmpty()) "Paired with $host:$port" else "Paired with your computer on port $port"
-        )
         NovaScreens.secondaryButton(act, inner, "Check connection") {
             status.text = "Checking the connection…"
             NovaLink.checkNow(act) { _, _ ->
@@ -120,11 +111,6 @@ object NovaSettingsLink {
                 }
             }
         }
-        NovaScreens.section(act, inner, "Unpair")
-        NovaScreens.mutedText(
-            act, inner,
-            "Unpairing forgets your computer and the pairing secret on this phone. You can pair again any time by scanning the code your computer shows."
-        )
         NovaScreens.dangerButton(act, inner, "Unpair") {
             unpair()
             refresh()
@@ -160,25 +146,12 @@ object NovaSettingsLink {
         rescueDraft = ""
     }
 
-    // ---------- not paired: scan first, rescue below ----------
+    // ---------- not paired: the intake (scan / paste / photo) ----------
 
-    private fun unpairedSection(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
-        NovaScreens.section(act, inner, "Pair with your computer")
-        NovaScreens.bodyText(
-            act, inner,
-            "Your computer shows a pairing code. Scan it here and the pairing is done — you type nothing, and there is no form to fill in."
-        )
+    private fun unpairedIntake(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.actionButton(act, inner, "Scan the pairing code") {
             NovaLinkScan.start(act)
         }
-
-        // The rescue: the same NOVA1- code, carried another
-        // way, for when a live scan cannot happen.
-        NovaScreens.section(act, inner, "Rescue — if scanning does not work")
-        NovaScreens.mutedText(
-            act, inner,
-            "If the camera was refused, or the code on the screen will not scan, use one of these instead. They take the same pairing code — the scan above is still the way pairing is meant to happen."
-        )
         if (rescueMessage.isNotEmpty()) {
             NovaScreens.bodyText(act, inner, rescueMessage)
         }
@@ -208,5 +181,14 @@ object NovaSettingsLink {
         NovaScreens.secondaryButton(act, inner, "Read the code from a photo") {
             NovaLinkScan.startPhotoPick(act)
         }
+    }
+
+    /** BUILD 29 LEG 6: a NOVA1- code handed to Nova (the
+     *  share sheet) lands in this door ready to pair — in
+     *  the field, with the page open; his tap on Pair
+     *  completes it. */
+    fun acceptIncomingCode(raw: String) {
+        rescueDraft = raw
+        rescueMessage = "A pairing code arrived — it stands in the field below, ready. Tap Pair with this code."
     }
 }

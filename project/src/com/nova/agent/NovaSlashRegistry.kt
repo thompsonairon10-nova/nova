@@ -157,13 +157,12 @@ object NovaSlashRegistry {
         Command("skills", group = "Skills", label = "Skills I've learned", route = Route.DOOR, target = "skills-store"),
         Command("settings", group = "Chat", label = "Open Settings", route = Route.PAGE, target = "settings"),
         Command("help", aliases = listOf("commands"), group = "Chat", label = "Show all commands", route = Route.SELF, target = "picker"),
-        // vc206 (Sections E + G3/G4): the group sheet and
-        // Sister join the command list. /sister is handled
-        // in NovaChat's slash seat (bare = open her panel;
-        // with words = his words into her thread, over her
-        // standing bus road); /group opens the group sheet
-        // through the seat's door leg.
-        Command("sister", group = "Chat", label = "Talk to Sister (words after it go to her)", route = Route.DOOR, target = "sister"),
+        // vc206 (Sections E + G3): the group sheet joins
+        // the command list — /group opens the group sheet
+        // through the seat's door leg. (The /sister command
+        // that stood beside it is out with the PC message
+        // conversation whole — build 31 §PC-MESSAGE-OUT,
+        // owner 2026-12-02 21:10 EST.)
         Command("group", group = "Chat", label = "Open the group chat", route = Route.DOOR, target = "group-sheet"),
         Command("newchat", group = "Chat", label = "Start a new chat", route = Route.DOOR, target = "new-chat")
     )

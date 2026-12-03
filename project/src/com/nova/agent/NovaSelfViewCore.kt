@@ -249,7 +249,11 @@ object NovaSelfViewCore {
         // NovaSettings arms that served only that target.
         "appearance" to ("setpage" to "appearance"),
         "memory" to ("setpage" to "memory"),
-        "voice" to ("setpage" to "voice"),
+        // BUILD 31 §TABS-OUT: the "voice" entry stood here —
+        // its target page was removed with the Voice and
+        // Avatar category, so the entry comes out with it,
+        // on the vc208 precedent directly above (a dead-page
+        // route is worse than no route).
         "keys" to ("setpage" to "keys"),
         "notifications" to ("setpage" to "notifications"),
         "wallet" to ("setpage" to "wallet"),

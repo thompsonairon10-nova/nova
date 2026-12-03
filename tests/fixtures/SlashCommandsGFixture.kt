@@ -25,12 +25,12 @@ import java.io.File
  *      no slash is duplicated; the two renamed settings
  *      slashes resolve (notifsettings / support); the Book
  *      screen (booktab) never shadows the book tool.
- *  G4 (/sister): the command resolves; the matcher carries
- *      his words as args; the seat intercepts to
- *      sisterSlashDoor; the door appends via
- *      NovaSister.append(SPEAKER_NOVA) and opens her panel
- *      bare through the face door; /group + /newchat ride
- *      the seat's door legs.
+ *  G4 (/sister): RE-PINNED at build 31 §PC-MESSAGE-OUT
+ *      (owner, 2026-12-02 21:10 EST: "Delete the pc
+ *      message") — the command, its intercept, its door
+ *      and the surfacing are all OUT; the section now
+ *      pins the absence. /group + /newchat ride the
+ *      seat's door legs as before.
  *
  * Pure legs run against production classes with the
  * connector seam driven through connectedOverrideForTests
@@ -129,8 +129,8 @@ object SlashCommandsGFixture {
         // above — it is not connector-gated, so both
         // censuses move +1: disconnected 92 -> 93 (53 tools
         // shown), all-connected 104 -> 105 (65 tools).
-        check("G3: census with nothing connected is 92 (52 tools + 10 extras + 10 screens + 20 settings pages) [vc218 §ENGINE-WIRING: 91 -> 92, the engines door joins the roster, not connector-gated, curated in NovaSlashRegistry]",
-            all.size == 92, "all=${all.size}")
+        check("G3: census with nothing connected is 89 (52 tools + 9 extras + 10 screens + 18 settings pages) [vc226 build 31: §TABS-OUT takes settings pages 20 -> 18 and §PC-MESSAGE-OUT takes the /sister extra 10 -> 9; vc218 §ENGINE-WIRING stands in the line]",
+            all.size == 89, "all=${all.size}")
         val pages = all.filter { it.route == NovaSlashRegistry.Route.PAGE }
         check("G3: every Settings category has its PAGE command (20, generated from CATEGORIES)",
             NovaSettings.CATEGORIES.all { cat ->
@@ -160,8 +160,8 @@ object SlashCommandsGFixture {
         try {
             val full = NovaSlashRegistry.all()
             val tools = full.filter { it.route == NovaSlashRegistry.Route.TOOL }
-            check("G3: all-connected census is 104 (64 tools + 40 non-tool) [vc218 §ENGINE-WIRING: 103 -> 104, the engines door joins]",
-                full.size == 104 && tools.size == 64, "all=${full.size} tools=${tools.size}")
+            check("G3: all-connected census is 101 (64 tools + 37 non-tool) [vc226 build 31: §TABS-OUT + §PC-MESSAGE-OUT take the non-tool side 40 -> 37; tools stand at 64]",
+                full.size == 101 && tools.size == 64, "all=${full.size} tools=${tools.size}")
             check("G3: EVERY tool in ALL_TOOL_NAMES has a command while connected",
                 tools.map { it.tool }.toSet() == NovaBrains.ALL_TOOL_NAMES.toSet())
             check("G3: the five standing new connector commands resolve while connected",
@@ -183,16 +183,15 @@ object SlashCommandsGFixture {
     // ---------- G4: /sister ----------
 
     private fun sisterSection() {
-        check("G4: /sister resolves as a command",
-            NovaSlashRegistry.bySlash("sister")?.target == "sister")
+        check("G4: /sister no longer resolves (build 31 §PC-MESSAGE-OUT — the PC message conversation is out whole)",
+            NovaSlashRegistry.bySlash("sister") == null)
         val m = NovaSlashTrigger.match("/sister tell her the build froze")
-        check("G4: '/sister <words>' matches with his words as args, verbatim",
-            m.kind == NovaSlashTrigger.Kind.RUN && m.command?.slash == "sister" &&
-                m.args == "tell her the build froze",
+        check("G4: '/sister <words>' matches no command",
+            m.command?.slash != "sister",
             "kind=${m.kind} args=<${m.args}>")
         val bare = NovaSlashTrigger.match("/sister")
-        check("G4: bare '/sister' matches with empty args (the panel form)",
-            bare.kind == NovaSlashTrigger.Kind.RUN && bare.args.isEmpty())
+        check("G4: bare '/sister' matches no command",
+            bare.command?.slash != "sister")
         check("G3: /group and /newchat resolve as doors",
             NovaSlashRegistry.bySlash("group")?.target == "group-sheet" &&
                 NovaSlashRegistry.bySlash("newchat")?.target == "new-chat")
@@ -238,28 +237,23 @@ object SlashCommandsGFixture {
             !picker.contains("val row = NovaUi.text(this, \"/\${cmd.slash}"))
         check("G1: the text rides INSIDE the row container",
             picker.contains("row.addView(rowText)"))
-        // G4: the seat intercept + the door + the face doors.
-        check("G4: the slash seat intercepts /sister before dispatch (its words ride the match)",
-            chat.contains("if (slashMatch.command?.slash == \"sister\")") &&
-                chat.contains("sisterSlashDoor(slashMatch.args)"))
-        val door = chat.substringAfter("private fun sisterSlashDoor").substringBefore("private fun runBusSyncTool")
-        check("G4: the door appends his words via the thread's own road (NovaSister.append, SPEAKER_NOVA, verbatim words)",
-            door.contains("NovaSister.append(dir, NovaSister.SPEAKER_NOVA, words, System.currentTimeMillis())"))
-        check("G4: the door crosses at once when the road stands open, on the bus's own sync calls",
-            door.contains("NovaBus.roadOpen(root)") && door.contains("NovaBus.runSync(") &&
-                door.contains("surfaceSisterArrivals()"))
-        check("G4: the door names the closed road plainly instead of faking a send",
-            door.contains("the bus road is closed"))
-        check("G4: bare /sister opens her panel through the face door; the face doors stand",
-            door.contains("act.openSisterPanelDoor()") &&
-                act.contains("fun openSisterPanelDoor()") && act.contains("fun openGroupPanelDoor()"))
+        // G4: /sister — OUT whole (build 31 §PC-MESSAGE-OUT): no
+        // intercept, no door, no surfacing; the bus road itself stands.
+        check("G4: no /sister intercept stands in the slash seat",
+            !chat.contains("sisterSlashDoor") && !chat.contains("surfaceSisterArrivals"))
+        check("G4: NovaChat carries no Sister machinery at all",
+            !chat.contains("NovaSister"))
+        check("G4: the face door for the Sister panel is gone; the group door stands",
+            !act.contains("openSisterPanelDoor") && act.contains("fun openGroupPanelDoor()"))
+        check("G4: the bus_sync tool stands (the bus road is not the message surface)",
+            chat.contains("private fun runBusSyncTool"))
         check("G3: the seat splits setpage: targets into show's two arguments",
             chat.contains("outcome.target.startsWith(\"setpage:\")") && chat.contains("act.show(\"setpage\", key)"))
         check("G3: the seat's door legs open the group sheet and start a new chat",
             chat.contains("\"group-sheet\"") && chat.contains("act.openGroupPanelDoor()") &&
                 chat.contains("\"new-chat\""))
-        check("G4: a picker tap on /sister fills it for his words",
-            act.contains("if (cmd.slash == \"sister\")") && act.contains("val fill = \"/sister \""))
+        check("G4: no picker fill for /sister stands",
+            !act.contains("val fill = \"/sister \""))
         check("G3: the registry generates the settings pages from CATEGORIES (no hand list to drift)",
             reg.contains("NovaSettings.CATEGORIES.map"))
         check("G2: the registry sorts the live list by shown name",
