@@ -84,6 +84,9 @@ object NovaCabinetPage {
             "Everything she keeps, in one place — what she remembers, the laws she stands under, her logs, what she has learned, and what she is holding. " +
                 NovaCabinetHome.creatorLine(index.optLong("builtAt", 0L)) + "."
         )
+        NovaScreens.secondaryButton(act, inner, "Engine Workshop — connected modules and recent jobs") {
+            act.show("setpage", "engineworkshop")
+        }
         if (status.isNotEmpty()) {
             NovaScreens.bodyText(act, inner, status)
         }

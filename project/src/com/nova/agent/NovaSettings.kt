@@ -180,6 +180,7 @@ object NovaSettings {
         // logo's door) and the Check-ins page — branches only,
         // no CATEGORIES entries, per the archive precedent.
         "cabinet" -> "Cabinet"
+        "engineworkshop" -> "Engine Workshop"
         "checkins" -> "Check-ins"
         // BUILD 94: the Logs tab's title (the old "archive"
         // key resolves here through the alias above).
@@ -552,6 +553,7 @@ object NovaSettings {
             // preferences, not records: they stand on their own
             // page, the "checkins" route below.)
             "cabinet" -> NovaCabinetPage.cabinetPage(act, inner, "", refresh)
+            "engineworkshop" -> NovaEngineWorkshopPage.page(act, inner, refresh)
             "memory" -> NovaCabinetPage.cabinetPage(act, inner, "memory", refresh)
             "rollback" -> NovaCabinetPage.cabinetPage(act, inner, "rollback", refresh)
             "checkins" -> NovaSettingsMemory.checkinsPage(act, inner, refresh)

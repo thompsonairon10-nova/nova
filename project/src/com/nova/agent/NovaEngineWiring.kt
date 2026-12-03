@@ -28,8 +28,8 @@ import org.json.JSONObject
  * and record; they never drive.
  *
  * F1 — THE CHAT TOOL DOOR. The `engines` tool addresses the
- * registry from chat: list the 18 engines, start a registry
- * job by engine name, stop a job (or all), read the ledger.
+ * registry from chat: list the 18 engines, reserve a registry
+ * seat, run an allowlisted task, stop a job (or all), read the ledger.
  * The door works the registry + ledger exactly as they stand;
  * a started job is a ledger record holding the engine's seat —
  * the reply names that plainly, never a fake run.
@@ -320,6 +320,62 @@ object NovaEngineWiring {
         return NovaEngines.EngineId.values().firstOrNull { it.name == norm }
     }
 
+    /** The task operations the workshop may offer. Kept beside
+     *  the route table so the UI cannot advertise an unconnected
+     *  action. Scheduler and router remain loop services. */
+    fun operationsFor(engine: NovaEngines.EngineId): List<String> = when (engine) {
+        NovaEngines.EngineId.CREATIVE -> listOf("design")
+        NovaEngines.EngineId.REASONING -> listOf("reason")
+        NovaEngines.EngineId.PLANNING -> listOf("plan")
+        NovaEngines.EngineId.CODEGEN -> listOf("inspect", "prepare", "build")
+        NovaEngines.EngineId.TOOL_FACTORY -> listOf("list", "create", "invoke")
+        NovaEngines.EngineId.DEBUGGER -> listOf("diagnose")
+        NovaEngines.EngineId.EXECUTION -> listOf("shell")
+        NovaEngines.EngineId.BROWSER -> listOf("job", "search", "fetch")
+        NovaEngines.EngineId.SCREEN -> listOf("phone", "drive", "view")
+        NovaEngines.EngineId.API -> listOf("call", "read", "list")
+        NovaEngines.EngineId.MEMORY -> listOf("save", "files")
+        NovaEngines.EngineId.LEARNING -> listOf("skills")
+        NovaEngines.EngineId.MULTI_AGENT -> listOf("invoke", "swarm", "workflow", "define", "manage")
+        NovaEngines.EngineId.SCHEDULER, NovaEngines.EngineId.ROUTER -> emptyList()
+        NovaEngines.EngineId.DEPLOYMENT -> listOf("project", "app", "verify")
+        NovaEngines.EngineId.RECOVERY -> listOf("maintain", "evolve", "fetch", "install", "status", "cancel")
+        NovaEngines.EngineId.PLUGIN -> listOf("marketplace", "api", "resource")
+    }
+
+    /** Map one workshop operation to its existing tool door.
+     *  Null means it is a direct core or an internal service. */
+    fun toolFor(engine: NovaEngines.EngineId, operation: String): String? = when (engine) {
+        NovaEngines.EngineId.CODEGEN -> mapOf("inspect" to "self_maintain", "prepare" to "self_maintain", "build" to "self_maintain")[operation]
+        NovaEngines.EngineId.TOOL_FACTORY -> if (operation in setOf("list", "create", "invoke")) "snaga_bridge" else null
+        NovaEngines.EngineId.DEBUGGER -> null
+        NovaEngines.EngineId.EXECUTION -> if (operation == "shell") "shell" else null
+        NovaEngines.EngineId.BROWSER -> mapOf("job" to "browser_job", "search" to "web_search", "fetch" to "web_fetch")[operation]
+        NovaEngines.EngineId.SCREEN -> mapOf("phone" to "phone_hands", "drive" to "self_drive", "view" to "self_view")[operation]
+        NovaEngines.EngineId.API -> mapOf("call" to "call_mcp_tool", "read" to "read_resource", "list" to "list_resources")[operation]
+        NovaEngines.EngineId.MEMORY -> mapOf("save" to "nova_tabs", "files" to "device_files")[operation]
+        NovaEngines.EngineId.LEARNING -> if (operation == "skills") "skill_shelf" else null
+        NovaEngines.EngineId.MULTI_AGENT -> mapOf("invoke" to "invoke_subagent", "swarm" to "swarm", "workflow" to "run_workflow", "define" to "define_subagent", "manage" to "manage_subagents")[operation]
+        NovaEngines.EngineId.DEPLOYMENT -> mapOf("project" to "build_project", "app" to "build_app", "verify" to "verify_signed_app")[operation]
+        NovaEngines.EngineId.RECOVERY -> mapOf("maintain" to "self_maintain", "evolve" to "self_evolve", "fetch" to "nova_update", "install" to "nova_update", "status" to "nova_update", "cancel" to "nova_update")[operation]
+        NovaEngines.EngineId.PLUGIN -> mapOf("marketplace" to "search_marketplace", "api" to "call_mcp_tool", "resource" to "read_resource")[operation]
+        NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING,
+        NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.SCHEDULER,
+        NovaEngines.EngineId.ROUTER -> null
+    }
+
+    /** The shared workshop census records real use as it happens;
+     *  opening the screen never fabricates a live engine heartbeat. */
+    fun recordWorkshopActivity(engine: NovaEngines.EngineId, turnId: String, jobId: String, operation: String, state: String, nowMs: Long) {
+        try {
+            val id = engine.name.lowercase()
+            val title = NovaEngines.descriptor(engine).title
+            NovaOmegaCore.register(id, title, nowMs)
+            NovaOmegaCore.heartbeat(id, "$state · job $jobId", nowMs)
+            NovaOmegaCore.boardWrite(turnId, id, "job.$jobId", "$state · $operation", nowMs)
+        } catch (e: Exception) { }
+    }
+
     /** The `engines` tool's registry logic, pure over the ledger:
      *  list / start / stop / ledger. Task execution is bound at
      *  NovaChat because it needs the live router and tool doors. */
@@ -335,7 +391,7 @@ object NovaEngineWiring {
                     if (live > 0) sb.append(" — ").append(live).append(" job(s) live")
                     sb.append('\n')
                 }
-                sb.append("Run a task with action=run, engine=<name>, task=<goal or problem>; start only records a seat. Stop with action=stop and job=<id> (or engine=<name>, or job=all).")
+                sb.append("Run a task with action=run, engine=<name>, operation=<supported operation>, task=<goal or problem>, and optional arguments=<JSON object>; start only records a seat. Stop with action=stop and job=<id> (or engine=<name>, or job=all).")
                 sb.toString().trim()
             }
             "start" -> {
@@ -382,7 +438,7 @@ object NovaEngineWiring {
                 }
                 sb.toString().trim()
             }
-            else -> "The engines door takes action=list, action=start (ledger only), action=run (engine=<name>, task=<text>), action=stop (job=<id>, engine=<name>, or job=all), or action=ledger."
+            else -> "The engines door takes action=list, action=start (ledger only), action=run (engine=<name>, operation=<name>, task=<text>, optional arguments=<JSON object>), action=stop (job=<id>, engine=<name>, or job=all), or action=ledger."
         }
     }
 

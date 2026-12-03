@@ -147,6 +147,14 @@ object EnginesWiringFixture {
         val door = NovaEngines.EngineLedger()
         val list = NovaEngineWiring.toolCore("list", "", "", door, 1_000L)
         ok(NovaEngines.DESCRIPTORS.all { list.contains(it.id.name.lowercase()) && list.contains(it.title) }, "list names all 18 engines with their titles")
+        val directEngines = setOf(NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.DEBUGGER)
+        val taskEngines = NovaEngines.DESCRIPTORS.filter { NovaEngineWiring.operationsFor(it.id).isNotEmpty() }
+        ok(taskEngines.size == 16 && taskEngines.all { d ->
+            NovaEngineWiring.operationsFor(d.id).all { op -> d.id in directEngines || NovaEngineWiring.toolFor(d.id, op) != null }
+        }, "the workshop connects all 16 task engines to a direct core or an allowlisted tool route")
+        ok(NovaEngineWiring.operationsFor(NovaEngines.EngineId.SCHEDULER).isEmpty() &&
+            NovaEngineWiring.operationsFor(NovaEngines.EngineId.ROUTER).isEmpty(),
+            "scheduler and router remain internal services")
         val started = NovaEngineWiring.toolCore("start", "planning", "", door, 1_100L)
         val doorJobs = door.jobsFor(NovaEngines.EngineId.PLANNING)
         ok(doorJobs.size == 1 && doorJobs[0].state == NovaEngines.JobState.RUNNING && started.contains(doorJobs[0].jobId), "start admits a RUNNING job and names its id")
@@ -217,6 +225,8 @@ object EnginesWiringFixture {
         println("== the source seams ==")
         val chat = src("NovaChat.kt")
         val brains = src("NovaBrains.kt")
+        val wiring = src("NovaEngineWiring.kt")
+        val workshop = src("NovaEngineWorkshopPage.kt")
         ok(chat.contains("NovaEngineWiring.onWorkCall(ctx, c.name)"), "NovaChat's work funnel carries the plan-gate seam")
         ok(chat.contains("NovaEngineWiring.onWorkResult(ctx, c.name, resultText)"), "NovaChat's work funnel carries the outcome seam")
         ok(chat.contains("NovaEngineWiring.onTurnSettle(ctx)"), "NovaChat's settle carries the verdict seam")
@@ -225,11 +235,19 @@ object EnginesWiringFixture {
             "executeTool dispatches task runs and preserves registry actions")
         ok(chat.contains("private fun runEngineTask(ctx: NovaTurnContext, args: JSONObject)") &&
             chat.contains("NovaEngineBrains.planFor(task") && chat.contains("NovaEngineBrains.reasonAbout(task") &&
-            chat.contains("NovaEngineBrains.designBot(task") && chat.contains("executeTool(ctx, child)"),
-            "task runs use the three validated cores or re-enter the ordinary tool funnel")
-        ok(chat.contains("private fun engineTool(engine: NovaEngines.EngineId, operation: String)") &&
-            chat.contains("EngineId.SCHEDULER, NovaEngines.EngineId.ROUTER"),
-            "module-backed tasks are allowlisted and internal services have no standalone route")
+            chat.contains("NovaEngineBrains.designBot(task") && chat.contains("NovaDiagnose.start(storeDir, symptom)") &&
+            chat.contains("executeTool(ctx, child)"),
+            "task runs use validated cores or re-enter the ordinary tool funnel")
+        ok(wiring.contains("fun operationsFor(engine: NovaEngines.EngineId)") &&
+            wiring.contains("fun toolFor(engine: NovaEngines.EngineId, operation: String)") &&
+            wiring.contains("EngineId.SCHEDULER, NovaEngines.EngineId.ROUTER") &&
+            chat.contains("NovaEngineWiring.recordWorkshopActivity(engine, ctx.turnId"),
+            "the workshop route table is centralized and task activity reaches the shared board")
+        ok(workshop.contains("fun page(act: NovaMainActivity") && workshop.contains("Run in workshop") &&
+            workshop.contains("NovaChat.sendUser(") &&
+            src("NovaCabinetPage.kt").contains("Engine Workshop — connected modules and recent jobs") &&
+            src("NovaSettings.kt").contains("NovaEngineWorkshopPage.page(act, inner, refresh)"),
+            "the Cabinet opens the native engine workshop, with task forms routed through chat")
         ok(brains.contains("\"engines\"") && brains.contains("toolOaEngines()") && brains.contains("toolGEngines()"), "NovaBrains carries the door's name + both provider schemas")
         ok(File(root, "project/src/com/nova/agent/NovaEngineWiring.kt").isFile, "the wiring stands as its own production file")
 
