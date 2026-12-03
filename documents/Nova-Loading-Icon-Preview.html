@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nova — Loading Icon Preview (Terminal Style)</title>
+<style>
+  html, body { background: #07090D; margin: 0; padding: 0; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Optimistic AI VF", system-ui, -apple-system, sans-serif;
+    color: #E8EAF2; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 28px 12px 40px;
+  }
+  .caption { color: #8A90A6; font-size: 13px; letter-spacing: .04em; margin-bottom: 6px; text-transform: uppercase; text-align: center; }
+  .caption b { color: #C9CCDE; font-weight: 600; }
+  .hint { color: #565D75; font-size: 13px; margin-bottom: 14px; text-align: center; }
+
+  .phone {
+    width: 390px; max-width: 94vw; background: #0B0E14;
+    border: 1px solid #1D2231; border-radius: 34px; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 6px #05070A;
+  }
+  .hdr { display: flex; align-items: center; justify-content: center; padding: 20px 0 12px; position: relative; }
+  .logo { width: 68px; height: 68px; }
+  .hdr .ver { position: absolute; right: 18px; top: 34px; font-size: 11px; color: #565D75; letter-spacing: .05em; }
+  .body { padding: 6px 20px 0; }
+  .owner { padding: 2px 2px 0; font-size: 15px; line-height: 1.45; color: #DDE1F0; margin-bottom: 14px; }
+  .plan { font-size: 15px; line-height: 1.55; color: #E8EAF2; margin: 0 2px 8px; }
+  .plan .dim { color: #9AA1B8; }
+
+  /* the loading agent message — terminal style */
+  .term {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 15px; color: #C9F2D8; padding: 10px 2px 4px; min-height: 118px;
+  }
+  .term .prompt { color: #8B7CF6; }
+  .term .cmd { color: #E8EAF2; }
+  .term .out { color: #7EE2A8; white-space: pre; }
+  .term .dim { color: #4E7A5F; }
+  .cursor { display: inline-block; width: 9px; height: 17px; background: #7EE2A8; vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .spin { display: inline-block; color: #7EE2A8; width: 1ch; }
+  .dots span { animation: dotfade 1.2s infinite; display: inline-block; }
+  .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes dotfade { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
+  .scan { color: #7EE2A8; letter-spacing: 2px; }
+  .answered { display: none; font-size: 15px; line-height: 1.55; color: #E8EAF2; padding-top: 10px; font-family: "Optimistic AI VF", system-ui, sans-serif; }
+
+  .composer {
+    margin: 16px; border: 1.5px solid #2A6FDB; border-radius: 20px; padding: 13px 16px;
+    color: #6B7390; font-size: 15px; display: flex; justify-content: space-between; align-items: center;
+    background: rgba(42,111,219,.05);
+  }
+  .foot { display: flex; justify-content: space-between; padding: 0 22px 16px; color: #565D75; font-size: 12.5px; }
+
+  .picker { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; max-width: 430px; }
+  .pick {
+    background: #171C2A; color: #C6CBDD; border: 1px solid #2A3350; border-radius: 999px;
+    padding: 8px 14px; font-size: 13.5px; cursor: pointer; font-family: ui-monospace, Menlo, monospace;
+  }
+  .pick:hover { border-color: #7EE2A8; }
+  .pick.sel { border-color: #7EE2A8; color: #C9F2D8; background: rgba(126,226,168,.08); }
+  .pick:focus-visible, .btn:focus-visible { outline: 2px solid #8B7CF6; outline-offset: 2px; }
+  .controls { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+  .btn {
+    background: #171C2A; color: #DDE1F0; border: 1px solid #2A3350; border-radius: 999px;
+    padding: 9px 18px; font-size: 14px; cursor: pointer; font-family: inherit;
+  }
+  .btn.primary { background: rgba(139,124,246,.16); border-color: rgba(139,124,246,.5); color: #CFC8FF; }
+  @media (prefers-reduced-motion: reduce) { .cursor, .dots span { animation: none; } }
+</style>
+</head>
+<body>
+  <div class="caption">Interactive preview — <b>her loading icons, your picks</b></div>
+  <div class="hint">Your pick, live: ONE working icon — the braille spinner — for everything, turning through her logo colours</div>
+
+  <div class="phone">
+    <div class="hdr">
+      <svg class="logo" viewBox="0 0 48 48" fill="none" aria-label="Nova logo">
+        <circle cx="24" cy="24" r="21" stroke="#8B7CF6" stroke-width="2.5"/>
+        <path d="M15 33V15l18 18V15" stroke="#E8EAF2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="3" fill="#8B7CF6"/>
+      </svg>
+      <div class="ver">preview</div>
+    </div>
+
+    <div class="body">
+      <div class="owner">What's the weather doing this weekend?</div>
+
+      <div class="term" id="term" aria-live="polite"></div>
+      <div class="answered" id="answered">Sun's out Saturday, rain rolling in Sunday afternoon — Saturday's your day if you're planning anything outside.</div>
+    </div>
+
+    <div class="composer"><span>Message Nova</span><span style="color:#8B7CF6">●</span></div>
+    <div class="foot"><span>Show her work live — on</span><span>Main seat · Muse Ember</span></div>
+  </div>
+
+  <div class="picker">
+    <button class="pick sel" data-style="code">⠋ · braille — everything</button>
+  </div>
+  <div class="controls">
+    <button class="btn primary" id="replay">↻ Replay the load</button>
+  </div>
+
+<script>
+  const term = document.getElementById('term');
+  const answered = document.getElementById('answered');
+  const ownerEl = document.querySelector('.owner');
+  // her logo colours — the spinners turn through these
+  const LOGO_COLORS = ['#8B7CF6', '#A78BFA', '#C4B5FD', '#E8EAF2', '#6D5DF0'];
+  let style = 'chat';
+  let frameTimer = null, landTimer = null;
+
+  const scenes = {
+    chat: {
+      owner: "What's the weather doing this weekend?",
+      head: '<span class="prompt">nova&gt;</span> <span class="cmd">thinking</span>',
+      tail: '<span class="dim"># reading the sky for you</span>',
+      frames: ['|', '/', '—', '\\'],
+      answer: "Sun's out Saturday, rain rolling in Sunday afternoon — Saturday's your day if you're planning anything outside."
+    },
+    code: {
+      owner: 'The model picker is stale — it never shows the new models. Fix it.',
+      head: '<span class="prompt">nova&gt;</span> <span class="cmd">debugging</span>',
+      tail: '<span class="dim"># tracing the picker to its source</span>',
+      frames: ['⠋','⠙','⠹','⠸','⠼','⠴','⠦','⠧','⠇','⠏'],
+      answer: "Found it — the picker reads a baked list that never refreshes. I wired it to the live catalog and verified all 612 models show. Fixed."
+    }
+  };
+
+  function render(i) {
+    const s = scenes[style];
+    const f = s.frames[i % s.frames.length];
+    const c = LOGO_COLORS[i % LOGO_COLORS.length];
+    term.innerHTML = s.head + '<br><span class="out"><span class="spin" style="color:' + c + '">' + f + '</span> working on it</span><br>' + s.tail;
+  }
+  function play() {
+    clearInterval(frameTimer); clearTimeout(landTimer);
+    const s = scenes[style];
+    ownerEl.textContent = s.owner;
+    answered.textContent = s.answer;
+    answered.style.display = 'none';
+    term.style.display = '';
+    let i = 0; render(0);
+    frameTimer = setInterval(() => { i++; render(i); }, 110);
+    landTimer = setTimeout(() => {
+      clearInterval(frameTimer);
+      term.style.display = 'none';
+      answered.style.display = 'block';
+    }, 3600);
+  }
+  document.getElementById('picker').addEventListener('click', e => {
+    const b = e.target.closest('.pick'); if (!b) return;
+    document.querySelectorAll('.pick').forEach(p => p.classList.remove('sel'));
+    b.classList.add('sel');
+    style = b.dataset.style;
+    play();
+  });
+  document.getElementById('replay').addEventListener('click', play);
+  play();
+</script>
+</body>
+</html>
