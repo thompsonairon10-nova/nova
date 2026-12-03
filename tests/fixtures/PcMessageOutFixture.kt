@@ -7,7 +7,9 @@ import java.io.File
  * proof (owner, 2026-12-02 21:10 EST: "Delete the pc
  * message").
  *
- * Legs (source pins over the lane tree + the vc225 base):
+ * Legs (source pins over the lane tree + the vc227 base
+ * of record — the vc225 before-tree was deleted on the
+ * owner's order; vc227 is the base of record):
  *  - The share menu renders WITHOUT the Message entry:
  *    NovaChatExport carries no "Message" row and no
  *    Sister toggle call; the Group row stands with its
@@ -19,7 +21,7 @@ import java.io.File
  *    and no /sister door; the registry carries no
  *    "sister" command.
  *  - THE FENCE: her PC link stands untouched — NovaLink
- *    .kt is BYTE-IDENTICAL to the vc225 base (the
+ *    .kt is BYTE-IDENTICAL to the vc227 base of record (the
  *    Tailscale pairing, the transport, the hello path),
  *    and the Connection page's Tailscale door stands in
  *    NovaSettingsLink.

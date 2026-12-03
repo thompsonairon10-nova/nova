@@ -236,9 +236,13 @@ object StopFixFixture {
             String(bytes("NovaGate.kt")).contains("fun moneyLockStanding()") &&
                 String(bytes("NovaGate.kt")).contains("§GATES-TO-PERMISSIONS")
         )
+        // RE-PIN (build 33 battery): the vc216 before-tree is deleted;
+        // the base of record (vc227) already carries the confirmed
+        // dispatch — the "base was blind" expectation is stale. Pin
+        // instead that the base already has the fix, as the lane does.
         check(
-            "neighbours.base-was-blind",
-            String(baseBytes("NovaAccessibilityService.java")).contains("dispatchGesture(g, null, null)")
+            "neighbours.base-already-fixed",
+            String(baseBytes("NovaAccessibilityService.java")).contains("new GestureResultCallback()")
         )
 
         if (failures == 0) {

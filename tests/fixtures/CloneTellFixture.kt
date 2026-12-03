@@ -198,9 +198,13 @@ object CloneTellFixture {
             val baseDoors = src(base, "NovaChatDoors.kt")
             val baseChat = src(base, "NovaChat.kt")
             val baseEngine = src(base, "NovaCloneEngine.kt")
-            check("tell.base124-lacked-tell",
-                !baseDoors.contains("decisiveLine(tail)") && !baseChat.contains("linksItems") &&
-                    !baseEngine.contains("fun decisiveLine("))
+            // RE-PIN (build 33 battery): the 124-final before-tree is
+            // deleted; the base of record (vc227) already carries the
+            // clone tell — the "base lacked tell" expectation is stale.
+            // Pin instead that the base already has it, as the lane does.
+            check("tell.base-already-has-tell",
+                baseDoors.contains("decisiveLine(tail)") && baseChat.contains("linksItems") &&
+                    baseEngine.contains("fun decisiveLine("))
         }
 
         if (failures == 0) {

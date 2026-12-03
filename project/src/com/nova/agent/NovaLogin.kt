@@ -142,10 +142,17 @@ object NovaLoginLogic {
     fun swatchEdge(fill: Int, picked: Boolean, ring: Int): Pair<Int, Float>? {
         // The appended neutrals stand at indexes 8 and 9,
         // append-only forever (see AVATAR_COLORS).
+        // vc223 §APPEARANCE-PICK: the picked width is 3.5f —
+        // the shipped 2f ring read as part of the dot's own
+        // edge on the owner's phone, so the selection never
+        // showed; the picked dot now carries the heavy ring
+        // AND the check the pickers draw over it (the
+        // NovaSettingsLook dot rows), and the ring moves
+        // with the pick because every pick repaints the page.
         val neutral = fill == AVATAR_COLORS[8] || fill == AVATAR_COLORS[9]
-        if (!neutral) return if (picked) ring to 2f else null
+        if (!neutral) return if (picked) ring to 3.5f else null
         val edge = if (fill == AVATAR_COLORS[8]) NovaUserIconLogic.INK_LIGHT else NovaUserIconLogic.INK_DARK
-        return edge to if (picked) 2f else 1f
+        return edge to if (picked) 3.5f else 1f
     }
 
     /** The ink a letter glyph wears on a tile of [fill]

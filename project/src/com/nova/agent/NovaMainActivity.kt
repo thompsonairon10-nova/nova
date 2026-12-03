@@ -1,5 +1,9 @@
 package com.nova.agent
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
@@ -10,6 +14,7 @@ import android.provider.MediaStore
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.OvershootInterpolator
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -401,7 +406,16 @@ class NovaMainActivity : Activity() {
         val face = NovaOpeningFace.state(onChat = screen == "chat", chatEmpty = opening)
         val on = face.opening
         openingFaceOn = on
+        // BUILD 33 §MOTIONSITES (leg D): her face/logo page
+        // — the opening banner — rises in on the one
+        // transition that opens it (GONE -> VISIBLE). A
+        // renderChat reconcile that finds it already
+        // standing never replays the rise; the thread, the
+        // composer, the top bar and the steps form are
+        // untouched by this line.
+        val bannerWasShown = openingBanner?.visibility == View.VISIBLE
         openingBanner?.visibility = if (face.bannerShown) View.VISIBLE else View.GONE
+        if (face.bannerShown && !bannerWasShown) openingBanner?.let { NovaMotion.riseIn(it) }
         applyOpeningMark(face)
         if (on) {
             // The greeting + the top-right icon are re-derived
@@ -516,6 +530,12 @@ class NovaMainActivity : Activity() {
     private var stepListRowsBox: LinearLayout? = null
     private var stepListOpen = false
     private var stepListSig: String = ""
+    /** vc224 §STEPS-STAY: how many record rows the step
+     *  list last rendered — the drive's freeze read
+     *  (NovaUnderLogo.stepListFreezes): once a turn's rows
+     *  stand in the list, the settle's drain of the live
+     *  ledger must not empty them. */
+    private var stepListRowCount: Int = 0
     // vc206 (Section E): the group chat sheet — its own composer + thread.
     private var groupPanel: LinearLayout? = null
     private var groupPanelScroll: android.widget.ScrollView? = null
@@ -533,6 +553,23 @@ class NovaMainActivity : Activity() {
     private var groupPanelDm: String? = null
     private var dmShownVersion: Long = -1L
     private var dmLive: Boolean? = null
+    // BUILD 33 §GROUP-BUBBLE: the room rides as a bubble
+    // on the ROOT FrameLayout (above the chat column) —
+    // its scrim, its running motion, the pop watch's
+    // bookkeeping (per-thread versions primed on the
+    // first tick, the seen watermark, the unread count
+    // the top-bar badge reads), and the top-bar Group
+    // button + badge it drives.
+    private var groupScrim: View? = null
+    private var groupPanelAnim: Animator? = null
+    private var groupPopPrimed: Boolean = false
+    private var groupWatchGroupVersion: Long = -1L
+    private var groupWatchDmVersion: Long = -1L
+    private var groupWatchOcVersion: Long = -1L
+    private var groupSeenWatermark: Long = 0L
+    private var groupUnread: Int = 0
+    private var groupBtn: FrameLayout? = null
+    private var groupBtnBadge: TextView? = null
     // BUILD 31 (room additions): the job board's shown
     // version, the room asks' shown signature (either
     // door's answer re-reads the same standing record),
@@ -684,22 +721,251 @@ class NovaMainActivity : Activity() {
         if (groupPanelOpen) closeGroupPanel() else openGroupPanelDoor()
     }
 
+    /** BUILD 33 §GROUP-BUBBLE — the bubble's open: the
+     *  scrim fades in (300 ms) while the panel rises from
+     *  26dp / .94 / transparent to identity in 540 ms on
+     *  an OvershootInterpolator, pivoting on its
+     *  bottom-centre; its height at open is 66% of the
+     *  display. A running motion is cancelled first.
+     *  The watermark + unread clear on open. */
     private fun openGroupPanel() {
         if (screen != "chat") return
         groupPanelOpen = true
-        groupPanel?.visibility = View.VISIBLE
+        groupUnread = 0
+        groupSeenWatermark = System.currentTimeMillis()
+        refreshGroupBtn()
+        val panel = groupPanel ?: return
+        val dispH = resources.displayMetrics.heightPixels
+        val lp = panel.layoutParams as? FrameLayout.LayoutParams
+        if (lp != null) {
+            lp.height = (dispH * 0.66).toInt()
+            panel.layoutParams = lp
+        }
+        cancelGroupPanelAnim()
+        panel.visibility = View.VISIBLE
+        val scrim = groupScrim
+        scrim?.visibility = View.VISIBLE
         refreshGroupPanel(scrollToEnd = true)
+        // BUILD 33 §MOTIONSITES (leg D): the room's interior
+        // staggers on open — the tab row, the board cards,
+        // the roster, the DM chips, the quiet switches, the
+        // thread — from this open call site only, so a new
+        // message landing (refreshGroupPanel on its own)
+        // never re-staggers the floor. The bubble's own
+        // open/close motion below (540 / 26dp / .94 / 300,
+        // close 380 / 18dp / .97) is untouched.
+        groupPanelBody?.let { NovaMotion.staggerChildren(it) }
+        panel.pivotX = if (panel.width > 0) panel.width / 2f else resources.displayMetrics.widthPixels / 2f
+        panel.pivotY = panel.height.toFloat()
+        panel.translationY = NovaUi.dp(this, 26).toFloat()
+        panel.scaleX = 0.94f
+        panel.scaleY = 0.94f
+        panel.alpha = 0f
+        scrim?.alpha = 0f
+        val set = AnimatorSet()
+        val anims = ArrayList<Animator>()
+        anims.add(ObjectAnimator.ofFloat(panel, "translationY", 0f).setDuration(540))
+        anims.add(ObjectAnimator.ofFloat(panel, "scaleX", 1f).setDuration(540))
+        anims.add(ObjectAnimator.ofFloat(panel, "scaleY", 1f).setDuration(540))
+        anims.add(ObjectAnimator.ofFloat(panel, "alpha", 1f).setDuration(540))
+        if (scrim != null) anims.add(ObjectAnimator.ofFloat(scrim, "alpha", 1f).setDuration(300))
+        set.playTogether(anims)
+        set.interpolator = OvershootInterpolator()
+        groupPanelAnim = set
+        set.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                // A cancelled open is owned by whoever
+                // cancelled it (its own start values stand);
+                // a finished open lands exactly on identity.
+                if (groupPanelAnim !== set) return
+                groupPanelAnim = null
+                resetGroupPanelTransforms(panel)
+            }
+        })
+        set.start()
     }
 
     /** GROUP SHEET — hide: the tab's second tap, a swipe
-     *  down on the sheet, or leaving the chat screen. */
+     *  down on the sheet, a drag down on its header, a
+     *  tap on its scrim, or leaving the chat screen.
+     *  BUILD 33 §GROUP-BUBBLE: the hide is a motion now —
+     *  380 ms down to 18dp / .97 / transparent, then
+     *  GONE with the transforms reset — but a panel that
+     *  is already hidden (or never built) hides at once,
+     *  so every shipped close caller (the composer bar's
+     *  tap included) keeps working exactly as before. */
     private fun closeGroupPanel() {
         groupPanelOpen = false
         // BUILD 31 §GROUP-DM: the sheet always reopens on
         // the room floor; a DM is entered by its member's
         // tap, per open.
         groupPanelDm = null
-        groupPanel?.visibility = View.GONE
+        cancelGroupPanelAnim()
+        val panel = groupPanel
+        val scrim = groupScrim
+        if (panel == null || panel.visibility != View.VISIBLE) {
+            panel?.visibility = View.GONE
+            if (panel != null) resetGroupPanelTransforms(panel)
+            scrim?.visibility = View.GONE
+            return
+        }
+        panel.pivotX = if (panel.width > 0) panel.width / 2f else resources.displayMetrics.widthPixels / 2f
+        panel.pivotY = panel.height.toFloat()
+        val set = AnimatorSet()
+        val anims = ArrayList<Animator>()
+        anims.add(ObjectAnimator.ofFloat(panel, "translationY", NovaUi.dp(this, 18).toFloat()).setDuration(380))
+        anims.add(ObjectAnimator.ofFloat(panel, "scaleX", 0.97f).setDuration(380))
+        anims.add(ObjectAnimator.ofFloat(panel, "scaleY", 0.97f).setDuration(380))
+        anims.add(ObjectAnimator.ofFloat(panel, "alpha", 0f).setDuration(380))
+        if (scrim != null) anims.add(ObjectAnimator.ofFloat(scrim, "alpha", 0f).setDuration(380))
+        set.playTogether(anims)
+        var cancelled = false
+        set.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationCancel(animation: Animator) {
+                cancelled = true
+            }
+
+            override fun onAnimationEnd(animation: Animator) {
+                // A cancelled close is owned by whoever
+                // cancelled it (the open's start values
+                // stand); a finished close hides the panel
+                // and resets its transforms for the next open.
+                if (cancelled) return
+                if (groupPanelAnim !== set) return
+                groupPanelAnim = null
+                panel.visibility = View.GONE
+                scrim?.visibility = View.GONE
+                resetGroupPanelTransforms(panel)
+                if (scrim != null) scrim.alpha = 1f
+            }
+        })
+        groupPanelAnim = set
+        set.start()
+    }
+
+    /** BUILD 33 §GROUP-BUBBLE: cancel the bubble's
+     *  running motion, if any. The field is cleared
+     *  BEFORE the cancel lands, so a listener firing
+     *  synchronously inside cancel() sees a stale set
+     *  and stands down — the canceller owns the end. */
+    private fun cancelGroupPanelAnim() {
+        val anim = groupPanelAnim
+        groupPanelAnim = null
+        try {
+            anim?.cancel()
+        } catch (e: Exception) {
+        }
+    }
+
+    /** BUILD 33 §GROUP-BUBBLE: the panel's resting
+     *  transforms — identity, so the next open starts
+     *  from its own start values and no close ever
+     *  leaves a shrunk or faded panel behind. */
+    private fun resetGroupPanelTransforms(panel: LinearLayout) {
+        panel.translationY = 0f
+        panel.scaleX = 1f
+        panel.scaleY = 1f
+        panel.alpha = 1f
+    }
+
+    /** BUILD 33 §GROUP-ICON: the top-bar Group button's
+     *  one refresh — chat-only (the same stand-down
+     *  openBtn gets in show()), and the badge, a 16dp
+     *  primary circle count at the glyph's top-right,
+     *  GONE at zero. Called from show(), from open, and
+     *  from the pop watch. */
+    private fun refreshGroupBtn() {
+        val btn = groupBtn ?: return
+        val badge = groupBtnBadge ?: return
+        btn.visibility = if (screen == "chat") View.VISIBLE else View.GONE
+        badge.visibility = if (groupUnread > 0) View.VISIBLE else View.GONE
+        if (groupUnread > 0) badge.text = if (groupUnread > 99) "99+" else groupUnread.toString()
+    }
+
+    /** BUILD 33 §GROUP-BUBBLE — the pop watch's read:
+     *  the newest arrival across the room floor, the
+     *  OpenCode direct thread, and every DM thread (the
+     *  DM-able roster's threads), via
+     *  NovaGroupChat.newestArrival. Null when no thread
+     *  holds a line. */
+    private fun newestGroupArrival(): NovaGroupChat.Arrival? {
+        val dir = NovaStore.storeFile(applicationContext).parentFile
+            ?: java.io.File(filesDir, NovaStore.STORE_DIR)
+        val room = try {
+            NovaGroupChat.thread(dir)
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val oc = try {
+            NovaOpenCodeDirect.thread(dir)
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val shapes = try {
+            NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val members = NovaGroupChat.dmMembers(shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()))
+        val dmByMember = HashMap<String, List<NovaGroupChat.Msg>>()
+        for (p in members) {
+            if (p.id == NovaGroupChat.SPEAKER_OPENCODE) continue
+            dmByMember[p.id] = try {
+                NovaGroupDm.thread(dir, p.id)
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+        return NovaGroupChat.newestArrival(room, oc, dmByMember)
+    }
+
+    /** BUILD 33 §GROUP-BUBBLE: the pop watch's priming
+     *  read — the newest arrival's stamp, or now when no
+     *  thread holds a line (history never pops). */
+    private fun newestGroupArrivalTs(): Long =
+        try {
+            newestGroupArrival()?.ts ?: System.currentTimeMillis()
+        } catch (e: Exception) {
+            System.currentTimeMillis()
+        }
+
+    /** BUILD 33 §GROUP-BUBBLE — the bubble's tab row:
+     *  "Group" (the room floor, selected when no DM
+     *  stands) + one tab per DM-able member, in the
+     *  roster's order. A tap opens the member's DM view,
+     *  or walks back to the floor. The row stands at the
+     *  head of the panel body in BOTH the floor and the
+     *  DM views; the §GROUP-DM machinery underneath is
+     *  unchanged. */
+    private fun buildGroupTabRow(): LinearLayout {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.setPadding(0, 0, 0, NovaUi.dp(this, 6))
+        val shapes = try {
+            NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val members = NovaGroupChat.dmMembers(shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()))
+        val tabs = ArrayList<Pair<String?, String>>()
+        tabs.add(null to "Group")
+        for (p in members) tabs.add(p.id to p.name)
+        for ((memberId, label) in tabs) {
+            val selected = if (memberId == null) groupPanelDm == null else groupPanelDm == memberId
+            val tab = NovaUi.text(this, label, 13f, if (selected) theme.accent else theme.muted, bold = selected)
+            tab.setPadding(NovaUi.dp(this, 4), NovaUi.dp(this, 4), NovaUi.dp(this, 16), NovaUi.dp(this, 6))
+            NovaUi.pressClean(tab)
+            tab.setOnClickListener {
+                if (memberId == null) {
+                    groupPanelDm = null
+                    refreshGroupPanel(scrollToEnd = true)
+                } else {
+                    openDmView(memberId)
+                }
+            }
+            row.addView(tab)
+        }
+        return row
     }
 
     /** Rebuild the group sheet: the participant line
@@ -727,6 +993,9 @@ class NovaMainActivity : Activity() {
         val participants = NovaGroupChat.participants(shapes, NovaOpenCodeLink.seatLive())
         val msgs = try { NovaGroupChat.thread(dir) } catch (e: Exception) { emptyList() }
         body.removeAllViews()
+        // BUILD 33 §GROUP-BUBBLE: the tab row stands at
+        // the head of the panel body.
+        body.addView(buildGroupTabRow())
         // vc220 (build 29): while the OpenCode seat stands
         // live, opening or refreshing the room kicks the
         // seat's follow — the designated session's event
@@ -782,13 +1051,12 @@ class NovaMainActivity : Activity() {
         // the member's DM thread inside this sheet; the
         // thread belongs to this room and lives nowhere
         // else (no menu door, no separate list).
-        val dmRoster = NovaGroupChat.participants(
+        val dmRoster = NovaGroupChat.dmMembers(
             shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot())
         )
         val dmRow = LinearLayout(this)
         dmRow.orientation = LinearLayout.HORIZONTAL
         for (p in dmRoster) {
-            if (p.id == NovaGroupChat.SPEAKER_YOU || p.id == NovaGroupChat.SPEAKER_PC) continue
             val pColor = android.graphics.Color.rgb(
                 (p.color shr 16) and 0xFF,
                 (p.color shr 8) and 0xFF,
@@ -1033,6 +1301,9 @@ class NovaMainActivity : Activity() {
         val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (e: Exception) { emptyList() }
         val memberName = NovaGroupChat.nameFor(member, shapes)
         body.removeAllViews()
+        // BUILD 33 §GROUP-BUBBLE: the tab row stands at
+        // the head of the panel body in the DM view too.
+        body.addView(buildGroupTabRow())
         val back = NovaUi.text(this, "‹ Group room", 13f, theme.accent, bold = true)
         back.setPadding(0, 0, 0, NovaUi.dp(this, 6))
         NovaUi.pressClean(back)
@@ -2086,6 +2357,41 @@ class NovaMainActivity : Activity() {
         // vc93 A2-6: 48dp hit box, 15dp glyph centred (no
         // background on this button — the look is unchanged).
         rightZone.addView(openButton, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
+        // BUILD 33 §GROUP-ICON: the Group room's own
+        // top-bar button, immediately after Open — a 48dp
+        // hit box, the chat line icon at 15dp (the "👥"
+        // glyph only when the artwork is absent), NO
+        // background; its tap toggles the room bubble.
+        // The badge — a 16dp primary circle count at the
+        // glyph's top-right — is GONE at zero and reads
+        // the pop watch's unread count (refreshGroupBtn).
+        val groupButton = FrameLayout(this)
+        val groupIcon = NovaUi.lineIcon(this, "ic_tab_chat", 15, hdrInk)
+        if (groupIcon != null) {
+            val groupIconLp = FrameLayout.LayoutParams(NovaUi.dp(this, 15), NovaUi.dp(this, 15))
+            groupIconLp.gravity = Gravity.CENTER
+            groupButton.addView(groupIcon, groupIconLp)
+        } else {
+            val groupFallback = NovaUi.text(this, "👥", 14f, hdrInk)
+            groupFallback.gravity = Gravity.CENTER
+            groupButton.addView(
+                groupFallback,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
+        }
+        val groupBadge = NovaUi.text(this, "", 8f, NovaTheme.onPrimary(), bold = true)
+        groupBadge.gravity = Gravity.CENTER
+        groupBadge.background = NovaUi.flatCircle(this, NovaTheme.primary())
+        groupBadge.visibility = View.GONE
+        val groupBadgeLp = FrameLayout.LayoutParams(NovaUi.dp(this, 16), NovaUi.dp(this, 16))
+        groupBadgeLp.gravity = Gravity.TOP or Gravity.END
+        groupButton.addView(groupBadge, groupBadgeLp)
+        groupButton.contentDescription = "Group room"
+        NovaUi.pressClean(groupButton)
+        groupButton.setOnClickListener { toggleGroupPanelDoor() }
+        groupBtn = groupButton
+        groupBtnBadge = groupBadge
+        rightZone.addView(groupButton, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
         // vc213 §ICONS (owner orders 2026-12-01 10:01-10:02
         // EST: "The icons group and message needs to go
         // inside the shared icon" + "With the speaker."):
@@ -2308,8 +2614,53 @@ class NovaMainActivity : Activity() {
         // hides it; the Group tab toggles it.
         val gPanel = LinearLayout(this)
         gPanel.orientation = LinearLayout.VERTICAL
-        gPanel.background = NovaUi.panelGround(this)
+        // BUILD 33 §GROUP-BUBBLE: the bubble's dress —
+        // the elevated surface, 28dp rounding, a hairline
+        // edge — clipped to its own outline so the thread
+        // never paints past the round corners.
+        gPanel.background = NovaUi.rounded(NovaTheme.surfaceElevated(), 28, this, NovaTheme.hairline())
+        gPanel.clipToOutline = true
         gPanel.visibility = View.GONE
+        // BUILD 33 §GROUP-BUBBLE — the bubble's chrome: a
+        // centred grab handle (36×4) + a 32dp close circle
+        // ("Close group room"). A drag down on the header
+        // past 56dp closes the room, beside the shipped
+        // swipe-down on the scroll body below.
+        val gHeader = FrameLayout(this)
+        gHeader.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 4))
+        val grab = View(this)
+        grab.background = NovaUi.rounded(theme.muted, 2, this)
+        val grabLp = FrameLayout.LayoutParams(NovaUi.dp(this, 36), NovaUi.dp(this, 4))
+        grabLp.gravity = Gravity.CENTER
+        gHeader.addView(grab, grabLp)
+        val gClose = LinearLayout(this)
+        gClose.orientation = LinearLayout.HORIZONTAL
+        gClose.gravity = Gravity.CENTER
+        gClose.background = NovaUi.flatCirclePanel(this)
+        val gCloseX = NovaUi.text(this, "×", 15f, theme.text)
+        gCloseX.gravity = Gravity.CENTER
+        gClose.addView(gCloseX)
+        gClose.contentDescription = "Close group room"
+        NovaUi.pressClean(gClose)
+        gClose.setOnClickListener { closeGroupPanel() }
+        val gCloseLp = FrameLayout.LayoutParams(NovaUi.dp(this, 32), NovaUi.dp(this, 32))
+        gCloseLp.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        gHeader.addView(gClose, gCloseLp)
+        var groupHeaderDragY = -1f
+        gHeader.setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> groupHeaderDragY = ev.y
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (groupHeaderDragY >= 0f && ev.y - groupHeaderDragY > NovaUi.dp(this, 56)) {
+                        closeGroupPanel()
+                    }
+                    groupHeaderDragY = -1f
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> groupHeaderDragY = -1f
+            }
+            true
+        }
+        gPanel.addView(gHeader, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val gScroll = android.widget.ScrollView(this)
         val gBody = LinearLayout(this)
         gBody.orientation = LinearLayout.VERTICAL
@@ -2397,7 +2748,11 @@ class NovaMainActivity : Activity() {
         groupPanelBody = gBody
         groupInput = gInput
         groupSendBtn = gSend
-        cc.addView(gPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 380)))
+        // BUILD 33 §GROUP-BUBBLE: the panel is NOT docked
+        // in the chat column anymore (the 380dp seat that
+        // stood here is gone) — it is re-homed onto the
+        // root FrameLayout, above its scrim, just before
+        // setContentView(root) below.
 
         // The LIVE files-changed pill (tweak 11): sits at the
         // live end of the thread above the input bar, appears
@@ -3200,6 +3555,32 @@ class NovaMainActivity : Activity() {
         root.addView(nmp, nmpLp)
         newMsgPill = nmp
 
+        // BUILD 33 §GROUP-BUBBLE: the room's root seat —
+        // the scrim first (a ~0.28-black veil over the
+        // face; a tap closes the room), then the panel
+        // itself: 12dp side margins, 12dp off the bottom,
+        // 66% of the display high. Both start GONE; the
+        // open/close motion drives them.
+        val gScrim = View(this)
+        gScrim.setBackgroundColor(0x47000000)
+        gScrim.visibility = View.GONE
+        gScrim.setOnClickListener { closeGroupPanel() }
+        root.addView(gScrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        groupScrim = gScrim
+        val gPanelRoot = groupPanel
+        if (gPanelRoot != null) {
+            (gPanelRoot.parent as? ViewGroup)?.removeView(gPanelRoot)
+            val bubbleLp = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (resources.displayMetrics.heightPixels * 0.66).toInt()
+            )
+            bubbleLp.gravity = Gravity.BOTTOM
+            bubbleLp.leftMargin = NovaUi.dp(this, 12)
+            bubbleLp.rightMargin = NovaUi.dp(this, 12)
+            bubbleLp.bottomMargin = NovaUi.dp(this, 12)
+            root.addView(gPanelRoot, bubbleLp)
+        }
+
         setContentView(root)
         // vc59 (F3): request the first insets dispatch now the
         // face is attached, so the chrome padding lands with
@@ -3325,6 +3706,7 @@ class NovaMainActivity : Activity() {
     private fun closeStepList() {
         stepListOpen = false
         stepListSig = ""
+        stepListRowCount = 0
         stepListPanel?.visibility = View.GONE
     }
 
@@ -3340,6 +3722,7 @@ class NovaMainActivity : Activity() {
      *  it. A Close row ends the card. */
     private fun rebuildStepList(rows: List<NovaStepEngine.Row>) {
         val box = stepListRowsBox ?: return
+        stepListRowCount = rows.size
         box.removeAllViews()
         for (row in rows) {
             val line = LinearLayout(this)
@@ -3820,6 +4203,52 @@ class NovaMainActivity : Activity() {
                     refreshGroupPanel(scrollToEnd = false)
                 }
             }
+            // BUILD 33 §GROUP-BUBBLE — the pop watch: the
+            // three thread versions are tracked every tick
+            // (primed on the first tick, so history never
+            // pops). On a move while the panel is closed
+            // on the chat screen, the newest message across
+            // the room floor, the OpenCode direct thread
+            // and every DM thread decides: a member
+            // arrival newer than the seen watermark opens
+            // the bubble (into the member's DM when the
+            // newest is a DM); anything else newer than
+            // the watermark accrues unread for the badge.
+            // The watermark + unread clear on open.
+            val popGroupV = NovaGroupChat.threadVersion
+            val popDmV = NovaGroupDm.threadVersion
+            val popOcV = NovaOpenCodeDirect.threadVersion
+            if (!groupPopPrimed) {
+                groupWatchGroupVersion = popGroupV
+                groupWatchDmVersion = popDmV
+                groupWatchOcVersion = popOcV
+                groupSeenWatermark = newestGroupArrivalTs()
+                groupPopPrimed = true
+            } else {
+                val popMoved = popGroupV != groupWatchGroupVersion ||
+                    popDmV != groupWatchDmVersion ||
+                    popOcV != groupWatchOcVersion
+                groupWatchGroupVersion = popGroupV
+                groupWatchDmVersion = popDmV
+                groupWatchOcVersion = popOcV
+                if (popMoved && !groupPanelOpen && screen == "chat") {
+                    val newest = newestGroupArrival()
+                    if (newest != null && newest.ts > groupSeenWatermark) {
+                        if (NovaGroupChat.memberArrivalPops(newest.speaker)) {
+                            groupSeenWatermark = newest.ts
+                            groupUnread = 0
+                            openGroupPanel()
+                            val dm = newest.dmMember
+                            if (dm != null) openDmView(dm)
+                            refreshGroupBtn()
+                        } else {
+                            groupSeenWatermark = newest.ts
+                            groupUnread++
+                            refreshGroupBtn()
+                        }
+                    }
+                }
+            }
         } catch (e: Exception) { }
         // The under-logo step line rides the same tick (lane
         // nova-underlogo): the zone reads NovaSteps' UI read —
@@ -4112,12 +4541,7 @@ class NovaMainActivity : Activity() {
         // stands open it re-reads the step engine's record on
         // this same tick — a step lands in the list the tick it
         // lands in the record, and a running step's growing
-        // words grow in its row. It stands only while the pill
-        // stands, on the chat screen, with no overlay up (the
-        // jump pill's stand-down terms below): the turn's end —
-        // the pill gone, its answer rendered — closes it, so
-        // finished steps stay listed until the turn ends and
-        // no longer.
+        // words grow in its row.
         // EPISODE 60 (build 105): the pill itself now clears
         // at every step gap, so the pill's momentary
         // visibility can no longer be the list's stand term —
@@ -4128,16 +4552,32 @@ class NovaMainActivity : Activity() {
         // chat screen, or under an overlay. The list's own
         // law is unchanged; only its proxy for "the turn
         // stands" moved with the pill's new law.
+        // vc224 §STEPS-STAY (owner's phone report on build
+        // 32, 2026-12-03 05:51 EST — the steps are the job's
+        // record and a record does not leave at the finish):
+        // the turn's-end close term above is SUPERSEDED. The
+        // list now closes only off the chat screen or under
+        // an overlay (the jump pill's stand-down terms) — or
+        // by his own hand (the Close row, the pill's tap).
+        // And the settle drains the live ledger the list
+        // reads (NovaSteps.drainSettledEpisodes), so a
+        // drained read must not empty a list already standing
+        // with the finished turn's rows: while
+        // NovaUnderLogo.stepListFreezes holds, the standing
+        // rows keep standing exactly as they stood at the
+        // finish, until the next turn's first step lands and
+        // the rebuild resumes.
         if (stepListOpen) {
-            val zoneUp = underLogoZone?.visibility == View.VISIBLE
-            if ((!zoneUp && !NovaChat.workOpen) || screen != "chat" || anyOverlayOpen()) {
+            if (screen != "chat" || anyOverlayOpen()) {
                 closeStepList()
             } else {
                 val rows = NovaStepEngine.rows(NovaStepEngine.faceRecord())
-                val sig = rows.joinToString("|") { it.id + ":" + it.state + ":" + it.words.length + ":" + it.words.hashCode() }
-                if (sig != stepListSig) {
-                    stepListSig = sig
-                    rebuildStepList(rows)
+                if (!NovaUnderLogo.stepListFreezes(rows.size, stepListRowCount)) {
+                    val sig = rows.joinToString("|") { it.id + ":" + it.state + ":" + it.words.length + ":" + it.words.hashCode() }
+                    if (sig != stepListSig) {
+                        stepListSig = sig
+                        rebuildStepList(rows)
+                    }
                 }
                 seatStepList()
             }
@@ -5125,6 +5565,9 @@ class NovaMainActivity : Activity() {
         scrim.setBackgroundColor(NovaSettingsLook.fadeColor(NovaTheme.scrimStrong()))
         scrim.setOnClickListener { closePanel() }
         host.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // BUILD 33 §MOTIONSITES (leg D): the scrim fades in
+        // over the drawer's glide instead of cutting in.
+        NovaMotion.fadeScrim(scrim)
         val drawer = LinearLayout(this)
         drawer.orientation = LinearLayout.VERTICAL
         // vc66 R6 (cleanliness): the panel surface token —
@@ -5158,13 +5601,22 @@ class NovaMainActivity : Activity() {
         // as it stood when the drawer closes.
         underLogoZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
         NovaScreens.chatsList(this, drawer)
+        // BUILD 33 §MOTIONSITES (leg D): the drawer's rows
+        // stagger in behind its glide — the back circle, the
+        // Nova title, the TABS head + hint, the six tab rows,
+        // the SIDE CHATS section, the foot. The rows keep
+        // their text labels and their long-press reorder;
+        // only the entrance moves. (The docked form's
+        // chatsList, on the chat screen, is untouched — the
+        // fence holds the chat still.)
+        NovaMotion.staggerPage(drawer)
         // UI S-2: a drawer created after the last insets
         // dispatch gets the captured insets now (the same
         // applyWindowInsetsToChrome() the listener drives —
         // idempotent for every other chrome view).
         applyWindowInsetsToChrome()
         drawer.translationX = -drawerWidth.toFloat()
-        drawer.animate().translationX(0f).setDuration(220).start()
+        drawer.animate().translationX(0f).setDuration(NovaMotion.GLIDE_DURATION_MS).start()
     }
 
     /** Dismiss the drawer ONLY — the page beneath was never
@@ -5431,6 +5883,13 @@ class NovaMainActivity : Activity() {
                 openBtn?.visibility =
                     if (NovaFaceLogic.twoLinesVisible(name)) View.VISIBLE else View.GONE
             }
+            // BUILD 33 §GROUP-ICON: the Group room button
+            // stands down off the chat screen beside
+            // openBtn (refreshGroupBtn carries the rule +
+            // the badge).
+            if (groupBtn != null) {
+                refreshGroupBtn()
+            }
             // vc88 Change 21: the REVIEW icon is chat-only too
             // (the same stand-down as openBtn) AND count-driven
             // — refreshReviewBtn applies both halves of the rule.
@@ -5660,6 +6119,21 @@ class NovaMainActivity : Activity() {
                 goBack()
             }
         }
+        // BUILD 33 §MOTIONSITES (leg D): every page but the
+        // chat glides/staggers in on a REAL navigation — the
+        // settings index and every category page, Ideas,
+        // Goals, Feeds, Book, Video, the cabinet/memory
+        // pages, Connection, Data, side chats, people, today,
+        // projects, connectors, and the rest of the routes
+        // above all ride this one seam (their rows, words,
+        // destinations and behaviour stand exactly as built;
+        // only the entrance moves). A self-refresh is NOT an
+        // open — a switch toggle's re-show, the connectors
+        // toggle, the inbox dismiss must not re-stagger the
+        // page under his thumb — and the chat screen is
+        // fenced: its thread, composer, top bar and steps
+        // form never pass through here.
+        if (!selfRefresh && name != "chat") NovaMotion.staggerPage(screenBox)
         // vc93 A3-8: restore a self-refresh's scroll position
         // onto the freshly built page, clamped to the new
         // content's height (posted, so the new page has laid
@@ -6762,7 +7236,11 @@ class NovaMainActivity : Activity() {
     private val MESSAGE_ARRAY_RIDERS = arrayOf("episodes", "liveDiffs", "options")
     private val MESSAGE_OBJECT_RIDERS = arrayOf(
         "agentMailCard", "attachment", "bookCard", "calendarCard",
-        "connectorCard", "deliver", "htmlCard", "installCard", "jobCard", "linksCard"
+        "connectorCard", "deliver", "htmlCard", "installCard", "jobCard", "linksCard",
+        // Build 33 leg C §EVERY-CARD: the unified card rider
+        // {kind, payload} — the registry renders it, so it
+        // joins the stamp like every other card object.
+        "card"
     )
     private val MESSAGE_SCALAR_RIDERS = arrayOf("reaction", "replyTo", "voiceNoteId", "voiceDurationMs")
 
@@ -6890,6 +7368,18 @@ class NovaMainActivity : Activity() {
                 if (chatWasAtBottom) {
                     newMsgPill?.visibility = View.GONE
                 } else if (screen == "chat" && !anyOverlayOpen() &&
+                    // vc223 §CODEX-STEPS: the arrow stands on
+                    // the scroll itself ONLY while a turn is
+                    // live (the Codex rule: the down-arrow
+                    // belongs to the working — hidden before
+                    // a run and after it ends). The vc217
+                    // scroll-alone standing is narrowed to
+                    // the live turn by the owner's Codex
+                    // word; the grew branch in renderChat
+                    // (content actually landing below a
+                    // scrolled-up reader) still stands it,
+                    // as does its tap, unchanged.
+                    (NovaChat.busy || NovaSteps.remoteActive || NovaSteps.anyRunning()) &&
                     NovaChatListModel.jumpArrowShows(
                         last, chatItems.size, remaining,
                         NovaUi.dp(this@NovaMainActivity, CHAT_NEAR_BOTTOM_DP),
@@ -7304,15 +7794,28 @@ class NovaMainActivity : Activity() {
         v = v * 31 + rst
         v = v * 31 + if (rst > 0L) minOf(maxOf(0L, (now - rst) / NovaSteps.FADE_MS), 32L) else 0L
         v = v * 31 + revealShownLen
+        // vc223 §APPEARANCE-PICK (root fix): the appearance
+        // render stamp — the account's colour picks and the
+        // Appearance values messageView reads from outside
+        // the message (NovaSettingsLook.appearanceRenderStamp)
+        // — folds into EVERY message's version. Before this
+        // fold a colour pick moved no version, the reconcile
+        // emitted no Change, and the pick showed only after
+        // a theme switch recreated the activity (the owner's
+        // standing defect). Now the pick rebinds the rows on
+        // the next render, as it should.
+        v = v * 31 + NovaSettingsLook.appearanceRenderStamp()
         // vc214 amendment §STEPS: a message carrying a step
-        // record renders its settled rail while the "Show her
-        // work live" switch stands on (messageView) — the
-        // switch's state folds into such a message's version,
-        // so flipping the toggle re-renders its row and the
-        // rail stands or leaves with the flip.
+        // record renders its settled rail in messageView.
+        // vc224 §STEPS-STAY: the vc214 switch fold that stood
+        // here is REMOVED with the gate it served — the
+        // settled rail no longer reads the "Show her work
+        // live" switch (it is the job's record, not a live
+        // display), so a toggle flip no longer needs to move
+        // a record-carrying row's version; the record's own
+        // folds above and the expansion fold below carry it.
         val carriesRecord = (m.optJSONArray("episodes")?.length() ?: 0) > 0 ||
             (m.optJSONArray("steps")?.length() ?: 0) > 0
-        if (carriesRecord) v = v * 31 + if (NovaPhoneHands.savedLive()) 1L else 0L
         // vc218 §FOLD-FIX (RP-218-F1): the settled rail's
         // expansion folds into the message's version, over the
         // same record messageView renders (episodes, else the
@@ -8298,7 +8801,13 @@ class NovaMainActivity : Activity() {
         // ON/OFF pick, both read live at build time (the
         // pick re-renders the open thread on return, like
         // every Appearance pick).
-        val bubblesShown = NovaSettingsLook.bubblesShown()
+        // vc223 §BUBBLES-SPLIT: each side reads its OWN
+        // switch live (hisBubblesShown / herBubblesShown —
+        // the split seams, migrated from the one switch's
+        // last value), so his row and her row can stand in
+        // different forms in the same thread.
+        val hisBubblesShown = NovaSettingsLook.hisBubblesShown()
+        val herBubblesShown = NovaSettingsLook.herBubblesShown()
         val bubbleCap = NovaChatListModel.bubbleMaxWidthPx(chatThreadWidthPx())
         when {
             kind == "user" -> {
@@ -8357,7 +8866,7 @@ class NovaMainActivity : Activity() {
                 // and the padding box out — his words stand
                 // as plain text on the chat ground.
                 if (bubbleCap > 0) hisBody.maxWidth = bubbleCap
-                if (bubblesShown) {
+                if (hisBubblesShown) {
                     hisBody.background = if (hisFill != null) NovaUi.bubbleMe(this, hisFill) else NovaUi.bubbleMe(this)
                     hisBody.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
                 } else {
@@ -8608,6 +9117,14 @@ class NovaMainActivity : Activity() {
                 if (noteHtml != null) wrap.addView(NovaHtmlCard.htmlCardView(this, m))
                 val noteInstall = m.optJSONObject("installCard")
                 if (noteInstall != null) wrap.addView(NovaCards.installCard(this, noteInstall, m.optJSONObject("deliver")))
+                // Build 33 leg C §EVERY-CARD: the unified card
+                // rider {kind, payload} — one call into the
+                // registry, which renders it or returns null.
+                val noteUni = m.optJSONObject("card")
+                if (noteUni != null) {
+                    val cv = NovaCardRegistry.render(this, noteUni.optString("kind", ""), noteUni.optJSONObject("payload") ?: JSONObject(), m)
+                    if (cv != null) wrap.addView(cv)
+                }
             }
             kind == "sister" -> {
                 // SPEAKER MARK (Level 5 Lane F, owner law
@@ -8755,8 +9272,7 @@ class NovaMainActivity : Activity() {
                 // vc214 amendment §STEPS (owner's governing
                 // rule, 2026-12-01 14:32 EST: "It does
                 // disappear cuz u have toggle to show live or
-                // not"): THE SETTLED RAIL — while the "Show
-                // her work live" switch stands ON, a her-message
+                // not"): THE SETTLED RAIL — a her-message
                 // carrying its turn's persisted step record
                 // ("episodes", or a one-off door's steps-only
                 // "steps") renders its rail — the SAME rail
@@ -8764,31 +9280,45 @@ class NovaMainActivity : Activity() {
                 // ran, formed by the same seams from the
                 // persisted record — flat in the chat above her
                 // closing words, as the job's record in the
-                // transcript (the vc75 placement; OWNER RIDER
-                // 2's removal stands wherever the switch is
-                // OFF: no rail, her words alone). The pacing
-                // clock is passed the end of time: the pace
-                // governed the lines' landing while the job
-                // ran, not their standing as its record.
-                if (NovaPhoneHands.savedLive()) {
-                    val railEps = m.optJSONArray("episodes") ?: m.optJSONArray("steps")
-                    if (railEps != null && railEps.length() > 0 &&
-                        NovaStepsView.railLines(railEps).isNotEmpty()
-                    ) {
-                        val railLp = LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
-                        railLp.bottomMargin = NovaUi.dp(this, 6)
-                        wrap.addView(
-                            NovaStepsView.railView(
-                                this, railEps, railExpanded,
-                                { id -> toggleRailLine(id) },
-                                Long.MAX_VALUE
-                            ),
-                            railLp
-                        )
-                    }
+                // transcript (the vc75 placement).
+                // vc224 §STEPS-STAY (owner's phone report on
+                // build 32, 2026-12-03 05:51 EST: "when the
+                // message finishes the steps disappear"): the
+                // vc214 gate on this rail — it rendered only
+                // while the "Show her work live" switch stood
+                // ON, and that switch defaults OFF — is
+                // REMOVED. The switch governs the LIVE
+                // displays exactly as shipped (the live rail
+                // item, the working line, the up-top
+                // doing-line); the SETTLED rail is not a live
+                // display, it is the job's record standing in
+                // the chat, and a record does not leave when
+                // the message finishes. A her-message carrying
+                // its record renders its rail settled, always
+                // — every step as it stood at the finish,
+                // failures on their own lines, the files pill
+                // as it settled, each line still tappable into
+                // the Codex sheet. The pacing clock is passed
+                // the end of time: the pace governed the
+                // lines' landing while the job ran, not their
+                // standing as its record.
+                val railEps = m.optJSONArray("episodes") ?: m.optJSONArray("steps")
+                if (railEps != null && railEps.length() > 0 &&
+                    NovaStepsView.railLines(railEps).isNotEmpty()
+                ) {
+                    val railLp = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                    railLp.bottomMargin = NovaUi.dp(this, 6)
+                    wrap.addView(
+                        NovaStepsView.railView(
+                            this, railEps, railExpanded,
+                            { id -> toggleRailLine(id) },
+                            Long.MAX_VALUE
+                        ),
+                        railLp
+                    )
                 }
                 if (herText.isNotBlank() || herBlocks.isEmpty()) {
                     // vc217 §FACE-PACKAGE (items 1 + 4): the
@@ -8798,7 +9328,7 @@ class NovaMainActivity : Activity() {
                     // on the chat ground, START-aligned as
                     // before.
                     if (bubbleCap > 0) herBody.maxWidth = bubbleCap
-                    if (bubblesShown) {
+                    if (herBubblesShown) {
                         herBody.background = NovaUi.bubbleNova(this, herFill)
                         herBody.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
                     } else {
@@ -8930,6 +9460,14 @@ class NovaMainActivity : Activity() {
                 // found pages/repos as picture+link rows.
                 val herLinks = m.optJSONObject("linksCard")
                 if (herLinks != null) wrap.addView(NovaCards.linksCard(this, herLinks))
+                // Build 33 leg C §EVERY-CARD: the unified card
+                // rider {kind, payload} — one call into the
+                // registry, which renders it or returns null.
+                val herUni = m.optJSONObject("card")
+                if (herUni != null) {
+                    val cv = NovaCardRegistry.render(this, herUni.optString("kind", ""), herUni.optJSONObject("payload") ?: JSONObject(), m)
+                    if (cv != null) wrap.addView(cv)
+                }
                 if (NovaChat.showsMessageActions(kind)) addMessageActionsRow(wrap, m)
             }
         }

@@ -87,6 +87,58 @@ object NovaGroupChat {
 
     data class Participant(val id: String, val name: String, val color: Int)
 
+    /** BUILD 33 §GROUP-BUBBLE — the pop seam: a line
+     *  pops the room open exactly when its speaker is a
+     *  MEMBER arriving — anyone but him and Nova (the PC
+     *  seat, OpenCode, her agents, bots, parallels). His
+     *  own lines and Nova's own lines never pop; they
+     *  accrue unread for the badge instead. Pure. */
+    fun memberArrivalPops(speaker: String): Boolean =
+        speaker.isNotEmpty() && speaker != SPEAKER_YOU && speaker != SPEAKER_NOVA
+
+    /** BUILD 33 §GROUP-BUBBLE — the pop watch's newest
+     *  arrival: the single newest message across the room
+     *  floor, the OpenCode direct thread, and every DM
+     *  thread in [dmByMember] (keyed by member).
+     *  [dmMember] names the DM thread it came from — the
+     *  OpenCode direct thread counts as OpenCode's DM —
+     *  or null for the room floor. Null when no thread
+     *  holds a line. Ties keep the first-considered
+     *  thread (floor, then OpenCode-direct, then DMs by
+     *  member id), so the answer is deterministic. Pure. */
+    data class Arrival(val speaker: String, val ts: Long, val dmMember: String?)
+
+    fun newestArrival(
+        room: List<Msg>,
+        ocDirect: List<Msg>,
+        dmByMember: Map<String, List<Msg>>
+    ): Arrival? {
+        var best: Arrival? = null
+        fun consider(speaker: String, ts: Long, dmMember: String?) {
+            val b = best
+            if (b == null || ts > b.ts) best = Arrival(speaker, ts, dmMember)
+        }
+        for (m in room) consider(m.speaker, m.ts, null)
+        for (m in ocDirect) consider(m.speaker, m.ts, SPEAKER_OPENCODE)
+        for (member in dmByMember.keys.sorted()) {
+            for (m in dmByMember[member].orEmpty()) consider(m.speaker, m.ts, member)
+        }
+        return best
+    }
+
+    /** BUILD 33 §GROUP-BUBBLE — the bubble's tab-row
+     *  roster: the DM-able members — the §GROUP-DM
+     *  roster's own set (Nova, her agents/parallels,
+     *  OpenCode while a pairing stands). "You" takes no
+     *  DM, and the PC stands in the room but takes none
+     *  here — its lines arrive over the bus and no DM
+     *  road is authored for it — so both are out, exactly
+     *  as the shipped DM roster chips them. Pure over
+     *  the roster. */
+    fun dmMembers(shapes: List<NovaSubAgents.Shape>, opencodePaired: Boolean): List<Participant> =
+        participants(shapes, opencodePaired)
+            .filter { it.id != SPEAKER_YOU && it.id != SPEAKER_PC }
+
     /** Fixed per-participant colours (RGB ints): the same
      *  speaker wears the same colour on every line, in
      *  every session. Agents hash into the palette by

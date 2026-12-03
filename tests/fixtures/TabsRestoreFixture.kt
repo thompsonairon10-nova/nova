@@ -111,7 +111,10 @@ object TabsRestoreFixture {
         val rowEnd = screens.indexOf("private fun panelSideChatRow", rowStart)
         val rowBody = if (rowStart >= 0 && rowEnd > rowStart) screens.substring(rowStart, rowEnd) else ""
         check("row.found", rowBody.isNotEmpty())
-        check("row.glow-on-current", rowBody.contains("NovaUi.tabGlowHalo(act)"))
+        // vc224 §TABS-ICONS re-form: the glow halo is GONE —
+        // no background shape stands behind the bare glyph;
+        // the selected state rides the glyph (lit vs dim).
+        check("row.no-glow-bare-icon", !rowBody.contains("NovaUi.tabGlowHalo(act)") && !rowBody.contains("r.background"))
         check("row.reorder-controls-move-and-persist",
             rowBody.contains("NovaPanelLogic.moved(order, id, dir)") &&
                 rowBody.contains("NovaStore.settings().put(\"tabOrder\", NovaPanelLogic.tabOrderArray(newOrder))"))

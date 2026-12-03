@@ -619,6 +619,6 @@ object OpenCodeLinkFixture {
         ok(group.contains("fun appendOpenCodeArrival("), "the room carries the one opencode arrival door")
         ok(group.contains("SPEAKER_OPENCODE = \"opencode\""), "the room carries the opencode speaker")
         val manifest = src("project/AndroidManifest.xml")
-        ok(manifest.contains("versionCode=\"222\"") && manifest.contains("versionName=\"15.5.130\""), "the stamps read vc222 / 15.5.130")
+        ok(manifest.contains("versionCode=\"224\"") && manifest.contains("versionName=\"15.5.132\""), "the stamps read vc224 / 15.5.132")
     }
 }

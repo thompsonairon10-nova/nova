@@ -63,6 +63,20 @@ import kotlin.math.ceil
  * The model is NovaSteps (unchanged); the ask / secure-tab
  * cards that used to live beside this renderer now live in
  * NovaCards — they are not steps presentation.
+ *
+ * vc223 §CODEX-STEPS (owner's settled Codex form, verdicts
+ * 2026-12-03 00:40–03:52 EST): the RAIL half of this file
+ * (railLineRecords' formation + railView) is REPLACED
+ * root-and-branch by the Codex form — kind icons, doing-
+ * phrase titles, the edit path under the title, the
+ * bottom-sheet detail door, the floating files pill; the
+ * vc215 §STEPS-VSCODE rail formation and rendering
+ * described above (dropdowns, chips, segments, the
+ * spinner-in-step, the "Evaluating" foot, batch/edits/
+ * totals lines, the "Thought for Ns" head) are retired
+ * with it. The thinking/episodes record surfaces above
+ * (episodesView, thinkingOpen, the record doors) are NOT
+ * the rail and stand as shipped.
  */
 object NovaStepsView {
 
@@ -1913,8 +1927,95 @@ object NovaStepsView {
         val substance: String = "",
         /** vc216 §STEPS-INFORMATION: the step's pictures —
          *  the breakdown opens with their thumbnail strip. */
-        val pics: List<NovaSteps.Pic> = emptyList()
+        val pics: List<NovaSteps.Pic> = emptyList(),
+        /** vc223 §CODEX-STEPS: the full path an EDIT step
+         *  names, worn under its title in small dim mono
+         *  (the Codex running form); "" for every other
+         *  line — nothing is invented for show. */
+        val path: String = "",
+        /** vc223 §CODEX-STEPS: the step's plain title for
+         *  its detail sheet's head — the doing phrase,
+         *  without the line's failure rewrite (a failed
+         *  step's SHEET is titled by its deed; the failure
+         *  stands in the sheet's footer and on the line). */
+        val sheetTitle: String = "",
+        /** vc223 §CODEX-STEPS: the detail sheet's status
+         *  footer, formed from the step's own record
+         *  ("Running…" / "Completed · 4s" /
+         *  "Completed · 1 file edited · +10 −3" /
+         *  "Failed · 6658 ms") — [codexFooterOf]. */
+        val footer: String = ""
     )
+
+    /** vc223 §CODEX-STEPS: the ONE kind icon a formed line
+     *  wears, Codex's three by nature: the thought cloud
+     *  for thinking and for information work (reads,
+     *  searches, fetches, waits — her mind at work), the
+     *  pencil for edits, the terminal for command
+     *  execution. Prose wears none — it is a paragraph,
+     *  not a step. */
+    fun codexIconKind(line: RailLine): String = when {
+        line.kind == "thought" -> "think"
+        line.kind == "prose" -> ""
+        line.family == "EDIT" -> "edit"
+        line.family == "TERMINAL" -> "terminal"
+        else -> "think"
+    }
+
+    /** The shipped drawable a Codex kind icon names. */
+    fun codexIconRes(kind: String): String? = when (kind) {
+        "think" -> "ic_step_think"
+        "edit" -> "ic_line_pencil"
+        "terminal" -> "ic_step_terminal"
+        else -> null
+    }
+
+    /** vc223 §CODEX-STEPS: a step's title in the Codex
+     *  form — her doing phrase (the main thing + its
+     *  deeper part in a few words, the same phrase the
+     *  under-logo chain names, so two surfaces never name
+     *  two deeds for one step), falling back to the formed
+     *  rail text when the record carries no phrase. */
+    fun codexStepTitle(e: JSONObject): String =
+        railFallbackText(e).ifEmpty { railStepText(e) }
+
+    /** vc223 §CODEX-STEPS: the full path an edit step
+     *  names — its record's cleaned target, else its first
+     *  read document; "" when the record names none. */
+    fun codexStepPathOf(e: JSONObject): String {
+        val target = NovaSteps.cleanStepText(e.optString("target"))
+        if (target.isNotEmpty()) return target
+        val docs = e.optJSONArray("docs")
+        if (docs != null && docs.length() > 0) {
+            return NovaSteps.cleanStepText(docs.optString(0))
+        }
+        return ""
+    }
+
+    /** vc223 §CODEX-STEPS: the detail sheet's status
+     *  footer for ONE step record, from the record alone:
+     *  running reads "Running…"; a failure names itself
+     *  and its wall time in ms when the stamps carry it;
+     *  an edit's completion carries its counts in the
+     *  clone's form; any other completion carries its
+     *  whole seconds when they run past a second. */
+    fun codexFooterOf(e: JSONObject): String {
+        val state = e.optString("state", "done")
+        val ts = e.optLong("ts", 0L)
+        val settled = e.optLong("settledTs", 0L)
+        val durMs = if (ts > 0L && settled > ts) settled - ts else -1L
+        return when (state) {
+            "running" -> "Running…"
+            "fail" -> if (durMs >= 0L) "Failed · $durMs ms" else "Failed"
+            "stopped" -> if (durMs >= 1000L) "Stopped · ${durMs / 1000L}s" else "Stopped"
+            else -> when {
+                e.has("adds") || e.has("dels") ->
+                    "Completed · 1 file edited · +${e.optInt("adds", 0)} −${e.optInt("dels", 0)}"
+                durMs >= 1000L -> "Completed · ${durMs / 1000L}s"
+                else -> "Completed"
+            }
+        }
+    }
 
     /** A formed line with its members and its event instant
      *  (the settle instant of its last member, or its start
@@ -2323,51 +2424,50 @@ object NovaStepsView {
     }
 
     /** ONE step's formed line with its vc215 render fields
-     *  (family / file / counts) filled from its own record. */
-    private fun railStepLine(e: JSONObject, id: String = e.optString("id")): RailLine =
-        RailLine(
-            id, "step", railStepText(e), railStepBreakdown(e), e.optString("state", "done"),
-            family = railFamilyOf(e),
+     *  (family / file / counts) filled from its own record.
+     *  vc223 §CODEX-STEPS: the line's TEXT is the Codex
+     *  title — her doing phrase ([codexStepTitle]) — except
+     *  a failure, whose line keeps the shipped failure form
+     *  ("\"Run\" failed": the failure named on its own
+     *  line); the edit path, the sheet title and the sheet
+     *  footer ride along from the same record. */
+    private fun railStepLine(e: JSONObject, id: String = e.optString("id")): RailLine {
+        val state = e.optString("state", "done")
+        val family = railFamilyOf(e)
+        val title = codexStepTitle(e)
+        return RailLine(
+            id, "step",
+            if (state == "fail") railStepText(e) else title,
+            railStepBreakdown(e), state,
+            family = family,
             fileName = railFileNameOf(e),
             adds = if (e.has("adds")) e.optInt("adds", 0) else -1,
             dels = if (e.has("dels")) e.optInt("dels", 0) else -1,
             substance = railStepSubstance(e),
-            pics = railStepPics(e)
+            pics = railStepPics(e),
+            path = if (family == "EDIT") codexStepPathOf(e) else "",
+            sheetTitle = title,
+            footer = codexFooterOf(e)
         )
+    }
 
     /** The whole formation: every line of the rail for one
      *  record, in record order, with its members and event
      *  instant. Brain/model steps never form lines (the
-     *  shipped [stepRendersInThread] gate). A maximal run of
-     *  two or more consecutive SETTLED read / search / list
-     *  steps forms ONE batch line in his picture's form; a
-     *  running step always stands alone (it is the current
-     *  action); a failed step inside a batch run ALSO stands
-     *  as its own line immediately after the batch. The
-     *  totals line closes the rail whenever the record
-     *  carries a file change.
-     *  vc215 §STEPS-VSCODE formation changes, over the 122
-     *  base: (1) the FIRST thinking episode forms the head,
-     *  as in 122; every LATER thinking episode forms a PROSE
-     *  line — her own words standing as their own paragraph
-     *  between the steps, the form of his VS Code photos (in
-     *  122 a later thought formed a second "Thought for Ns"
-     *  head; the photos carry one head and prose between the
-     *  steps, and her prose is what carries the why — there
-     *  is no separate thinking display). (2) When the record
-     *  carries TWO OR MORE edit steps, an EDITS SUMMARY line
-     *  ("Edited N files +X −Y", the photos' summary) stands
-     *  under the head, its counts the same accounting as the
-     *  foot totals ([filesSummaryFor]) and its breakdown the
-     *  per-file lines; a lone edit stands as its own per-file
-     *  line, as the photos also show. The summary's event is
-     *  the head's event, so it reveals with the head and its
-     *  counts grow in place as edits land — it never holds
-     *  the rail's later lines back. */
+     *  shipped [stepRendersInThread] gate).
+     *  vc223 §CODEX-STEPS formation (the owner's settled
+     *  Codex form, replacing the vc215 §STEPS-VSCODE
+     *  formation whole): EVERY step forms its own line —
+     *  no batch line, no edits-summary line, no totals
+     *  line (the tally is the rail foot's floating pill);
+     *  a settled thinking episode forms a PROSE line (her
+     *  plan as a plain paragraph), an open one the thought
+     *  line. The vc215 formation this replaces — batch
+     *  runs of settled read/search/list steps, the edits
+     *  summary under the head, the closing totals line —
+     *  is retired with the VS Code form it belonged to. */
     private fun railLineRecords(episodes: JSONArray): List<RailRecord> {
         val out = ArrayList<RailRecord>()
-        val stepsOnly = ArrayList<JSONObject>()
-        var sawThought = false
         var i = 0
         while (i < episodes.length()) {
             val e = episodes.optJSONObject(i)
@@ -2377,8 +2477,16 @@ object NovaStepsView {
             }
             when (e.optString("kind")) {
                 "thinking" -> {
-                    if (!sawThought) {
-                        sawThought = true
+                    // vc223 §CODEX-STEPS: a SETTLED thinking
+                    // episode — first or later — forms a PROSE
+                    // line: her plan in her own words, a plain
+                    // paragraph in the chat (the Codex form's
+                    // plan prose; the "Thought for Ns" head is
+                    // retired with the VS Code form). An OPEN
+                    // episode (she is thinking now) keeps the
+                    // thought line — "Thinking…" under the
+                    // cloud, its tap opening her plan so far.
+                    if (e.optBoolean("open", false)) {
                         out.add(railThoughtRecord(episodes, i, e))
                     } else {
                         val words = NovaSteps.cleanStepText(e.optString("text"))
@@ -2388,7 +2496,7 @@ object NovaStepsView {
                                 RailRecord(
                                     RailLine(
                                         e.optString("id"), "prose", words, emptyList(),
-                                        if (e.optBoolean("open", false)) "running" else "done"
+                                        "done"
                                     ),
                                     e.optLong("ts", 0L), listOf(e)
                                 )
@@ -2402,125 +2510,33 @@ object NovaStepsView {
                         i++
                         continue
                     }
-                    stepsOnly.add(e)
-                    val family = railFamilyOf(e)
-                    val batchable = family == "READ" || family == "SEARCH" || family == "LIST"
-                    if (!batchable || e.optString("state") == "running") {
-                        out.add(
-                            RailRecord(
-                                railStepLine(e),
-                                e.optLong("settledTs", e.optLong("ts", 0L)), listOf(e)
-                            )
+                    // vc223 §CODEX-STEPS: EVERY step forms
+                    // its OWN line \u2014 no batching, no folding
+                    // into counts (the owner’s standing rule,
+                    // carried into the Codex form whole: every
+                    // step shown, failures and small steps
+                    // included; a failed step stands as its
+                    // own line by this same formation, its
+                    // failure named in its text and its icon
+                    // tinted at render). The run’s file
+                    // tally rides the floating pill at the
+                    // rail’s foot (railView), never a line.
+                    out.add(
+                        RailRecord(
+                            railStepLine(e),
+                            e.optLong("settledTs", e.optLong("ts", 0L)), listOf(e)
                         )
-                        i++
-                        continue
-                    }
-                    // The run: consecutive settled batchable steps.
-                    val run = ArrayList<JSONObject>()
-                    var j = i
-                    while (j < episodes.length()) {
-                        val m = episodes.optJSONObject(j) ?: break
-                        if (m.optString("kind") != "step") break
-                        if (!stepRendersInThread(m.optString("type"))) break
-                        val mf = railFamilyOf(m)
-                        if (mf != "READ" && mf != "SEARCH" && mf != "LIST") break
-                        if (m.optString("state") == "running") break
-                        run.add(m)
-                        j++
-                    }
-                    if (run.size < 2) {
-                        out.add(
-                            RailRecord(
-                                railStepLine(e),
-                                e.optLong("settledTs", e.optLong("ts", 0L)), listOf(e)
-                            )
-                        )
-                        i++
-                        continue
-                    }
-                    val successes = run.count { it.optString("state") != "fail" }
-                    if (successes == 0) {
-                        for (m in run) {
-                            out.add(
-                                RailRecord(
-                                    railStepLine(m),
-                                    m.optLong("settledTs", m.optLong("ts", 0L)), listOf(m)
-                                )
-                            )
-                        }
-                    } else {
-                        out.add(
-                            RailRecord(
-                                RailLine(
-                                    run.first().optString("id"), "batch", railBatchText(run),
-                                    railBatchBreakdown(run), "done"
-                                ),
-                                run.maxOf { it.optLong("settledTs", it.optLong("ts", 0L)) },
-                                run.toList()
-                            )
-                        )
-                        for (m in run) {
-                            if (m.optString("state") == "fail") {
-                                out.add(
-                                    RailRecord(
-                                        railStepLine(m, m.optString("id") + ":fail"),
-                                        m.optLong("settledTs", m.optLong("ts", 0L)), listOf(m)
-                                    )
-                                )
-                            }
-                        }
-                    }
-                    i = j
+                    )
+                    i++
                 }
                 else -> i++
             }
         }
-        // vc215: the edits summary, under the head (above).
-        val editSteps = stepsOnly.filter { railFamilyOf(it) == "EDIT" }
-        if (editSteps.size >= 2) {
-            val sum = filesSummaryFor(episodes)
-            if (sum.first > 0) {
-                val insertAt = out.indexOfFirst { it.line.kind != "thought" }
-                    .let { if (it < 0) out.size else it }
-                val headEvent = out.firstOrNull()?.eventMs
-                    ?: editSteps.first().optLong("ts", 0L)
-                out.add(
-                    insertAt,
-                    RailRecord(
-                        RailLine(
-                            "rail-edits:" + editSteps.first().optString("id"), "edits",
-                            "Edited ${sum.first} ${if (sum.first == 1) "file" else "files"} +${sum.second} −${sum.third}",
-                            perFileLines(episodes), "done",
-                            family = "EDIT", adds = sum.second, dels = sum.third
-                        ),
-                        headEvent, editSteps
-                    )
-                )
-            }
-        }
-        val summary = filesSummaryFor(episodes)
-        if (summary.first > 0) {
-            val lastEvent = stepsOnly.maxOfOrNull {
-                it.optLong("settledTs", it.optLong("ts", 0L))
-            } ?: 0L
-            // The totals line's id is scoped to its record's
-            // first changed step — settled rails from several
-            // turns stand in one transcript, and their totals
-            // lines open independently.
-            val totalsScope = stepsOnly.firstOrNull { it.has("adds") || it.has("dels") }
-                ?.optString("id") ?: "record"
-            out.add(
-                RailRecord(
-                    RailLine(
-                        "rail-totals:$totalsScope", "totals",
-                        filesBarText(summary.first, summary.second, summary.third),
-                        perFileLines(episodes), "done",
-                        adds = summary.second, dels = summary.third
-                    ),
-                    lastEvent, stepsOnly.filter { it.has("adds") || it.has("dels") }
-                )
-            )
-        }
+        // vc223 §CODEX-STEPS: no edits-summary line and no
+        // totals line close the rail — the run's file tally
+        // is the floating pill at the rail's foot (railView,
+        // from this same [filesSummaryFor] accounting), and
+        // every step already stands as its own line above.
         return out
     }
 
@@ -2586,6 +2602,17 @@ object NovaStepsView {
 
     // ---------- vc215 §ICON: the braille spinner ----------
 
+    // vc223 §CODEX-STEPS: the retired VS Code rail's
+    // segment/foot seams stood below the spinner block —
+    // railChipSegs, railCountSegs, railStyledSegments,
+    // railFootText, railFootShows and the RailSeg type —
+    // DELETED with the form they served (the Codex rail
+    // forms its lines directly; its pins are re-formed in
+    // StepsCodexFixture). The spinner seams stand:
+    // BrailleSpinnerView (the working line's and the
+    // up-top doing-line's mark, outside the rail) derives
+    // its frame and colour from them.
+
     /** The ONE working icon's frames (owner pick, settled
      *  2026-12-01): the braille spinner, in order. */
     private val SPINNER_FRAMES =
@@ -2619,227 +2646,6 @@ object NovaStepsView {
         return cycle[if (idx < 0) idx + cycle.size else idx]
     }
 
-    // ---------- vc215 §STEPS-VSCODE: chips, segments, foot ----------
-
-    /** A file chip's type badge from its name — his photos'
-     *  form ("Kt", "Md", "JS", "APK" …): the known acronyms
-     *  stand as acronyms, the rest capitalise their
-     *  extension. "" when the name carries no extension (no
-     *  chip forms for it). */
-    fun railFileBadge(fileName: String): String {
-        val ext = fileName.substringAfterLast('.', "").lowercase()
-        if (ext.isEmpty() || ext == fileName.lowercase()) return ""
-        return when (ext) {
-            "kt", "kts" -> "Kt"
-            "java" -> "Java"
-            "js", "mjs" -> "JS"
-            "ts" -> "TS"
-            "jsx" -> "JSX"
-            "tsx" -> "TSX"
-            "py" -> "Py"
-            "md" -> "Md"
-            "html", "htm" -> "HTML"
-            "css" -> "CSS"
-            "json" -> "JSON"
-            "xml" -> "XML"
-            "apk" -> "APK"
-            "cjs" -> "CJS"
-            "png" -> "PNG"
-            "jpg", "jpeg" -> "JPG"
-            "zip" -> "ZIP"
-            "txt" -> "Txt"
-            "sh" -> "Sh"
-            else -> ext.replaceFirstChar { it.uppercase() }
-        }
-    }
-
-    /** One styled run of a rail line's rendering. [role]:
-     *  "label" (her logo colour — the line's verb head),
-     *  "body" (the line's standing ink), "add" / "del" (the
-     *  VS Code count colours), "fail" (the danger ink),
-     *  "link" (a fetched address), "badge" (a chip's type
-     *  badge, in her logo colour inside the chip). A line's
-     *  segments — chip segments included — concatenate to
-     *  its formed text plus the chip's own spacing: the
-     *  colours are a rendering of the formed line, never a
-     *  second formation. */
-    data class RailSeg(val text: String, val role: String)
-
-    /** The counts inside a text coloured as their own
-     *  segments ("+6" add-green, "−3" del-red); the rest
-     *  wears [bodyRole]. */
-    private fun railCountSegs(text: String, bodyRole: String): List<RailSeg> {
-        val out = ArrayList<RailSeg>()
-        var last = 0
-        for (m in Regex("""[+−]\d+""").findAll(text)) {
-            if (m.range.first > last) {
-                out.add(RailSeg(text.substring(last, m.range.first), bodyRole))
-            }
-            out.add(RailSeg(m.value, if (m.value.startsWith("+")) "add" else "del"))
-            last = m.range.last + 1
-        }
-        if (last < text.length) out.add(RailSeg(text.substring(last), bodyRole))
-        if (out.isEmpty()) out.add(RailSeg(text, bodyRole))
-        return out
-    }
-
-    /** The line's file chip as segments — null when the line
-     *  carries no chipped file. A chip forms only for a
-     *  SETTLED formed file line (an edit carrying its counts,
-     *  a read naming its file): while a step runs, or when
-     *  its line fell back to its own words, no chip forms —
-     *  the chip is the formed line's dress, never an
-     *  invention over the fallback. An edit's counts ride
-     *  INSIDE its chip, in his photos' form ("Kt File.kt
-     *  +0 −9"); a read's chip is the file alone, its range
-     *  standing outside the chip. */
-    fun railChipSegs(line: RailLine): List<RailSeg>? {
-        if (line.kind != "step" || line.state == "fail" || line.state == "running") return null
-        if (line.fileName.isEmpty() || !line.text.contains(line.fileName)) return null
-        val badge = railFileBadge(line.fileName)
-        if (badge.isEmpty()) return null
-        val out = ArrayList<RailSeg>()
-        when (line.family) {
-            "EDIT" -> {
-                if (line.adds < 0 && line.dels < 0) return null
-                out.add(RailSeg(badge, "badge"))
-                out.add(RailSeg(" " + line.fileName, "body"))
-                out.add(RailSeg(" +${maxOf(line.adds, 0)}", "add"))
-                out.add(RailSeg(" −${maxOf(line.dels, 0)}", "del"))
-            }
-            "READ" -> {
-                out.add(RailSeg(badge, "badge"))
-                out.add(RailSeg(" " + line.fileName, "body"))
-            }
-            else -> return null
-        }
-        return out
-    }
-
-    /** The line's NON-chip text as styled segments. When a
-     *  chip stands ([railChipSegs] non-null), the segments
-     *  are the label before the chip and the remainder after
-     *  the file's name (a read's ", lines A to B"; an edit's
-     *  remainder is empty — its counts ride in the chip). */
-    fun railStyledSegments(line: RailLine): List<RailSeg> {
-        if (line.state == "fail") return listOf(RailSeg(line.text, "fail"))
-        return when (line.kind) {
-            "totals" -> railCountSegs(line.text, "body")
-            "edits" -> {
-                val out = ArrayList<RailSeg>()
-                out.add(RailSeg("Edited", "label"))
-                out.addAll(railCountSegs(line.text.removePrefix("Edited"), "body"))
-                out
-            }
-            "batch" -> {
-                val failTail = Regex(""", (\d+ tool calls? failed)$""").find(line.text)
-                val head = if (failTail != null) {
-                    line.text.substring(0, failTail.range.first)
-                } else line.text
-                val out = ArrayList<RailSeg>()
-                val firstWord = head.substringBefore(' ')
-                if (firstWord.isNotEmpty() && firstWord != head) {
-                    out.add(RailSeg(firstWord, "label"))
-                    out.add(RailSeg(head.substring(firstWord.length), "body"))
-                } else {
-                    out.add(RailSeg(head, "body"))
-                }
-                if (failTail != null) out.add(RailSeg(failTail.value, "fail"))
-                out
-            }
-            "prose" -> listOf(RailSeg(line.text, "body"))
-            else -> {
-                // The open thought head is one word and wears
-                // the label colour whole.
-                if (line.kind == "thought" && !line.text.contains(' ')) {
-                    return listOf(RailSeg(line.text, "label"))
-                }
-                if (railChipSegs(line) != null) {
-                    val out = ArrayList<RailSeg>()
-                    out.add(RailSeg(line.text.substringBefore(' '), "label"))
-                    if (line.family != "EDIT") {
-                        val rest = line.text.substringAfter(line.fileName, "")
-                        if (rest.isNotEmpty()) out.add(RailSeg(rest, "body"))
-                    }
-                    return out
-                }
-                val firstWord = line.text.substringBefore(' ')
-                if (firstWord.isEmpty() || firstWord == line.text) {
-                    listOf(RailSeg(line.text, "body"))
-                } else {
-                    val restRole = if (line.family == "FETCH") "link" else "body"
-                    listOf(
-                        RailSeg(firstWord, "label"),
-                        RailSeg(line.text.substring(firstWord.length), restRole)
-                    )
-                }
-            }
-        }
-    }
-
-    /** The live foot line's word — his photos' foot while
-     *  she works ("Evaluating" / "Working"). */
-    fun railFootText(): String = "Evaluating"
-
-    /** Whether the rail's live foot stands: the record is
-     *  LIVE (a step running or the thought still open) and
-     *  no VISIBLE line is itself running — a running line
-     *  carries the spinner in its own mark slot, so the foot
-     *  stands for the in-between moments (a running step not
-     *  yet landed at the pace; the turn alive between
-     *  actions). A settled record never shows the foot. */
-    fun railFootShows(episodes: JSONArray, visible: List<RailLine>): Boolean {
-        if (visible.any { it.state == "running" }) return false
-        for (i in 0 until episodes.length()) {
-            val e = episodes.optJSONObject(i) ?: continue
-            when (e.optString("kind")) {
-                "thinking" -> if (e.optBoolean("open", false)) return true
-                "step" -> if (e.optString("state") == "running" &&
-                    stepRendersInThread(e.optString("type"))
-                ) return true
-            }
-        }
-        return false
-    }
-
-    // ---------- the rail view ----------
-
-    /**
-     * The rail itself: FLAT in the chat — a plain column, no
-     * background, no border, no card, and NO line down the
-     * side connecting the steps (his word, reaffirmed
-     * 2026-12-01 19:07 EST: the dotted side line is OUT —
-     * [railSpec] pins connectorLine=false and this view draws
-     * none). vc215 §STEPS-VSCODE renders the formed lines in
-     * his VS Code photos' dress: each line's verb head wears
-     * her logo colour ([railStyledSegments]); a file line
-     * carries its file CHIP (type badge + name, an edit's
-     * counts inside it, in the VS Code count colours); every
-     * line carrying detail wears its own small ⌄ — its tap
-     * drops down ITS OWN breakdown (the per-tool dropdowns of
-     * his 19:07 EST word; the 122 rail's single chevron pair
-     * is retired with the foot Breakdown chip — the foot
-     * totals line stands, below). While a step runs, its
-     * MARK SLOT shows the braille spinner turning through
-     * her logo colours (his word 2026-12-01 19:23 EST: "show
-     * my spinner inside the chat for each step"); at settle
-     * the slot returns to the step's own mark. When the
-     * record is live and no visible line is running, the
-     * FOOT line stands — the same spinner + "Evaluating"
-     * ([railFootShows]). Her prose lines stand as plain
-     * paragraphs between the steps, no mark slot, no box.
-     * The breakdown stands flat under its line as PLAIN TEXT
-     * — no background fill, no border and no rounded box
-     * anywhere on the rail, the thought, or any breakdown
-     * (owner, 2026-12-01 14:32 EST: "don't put a bubble
-     * around it"); a step breakdown's family head line ("Read
-     * from:" / "Searched the web:" / "Changed:" …) wears her
-     * label colour, the rest the muted ink. [nowMs] is the
-     * pacing clock: the live tail passes the wall clock
-     * (lines land at the pace); a settled record's rendering
-     * passes the end of time (the whole record stands — the
-     * pace governed its landing, not its record).
-     */
     /** vc216 §STEPS-INFORMATION: a step picture's bitmap —
      *  a remote URL reads the standing thread-image cache
      *  (keyed by URL; a miss warms off-thread and this pass
@@ -2894,6 +2700,46 @@ object NovaStepsView {
         return null
     }
 
+    /**
+     * vc223 §CODEX-STEPS: the steps rail, in the owner's
+     * settled Codex form — this renderer REPLACES the
+     * vc215 §STEPS-VSCODE rail root-and-branch (its
+     * per-tool dropdowns, in-step spinner, file chips,
+     * coloured segments, inline breakdowns and the
+     * "Evaluating" foot are deleted with it; only one
+     * steps form exists). The form, from the clone of
+     * record (artifact nova-steps-codex-clone):
+     *  - her plan/thought stands as plain PROSE paragraphs
+     *    in the flow (formation's prose lines, no icon, no
+     *    box);
+     *  - each step is ONE flat line: a small kind icon at
+     *    the left ([codexIconKind] — thought cloud /
+     *    pencil / terminal), then its title (her doing
+     *    phrase; no status-word prefix); the RUNNING line
+     *    is lit with its icon pulsing, finished lines
+     *    settle dimmer, a FAILED step's icon tints danger
+     *    and its line names the failure;
+     *  - an EDIT step's full path rides under its title in
+     *    small dim mono;
+     *  - NO arrows anywhere: a step's tap pulls its
+     *    details up from the bottom of the screen as a
+     *    sheet ([showCodexSheet]) — title, the full real
+     *    detail (what it read / found / changed; command +
+     *    output for command steps), and the status footer;
+     *  - the run's file tally floats at the rail's foot as
+     *    a PILL ("N files changed +X −Y", adds green,
+     *    removals red — [filesSummaryFor] + [filesBarText]
+     *    accounting, the same the retired totals line
+     *    carried), updating as renders land during the run;
+     *  - lines land one by one under the standing reveal
+     *    pace ([railRevealTimes]); the chat's follow +
+     *    jump-arrow machinery (the activity's) rides the
+     *    list this rail stands in, unchanged.
+     * [expandedKeys] / [onToggle] stand in the signature
+     * for the standing callers; the Codex form has no
+     * inline expansion for them to govern — the sheet is
+     * the one detail door now.
+     */
     fun railView(
         act: NovaMainActivity,
         episodes: JSONArray,
@@ -2909,265 +2755,216 @@ object NovaStepsView {
         col.layoutParams = LinearLayout.LayoutParams(
             episodesColumnWidthSpec(), LinearLayout.LayoutParams.WRAP_CONTENT
         )
-        fun segColor(role: String, lineState: String): Int = when (role) {
-            "label", "badge" -> NovaTheme.logoLabel()
-            "add" -> NovaTheme.vsAddCount()
-            "del" -> NovaTheme.vsDelCount()
-            "fail" -> t.danger
-            "link" -> NovaTheme.vsLink()
-            else -> if (lineState == "running") t.text else t.muted
-        }
-        fun spanned(segs: List<RailSeg>, lineState: String): CharSequence {
-            val sb = SpannableStringBuilder()
-            for (s in segs) {
-                if (s.text.isEmpty()) continue
-                val start = sb.length
-                sb.append(s.text)
-                sb.setSpan(
-                    ForegroundColorSpan(segColor(s.role, lineState)),
-                    start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-            }
-            return sb
-        }
-        val visible = ArrayList<RailLine>()
         for ((idx, rec) in records.withIndex()) {
             if (reveals[idx] > nowMs) continue
             val line = rec.line
-            visible.add(line)
-            val expanded = expandedKeys.contains(line.id)
-            // BUILD 29 LEG 4: the row's chevron, held so the
-            // row's tap can turn it in place (below).
-            var chevTv: android.widget.TextView? = null
+            if (line.kind == "prose") {
+                // Her plan in her own words — a plain
+                // paragraph on the chat, no icon, no box.
+                val pv = NovaUi.text(act, line.text, 14.5f, t.text)
+                pv.setSingleLine(false)
+                pv.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
+                col.addView(pv)
+                continue
+            }
             val row = LinearLayout(act)
-            row.orientation = LinearLayout.VERTICAL
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.TOP
             row.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
-            val header = LinearLayout(act)
-            header.orientation = LinearLayout.HORIZONTAL
-            header.gravity = Gravity.TOP
-            // The mark slot: the braille spinner while the
-            // line runs; the line's own mark once settled.
-            // Her prose carries no mark — it is a paragraph
-            // between the steps, not a step.
-            if (line.kind != "prose") {
+            val iconRes = codexIconRes(codexIconKind(line))
+            val glyph = iconRes?.let {
+                NovaUi.lineIcon(
+                    act, it, 14,
+                    when {
+                        line.state == "fail" -> t.danger
+                        line.state == "running" -> t.text
+                        else -> t.faint
+                    }
+                )
+            }
+            if (glyph != null) {
+                val gLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
+                gLp.topMargin = NovaUi.dp(act, 2)
+                gLp.rightMargin = NovaUi.dp(act, 8)
+                row.addView(glyph, gLp)
                 if (line.state == "running") {
-                    val spinLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
-                    spinLp.topMargin = NovaUi.dp(act, 2)
-                    spinLp.rightMargin = NovaUi.dp(act, 8)
-                    header.addView(BrailleSpinnerView(act), spinLp)
-                } else {
-                    val glyphRes = when (line.kind) {
-                        "thought" -> "ic_step_think"
-                        "totals" -> "ic_line_pencil"
-                        else -> rec.members.firstOrNull()?.let {
-                            stepIconResFor(it.optString("type"), it.optString("icon"))
-                        }
-                    }
-                    val glyph = glyphRes?.let { NovaUi.lineIcon(act, it, 13, t.faint) }
-                    if (glyph != null) {
-                        val gLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
-                        gLp.topMargin = NovaUi.dp(act, 2)
-                        gLp.rightMargin = NovaUi.dp(act, 8)
-                        header.addView(glyph, gLp)
-                    }
+                    // The running line's pulse — the icon
+                    // breathes while its step works (the
+                    // Codex form's live signal; the in-step
+                    // braille spinner of the retired form
+                    // does not ride here).
+                    glyph.animate().alpha(0.35f).setDuration(550)
+                        .withEndAction {
+                            glyph.animate().alpha(1f).setDuration(550).start()
+                        }.start()
                 }
             }
-            val chipSegs = railChipSegs(line)
-            val segs = railStyledSegments(line)
-            if (chipSegs != null) {
-                val labelTv = NovaUi.text(
-                    act, segs.firstOrNull()?.text ?: "", 14.5f, NovaTheme.logoLabel(),
-                    bold = line.state == "running"
-                )
-                header.addView(labelTv)
-                val chip = NovaUi.text(act, "", 12.5f, t.text)
-                chip.text = spanned(chipSegs, line.state)
-                chip.background = NovaUi.flatPanel(act, 6)
-                chip.setPadding(NovaUi.dp(act, 6), NovaUi.dp(act, 1), NovaUi.dp(act, 6), NovaUi.dp(act, 1))
-                val chipLp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                chipLp.leftMargin = NovaUi.dp(act, 6)
-                header.addView(chip, chipLp)
-                val rest = segs.drop(1)
-                if (rest.any { it.text.isNotEmpty() }) {
-                    val restTv = NovaUi.text(act, "", 14.5f, t.muted)
-                    restTv.text = spanned(rest, line.state)
-                    restTv.setSingleLine(false)
-                    val restLp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    restLp.leftMargin = NovaUi.dp(act, 2)
-                    header.addView(restTv, restLp)
-                }
-            } else {
-                val tv = NovaUi.text(
-                    act, "", 14.5f, if (line.state == "fail") t.danger else t.muted,
-                    bold = line.state == "running"
-                )
-                tv.text = spanned(segs, line.state)
-                tv.setSingleLine(false)
-                header.addView(tv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            }
-            if (line.breakdown.isNotEmpty()) {
-                // The line's OWN small dropdown arrow (his
-                // word: every tool line carries its own ⌄);
-                // the tap drops down this line's detail only.
-                val chev = NovaUi.text(act, if (expanded) "⌃" else "⌄", 11f, t.faint)
-                chevTv = chev
-                val cLp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                cLp.leftMargin = NovaUi.dp(act, 6)
-                cLp.topMargin = NovaUi.dp(act, 3)
-                header.addView(chev, cLp)
-            }
-            row.addView(header)
-            // vc216 §STEPS-INFORMATION: the substance line —
-            // muted, under the label, inside the same tappable
-            // line; it stands only when the step found
-            // something (a payload-less step renders exactly
-            // the 123 form).
-            if (line.substance.isNotEmpty()) {
-                val sub = NovaUi.text(act, line.substance, 12.5f, t.muted)
-                sub.setSingleLine(false)
-                val subLp = LinearLayout.LayoutParams(
+            val texts = LinearLayout(act)
+            texts.orientation = LinearLayout.VERTICAL
+            val titleTv = NovaUi.text(
+                act, line.text, 14.5f,
+                when {
+                    line.state == "fail" -> t.danger
+                    line.state == "running" -> t.text
+                    else -> t.muted
+                },
+                bold = line.state == "running"
+            )
+            titleTv.setSingleLine(false)
+            texts.addView(titleTv)
+            if (line.path.isNotEmpty()) {
+                val pathTv = NovaUi.text(act, line.path, 11.5f, t.faint)
+                pathTv.typeface = Typeface.MONOSPACE
+                pathTv.setSingleLine(false)
+                val pLp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                subLp.leftMargin = NovaUi.dp(act, 22)
-                row.addView(sub, subLp)
+                pLp.topMargin = NovaUi.dp(act, 1)
+                texts.addView(pathTv, pLp)
             }
-            if (line.breakdown.isNotEmpty()) {
-                // BUILD 29 LEG 4 — FOLD TAP FIX (owner device
-                // report, 2026-12-02 14:44 EST, on shipped 28:
-                // every step stands with its ⌄ and tapping a
-                // step does not fold it — the tap does not
-                // take). Diagnosis (the vc224 register, leg 4):
-                // the shipped chain — row tap → toggleRailLine
-                // → railExpanded → railExpansionStamp in both
-                // version computations (RP-218-F1) → the list
-                // model's diff → the adapter's rebind — is
-                // complete in the shipped source and in the
-                // shipped binary (dex-verified: both stamp
-                // calls and both toggle calls stand in the
-                // baked dex), and this combine re-proved its
-                // pure seams end to end with production
-                // classes (formation → stamp → buildItems →
-                // diff → Change, live and settled). The leg
-                // that does not hold on his phone is the
-                // DELIVERY: the breakdown's standing was
-                // decided only at bind time, so the tap's
-                // whole effect rode on a full chat-list
-                // reconcile repainting the row. The tap now
-                // folds its OWN row in place as well: it flips
-                // the row's standing and the chevron directly,
-                // and still calls onToggle — the set + stamp
-                // stay the record, and both derive from the
-                // same flip, so any repaint that lands renders
-                // exactly what the tap showed, live and settled
-                // alike. The breakdown build itself is the
-                // shipped build verbatim (flat plain text, the
-                // thumbnail strip first), run at bind when the
-                // line stands open and on first open otherwise.
-                var foldOpen = expanded
-                var bdView: LinearLayout? = null
-                val bdLp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                bdLp.leftMargin = NovaUi.dp(act, 22)
-                bdLp.topMargin = NovaUi.dp(act, 2)
-                fun buildBreakdown(): LinearLayout {
-                // The breakdown stands FLAT under its line —
-                // plain text lines, no background, no border,
-                // no box (owner, 2026-12-01 14:32 EST: "don't
-                // put a bubble around it"). The terminal lines
-                // and diff lines ride inside the breakdown's
-                // own text ([railStepBreakdown]).
-                val bd = LinearLayout(act)
-                bd.orientation = LinearLayout.VERTICAL
-                // vc216 §STEPS-INFORMATION: the breakdown
-                // opens with the step's ONE thumbnail strip
-                // (<=4, each tappable to its link) above its
-                // text lines. A picture that has not warmed
-                // (or failed) simply does not stand — never
-                // a placeholder.
-                if (line.pics.isNotEmpty()) {
-                    val strip = LinearLayout(act)
-                    strip.orientation = LinearLayout.HORIZONTAL
-                    for (pic in line.pics.take(4)) {
-                        val bmp = railPicBitmap(act, pic)
-                        if (bmp != null) {
-                            val iv = ImageView(act)
-                            iv.setImageBitmap(bmp)
-                            iv.scaleType = ImageView.ScaleType.CENTER_CROP
-                            val ivLp = LinearLayout.LayoutParams(NovaUi.dp(act, 56), NovaUi.dp(act, 56))
-                            ivLp.rightMargin = NovaUi.dp(act, 6)
-                            ivLp.bottomMargin = NovaUi.dp(act, 4)
-                            if (pic.link.startsWith("http")) {
-                                iv.setOnClickListener {
-                                    try {
-                                        act.startActivity(
-                                            android.content.Intent(
-                                                android.content.Intent.ACTION_VIEW,
-                                                android.net.Uri.parse(pic.link)
-                                            )
-                                        )
-                                    } catch (e: Exception) { }
-                                }
-                            }
-                            strip.addView(iv, ivLp)
-                        } else if (pic.image.startsWith("http")) {
-                            act.warmThreadImageUrl(pic.image)
-                        }
-                    }
-                    if (strip.childCount > 0) bd.addView(strip)
-                }
-                for ((bi, b) in line.breakdown.withIndex()) {
-                    val bv = NovaUi.text(
-                        act, b, 13f,
-                        if (bi == 0 && line.kind == "step") NovaTheme.logoLabel() else t.muted
-                    )
-                    bv.setSingleLine(false)
-                    bv.setPadding(0, NovaUi.dp(act, 1), 0, NovaUi.dp(act, 1))
-                    bd.addView(bv)
-                }
-                return bd
-                }
-                if (expanded) {
-                    bdView = buildBreakdown()
-                    row.addView(bdView, bdLp)
-                }
-                row.setOnClickListener {
-                    foldOpen = !foldOpen
-                    if (foldOpen && bdView == null) {
-                        bdView = buildBreakdown()
-                        row.addView(bdView, bdLp)
-                    }
-                    bdView?.visibility = if (foldOpen) View.VISIBLE else View.GONE
-                    chevTv?.text = if (foldOpen) "⌃" else "⌄"
-                    onToggle(line.id)
-                }
+            row.addView(
+                texts,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            if (line.breakdown.isNotEmpty() || line.substance.isNotEmpty() || line.footer.isNotEmpty()) {
+                row.setOnClickListener { showCodexSheet(act, line) }
             }
             col.addView(row)
         }
-        if (railFootShows(episodes, visible)) {
-            // The live foot: the same spinner in the mark
-            // slot + her working word — the rail's pulse
-            // between actions (his photos' Evaluating /
-            // Working foot).
-            val foot = LinearLayout(act)
-            foot.orientation = LinearLayout.HORIZONTAL
-            foot.gravity = Gravity.CENTER_VERTICAL
-            foot.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
-            val spinLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
-            spinLp.rightMargin = NovaUi.dp(act, 8)
-            foot.addView(BrailleSpinnerView(act), spinLp)
-            foot.addView(NovaUi.text(act, railFootText(), 14f, t.muted))
-            col.addView(foot)
+        // The floating pill: the run's file tally, at the
+        // rail's foot — the same accounting the retired
+        // totals line carried, in the Codex pill's form.
+        val summary = filesSummaryFor(episodes)
+        if (summary.first > 0) {
+            val pillRow = LinearLayout(act)
+            pillRow.orientation = LinearLayout.HORIZONTAL
+            pillRow.gravity = Gravity.CENTER
+            val pill = LinearLayout(act)
+            pill.orientation = LinearLayout.HORIZONTAL
+            pill.gravity = Gravity.CENTER_VERTICAL
+            pill.background = NovaUi.flatPanel(act, 999)
+            pill.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 4), NovaUi.dp(act, 12), NovaUi.dp(act, 4))
+            pill.addView(
+                NovaUi.text(
+                    act,
+                    if (summary.first == 1) "1 file changed" else "${summary.first} files changed",
+                    12.5f, t.text
+                )
+            )
+            val addsTv = NovaUi.text(act, "+${summary.second}", 12.5f, NovaTheme.vsAddCount(), bold = true)
+            val addsLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            addsLp.leftMargin = NovaUi.dp(act, 10)
+            pill.addView(addsTv, addsLp)
+            val delsTv = NovaUi.text(act, "−${summary.third}", 12.5f, NovaTheme.vsDelCount(), bold = true)
+            val delsLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            delsLp.leftMargin = NovaUi.dp(act, 6)
+            pill.addView(delsTv, delsLp)
+            pillRow.addView(pill)
+            val pillLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            pillLp.topMargin = NovaUi.dp(act, 6)
+            col.addView(pillRow, pillLp)
+            if (nowMs != Long.MAX_VALUE) {
+                // The pill's landing pop on a live rail —
+                // it grows in place as edits land and the
+                // tally moves (a settled record's pill
+                // simply stands).
+                pill.scaleX = 0.92f
+                pill.scaleY = 0.92f
+                pill.alpha = 0.6f
+                pill.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(240).start()
+            }
         }
         return col
+    }
+
+    /**
+     * vc223 §CODEX-STEPS: a step's details as a sheet
+     * pulling up from the bottom of the screen — the
+     * Codex form's one detail door (no arrows, no inline
+     * expansion). Furniture: the standing bottom-dialog
+     * road ([showBottomDialog] — bottom gravity, the
+     * input-method rise animation), a grab handle at the
+     * head, the step's plain title, its pictures when it
+     * carries any, the full real detail lines (the
+     * step's findings first, then its breakdown — what
+     * it read / found / changed, command + output for
+     * command steps), and the status footer at the foot.
+     * The sheet settles on an outside tap or the system
+     * back (the Dialog's own roads), as the clone's does.
+     */
+    fun showCodexSheet(act: NovaMainActivity, line: RailLine) {
+        val t = act.theme
+        val dlg = android.app.Dialog(act)
+        val col = LinearLayout(act)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(NovaUi.dp(act, 18), NovaUi.dp(act, 10), NovaUi.dp(act, 18), NovaUi.dp(act, 20))
+        col.background = NovaUi.panelGround(act)
+        // The grab handle — a small centred bar at the
+        // sheet's head, the pull-up affordance.
+        val grabRow = LinearLayout(act)
+        grabRow.orientation = LinearLayout.HORIZONTAL
+        grabRow.gravity = Gravity.CENTER
+        val grab = View(act)
+        grab.background = NovaUi.flatPanel(act, 999)
+        grabRow.addView(grab, LinearLayout.LayoutParams(NovaUi.dp(act, 36), NovaUi.dp(act, 4)))
+        val grabLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        grabLp.bottomMargin = NovaUi.dp(act, 10)
+        col.addView(grabRow, grabLp)
+        col.addView(
+            NovaUi.text(act, line.sheetTitle.ifEmpty { line.text }, 16f, t.text, bold = true)
+        )
+        if (line.pics.isNotEmpty()) {
+            val strip = LinearLayout(act)
+            strip.orientation = LinearLayout.HORIZONTAL
+            for (pic in line.pics.take(4)) {
+                val bmp = railPicBitmap(act, pic)
+                if (bmp != null) {
+                    val iv = ImageView(act)
+                    iv.setImageBitmap(bmp)
+                    iv.scaleType = ImageView.ScaleType.CENTER_CROP
+                    val ivLp = LinearLayout.LayoutParams(NovaUi.dp(act, 56), NovaUi.dp(act, 56))
+                    ivLp.rightMargin = NovaUi.dp(act, 6)
+                    ivLp.topMargin = NovaUi.dp(act, 6)
+                    strip.addView(iv, ivLp)
+                } else if (pic.image.startsWith("http")) {
+                    act.warmThreadImageUrl(pic.image)
+                }
+            }
+            if (strip.childCount > 0) col.addView(strip)
+        }
+        val body = ArrayList<String>()
+        if (line.substance.isNotEmpty()) body.add(line.substance)
+        body.addAll(line.breakdown)
+        for (b in body) {
+            val bv = NovaUi.text(act, b, 13.5f, t.muted)
+            bv.setSingleLine(false)
+            bv.setPadding(0, NovaUi.dp(act, 2), 0, NovaUi.dp(act, 2))
+            col.addView(bv)
+        }
+        val footer = line.footer.ifEmpty {
+            if (line.state == "running") "Running…" else ""
+        }
+        if (footer.isNotEmpty()) {
+            val fv = NovaUi.text(
+                act, footer, 12.5f,
+                if (line.state == "fail") t.danger else t.faint
+            )
+            val fLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            fLp.topMargin = NovaUi.dp(act, 10)
+            col.addView(fv, fLp)
+        }
+        showBottomDialog(act, dlg, col)
     }
 }
 

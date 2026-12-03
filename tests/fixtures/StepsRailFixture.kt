@@ -24,6 +24,18 @@ import org.json.JSONObject
  * the doing-line's dot, and the toggle gates.
  *
  * Usage: StepsRailFixture <tempdir> <laneRoot>
+ *
+ * vc223 §CODEX-STEPS re-forms (owner's Codex verdicts,
+ * 2026-12-03): the formation pins below now assert the
+ * Codex form at the same seams — the row carries the
+ * doing-phrase title only; the substance (range, pattern,
+ * URL, counts) rides the tapped step's sheet (the line's
+ * breakdown + footer); settled thinking forms prose, not
+ * a "Thought for Ns" head; NO batch line and NO totals
+ * line form — every step stands on its own line and the
+ * tally rides the pill seam (filesSummaryFor). The
+ * pacing / spec / doing-line / wiring pins stand as
+ * shipped — the machinery under the form is unchanged.
  */
 object StepsRailFixture {
     private var failures = 0
@@ -76,24 +88,37 @@ object StepsRailFixture {
         val ranged = JSONArray().put(
             step("r2", icon = "folder", title = "Read app.js", detail = "lines 470 to 530", target = "/work/app.js", ts = 1000, settledTs = 2000)
         )
-        check("rail.read-line-range", NovaStepsView.railLines(ranged).map { it.text } == listOf("Read app.js, lines 470 to 530"))
+        // vc223: the range rides the sheet (the breakdown);
+        // the row is the title alone.
+        check("rail.read-line-range", NovaStepsView.railLines(ranged).map { it.text } == listOf("Read app.js") &&
+            NovaStepsView.railLines(ranged).first().breakdown.contains("lines 470 to 530"))
 
         val edit = JSONArray().put(
             step("e1", icon = "edit", title = "Edited store.cjs", target = "/work/store.cjs", ts = 1000, settledTs = 2000, adds = 1, dels = 1)
         )
         val editLines = NovaStepsView.railLines(edit)
-        check("rail.edit-file-and-counts", editLines.first().text == "Edited store.cjs +1 −1")
-        check("rail.edit-totals-at-foot", editLines.last().kind == "totals" && editLines.last().text == "1 file changed +1 −1")
+        // vc223: the row is the title alone; the file rides
+        // under it as the path, the counts ride the sheet's
+        // footer — and no totals line forms (the tally is
+        // the pill's, filesSummaryFor below).
+        check("rail.edit-file-and-counts", editLines.first().text == "Edited store.cjs" &&
+            editLines.first().path == "/work/store.cjs" &&
+            editLines.first().footer == "Completed · 1 file edited · +1 −1")
+        check("rail.edit-totals-at-foot", editLines.size == 1 && editLines.none { it.kind == "totals" })
 
         val search = JSONArray().put(
             step("s1", icon = "search", title = "Searching the project", detail = "providerSettings|setProviderSettings", ts = 1000, settledTs = 2000)
         )
-        check("rail.search-shows-pattern", NovaStepsView.railLines(search).map { it.text } == listOf("Search for providerSettings|setProviderSettings"))
+        // vc223: the pattern rides the sheet (the breakdown).
+        check("rail.search-shows-pattern", NovaStepsView.railLines(search).map { it.text } == listOf("Searching the project") &&
+            NovaStepsView.railLines(search).first().breakdown.contains("providerSettings|setProviderSettings"))
 
         val fetch = JSONArray().put(
             step("f1", icon = "fetch", title = "Fetching a page", ts = 1000, settledTs = 2000, sites = listOf("https://example.com/models"))
         )
-        check("rail.fetch-shows-url", NovaStepsView.railLines(fetch).map { it.text } == listOf("Fetched https://example.com/models"))
+        // vc223: the URL rides the sheet (the breakdown).
+        check("rail.fetch-shows-url", NovaStepsView.railLines(fetch).map { it.text } == listOf("Fetching a page") &&
+            NovaStepsView.railLines(fetch).first().breakdown.contains("https://example.com/models"))
 
         val failed = JSONArray().put(
             step("x1", icon = "folder", title = "Read config.json", state = "fail", ts = 1000, settledTs = 2000)
@@ -103,16 +128,18 @@ object StepsRailFixture {
         val waited = JSONArray().put(
             step("w1", icon = "wait", title = "Waiting", ts = 1000, settledTs = 4000)
         )
-        check("rail.wait-seconds", NovaStepsView.railLines(waited).map { it.text } == listOf("Waited 3s"))
+        // vc223: the seconds ride the sheet's footer.
+        check("rail.wait-seconds", NovaStepsView.railLines(waited).map { it.text } == listOf("Waiting") &&
+            NovaStepsView.railLines(waited).first().footer == "Completed · 3s")
 
         val inspecting = JSONArray().put(
             step("i1", icon = "eye", title = "Inspecting app.js settings", doing = "Inspecting app.js settings", ts = 1000, settledTs = 3000)
         )
-        // vc215 gate-expectation correction (owner's VS Code
-        // photos, 2026-12-01: "Give me the vs code look"): the
-        // timed head carries the photos' own " - Ns" form; the
-        // 122 form appended the seconds bare.
-        check("rail.timed-head-seconds", NovaStepsView.railLines(inspecting).map { it.text } == listOf("Inspecting app.js settings - 2s"))
+        // vc223 re-form (supersedes the vc215 timed head):
+        // the Codex row carries no seconds — the duration
+        // rides the sheet's footer.
+        check("rail.timed-head-seconds", NovaStepsView.railLines(inspecting).map { it.text } == listOf("Inspecting app.js settings") &&
+            NovaStepsView.railLines(inspecting).first().footer == "Completed · 2s")
 
         // A step's breakdown is plain text lines carrying what
         // it read / found / changed — tell, path, diff lines.
@@ -136,23 +163,25 @@ object StepsRailFixture {
             .put(step("r9", icon = "folder", title = "Read a.js", target = "/w/a.js", ts = 3000, settledTs = 4000))
         check("rail.brain-model-excluded", NovaStepsView.railLines(gated).map { it.text } == listOf("Read a.js"))
 
-        // ---------- the batch line: his picture's own form ----------
+        // ---------- the batch: vc223 — no batch line forms ----------
         val batch = JSONArray()
         for (i in 1..5) batch.put(step("br$i", icon = "folder", title = "Read f$i.js", target = "/w/f$i.js", ts = 1000L + i, settledTs = 2000L + i))
         for (i in 1..4) batch.put(step("bs$i", icon = "search", title = "Searching", detail = "p$i", ts = 3000L + i, settledTs = 4000L + i))
         batch.put(step("bl1", icon = "folder", title = "List directory", target = "/w/src", ts = 5000, settledTs = 6000))
         val batchLines = NovaStepsView.railLines(batch)
-        check("rail.batch-one-line", batchLines.size == 1 && batchLines[0].kind == "batch")
+        // vc223 re-form: NO batch line forms in the Codex
+        // form — every step stands on its own line (his
+        // standing rule: nothing folded into counts).
+        check("rail.batch-one-line", batchLines.size == 10 && batchLines.all { it.kind == "step" })
         check(
             "rail.batch-honest-counts",
-            batchLines[0].text == "Read 5 files, searched for 4 phrases, listed 1 directory"
+            batchLines.map { it.id }.toSet() == (1..5).map { "br$it" }.toSet() + (1..4).map { "bs$it" }.toSet() + "bl1"
         )
         check(
             "rail.batch-tap-names",
-            batchLines[0].breakdown.size == 10 &&
-                batchLines[0].breakdown.contains("Read f3.js") &&
-                batchLines[0].breakdown.contains("Search for p2") &&
-                batchLines[0].breakdown.contains("Listed src")
+            batchLines.any { it.text == "Read f3.js" } &&
+                batchLines.first { it.id == "bs2" }.breakdown.contains("p2") &&
+                batchLines.any { it.text == "List directory" }
         )
 
         // A failure inside a batch run: counted on the batch
@@ -164,9 +193,8 @@ object StepsRailFixture {
         val bfLines = NovaStepsView.railLines(batchFail)
         check(
             "rail.batch-failure-counted-and-standing",
-            bfLines.size == 2 &&
-                bfLines[0].text == "Read 2 files, 1 tool call failed" &&
-                bfLines[1].text == "\"Read\" failed"
+            bfLines.size == 3 &&
+                bfLines.map { it.text } == listOf("Read a.js", "\"Read\" failed", "Read c.js")
         )
 
         // An all-failed run forms no batch — the failures stand.
@@ -189,14 +217,16 @@ object StepsRailFixture {
             )
             .put(step("p1", icon = "folder", title = "Read app.js", target = "/w/app.js", ts = 30000, settledTs = 31000))
         val planLines = NovaStepsView.railLines(plan)
-        check("rail.thought-first", planLines[0].kind == "thought")
-        check("rail.thought-seconds", planLines[0].text == "Thought for 29s")
+        // vc223 re-form: settled thinking forms PROSE — her
+        // whole plan in her own words, no "Thought for Ns"
+        // head anywhere in the formation.
+        check("rail.thought-first", planLines[0].kind == "prose")
+        check("rail.thought-seconds", planLines.none { it.text.startsWith("Thought for") })
         check(
             "rail.thought-plan-complete",
-            planLines[0].breakdown.size == 3 &&
-                planLines[0].breakdown[0].contains("read the settings files") &&
-                planLines[0].breakdown[1].contains("search for the provider wiring") &&
-                planLines[0].breakdown[2].contains("fix the store")
+            planLines[0].text.contains("read the settings files") &&
+                planLines[0].text.contains("search for the provider wiring") &&
+                planLines[0].text.contains("fix the store")
         )
         val openThink = JSONArray().put(thinking("t2", "Working it out.", open = true, ts = 1000))
         check("rail.thought-open", NovaStepsView.railLines(openThink)[0].text == "Thinking…")
@@ -241,9 +271,12 @@ object StepsRailFixture {
             .put(step("u2", icon = "edit", title = "Edited a.js", target = "/w/a.js", ts = 3000, settledTs = 4000, adds = 2, dels = 0))
             .put(step("u3", icon = "edit", title = "Edited b.js", target = "/w/b.js", ts = 5000, settledTs = 6000, adds = 3, dels = 2))
         val totalsLines = NovaStepsView.railLines(totals)
+        // vc223 re-form: no totals line forms; the tally
+        // rides the pill seam — the same accounting.
         check(
             "rail.totals-line",
-            totalsLines.last().kind == "totals" && totalsLines.last().text == "2 files changed +6 −3"
+            totalsLines.none { it.kind == "totals" } &&
+                NovaStepsView.filesSummaryFor(totals) == Triple(2, 6, 3)
         )
         check(
             "rail.totals-per-file",
@@ -303,10 +336,17 @@ object StepsRailFixture {
         val stepsViewSrc = src("NovaStepsView.kt")
         check("rail.wire-steps-arm", mainSrc.contains("NovaChatListModel.Kind.STEPS ->"))
         check("rail.wire-railview-calls", mainSrc.split("NovaStepsView.railView").size - 1 >= 2)
+        // vc224 §STEPS-STAY re-form: the settled rail is the
+        // job's record — it renders from the message's
+        // persisted record WITHOUT the vc214 switch gate
+        // (his build-32 phone report: the steps disappeared
+        // at the finish; the gate's removal and the record's
+        // standing are StepsStayFixture's pins — here the
+        // record read itself is what stands).
         check(
-            "rail.wire-settled-gated-by-toggle",
-            mainSrc.contains("if (NovaPhoneHands.savedLive())") &&
-                mainSrc.contains("m.optJSONArray(\"episodes\") ?: m.optJSONArray(\"steps\")")
+            "rail.wire-settled-stands-as-record",
+            mainSrc.contains("m.optJSONArray(\"episodes\") ?: m.optJSONArray(\"steps\")") &&
+                mainSrc.contains("NovaStepsView.railView(")
         )
         check(
             "rail.wire-live-gated-by-toggle",

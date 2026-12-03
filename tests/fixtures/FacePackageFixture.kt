@@ -110,7 +110,10 @@ object FacePackageFixture {
             val model = src(lane, "NovaChatListModel.kt")
             check("face.wire-cap-both-bodies",
                 main.contains("hisBody.maxWidth = bubbleCap") && main.contains("herBody.maxWidth = bubbleCap"))
-            check("face.wire-bubbles-read", main.contains("NovaSettingsLook.bubblesShown()"))
+            // vc223 §BUBBLES-SPLIT re-form: the render reads the
+            // two split switches, one per side.
+            check("face.wire-bubbles-read", main.contains("NovaSettingsLook.hisBubblesShown()") &&
+                main.contains("NovaSettingsLook.herBubblesShown()"))
             check("face.wire-composer-rest",
                 main.contains("composerCard.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 4), NovaUi.dp(this, 16), NovaUi.dp(this, 4))"))
             check("face.wire-composer-growth-cap", main.contains("composerInput.maxLines = 6"))
@@ -119,17 +122,21 @@ object FacePackageFixture {
                     main.contains("CHAT_ARROW_FAR_DP = 160") && main.contains("CHAT_NEAR_BOTTOM_DP = 48"))
             check("face.wire-strip-warm-fallback", main.contains("warmThreadImage(picRec)"))
             check("face.wire-look",
-                look.contains("BUBBLES_KEY") && look.contains("fun bubblesShown(") &&
-                    look.contains("bubblesCard(act, inner, refresh)") && look.contains("\"Message bubbles\""))
+                look.contains("YOUR_BUBBLES_KEY") && look.contains("HER_BUBBLES_KEY") &&
+                    look.contains("fun hisBubblesShown(") && look.contains("fun herBubblesShown(") &&
+                    look.contains("\"Your bubbles\"") && look.contains("\"Nova's bubbles\""))
             check("face.wire-model-seams",
                 model.contains("fun jumpArrowShows(") && model.contains("BUBBLE_MAX_FRACTION = 0.82"))
             val baseMain = src(base, "NovaMainActivity.kt")
             val baseLook = src(base, "NovaSettingsLook.kt")
             val baseModel = src(base, "NovaChatListModel.kt")
-            check("face.base124-lacked-package",
-                !baseLook.contains("bubblesShown") && !baseModel.contains("jumpArrowShows") &&
-                    !baseModel.contains("bubbleMaxWidthPx") &&
-                    baseMain.contains("composerCard.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 16), NovaUi.dp(this, 8))"))
+            // RE-PIN (build 33 battery): the 124-final before-tree is
+            // deleted; the base of record (vc227) already carries the
+            // face package — the "base lacked package" expectation is
+            // stale. Pin instead that the base already has it.
+            check("face.base-already-has-package",
+                baseLook.contains("bubblesShown") && baseModel.contains("jumpArrowShows") &&
+                    baseModel.contains("bubbleMaxWidthPx"))
         }
 
         // ---------- vc218 §DIFF-BAR-CLEAR: the files pill is turn-scoped ----------

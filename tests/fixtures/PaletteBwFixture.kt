@@ -157,19 +157,19 @@ object PaletteBwFixture {
         // ---------- the swatch edge seam ----------
         val ring = 0xFF111111.toInt()
         check(
-            "edge: a shipped colour keeps the shipped form — no edge unpicked, the caller's ring at 2dp picked",
+            "edge: a shipped colour keeps the shipped form — no edge unpicked, the caller's ring at 3.5dp picked",
             NovaLoginLogic.swatchEdge(shipped[2], false, ring) == null &&
-                NovaLoginLogic.swatchEdge(shipped[2], true, ring) == (ring to 2f)
+                NovaLoginLogic.swatchEdge(shipped[2], true, ring) == (ring to 3.5f)
         )
         check(
-            "edge: black always carries the light ink's edge — 1dp standing, 2dp picked",
+            "edge: black always carries the light ink's edge — 1dp standing, 3.5dp picked",
             NovaLoginLogic.swatchEdge(black, false, ring) == (NovaUserIconLogic.INK_LIGHT to 1f) &&
-                NovaLoginLogic.swatchEdge(black, true, ring) == (NovaUserIconLogic.INK_LIGHT to 2f)
+                NovaLoginLogic.swatchEdge(black, true, ring) == (NovaUserIconLogic.INK_LIGHT to 3.5f)
         )
         check(
-            "edge: white always carries the dark ink's edge — 1dp standing, the 2dp ring visible on white in both themes",
+            "edge: white always carries the dark ink's edge — 1dp standing, the 3.5dp ring visible on white in both themes",
             NovaLoginLogic.swatchEdge(white, false, ring) == (NovaUserIconLogic.INK_DARK to 1f) &&
-                NovaLoginLogic.swatchEdge(white, true, ring) == (NovaUserIconLogic.INK_DARK to 2f)
+                NovaLoginLogic.swatchEdge(white, true, ring) == (NovaUserIconLogic.INK_DARK to 3.5f)
         )
         check(
             "holder: the row's holder steps down so ten dots fit the shipped box (34dp at ten)",

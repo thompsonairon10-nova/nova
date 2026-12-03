@@ -374,6 +374,23 @@ object NovaUnderLogo {
     ): Boolean = onChat && logoVisible && hasRunningStep
 
     /**
+     * vc224 §STEPS-STAY: the step list's settle freeze, pure.
+     * The list reads the LIVE ledger, and a turn's settle
+     * drains that ledger (NovaSteps.drainSettledEpisodes) —
+     * before this seam the drained read rebuilt the open list
+     * empty in the same tick the turn ended, and the list
+     * closed with it. The steps are the job's record: when
+     * the live read comes back empty but the list already
+     * stands with rows (the finished turn's, as they stood
+     * at the finish), the drive freezes — the standing rows
+     * keep standing until the next turn's first step lands
+     * (a non-empty live read always rebuilds as shipped) or
+     * he closes the list himself.
+     */
+    fun stepListFreezes(liveRowCount: Int, standingRowCount: Int): Boolean =
+        liveRowCount == 0 && standingRowCount > 0
+
+    /**
      * The zone's top offset in dp: the logo's top margin plus
      * the emblem's height at the given width, plus [GAP_DP] —
      * computed from the placement's own numbers so the zone's

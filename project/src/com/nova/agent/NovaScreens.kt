@@ -728,6 +728,12 @@ object NovaScreens {
                 NovaTheme.muted()
             }
         )
+        // BUILD 33 §MOTIONSITES (leg D): the dialog rises
+        // in — the same tokens as every sheet in the family.
+        // This seam serves the side panel's dialogs (rename
+        // / clear / compact / delete / list); the dialog's
+        // paint, buttons and behaviour stand as painted.
+        dialog.window?.decorView?.let { NovaMotion.riseIn(it) }
     }
 
     // ---------- V14 values (W4 screens) ----------
@@ -812,7 +818,11 @@ object NovaScreens {
         knob.background = NovaUi.circle(act, if (on) NovaTheme.ok() else NovaTheme.muted())
         track.addView(knob, knobLp)
         r.addView(track, LinearLayout.LayoutParams(NovaUi.dp(act, 46), NovaUi.dp(act, 27)))
-        r.setOnClickListener { onToggle(!on) }
+        // BUILD 33 §MOTIONSITES (leg D): the switch springs
+        // on the tap — a small scale pulse on the track, on
+        // the shared tokens, before the toggle reports. The
+        // knob's rest position and the row's look stand.
+        r.setOnClickListener { NovaMotion.springToggle(track); onToggle(!on) }
         parent.addView(r)
     }
 
@@ -821,6 +831,9 @@ object NovaScreens {
         val tv = NovaUi.text(act, (if (open) "▾  " else "▸  ") + label, 13f, NovaTheme.text(), bold = true)
         tv.background = NovaUi.flatCard(act, NovaTheme.Radius.SMALL)
         tv.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 10), NovaUi.dp(act, 12), NovaUi.dp(act, 10))
+        // BUILD 33 §MOTIONSITES (leg D): the fold head's
+        // press eases — the shared tokens' press spring.
+        NovaMotion.springPress(tv)
         tv.setOnClickListener { onTap() }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.topMargin = NovaUi.dp(act, NovaTheme.Spacing.SM)
@@ -855,6 +868,9 @@ object NovaScreens {
             r.background = NovaUi.rowPress(act, NovaTheme.Radius.SMALL, NovaTheme.surfaceAlt())
             // Defect-fix lane, Track 5 §3 (2026-11-22): pressClean — no phantom pressed/focus visual on an untouched row.
             NovaUi.pressClean(r)
+            // BUILD 33 §MOTIONSITES (leg D): the radio row's
+            // press eases — the shared tokens' press spring.
+            NovaMotion.springPress(r)
             r.setOnClickListener { onTap() }
         }
         val ink = if (enabled) NovaTheme.text() else NovaTheme.muted()
@@ -1190,31 +1206,56 @@ object NovaScreens {
      *  form; vc205 had deleted it with the section).
      *  vc211 §J: the "marketing" landing branch the vc210
      *  restoration added is OUT with the capability — no
-     *  marketing row stands to land anywhere. */
+     *  marketing row stands to land anywhere.
+     *  vc224 §TABS-ICONS (owner, 2026-12-03 05:52 EST: "the
+     *  tabs underneath the messages, make them icons" +
+     *  "No Bubble around it the icons.."): the row now
+     *  renders its GLYPH ALONE, BARE — no text label is
+     *  drawn, and NO bubble, chip, disc, pill or any other
+     *  background shape stands behind the glyph: the icon
+     *  itself is the whole tab, and the SELECTED state is
+     *  carried by the glyph alone — lit at full ink (with
+     *  its filled variant where the set has one, chat /
+     *  ideas) against the unselected glyphs' dim ink. The
+     *  vc82 glow halo is REMOVED with the label: a halo
+     *  behind the row is a background behind the glyph,
+     *  and his word bars it. (This supersedes vc88 Change
+     *  10's same-colour rule for these rows — that rule
+     *  stood because the halo was the only state carrier;
+     *  with the state on the glyph, lit-vs-dim is the
+     *  carrier, exactly as his refinement names it.) The
+     *  tab's name survives only as the row's spoken
+     *  identity — its contentDescription (and the
+     *  self-drive's tap name) — never as drawn text.
+     *  Everything else is exactly as shipped: the same six
+     *  destinations in the same order, the same full-row
+     *  tap target, the same navigation, the same
+     *  long-press reorder with its ↑/↓ controls. */
     private fun panelTabRow(act: NovaMainActivity, id: String, order: List<String>): LinearLayout {
         val current = panelTab == id
         val r = LinearLayout(act)
         r.orientation = LinearLayout.HORIZONTAL
         r.gravity = Gravity.CENTER_VERTICAL
         r.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
-        // vc82 (owner order 2026-11-18): the current tab wears
-        // the GLOW — a pale, soft halo, the same in both
-        // themes (NovaUi.tabGlowHalo) — in place of the flat
-        // panel fill this line carried through vc73.
-        if (current) r.background = NovaUi.tabGlowHalo(act)
+        // vc224 §TABS-ICONS: NO background stands on the row
+        // in any state — the vc82 glow halo that stood here
+        // for the current row is removed (a halo behind the
+        // row is a background behind the glyph, and his word
+        // bars any bubble/shape behind the icons). The row
+        // is bare panel ground; the glyph alone carries the
+        // tab and its state.
         // Defect-fix lane, Track 5 §3 (2026-11-22): pressClean — no phantom pressed/focus visual on an untouched row.
         NovaUi.pressClean(r)
         r.contentDescription = NovaPanelLogic.tabLabel(id)
-        // vc88 CHANGE 10 (owner, 2026-11-18 14:22 EST — hard
-        // requirement, his words: "Make sure the 3 tabs get
-        // the same color of the other ones u see"): EVERY
-        // row — the four tabs, Share chat, Call — carries
-        // the SAME full ink for glyph + name (drawerInk, the
-        // value the action rows already wore). The muted
-        // branch that dimmed Ideas / Goals / Feeds is gone;
-        // the halo above is the ONLY difference the current
-        // row carries.
-        val rowTint = drawerInk(act)
+        // vc224 §TABS-ICONS: the glyph carries the selected
+        // state — the current row's glyph stands LIT at the
+        // full drawer ink, every unselected glyph DIM at the
+        // drawer muted ink (lit vs dim, his refinement's own
+        // terms). This supersedes vc88 Change 10's
+        // same-colour rule for these rows: that rule stood
+        // because the (now removed) halo was the only state
+        // carrier; the carrier is the glyph now.
+        val rowTint = if (current) drawerInk(act) else drawerMuted(act)
         val rowIcon: String? = when (id) {
             // One icon treatment for every row: the filled
             // variant only on the current row (the ideas rule,
@@ -1226,7 +1267,10 @@ object NovaScreens {
             else -> NovaPanelLogic.tabIcon(id)
         }
         // vc62 J3: a null row icon (unknown tab id) renders no
-        // icon view at all — the row keeps its label only.
+        // icon view at all. vc224: with the label gone, such a
+        // row stands empty but keeps its tap target — every
+        // one of the six real tabs carries a glyph, so this
+        // is the unknown-id road only, exactly as before.
         if (rowIcon != null) {
             val iv = NovaUi.lineIcon(act, rowIcon, 26, rowTint)
             if (iv != null) {
@@ -1234,12 +1278,11 @@ object NovaScreens {
                 r.addView(iv)
             }
         }
-        val label = NovaUi.text(act, NovaPanelLogic.tabLabel(id), 20f, rowTint)
-        label.maxLines = 1
-        label.ellipsize = android.text.TextUtils.TruncateAt.END
-        val labelLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        labelLp.leftMargin = NovaUi.dp(act, 12)
-        r.addView(label, labelLp)
+        // vc224 §TABS-ICONS: NO label is built — the tab is
+        // its glyph alone. The name stands only in the
+        // contentDescription above (the row's spoken
+        // identity; the self-drive's tap reads the same
+        // name), never as drawn text on the row.
         if (panelReorder) {
             for ((dir, iconName) in listOf(-1 to "ic_line_chevron_up", 1 to "ic_line_chevron_down")) {
                 val btn = LinearLayout(act)

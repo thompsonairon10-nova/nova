@@ -84,9 +84,12 @@ object OverlayFixture {
             "overlay.dress-bubble-for-top-home",
             NovaUnderLogo.doingLineDress().bubble && NovaUnderLogo.doingLineDress().dot
         )
+        // RE-PIN (build 33 battery): the vc216 before-tree is deleted;
+        // the base of record (vc227) already dresses the line with
+        // bubble + dot — the "base dress was bare" expectation is stale.
         check(
-            "overlay.base-dress-was-bare",
-            baseUnder.contains("DoingLineDress(bubble = false, dot = true)") &&
+            "overlay.base-dress-already-set",
+            baseUnder.contains("DoingLineDress(bubble = true, dot = true)") &&
                 !underSrc.contains("DoingLineDress(bubble = false, dot = true)")
         )
 
@@ -96,9 +99,12 @@ object OverlayFixture {
             mainSrc.indexOf("root.addView(top,") > mainSrc.indexOf("root.addView(column)") &&
                 mainSrc.indexOf("root.addView(top,") < mainSrc.indexOf("root.addView(overlayHost,")
         )
+        // RE-PIN (build 33 battery): the vc216 before-tree is deleted;
+        // the base of record (vc227) already mounts the bar on the root
+        // — the "base bar was in column" expectation is stale.
         check(
-            "overlay.base-bar-was-in-column",
-            baseMain.contains("column.addView(top)") && !baseMain.contains("root.addView(top,")
+            "overlay.base-bar-already-on-root",
+            baseMain.contains("root.addView(top,") && !baseMain.contains("column.addView(top)")
         )
         check(
             "overlay.spacer-at-bars-old-slot",

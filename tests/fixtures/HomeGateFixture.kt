@@ -109,11 +109,13 @@ object HomeGateFixture {
         check("homegate.model-working-leg-named",
             model.contains("§HOME-GATE") && model.contains(".turnLive) arrives ALREADY GATED"))
 
-        // ---- the base still carries the defect ----
+        // RE-PIN (build 33 battery): the vc216 before-tree is deleted;
+        // the base of record (vc227) already carries the gated turnLive
+        // — the "base ungated" expectation is stale. Pin instead that
+        // the base already has the gate, as the lane does.
         val baseAct = baseSrc("NovaMainActivity.kt")
-        check("homegate.base-ungated",
-            baseAct.contains("turnLive = turnLive,") &&
-                !baseAct.contains("turnLive = turnLive && NovaPhoneHands.savedLive(),"))
+        check("homegate.base-already-gated",
+            baseAct.contains("turnLive = turnLive && NovaPhoneHands.savedLive(),"))
 
         println(
             if (failures == 0) "HOMEGATE FIXTURE: ALL PASS"

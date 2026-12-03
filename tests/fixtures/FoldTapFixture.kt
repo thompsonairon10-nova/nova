@@ -37,6 +37,14 @@ import kotlin.system.exitProcess
  *     the breakdown view's standing, turns the chevron,
  *     and still calls onToggle (the record road stands:
  *     toggleRailLine + both stamp folds in the activity).
+ *   vc223 §CODEX-STEPS supersedes the leg-4 INLINE fold by
+ *   the owner's word (2026-12-03 01:42 EST: no arrows; a
+ *   tap pulls the details up from the bottom): the rail's
+ *   row tap opens the detail sheet now, and the five
+ *   railView source pins below are re-formed to the sheet
+ *   wiring. The record road (toggleRailLine + both stamp
+ *   folds) stands untouched, and the tap-chain behaviour
+ *   checks above still pass on it.
  */
 object FoldTapFixture {
     private var checks = 0
@@ -146,12 +154,11 @@ object FoldTapFixture {
         println("== the leg-4 wiring (source pins) ==")
         val view = src(tree, "project/src/com/nova/agent/NovaStepsView.kt")
         ok(view.isNotEmpty(), "NovaStepsView.kt read from the tree")
-        ok(view.contains("fun buildBreakdown(): LinearLayout"), "railView builds the breakdown through the one shared build (bind + first open)")
-        ok(view.contains("foldOpen = !foldOpen"), "the row's tap flips its own standing in place (leg 4)")
-        ok(view.contains("bdView?.visibility = if (foldOpen) View.VISIBLE else View.GONE"),
-            "the tap toggles the breakdown view's standing directly")
-        ok(view.contains("chevTv?.text = if (foldOpen)"), "the tap turns the row's chevron with the same flip")
-        ok(view.contains("onToggle(line.id)"), "the tap still calls onToggle (the set + stamp stay the record)")
+        ok(view.contains("fun showCodexSheet("), "the sheet is the rail's detail door (vc223 §CODEX-STEPS)")
+        ok(view.contains("row.setOnClickListener { showCodexSheet(act, line) }"), "the row's tap pulls the detail sheet up from the bottom")
+        ok(!view.contains("bdView?.visibility"), "no inline breakdown view stands in the rail (the leg-4 fold is superseded)")
+        ok(!view.contains("chevTv"), "no chevron stands in the rail (his no-arrows word)")
+        ok(view.contains("showBottomDialog(act, dlg, col)"), "the sheet rides the standing bottom-dialog road (outside tap / back settles it)")
         val main = src(tree, "project/src/com/nova/agent/NovaMainActivity.kt")
         ok(main.contains("private fun toggleRailLine(id: String)"), "toggleRailLine stands (the record road)")
         ok(main.contains("NovaStepsView.railExpansionStamp(arr, railExpanded)"), "the live version still folds the stamp (RP-218-F1 stands)")

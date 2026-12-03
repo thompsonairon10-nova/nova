@@ -576,13 +576,31 @@ object LearnLoopFixture {
         // pinned by GatesToPermissionsFixture. (NovaLogin.kt
         // stays on this list and stays byte-identical — the
         // account lock ships census-only in build 31.)
+        // RE-PIN (build 32 freeze, RP-32-G1, same house form):
+        // NovaLogin.kt leaves this list — §APPEARANCE-PICK
+        // (owner's defect report, 2026-12-03 04:13 EST) landed
+        // its ONE ordered seam there (the swatchEdge picked
+        // width 2f -> 3.5f + its comment), diff-verified as
+        // the pick seam only. §LEARN-LOOP never touched the
+        // file; the account lock — the pin's subject — stands
+        // untouched, pinned by the scoped check below and by
+        // GatesToPermissionsFixture.
         for (untouched in listOf(
             "NovaLoop.kt", "NovaLoopRecovery.kt", "NovaTurnWall.kt",
             "NovaSelfDrive.kt", "NovaAccessibilityService.java",
-            "NovaLogin.kt", "NovaPermState.kt", "NovaAnswerStraight.kt"
+            "NovaPermState.kt", "NovaAnswerStraight.kt"
         )) {
             check("neighbours.$untouched-untouched", bytes(untouched).contentEquals(baseBytes(untouched)))
         }
+        fun loginMinusPickSeam(text: String): String =
+            text.replace(Regex("(?m)^ *// vc223 \u00a7APPEARANCE-PICK[^\n]*\n( *//[^\n]*\n)*"), "")
+                .replace("ring to 3.5f", "ring to 2f")
+                .replace("if (picked) 3.5f else 1f", "if (picked) 2f else 1f")
+        check(
+            "neighbours.NovaLogin.kt-untouched-outside-the-pick-seam",
+            loginMinusPickSeam(String(bytes("NovaLogin.kt"), Charsets.UTF_8)) ==
+                loginMinusPickSeam(String(baseBytes("NovaLogin.kt"), Charsets.UTF_8))
+        )
 
         println("LearnLoopFixture: $passes passed, $failures failed")
         if (failures > 0) kotlin.system.exitProcess(1)

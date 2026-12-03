@@ -286,7 +286,12 @@ object StepsInfoFixture {
             check("regression.breakdown", NovaStepsView.railStepBreakdown(plain) == listOf("Read from:", "/x/foo.txt"),
                 NovaStepsView.railStepBreakdown(plain).toString())
             val lines = NovaStepsView.railLines(JSONArray().put(plain))
-            check("regression.line", lines.size == 1 && lines[0].text == "Read foo.txt" &&
+            // vc223 §CODEX-STEPS re-form: the line's text is the
+            // record's own title form now (the Codex title), and
+            // the line carries its sheet title + status footer;
+            // the breakdown is byte-the-same.
+            check("regression.line", lines.size == 1 && lines[0].text == "Read foo" &&
+                lines[0].sheetTitle == "Read foo" && lines[0].footer == "Completed \u00b7 1s" &&
                 lines[0].substance.isEmpty() && lines[0].pics.isEmpty() &&
                 lines[0].breakdown == listOf("Read from:", "/x/foo.txt"), lines.toString())
             // Serialization: a payload-less Step record carries

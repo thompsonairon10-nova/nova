@@ -279,6 +279,18 @@ object NovaSettingsLook {
             val dotLp = FrameLayout.LayoutParams(NovaUi.dp(act, 30), NovaUi.dp(act, 30))
             dotLp.gravity = Gravity.CENTER
             holder.addView(dot, dotLp)
+            // vc223 §APPEARANCE-PICK: the check on the
+            // picked dot, as on the Message colours rows —
+            // the visible selected state, moving on refresh.
+            if (idx == cur) {
+                val check = NovaUi.text(act, "✓", 15f, NovaUserIconLogic.inkOn(color), bold = true)
+                check.gravity = Gravity.CENTER
+                val checkLp = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                checkLp.gravity = Gravity.CENTER
+                holder.addView(check, checkLp)
+            }
             holder.setOnClickListener {
                 if (NovaAccounts.setAvatarColor(acct.optString("id"), idx)) refresh()
             }
@@ -401,6 +413,20 @@ object NovaSettingsLook {
             val dotLp = FrameLayout.LayoutParams(NovaUi.dp(act, 30), NovaUi.dp(act, 30))
             dotLp.gravity = Gravity.CENTER
             holder.addView(dot, dotLp)
+            // vc223 §APPEARANCE-PICK: the picked dot ALSO
+            // carries a check in the ink that reads on its
+            // fill — the selected state he can SEE; a pick
+            // repaints the page (the caller's refresh), so
+            // the check and the heavy ring move together.
+            if (idx == cur) {
+                val check = NovaUi.text(act, "✓", 15f, NovaUserIconLogic.inkOn(color), bold = true)
+                check.gravity = Gravity.CENTER
+                val checkLp = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                checkLp.gravity = Gravity.CENTER
+                holder.addView(check, checkLp)
+            }
             holder.setOnClickListener { onPick(idx) }
             dots.addView(holder, LinearLayout.LayoutParams(NovaUi.dp(act, NovaLoginLogic.swatchHolderDp()), NovaUi.dp(act, NovaLoginLogic.swatchHolderDp())))
         }
@@ -552,6 +578,100 @@ object NovaSettingsLook {
         try { NovaStore.settings().optString(BUBBLES_KEY, "on") } catch (e: Exception) { "on" }
     )
 
+    /** vc223 §BUBBLES-SPLIT (owner order 2026-12-03 04:13
+     *  EST: "you got take off bubble for both at one time no
+     *  each one should be able to do the ..like I can get my
+     *  bubble on and turn off novas"): the one Message
+     *  bubbles switch becomes TWO — [YOUR_BUBBLES_KEY] for
+     *  his messages, [HER_BUBBLES_KEY] for Nova's — each
+     *  governing only its own side's rendering. MIGRATION:
+     *  a side with no value of its own reads the legacy
+     *  [BUBBLES_KEY] value, so both sides start at the old
+     *  switch's last value; the first pick on a side writes
+     *  that side's own key and the side stands on its own
+     *  from then on. The legacy seam above stands as the
+     *  migration source (and for any reader not yet split). */
+    const val YOUR_BUBBLES_KEY = "yourBubbles"
+    const val HER_BUBBLES_KEY = "novaBubbles"
+
+    /** The split's pure decision: a side's own stored value
+     *  when one stands, else the legacy switch's value,
+     *  else on — through the one [bubblesShown] reading, so
+     *  "off" is the only hiding value on every path. */
+    fun bubblesSideShown(own: String?, legacy: String?): Boolean =
+        bubblesShown(own ?: legacy)
+
+    private fun storedOrNull(key: String): String? =
+        try {
+            val st = NovaStore.settings()
+            if (st.has(key)) st.optString(key, "on") else null
+        } catch (e: Exception) { null }
+
+    /** His side of the split, read live: his own key when
+     *  it stands, else the legacy switch's last value. */
+    fun hisBubblesShown(): Boolean =
+        bubblesSideShown(storedOrNull(YOUR_BUBBLES_KEY), storedOrNull(BUBBLES_KEY))
+
+    /** Her side of the split, read live, same migration. */
+    fun herBubblesShown(): Boolean =
+        bubblesSideShown(storedOrNull(HER_BUBBLES_KEY), storedOrNull(BUBBLES_KEY))
+
+    /** vc223 §APPEARANCE-PICK — the ROOT FIX for "colours
+     *  don't apply until the theme switches": the chat
+     *  reconcile (NovaChatListModel.diff over the activity's
+     *  messageVersion stamps) rebinds a row only when its
+     *  version moves, and the shipped stamp folded only
+     *  what lives ON the message — never the account's
+     *  colour picks or the Appearance values messageView
+     *  reads from outside it. A pick therefore changed no
+     *  version, no Change fired, and the new colour reached
+     *  a row only when a theme switch recreated the whole
+     *  activity. This stamp folds EVERY outside-the-message
+     *  input a message row renders — theme, chat font size,
+     *  spacing, roundness, both bubble switches, his colour
+     *  and the three message-colour picks — into one number;
+     *  the activity folds it into every message's version,
+     *  so any pick rebinds the thread's rows on the next
+     *  render, at once, no recreate. Pure core first: */
+    fun appearanceStampOf(
+        theme: String, fontPct: Int, spacing: String, roundPct: Int,
+        hisBubbles: Boolean, herBubbles: Boolean,
+        avatarColor: Int, herBgPick: Int, hisFontPick: Int, herFontPick: Int
+    ): Long {
+        var v = theme.hashCode().toLong()
+        v = v * 31 + fontPct
+        v = v * 31 + spacing.hashCode()
+        v = v * 31 + roundPct
+        v = v * 31 + if (hisBubbles) 1 else 0
+        v = v * 31 + if (herBubbles) 1 else 0
+        v = v * 31 + avatarColor
+        v = v * 31 + herBgPick
+        v = v * 31 + hisFontPick
+        v = v * 31 + herFontPick
+        return v
+    }
+
+    /** The live read of [appearanceStampOf] over the
+     *  standing stores — the settings record and the
+     *  signed-in account's record (no account: avatarColor
+     *  −1 and every pick NO_PICK, the shipped face). */
+    fun appearanceRenderStamp(): Long {
+        val st = try { NovaStore.settings() } catch (e: Exception) { null }
+        val acct = try { NovaAccounts.sessionAccount() } catch (e: Exception) { null }
+        return appearanceStampOf(
+            theme = st?.optString("theme", "dark") ?: "dark",
+            fontPct = st?.optInt(FONT_KEY, 100) ?: 100,
+            spacing = st?.optString(SPACING_KEY, "regular") ?: "regular",
+            roundPct = st?.optInt(ROUND_KEY, 100) ?: 100,
+            hisBubbles = hisBubblesShown(),
+            herBubbles = herBubblesShown(),
+            avatarColor = acct?.optInt("avatarColor", 0) ?: -1,
+            herBgPick = NovaBubbleColourLogic.pickOf(acct, NovaBubbleColourLogic.KEY_HER_BG),
+            hisFontPick = NovaBubbleColourLogic.pickOf(acct, NovaBubbleColourLogic.KEY_HIS_FONT),
+            herFontPick = NovaBubbleColourLogic.pickOf(acct, NovaBubbleColourLogic.KEY_HER_FONT)
+        )
+    }
+
     private fun setSetting(key: String, value: Any) {
         try {
             val st = NovaStore.settings()
@@ -588,6 +708,11 @@ object NovaSettingsLook {
         bar.min = min
         bar.max = max
         bar.progress = current.coerceIn(min, max)
+        // BUILD 33 §MOTIONSITES (leg D): the slider glides —
+        // its fill sweeps in from the floor on the shared
+        // tokens when the row builds. A user drag is never
+        // driven; the value label rides the same listener.
+        NovaMotion.glideSlider(bar, min, current.coerceIn(min, max))
         bar.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         )
@@ -658,31 +783,55 @@ object NovaSettingsLook {
      *  ON/OFF card — the page's own optionRow idiom; the
      *  pick writes the one stored value the message render
      *  reads live (bubblesShown), and the page refreshes so
-     *  the rows re-read the stored truth. Default ON. */
+     *  the rows re-read the stored truth. Default ON.
+     *  vc223 §BUBBLES-SPLIT: this one card becomes TWO —
+     *  "Your bubbles" and "Nova's bubbles", one per side,
+     *  each writing only its own side's key (the migration
+     *  read above starts both at the old switch's value). */
     private fun bubblesCard(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
-        val card = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, card, "Message bubbles", 15f)
-        NovaScreens.mutedText(
-            act, card,
-            "On, messages wear their bubbles, as they do today. Off, your messages and Nova's read as plain text on the chat — no bubble around them. The name, time and action rows stay where they are."
+        bubblesSideCard(
+            act, inner, refresh,
+            title = "Your bubbles",
+            sub = "On, your messages wear their bubble, as they do today. Off, your messages read as plain text on the chat — no bubble around them. Nova's messages keep their own setting. The name, time and action rows stay where they are.",
+            shown = hisBubblesShown(),
+            key = YOUR_BUBBLES_KEY,
+            journalName = "Your bubbles"
         )
-        val on = bubblesShown()
+        bubblesSideCard(
+            act, inner, refresh,
+            title = "Nova's bubbles",
+            sub = "On, Nova's messages wear their bubble, as they do today. Off, Nova's messages read as plain text on the chat — no bubble around them. Your messages keep their own setting. The name, time and action rows stay where they are.",
+            shown = herBubblesShown(),
+            key = HER_BUBBLES_KEY,
+            journalName = "Nova's bubbles"
+        )
+    }
+
+    /** One side's bubbles card (§BUBBLES-SPLIT): the
+     *  standing optionRow idiom over that side's own key. */
+    private fun bubblesSideCard(
+        act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit,
+        title: String, sub: String, shown: Boolean, key: String, journalName: String
+    ) {
+        val card = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, card, title, 15f)
+        NovaScreens.mutedText(act, card, sub)
         optionRow(
             act, card, "On",
-            if (on) "On now — messages wear their bubbles" else "Messages wear their bubbles",
-            on = on
+            if (shown) "On now — messages wear their bubbles" else "Messages wear their bubbles",
+            on = shown
         ) {
-            setSetting(BUBBLES_KEY, "on")
-            NovaJournal.logAction("Appearance: Message bubbles on", "done")
+            setSetting(key, "on")
+            NovaJournal.logAction("Appearance: $journalName on", "done")
             refresh()
         }
         optionRow(
             act, card, "Off",
-            if (!on) "On now — plain text, no bubbles" else "Plain text, no bubbles",
-            on = !on
+            if (!shown) "On now — plain text, no bubbles" else "Plain text, no bubbles",
+            on = !shown
         ) {
-            setSetting(BUBBLES_KEY, "off")
-            NovaJournal.logAction("Appearance: Message bubbles off", "done")
+            setSetting(key, "off")
+            NovaJournal.logAction("Appearance: $journalName off", "done")
             refresh()
         }
     }

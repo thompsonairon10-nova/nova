@@ -44,6 +44,8 @@ import kotlin.system.exitProcess
  *   - NovaGateSwitches governs exactly the three wired
  *     ids — no account-lock id rides the store;
  *   - NovaLogin.kt is byte-identical to the vc225 base
+ *     outside §APPEARANCE-PICK's ordered swatch seam
+ *     (vc223 re-form RP-32-G1 — see the check itself)
  *     (args[2], when given): the account lock ships
  *     census-only, its wiring refused above the
  *     workshop and NOT retried here.
@@ -140,9 +142,21 @@ object GatesToPermissionsFixture {
         ok(!switches.contains("ACCOUNT_LOCK"), "no account-lock id rides the switch store")
         if (args.size > 2) {
             val base = File(args[2])
-            val a = File(tree, "project/src/com/nova/agent/NovaLogin.kt").readBytes()
-            val b = File(base, "project/src/com/nova/agent/NovaLogin.kt").readBytes()
-            ok(a.contentEquals(b), "NovaLogin.kt is byte-identical to the vc225 base (account lock census-only)")
+            // vc223 re-form (RP-32-G1, the house form of
+            // LearnLoopFixture's RP-31-G1): NovaLogin.kt carries
+            // ONE ordered seam over the vc225 base — §APPEARANCE-
+            // PICK's swatchEdge picked width (2f -> 3.5f) + its
+            // comment, the owner's defect fix of 2026-12-03
+            // 04:13 EST. Normalizing that seam away, the file is
+            // byte-identical: the account lock — this pin's
+            // subject — stands untouched, census-only.
+            fun loginMinusPickSeam(text: String): String =
+                text.replace(Regex("(?m)^ *// vc223 \u00a7APPEARANCE-PICK[^\n]*\n( *//[^\n]*\n)*"), "")
+                    .replace("ring to 3.5f", "ring to 2f")
+                    .replace("if (picked) 3.5f else 1f", "if (picked) 2f else 1f")
+            val a = File(tree, "project/src/com/nova/agent/NovaLogin.kt").readText()
+            val b = File(base, "project/src/com/nova/agent/NovaLogin.kt").readText()
+            ok(loginMinusPickSeam(a) == loginMinusPickSeam(b), "NovaLogin.kt differs from the vc225 base only at the \u00a7APPEARANCE-PICK swatch seam (account lock census-only, untouched)")
         }
 
         println("GatesToPermissionsFixture: $checks checks, $failures failures")
