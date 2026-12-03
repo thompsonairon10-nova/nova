@@ -218,27 +218,20 @@ fun main(args: Array<String>) {
         brains.contains("\"build_app\", \"verify_signed_app\""))
 
     // ---------- source pins: the payload's build script ----------
-    val zipFile = File(root, "project/assets/linux-payload.zip")
-    check("payload: the payload zip stands", zipFile.isFile)
-    if (zipFile.isFile) {
-        val entryText = try {
-            val zip = java.util.zip.ZipFile(zipFile)
-            val e = zip.getEntry("usr/opt/android/apk-build.sh")
-            val t = if (e != null) zip.getInputStream(e).readBytes().decodeToString() else ""
-            zip.close()
-            t
-        } catch (ex: Exception) {
-            ""
-        }
-        check("payload script: the full-road gate stands", entryText.contains("APK_ROAD:-scaffold"))
-        check("payload script: the output modes stand", entryText.contains("APK_OUT_MODE:-perapp"))
-        check("payload script: the intake staging stands", entryText.contains("apk-road-stage"))
-        check("payload script: the test key is a named test key", entryText.contains("nova-test.keystore"))
-        check("payload script: the unsigned name stands", entryText.contains("-UNSIGNED.apk"))
-        check("payload script: the test-stamp name stands", entryText.contains("-TEST-STAMP.apk"))
-        check("payload script: the shipped default is untouched",
-            entryText.contains("ROAD=\"\${APK_ROAD:-scaffold}\"") && entryText.contains("if [ \"\$ROAD\" = \"full\" ]; then"))
-    }
+    val scriptFile = File(root, "project/assets/apk-build.sh")
+    check("packager: the standalone script asset stands", scriptFile.isFile)
+    val entryText = if (scriptFile.isFile) scriptFile.readText() else ""
+    check("packager script: the full-road gate stands", entryText.contains("APK_ROAD:-scaffold"))
+    check("packager script: the output modes stand", entryText.contains("APK_OUT_MODE:-perapp"))
+    check("packager script: the intake staging stands", entryText.contains("apk-road-stage"))
+    check("packager script: the test key is a named test key", entryText.contains("nova-test.keystore"))
+    check("packager script: the unsigned name stands", entryText.contains("-UNSIGNED.apk"))
+    check("packager script: the test-stamp name stands", entryText.contains("-TEST-STAMP.apk"))
+    check("packager script: the shipped default is untouched",
+        entryText.contains("ROAD=\"\${APK_ROAD:-scaffold}\"") && entryText.contains("if [ \"\$ROAD\" = \"full\" ]; then"))
+    check("packager script: self package refusal is removed",
+        entryText.contains("com.nova.agent|com.nova.built.*") &&
+            !entryText.contains("never built on the phone") && !entryText.contains("hard refusal"))
 
     println("ApkRoadFixture: $checks checks, $failures failures")
     if (failures > 0) kotlin.system.exitProcess(1)

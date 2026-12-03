@@ -8781,8 +8781,10 @@ object NovaChat {
                 // lead ("SelfMaintain: "). The mutating
                 // actions gate inside the door (NovaGate
                 // "automation", the snaga precedent); the
-                // boundary is the core's machinery — no
-                // own-package output exists.
+                // boundary is the core's machinery — this
+                // door prepares and tests source changes but
+                // leaves signing and installation to the
+                // self-evolve/workshop road.
                 val action = args.optString("action", "").trim()
                 val step = NovaSteps.emit(
                     "tool", "self_maintain",

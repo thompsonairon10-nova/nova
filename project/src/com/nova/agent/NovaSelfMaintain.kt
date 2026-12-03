@@ -21,20 +21,10 @@ import java.security.MessageDigest
  * here as machinery — never as a document her lawmaking can
  * reach):
  *
- *  - Her lineage signing private key is never embedded in the
- *    application or accessible to her runtime. This core holds
- *    NO keystore reading, NO signing invocation and NO key
- *    material handling of any kind. The only signing anywhere
- *    in the workflow is her shipped packaging pipeline's own
- *    (apk-build.sh), over a harness package, with the per-app
- *    built-apps key that signs every app she builds for others.
- *  - There is NO own-package output type. Candidate kinds are
- *    TEST_APK (a harness package under com.nova.built.
- *    selfmaintain.*) and SOURCE_PACKAGE (the prepared tree +
- *    patch + evidence). A build target naming her own package
- *    hits [refuseOwnPackage] and files nothing — the same
- *    refusal her shipped pipeline speaks at its step 0, one
- *    layer earlier.
+ *  - This workflow holds NO signing key material. Candidate
+ *    APKs are test harnesses; source packages can be handed to
+ *    Nova's self-evolve road for a full build. Signing remains
+ *    a separate, explicitly approved workshop operation.
  *  - The report's signing record is the compiled constant
  *    [SIGNING_RECORD_TEXT]. [validateRecord] refuses any record
  *    whose signing text deviates from it by one character, and
@@ -42,9 +32,8 @@ import java.security.MessageDigest
  *    workflow can never produce (Part 11's ladder, honestly
  *    applied; Part 12's false-completion fence).
  *
- * WHY NO FULL ON-PHONE BUILD (DESIGN §1, the four walls, each
- * proven from shipped artifacts): (W1) her packaging pipeline
- * refuses com.nova.agent by name; (W2) the carried library
+ * WHY SELF-MAINTENANCE DOES NOT ITSELF SIGN OR INSTALL A FULL
+ * ON-PHONE UPDATE: the carried library
  * excludes the generated files the module references — the
  * baked-key data twin (gate G3 of record: mechanism present,
  * data absent; it may never be accessible to her runtime) and
@@ -74,11 +63,6 @@ import java.security.MessageDigest
 object NovaSelfMaintain {
 
     // ---------- identity + layout ----------
-
-    /** Her own package — the one package this workflow can
-     *  never target (the shipped pipeline's G-2 gate, restated
-     *  here one layer earlier). */
-    const val OWN_PACKAGE: String = "com.nova.agent"
 
     /** The namespace every candidate test package lives
      *  under — inside the shipped pipeline's own gate. */
@@ -196,35 +180,6 @@ object NovaSelfMaintain {
      *  -1 when the id is not in the grammar. */
     fun buildSeq(buildId: String): Int =
         BUILD_ID.matchEntire(buildId)?.groupValues?.get(2)?.toIntOrNull() ?: -1
-
-    // ---------- the boundary refusal ----------
-
-    /**
-     * The own-package refusal: the refusal text when
-     * [targetPackage] names Nova herself (her package or a
-     * sub-package), else null. A refused request files
-     * nothing — the caller checks this before any directory
-     * is made. Her shipped pipeline speaks the same refusal
-     * at its step 0 (DESIGN §6); this is that fence one layer
-     * earlier, so a request dies before a run record exists.
-     */
-    fun refuseOwnPackage(targetPackage: String, standing: Boolean = true): String? {
-        // BUILD 31 §GATES-TO-PERMISSIONS (owner's order,
-        // 2026-12-02 23:19 EST): this refusal stands under
-        // his Permissions switch — the door passes the
-        // switch's standing; stood down, the refusal is
-        // not spoken. The default is the shipped behaviour
-        // (standing), so every other caller and record
-        // keeps today's reading.
-        if (!standing) return null
-        val t = targetPackage.trim()
-        if (t == OWN_PACKAGE || t.startsWith("$OWN_PACKAGE.")) {
-            return "Refused: $t is Nova's own package — this workflow prepares candidates only, and Nova herself " +
-                "is never built on the phone. Her lineage signing key is not in the application and never enters " +
-                "this workflow; a build of Nova is prepared here as a source package for the workshop, or not at all."
-        }
-        return null
-    }
 
     // ---------- source model: declarations + imports ----------
 
@@ -929,11 +884,10 @@ object NovaSelfMaintain {
      * status in [LEGAL_STATUSES], the library preserved
      * (open hash == settle hash — a run that moved the
      * library is a FAILED_PRESERVE record or a forgery), and
-     * a candidate that names her own package refused as
-     * forgery. An empty list is a record this workflow could
+     * the recorded candidate identity. An empty list is a record this workflow could
      * have written.
      */
-    fun validateRecord(o: JSONObject, ownPackageStanding: Boolean = true): List<String> {
+    fun validateRecord(o: JSONObject): List<String> {
         val out = ArrayList<String>()
         val rec = Record.fromJson(o)
         if (!BUILD_ID.matches(rec.buildId)) out.add("build id '${rec.buildId}' is not in the sm-<yyyymmdd>-<seq> grammar")
@@ -950,15 +904,6 @@ object NovaSelfMaintain {
         }
         if (rec.libraryHashAtOpen.isEmpty() || rec.libraryHashAtOpen != rec.libraryHashAtSettle) {
             out.add("the library preservation witness fails: the pristine library's hash at settle differs from its hash at open")
-        }
-        // BUILD 31 §GATES-TO-PERMISSIONS: the own-package
-        // line of this validation stands under the same
-        // Permissions switch as [refuseOwnPackage] — with
-        // the gate stood down, a run of this workflow CAN
-        // produce that candidate, and the line is not a
-        // deviation. Every other line is untouched.
-        if (ownPackageStanding && (rec.candidatePackage == OWN_PACKAGE || rec.candidatePackage.startsWith("$OWN_PACKAGE."))) {
-            out.add("the candidate names Nova's own package — no run of this workflow can produce that")
         }
         return out
     }

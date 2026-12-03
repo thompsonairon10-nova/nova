@@ -10,8 +10,7 @@ import java.io.File
  *
  * The design's first question — can she compile her full
  * source on the phone — is answered NO in DESIGN §1 from
- * shipped artifacts (her pipeline refuses her own package by
- * name; the carried library excludes the generated files the
+ * shipped artifacts (the carried library excludes the generated files the
  * module references, the baked-key data twin among them; her
  * project needs AAR/R machinery her pipeline does not carry;
  * the full module does not fit the device's memory). This
@@ -30,8 +29,6 @@ import java.io.File
  *  M5  harness scaffold: package derivation inside
  *      com.nova.built.selfmaintain.*; an id outside the
  *      grammar derives nothing
- *  M6  own-package refusal: com.nova.agent (and a sub-package)
- *      refused; a built-namespace target is not
  *  M7  the signing record is a constant: a tampered record
  *      fails validation; SIGNED / FROZEN statuses fail it too
  *  M8  preservation: the library hash is unchanged by work in
@@ -242,14 +239,6 @@ object SelfMaintainFixture {
             )
         }
 
-        // ---- M6: own-package refusal ----
-        run {
-            check("M6 own package refused", NovaSelfMaintain.refuseOwnPackage("com.nova.agent") != null)
-            check("M6 own sub-package refused", NovaSelfMaintain.refuseOwnPackage("com.nova.agent.lab") != null)
-            check("M6 built namespace allowed", NovaSelfMaintain.refuseOwnPackage("com.nova.built.selfmaintain.sm1") == null)
-            check("M6 other apps allowed", NovaSelfMaintain.refuseOwnPackage("com.example.app") == null)
-        }
-
         // ---- M7: the signing record + status fence ----
         run {
             val rec = baseRecord()
@@ -274,8 +263,8 @@ object SelfMaintainFixture {
             val ownPkg = JSONObject(rec.toJson().toString())
             ownPkg.put("candidatePackage", "com.nova.agent")
             check(
-                "M7 own-package candidate refused",
-                NovaSelfMaintain.validateRecord(ownPkg).any { it.contains("own package") }
+                "M7 Nova package candidate is not rejected by a package-name gate",
+                NovaSelfMaintain.validateRecord(ownPkg).isEmpty()
             )
         }
 

@@ -37,10 +37,8 @@ import java.security.MessageDigest
  * its compiled classes are removed by the same pass. No
  * screen, tab, category or Settings surface is added:
  * the road rides chat (the narrow doors in NovaChatDoors)
- * + her existing tools. The fence family is untouched and
- * fully in force: her pipeline's own-package refusal
- * still governs any build attempt, and nothing here is a
- * build attempt. The pristine carried source (the
+ * + her existing tools. This workshop still performs no
+ * packaging, signing, or install operation. The pristine carried source (the
  * nova-source.zip asset and its extracted library) is
  * never overwritten by edits — the work copy is separate,
  * and re-derivable from it at any open.

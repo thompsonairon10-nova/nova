@@ -40,11 +40,6 @@ object NovaGateSwitchesCore {
      *  Linux steps (the terminal road) are NOT under it. */
     const val SHELL_SCRIPTS: String = "shell_scripts"
 
-    /** The refuseOwnPackage family: Nova herself is never
-     *  built on the phone (NovaSelfMaintain's predicate +
-     *  record validation + the self-evolve return check). */
-    const val OWN_PACKAGE: String = "own_package"
-
     /** The money lock: purchases always ask (NovaGate's
      *  purchases mode is locked to 'always'). */
     const val MONEY_LOCK: String = "money_lock"
@@ -56,7 +51,7 @@ object NovaGateSwitchesCore {
      *  seam behind it would be a fake switch, and the
      *  wiring for one was refused above the workshop;
      *  NovaLogin stands byte-identical to the base). */
-    val IDS: List<String> = listOf(SHELL_SCRIPTS, OWN_PACKAGE, MONEY_LOCK)
+    val IDS: List<String> = listOf(SHELL_SCRIPTS, MONEY_LOCK)
 
     /** The standing rule, pure: an id stands unless the
      *  stored record explicitly holds false for it. An

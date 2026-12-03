@@ -15,15 +15,10 @@ import kotlin.system.exitProcess
  *
  * Pins:
  *  DEFAULTS = TODAY'S BEHAVIOUR: on a fresh store every
- *  wired gate stands — the own-package refusal fires,
- *  purchases read locked, the swarm gate is enabled.
+ *  wired gate stands — purchases read locked and the swarm
+ *  gate is enabled. The own-package build refusal was removed.
  *  PER WIRED SWITCH — refusal fires standing, stands
  *  down off:
- *   - own-package: NovaSelfMaintain.refuseOwnPackage
- *     speaks for her package standing, is silent stood
- *     down; the three further seams (the maintain door, the
- *     self-evolve return check, the evolve door) read
- *     the switch — source pins.
  *   - money lock: NovaGate.mode("purchases") reads
  *     "always" and setMode cannot move it standing;
  *     stood down, purchases takes and reads a stored
@@ -34,14 +29,14 @@ import kotlin.system.exitProcess
  *  THE PAGE (source pins over NovaSettings.kt):
  *   - the "Her gates" section stands at the end of
  *     permissionsPage;
- *   - switch cards stand for the three wired gates;
+ *   - switch cards stand for the two wired gates;
  *   - the records card names every census-only entry
  *     (account lock, promotion gate, blocker family,
  *     law-book PIN, approvals, app lock, watchdog);
  *   - the Approvals purchases card's locked rendering
  *     keys on NovaGate.moneyLockStanding().
  *  NO FAKE SWITCHES:
- *   - NovaGateSwitches governs exactly the three wired
+ *   - NovaGateSwitches governs exactly the two wired
  *     ids — no account-lock id rides the store;
  *   - NovaLogin.kt is byte-identical to the vc225 base
  *     outside §APPEARANCE-PICK's ordered swatch seam
@@ -71,34 +66,13 @@ object GatesToPermissionsFixture {
         NovaStore.init(dir)
 
         println("== defaults = today's behaviour ==")
-        ok(NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE), "own-package gate stands on a fresh store")
         ok(NovaGateSwitches.standing(NovaGateSwitchesCore.MONEY_LOCK), "money lock stands on a fresh store")
         ok(NovaGate.moneyLockStanding(), "NovaGate reads the money lock standing")
         ok(NovaSwarmGate.gateEnabled(), "the swarm gate is enabled on a fresh store")
         ok(NovaGateSwitchesCore.IDS == listOf(
             NovaGateSwitchesCore.SHELL_SCRIPTS,
-            NovaGateSwitchesCore.OWN_PACKAGE,
             NovaGateSwitchesCore.MONEY_LOCK
         ), "the store governs exactly the wired ids — no account-lock id rides it")
-
-        println("== own-package: fires standing, stands down off ==")
-        ok(NovaSelfMaintain.refuseOwnPackage("com.nova.agent") != null,
-            "the refusal fires for her own package (default standing)")
-        ok(NovaSelfMaintain.refuseOwnPackage("com.nova.agent", standing = true) != null,
-            "the refusal fires with the switch standing")
-        ok(NovaSelfMaintain.refuseOwnPackage("com.nova.agent", standing = false) == null,
-            "the refusal stands down with the switch off")
-        ok(NovaSelfMaintain.refuseOwnPackage("com.example.other", standing = true) == null,
-            "another package is never refused")
-        val maintainDoor = src(tree, "project/src/com/nova/agent/NovaSelfMaintainDoor.kt")
-        val evolve = src(tree, "project/src/com/nova/agent/NovaSelfEvolve.kt")
-        val evolveDoor = src(tree, "project/src/com/nova/agent/NovaSelfEvolveDoor.kt")
-        ok(maintainDoor.contains("NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)"),
-            "the maintain door's seams read the switch")
-        ok(evolve.contains("NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)"),
-            "the self-evolve return check reads the switch")
-        ok(evolveDoor.contains("NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)"),
-            "the evolve door reads the switch")
 
         println("== money lock: locked standing, a mode stood down ==")
         ok(NovaGate.mode("purchases") == "always", "purchases read 'always' while the lock stands")
@@ -123,7 +97,7 @@ object GatesToPermissionsFixture {
             "the Her gates section stands on the Permissions page")
         ok(settings.contains("gatesSection(act, inner, refresh)"),
             "permissionsPage renders the gates section at its end")
-        for (label in listOf("Own-package refusal", "Money lock", "Swarm gate")) {
+        for (label in listOf("Money lock", "Swarm gate")) {
             ok(settings.contains("\"$label\""), "a wired switch card stands: $label")
         }
         ok(settings.contains("NovaSwarmGate.setGateEnabled(on)"),

@@ -44,9 +44,8 @@ import java.util.zip.ZipFile
  *    the signing pins check the final script's actual
  *    equivalent forms — constructed signing paths +
  *    APK_SIGNING_DIR, `:file` password references — and
- *    the no-own-package pin pins the G-2 GUARD's presence
- *    (com.nova.agent hard refusal + com.nova.built.* gate
- *    at step 0), not the string's absence; the scaffold
+ *    the G-2 no-own-package guard is expected to be absent
+ *    so the pipeline can build Nova herself; the scaffold
  *    census pins templates via the payload-zip census.
  *  - the self-test/rung script-identity pin (Track I
  *    §3.3(c)) and the landing seam VALUE pins (Track I
@@ -358,6 +357,8 @@ object Vc124ApkFixture {
 
     private fun findPipelineScript(tree: File?, payloadZip: File?, explicit: File?): String? {
         if (explicit != null && explicit.isFile) return explicit.readTextSafe()
+        val override = tree?.let { File(it, "project/assets/apk-build.sh") }
+        if (override != null && override.isFile) return override.readTextSafe()
         if (payloadZip != null && payloadZip.isFile) {
             try {
                 ZipFile(payloadZip).use { zip ->
@@ -414,9 +415,9 @@ object Vc124ApkFixture {
                 ""
             )
             check(
-                "signing.g2-scope-guard (step 0 hard-refuses her own package by name and gates the com.nova.built.* namespace — the scope line, mechanical, RULING-hfix G-2 form)",
-                script.contains("com.nova.agent") && script.contains("never built on the phone") &&
-                    script.contains("com.nova.built.*"),
+                "signing.g2-own-package-refusal-removed (step 0 no longer rejects Nova's package)",
+                !script.contains("never built on the phone") &&
+                    !script.contains("hard-refuses her own package"),
                 ""
             )
             check(

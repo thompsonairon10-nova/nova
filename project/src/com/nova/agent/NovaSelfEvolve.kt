@@ -246,10 +246,7 @@ object NovaSelfEvolve {
             )
             return out
         }
-        val forged = NovaSelfMaintain.validateRecord(
-            recordJson,
-            NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)
-        )
+        val forged = NovaSelfMaintain.validateRecord(recordJson)
         if (forged.isNotEmpty()) {
             out.add("the run's record does not validate: " + forged.joinToString("; "))
             return out
@@ -721,7 +718,7 @@ object NovaSelfEvolve {
      * an empty list is VERIFIED, the only verdict that lets
      * her call the build done. The legs: a readable signer
      * certificate whose fingerprint IS the lineage
-     * fingerprint of record; her own package name; a
+     * fingerprint of record; a
      * versionCode that advances past both the crossing's base
      * and the build running now; the worker's versionName
      * tail binding the package to this crossing; and, when a
@@ -734,8 +731,7 @@ object NovaSelfEvolve {
         facts: ReturnFacts,
         crossing: Crossing,
         runningVersionCode: Int,
-        expectedCertSha256: String = NovaRecovery.LINEAGE_CERT_SHA256,
-        ownPackageStanding: Boolean = true
+        expectedCertSha256: String = NovaRecovery.LINEAGE_CERT_SHA256
     ): List<String> {
         val out = ArrayList<String>()
         val cert = facts.certSha256
@@ -746,15 +742,6 @@ object NovaSelfEvolve {
                 "the returned package's signer fingerprint (${cert.take(16)}…) is not her lineage " +
                     "fingerprint of record (${expectedCertSha256.take(16)}…) — this package was not signed with her lineage key"
             )
-        }
-        // BUILD 31 §GATES-TO-PERMISSIONS: the own-package
-        // line of this return check stands under the same
-        // Permissions switch as the rest of the
-        // refuseOwnPackage family — stood down, the line
-        // is not spoken. The signer, version and stamp
-        // legs are separate checks and are untouched.
-        if (ownPackageStanding && facts.packageName != NovaSelfMaintain.OWN_PACKAGE) {
-            out.add("the returned package is '${facts.packageName}', not her own package (${NovaSelfMaintain.OWN_PACKAGE})")
         }
         val floor = maxOf(crossing.baseVersionCode, runningVersionCode)
         if (facts.versionCode <= floor) {

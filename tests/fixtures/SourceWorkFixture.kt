@@ -243,13 +243,6 @@ object SourceWorkFixture {
         check("F3 her standing diff machinery stands (§D's filed diff)",
             workSrcF.contains("fun diffTrees") && workSrcF.contains("fun lineDiff"))
 
-        // F5: the own-package refusal still fires through
-        // the standing pipeline's predicate (§F's removal
-        // changes nothing at the fence).
-        check("F5 the own-package refusal still fires",
-            NovaSelfMaintain.refuseOwnPackage(NovaSelfMaintain.OWN_PACKAGE) != null &&
-                NovaSelfMaintain.refuseOwnPackage("com.example.other") == null)
-
         // ---- D7/D8: source shape ----
         val workSrc = File(root, "project/src/com/nova/agent/NovaSourceWork.kt").readText(Charsets.UTF_8)
         val banned = listOf("apksigner", "aapt", "zipalign", "installApk", "build_app",

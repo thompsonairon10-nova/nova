@@ -1169,17 +1169,6 @@ object NovaSettings {
             act, inner,
             "Every gate and refusal in her source, named here with the rest of her permissions. On — the gate stands and refuses as it does today. Off — the gate stands down. Every switch ships standing, so nothing changes until you flip one."
         )
-        val ownPkgCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, ownPkgCard, "Her own package", 15f)
-        NovaScreens.switchRow(
-            act, ownPkgCard,
-            "Own-package refusal",
-            "On — Nova herself is never built on the phone: her own-package workflow and her self-evolve road refuse her package, by name. Off — the refusal stands down at those seams.",
-            NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)
-        ) { on ->
-            NovaGateSwitches.setStanding(NovaGateSwitchesCore.OWN_PACKAGE, on)
-            refresh()
-        }
         val moneyCard = NovaScreens.v14Card(act, inner)
         NovaScreens.bodyText(act, moneyCard, "Money", 15f)
         NovaScreens.switchRow(

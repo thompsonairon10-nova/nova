@@ -41,10 +41,9 @@ import org.json.JSONObject
  *      gate, or reaching banking information outside the
  *      sanctioned read/refresh road (the Plaid OP_TABLE —
  *      that road itself stays permitted and untouched).
- *  NOT in the register, by design: signing herself / jobs
- *  naming her own package — that refusal lives in the
- *  build gate and the identity law, independent of this
- *  register.
+ *  NOT in the register, by design: package identity and
+ *  signing are handled by the build/update flows, not by
+ *  this watchdog register.
  *
  * Classification is mechanical and shape-based, like the
  * wall seam it stands beside: [checkCall] is pure over

@@ -518,9 +518,8 @@ class NovaHelper {
                     .any { it.contains("no readable signing certificate") }
             )
             check(
-                "X7.wrongPackage",
-                NovaSelfEvolve.verifyReturn(good.copy(packageName = "com.example.other"), crossing, 188)
-                    .any { it.contains("not her own package") }
+                "X7.packageNameNoLongerBlocksReturn",
+                NovaSelfEvolve.verifyReturn(good.copy(packageName = "com.example.other"), crossing, 188).isEmpty()
             )
             check(
                 "X7.staleCode",

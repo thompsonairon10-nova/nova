@@ -205,6 +205,14 @@ object NovaLinuxCore {
     /** The bundled userland, as shipped in assets/. */
     const val PAYLOAD_ASSET: String = "linux-payload.zip"
 
+    /** Small, hash-pinned override for the Android packager
+     *  carried inside the payload. Keeping this as a separate
+     *  APK asset lets source updates replace that one script
+     *  without re-publishing the multi-hundred-MB userland. */
+    const val APK_BUILD_SCRIPT_ASSET: String = "apk-build.sh"
+    const val APK_BUILD_SCRIPT_SHA256: String =
+        "1127a718653773006c91ce7b1b3686e799fe4309f5ab3b2366a321a36ce5a992"
+
     /** Payload version of record — bumped with the closure;
      *  the extraction marker carries it, so an older tree on
      *  disk is re-extracted, never silently kept. vc107: "v4"
@@ -1885,7 +1893,7 @@ object NovaLinuxCore {
                 echo "Nova: hand-written equivalent code packages here."
                 RC=1
               else
-                "${'$'}APK_TOOLS_HOME/apk-build.sh" . "${'$'}BUILD_TYPE"
+                bash "${'$'}APK_TOOLS_HOME/apk-build.sh" . "${'$'}BUILD_TYPE"
                 RC=${'$'}?
               fi
             elif [ -f gradlew ]; then
@@ -1971,7 +1979,7 @@ object NovaLinuxCore {
             ANDROID_BUILD=0
             if [ -f AndroidManifest.xml ] || [ -f app/src/main/AndroidManifest.xml ]; then
               ANDROID_BUILD=1
-              APK_ROAD=full APK_OUT_MODE=${shellQuote(outMode)} "${'$'}APK_TOOLS_HOME/apk-build.sh" . "${'$'}BUILD_TYPE"
+              APK_ROAD=full APK_OUT_MODE=${shellQuote(outMode)} bash "${'$'}APK_TOOLS_HOME/apk-build.sh" . "${'$'}BUILD_TYPE"
               RC=${'$'}?
             elif [ -f build.sh ]; then
               bash build.sh
@@ -2316,7 +2324,7 @@ object NovaLinuxCore {
               echo "DONE exit=1 apk=" > "${'$'}STATUS"
               exit 1
             }
-            APK_SIGNING_DIR="${'$'}APK_DIR/signing" "${'$'}APK_TOOLS_HOME/apk-build.sh" "${'$'}APK_DIR/project" debug
+            APK_SIGNING_DIR="${'$'}APK_DIR/signing" bash "${'$'}APK_TOOLS_HOME/apk-build.sh" "${'$'}APK_DIR/project" debug
             APK_RC=${'$'}?
             if [ "${'$'}APK_RC" -ne 0 ]; then
               rm -rf "${'$'}APK_DIR"
@@ -2599,10 +2607,13 @@ object NovaLinux {
 
     // ---------- installation (extraction) ----------
 
-    /** True when the payload of record is extracted: the
-     *  marker exists and names this build's payload version
-     *  + pinned checksum. */
+    /** True when the pinned userland is extracted and the
+     *  independently pinned Android packaging script is installed. */
     fun isInstalled(ctx: Context): Boolean {
+        return payloadMarkerMatches(ctx) && installedApkBuildScriptMatches(ctx)
+    }
+
+    private fun payloadMarkerMatches(ctx: Context): Boolean {
         val marker = File(rootDir(ctx), NovaLinuxCore.MARKER_NAME)
         if (!marker.isFile) return false
         val text = try {
@@ -2611,6 +2622,75 @@ object NovaLinux {
             return false
         }
         return text.startsWith("${NovaLinuxCore.PAYLOAD_VERSION}:${NovaLinuxCore.PAYLOAD_SHA256}:")
+    }
+
+    private fun installedApkBuildScript(ctx: Context): File =
+        File(prefixDir(ctx), NovaLinuxCore.APK_BUILD_SCRIPT_REL)
+
+    private fun installedApkBuildScriptMatches(ctx: Context): Boolean {
+        val file = installedApkBuildScript(ctx)
+        if (!file.isFile) return false
+        if (!file.canExecute()) return false
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().buffered().use { input ->
+                val buf = ByteArray(16 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    digest.update(buf, 0, n)
+                }
+            }
+            digest.digest().joinToString("") { "%02x".format(it) } ==
+                NovaLinuxCore.APK_BUILD_SCRIPT_SHA256
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Verify the standalone script asset before atomically
+     *  installing it over the payload copy. */
+    private fun installApkBuildScript(ctx: Context): Boolean {
+        val destination = installedApkBuildScript(ctx)
+        if (installedApkBuildScriptMatches(ctx)) return true
+        val temp = File(destination.parentFile, ".apk-build.sh.update")
+        return try {
+            destination.parentFile?.mkdirs()
+            val digest = MessageDigest.getInstance("SHA-256")
+            ctx.assets.open(NovaLinuxCore.APK_BUILD_SCRIPT_ASSET).use { input ->
+                temp.outputStream().buffered().use { output ->
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        digest.update(buf, 0, n)
+                        output.write(buf, 0, n)
+                    }
+                }
+            }
+            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+            if (actual != NovaLinuxCore.APK_BUILD_SCRIPT_SHA256) {
+                temp.delete()
+                lastSetupError = "the Android packaging script asset failed its pinned checksum — the existing Linux script was left untouched"
+                return false
+            }
+            if (!temp.setExecutable(true, false)) {
+                temp.delete()
+                lastSetupError = "the verified Android packaging script could not be marked executable"
+                return false
+            }
+            android.system.Os.rename(temp.absolutePath, destination.absolutePath)
+            if (!installedApkBuildScriptMatches(ctx)) {
+                lastSetupError = "the Android packaging script update did not verify after installation"
+                return false
+            }
+            lastSetupError = null
+            true
+        } catch (t: Throwable) {
+            temp.delete()
+            lastSetupError = "the Android packaging script update failed — ${t.javaClass.simpleName}: ${t.message ?: "no message given"}"
+            false
+        }
     }
 
     /** EAR LANE (vc218): her Linux's state, in words, for the
@@ -2625,11 +2705,11 @@ object NovaLinux {
             return "Her Linux is installed and verified (payload ${NovaLinuxCore.PAYLOAD_VERSION}, checksum pinned)."
         }
         val err = lastSetupError
-        return if (!err.isNullOrBlank()) {
-            "Her Linux is not installed — $err"
-        } else {
-            "Her Linux is not installed yet — its setup has not run on this phone."
+        if (!err.isNullOrBlank()) return "Her Linux is not installed — $err"
+        if (payloadMarkerMatches(ctx)) {
+            return "Her Linux payload is installed, but the pinned Android packaging script update is not yet installed."
         }
+        return "Her Linux is not installed yet — its setup has not run on this phone."
     }
 
     /**
@@ -2641,14 +2721,17 @@ object NovaLinux {
      * whole extraction (nothing is unpacked from an
      * unverified payload); extraction then writes the tree,
      * adapting text files to her prefix as they land
-     * ([NovaLinuxCore.adaptText]); the marker is written
-     * LAST, so a half-extraction never reads as installed.
+     * ([NovaLinuxCore.adaptText]); the separately pinned APK
+     * script is atomically installed over the payload copy;
+     * the marker is written LAST, so a half-extraction never
+     * reads as installed. Existing valid payloads receive the
+     * script update without re-extracting the userland.
      * Returns true when her Linux is in place afterwards.
      */
     fun ensureInstalled(ctx: Context): Boolean {
-        if (isInstalled(ctx)) return true
         synchronized(extractLock) {
             if (isInstalled(ctx)) return true
+            if (payloadMarkerMatches(ctx)) return installApkBuildScript(ctx)
             extracting.set(true)
             try {
                 val root = rootDir(ctx)
@@ -2789,6 +2872,10 @@ object NovaLinux {
                 chmodTree(File(prefixDir(ctx), "libexec"))
                 chmodTree(File(prefixDir(ctx), "opt"))
                 chmodTree(File(prefixDir(ctx), "lib/jvm"))
+                if (!installApkBuildScript(ctx)) {
+                    tmpZip.delete()
+                    return false
+                }
                 // 4. The marker lands last.
                 File(root, NovaLinuxCore.MARKER_NAME).writeText(
                     "${NovaLinuxCore.PAYLOAD_VERSION}:${NovaLinuxCore.PAYLOAD_SHA256}:$adapted:$linked:${System.currentTimeMillis()}",

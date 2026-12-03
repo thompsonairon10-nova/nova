@@ -30,9 +30,9 @@ import java.io.File
 //   - the self-test leg's throwaway override stands
 //     exactly as shipped (its doc still names the
 //     persistent key as never created/read/rotated there);
-//   - the refusal census is UNCHANGED: refuseOwnPackage
-//     stands at 2 hits in NovaSelfMaintain.kt and 1 in
-//     NovaSelfMaintainDoor.kt — the gate was not touched.
+//   - the source-level refuseOwnPackage function and door
+//     call are absent; the payload script's step-0 scope gate
+//     is checked separately by Vc124ApkFixture.
 
 object HerKeyPipelineFixture {
 
@@ -148,34 +148,27 @@ fun main(args: Array<String>) {
     check("linux: the self-test still never touches the persistent key",
         linux.contains("per-app key is never created, read or rotated here"))
 
-    // ---------- the refusal census: the gate stands untouched ----------
+    // ---------- source-level own-package refusal is removed ----------
     eq("gate census: NovaSelfMaintain.kt refuseOwnPackage hits",
-        occurrences(src("NovaSelfMaintain.kt"), "refuseOwnPackage"), 2)
+        occurrences(src("NovaSelfMaintain.kt"), "refuseOwnPackage"), 0)
     eq("gate census: NovaSelfMaintainDoor.kt refuseOwnPackage hits",
-        occurrences(src("NovaSelfMaintainDoor.kt"), "refuseOwnPackage"), 1)
+        occurrences(src("NovaSelfMaintainDoor.kt"), "refuseOwnPackage"), 0)
 
-    // ---------- the payload's key machinery, from the shipped zip ----------
-    val zipFile = File(root, "project/assets/linux-payload.zip")
-    check("payload: the payload zip stands", zipFile.isFile)
-    if (zipFile.isFile) {
-        val script = try {
-            val zip = java.util.zip.ZipFile(zipFile)
-            val e = zip.getEntry("usr/opt/android/apk-build.sh")
-            val t = if (e != null) zip.getInputStream(e).readBytes().decodeToString() else ""
-            zip.close()
-            t
-        } catch (ex: Exception) {
-            ""
-        }
-        check("payload: her signing dir is her Linux home", script.contains("\${APK_SIGNING_DIR:-\$HOME/.nova-android/signing}"))
-        check("payload: her key is the built-app keystore", script.contains("nova-app.keystore"))
-        check("payload: the key is minted once, lazily", script.contains("no built-app key yet — generating one"))
-        check("payload: the fingerprint record stands guard", script.contains("fingerprint.txt") && script.contains("refusing to sign"))
-        check("payload: perapp is the script's own default", script.contains("APK_OUT_MODE:-perapp"))
-        check("payload: her key's name is her built-app name", script.contains("CN=Nova Built App"))
-        check("payload: the lineage fingerprint never appears in the script",
-            !script.contains("0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6"))
-    }
+    // ---------- the separately pinned packager override ----------
+    val scriptFile = File(root, "project/assets/apk-build.sh")
+    check("packager: the standalone script asset stands", scriptFile.isFile)
+    val script = if (scriptFile.isFile) scriptFile.readText() else ""
+    check("packager: her signing dir is her Linux home", script.contains("\${APK_SIGNING_DIR:-\$HOME/.nova-android/signing}"))
+    check("packager: her key is the built-app keystore", script.contains("nova-app.keystore"))
+    check("packager: the key is minted once, lazily", script.contains("no built-app key yet — generating one"))
+    check("packager: the fingerprint record stands guard", script.contains("fingerprint.txt") && script.contains("refusing to sign"))
+    check("packager: perapp is the script's own default", script.contains("APK_OUT_MODE:-perapp"))
+    check("packager: her key's name is her built-app name", script.contains("CN=Nova Built App"))
+    check("packager: Nova's package is permitted but unrelated scaffold packages remain gated",
+        script.contains("com.nova.agent|com.nova.built.*") &&
+            !script.contains("never built on the phone") && !script.contains("hard refusal"))
+    check("packager: the lineage fingerprint never appears in the script",
+        !script.contains("0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6"))
 
     println("HerKeyPipelineFixture: $checks checks, $failures failures")
     if (failures > 0) kotlin.system.exitProcess(1)

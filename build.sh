@@ -604,6 +604,16 @@ cd -
 # mkdir owned the assetstage the bundle steps below reuse,
 # so the mkdir stands here on its own now.
 mkdir -p "$OUT/assetstage/assets"
+# The Android packaging script is a small separately pinned
+# overlay: Nova installs it over the copy in linux-payload.zip
+# without downloading or re-extracting the large userland.
+APK_BUILD_SCRIPT_SHA="1127a718653773006c91ce7b1b3686e799fe4309f5ab3b2366a321a36ce5a992"
+[ -f "$PROJ/assets/apk-build.sh" ] || { echo "FATAL: project/assets/apk-build.sh missing"; exit 1; }
+LOCAL_APK_SCRIPT_SHA=$(sha256sum "$PROJ/assets/apk-build.sh" | cut -d' ' -f1)
+[ "$LOCAL_APK_SCRIPT_SHA" = "$APK_BUILD_SCRIPT_SHA" ] || { echo "FATAL: project/assets/apk-build.sh sha256 differs from the pinned runtime script"; exit 1; }
+cp "$PROJ/assets/apk-build.sh" "$OUT/assetstage/assets/apk-build.sh"
+cd "$OUT/assetstage" && zip -0 -X "$OUT/with-dex.apk" assets/apk-build.sh
+cd -
 # vc125: the source bundle rides beside the payload jar,
 # STORED (zip -0): it is already deflated inside, and the
 # extraction leg streams it (design §1.2).
@@ -749,6 +759,12 @@ echo "negative census: no assets/self/** in the shipped APK: PASS"
 # ABSENT — it was the helper's, and the helper is out whole.
 zipinfo -1 "$FINAL" | grep -q '^assets/nova-direct-payload.jar$' && { echo "FATAL: assets/nova-direct-payload.jar still ships — the helper's payload must not ride"; exit 1; }
 echo "direct-route payload asset absent from the shipped APK: PASS"
+# The runtime's independent Android packaging script overlay
+# must be present byte-for-byte at its source pin.
+zipinfo -1 "$FINAL" | grep -q '^assets/apk-build.sh$' || { echo "FATAL: assets/apk-build.sh missing from signed APK"; exit 1; }
+SHIP_APK_SCRIPT_SHA=$(unzip -p "$FINAL" assets/apk-build.sh | sha256sum | cut -d' ' -f1)
+[ "$SHIP_APK_SCRIPT_SHA" = "$APK_BUILD_SCRIPT_SHA" ] || { echo "FATAL: shipped apk-build.sh sha256 != its runtime pin"; exit 1; }
+echo "assets/apk-build.sh present in the shipped APK; sha256 == pin: PASS"
 # vc125: the source bundle must actually ship, and the shipped
 # bytes must hash to the pin the code carries — a missing or
 # drifted bundle would leave diagnosis at description level

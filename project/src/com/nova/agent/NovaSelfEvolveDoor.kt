@@ -855,8 +855,7 @@ object NovaSelfEvolveDoor {
             receipt = receipt
         )
         val problems = NovaSelfEvolve.verifyReturn(
-            facts, crossing, runningVc, NovaRecovery.LINEAGE_CERT_SHA256,
-            NovaGateSwitches.standing(NovaGateSwitchesCore.OWN_PACKAGE)
+            facts, crossing, runningVc, NovaRecovery.LINEAGE_CERT_SHA256
         )
         val updated = crossing.copy(
             status = if (problems.isEmpty()) "VERIFIED" else "RETURN_REFUSED",
