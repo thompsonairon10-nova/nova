@@ -155,11 +155,9 @@ object NovaDiagnose {
         }
     }
 
-    /** Step 4: one test of one cause — the pre-test snapshot
-     *  (settings/state before), the post-test snapshot, the
-     *  result, the log excerpts that are its evidence, and the
-     *  verdict it set on its cause. A snapshot id is null (with
-     *  its note saying why) when no snapshot could be taken. */
+    /** Step 4: one test of one cause — result, log excerpts,
+     *  verdict, and nullable snapshot fields retained for old
+     *  records. New sessions do not take snapshots. */
     data class Test(
         val id: String,
         val causeId: String,
@@ -344,15 +342,9 @@ object NovaDiagnose {
 
         // ---------- step 4: one test at a time ----------
 
-        /**
-         * Begin ONE test of cause [causeId]: the pre-test
-         * snapshot (current settings and state) is taken FIRST,
-         * then the test record lands. Returns the test id, or
-         * null when [causeId] names no ranked cause (nothing is
-         * recorded or snapshotted then). A deferred pre-test
-         * snapshot does NOT stop the test — the record carries
-         * a null snapshot id and the note saying why.
-         */
+        /** Begin ONE test of cause [causeId]. The result fields
+         *  are recorded without taking a snapshot. Returns the
+         *  test id, or null when [causeId] is not ranked. */
         @Synchronized
         fun beginTest(causeId: String): String? {
             val cause = causesState.firstOrNull { it.id == causeId }
@@ -475,14 +467,10 @@ object NovaDiagnose {
         // ---------- step 7: verify, and say what's unverified ----------
 
         /**
-         * Verify against the step-1 baseline: [checked] and
-         * the named [unverified] list land in the record, and
-         * a comparison note is recorded saying what the
-         * post-fix state was compared against — the baseline
-         * snapshot when one stands (sessions from before the
-         * owner's 2026-11-26 snapshot removal), or plainly
-         * that none does: no verify snapshot is taken and no
-         * baseline stands for a session of this build.
+         * Record [checked] and [unverified]. No verify snapshot
+         * is taken, so no post-fix comparison is claimed. If a
+         * historical baseline id exists, it is named without
+         * implying a comparison was made.
          * Re-saves + journals the step.
          */
         @Synchronized
@@ -492,12 +480,12 @@ object NovaDiagnose {
             verifySnapshotId = null
             verifySnapshotNote = NO_SNAPSHOT_NOTE
             verifyComparisonNote = if (baselineSnapshotId != null) {
-                "The post-fix state (verify snapshot not taken) was " +
-                    "compared against the step-1 baseline snapshot $baselineSnapshotId."
+                "No post-fix comparison was made: the verify snapshot was not taken. " +
+                    "A historical step-1 baseline snapshot exists ($baselineSnapshotId), " +
+                    "but the current post-fix state was not captured against it."
             } else {
-                "No baseline snapshot stands for this diagnosis ($baselineSnapshotNote), " +
-                    "so the post-fix state could not be compared against a snapshot " +
-                    "baseline — the comparison itself is unverified."
+                "No post-fix comparison was made: neither a baseline snapshot nor a " +
+                    "verify snapshot stands ($baselineSnapshotNote)."
             }
             verifyTs = System.currentTimeMillis()
             touch()
@@ -513,7 +501,7 @@ object NovaDiagnose {
         // ---------- step 8: side effects ----------
 
         /** Record the side-effect check: the before/after
-         *  [diff] lines (everything the fix could touch —
+         *  [diff] lines supplied by the caller (everything the fix could touch —
          *  settings, permissions, readers of the changed
          *  value) land in the record; no side-effect snapshot
          *  is taken (snapshots removed by the owner's word,
