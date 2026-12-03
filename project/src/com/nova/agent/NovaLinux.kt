@@ -211,7 +211,7 @@ object NovaLinuxCore {
      *  without re-publishing the multi-hundred-MB userland. */
     const val APK_BUILD_SCRIPT_ASSET: String = "apk-build.sh"
     const val APK_BUILD_SCRIPT_SHA256: String =
-        "1127a718653773006c91ce7b1b3686e799fe4309f5ab3b2366a321a36ce5a992"
+        "c46725d564419b6224ee1f7c88863c420ac9ae4d896a79b0a50aeab4d7319d88"
 
     /** Payload version of record — bumped with the closure;
      *  the extraction marker carries it, so an older tree on

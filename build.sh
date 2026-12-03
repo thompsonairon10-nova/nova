@@ -607,7 +607,7 @@ mkdir -p "$OUT/assetstage/assets"
 # The Android packaging script is a small separately pinned
 # overlay: Nova installs it over the copy in linux-payload.zip
 # without downloading or re-extracting the large userland.
-APK_BUILD_SCRIPT_SHA="1127a718653773006c91ce7b1b3686e799fe4309f5ab3b2366a321a36ce5a992"
+APK_BUILD_SCRIPT_SHA="c46725d564419b6224ee1f7c88863c420ac9ae4d896a79b0a50aeab4d7319d88"
 [ -f "$PROJ/assets/apk-build.sh" ] || { echo "FATAL: project/assets/apk-build.sh missing"; exit 1; }
 LOCAL_APK_SCRIPT_SHA=$(sha256sum "$PROJ/assets/apk-build.sh" | cut -d' ' -f1)
 [ "$LOCAL_APK_SCRIPT_SHA" = "$APK_BUILD_SCRIPT_SHA" ] || { echo "FATAL: project/assets/apk-build.sh sha256 differs from the pinned runtime script"; exit 1; }
