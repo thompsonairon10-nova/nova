@@ -8084,11 +8084,14 @@ object NovaChat {
             // (owner order 2026-11-18). A stale call naming it gets the plain
             // refusal below via the unknown-tool leg — no door remains.
             "phone_batch" -> NovaChatDoors.runAutomationBatch(args.optJSONArray("actions") ?: JSONArray(), origin = "model", appScope = NovaChatDoors.batchScopeFrom(args), stopRequested = automationStop(ctx)).optString("answer")
-            // vc218 §ENGINE-WIRING (F1): the registry's chat
-            // door — list / start / stop / ledger over
-            // NovaEngines, through the same funnel as every
-            // call (the doors above have all had their say).
-            "engines" -> NovaEngineWiring.toolEngines(args)
+            // vc218 §ENGINE-WIRING (F1): list/start/stop/ledger
+            // plus bounded task runs. The task dispatcher admits
+            // a ledger job and routes through either a validated
+            // engine core or one named existing tool. Tool routes
+            // re-enter this same permission funnel.
+            "engines" -> if (args.optString("action", "list").equals("run", true)) {
+                runEngineTask(ctx, args)
+            } else NovaEngineWiring.toolEngines(args)
             // vc94 Order 12: the "google_workspace" tool branch is
             // REMOVED with the Google connector — the tool is no
             // longer registered on any brain route, and a stale
@@ -9426,6 +9429,101 @@ object NovaChat {
                 }
             }
         }
+    }
+
+    /** Execute one named engine task. Only the three pure brain
+     *  engines accept free-form tasks; module-backed engines must
+     *  name an allowlisted operation and JSON arguments, which are
+     *  sent through executeTool again so all normal gates apply. */
+    private fun runEngineTask(ctx: NovaTurnContext, args: JSONObject): String {
+        if (ctx.stopRequested || ctx.stale()) return "Engine task stopped before it started."
+        val rawEngine = args.optString("engine", "")
+        val engine = NovaEngineWiring.engineByName(rawEngine)
+            ?: return "No engine named \"$rawEngine\" stands in the registry — action=list names the available engines."
+        val task = args.optString("task", "").trim()
+        if (task.isEmpty()) return "Name the task in task=<goal, problem, or brief> before running the ${engine.name.lowercase()} engine."
+        val operation = args.optString("operation", "").trim()
+        val childTool = engineTool(engine, operation)
+        if (engine !in setOf(NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.CREATIVE) && childTool == null) {
+            return "The ${engine.name.lowercase()} engine has no standalone task for operation \"$operation\". Name one of its supported operations; scheduler and router are internal loop services."
+        }
+        val childArgs = if (childTool != null) try {
+            JSONObject(args.optString("arguments", "{}"))
+        } catch (e: Exception) {
+            return "Engine task refused: arguments must be a JSON object string."
+        } else JSONObject()
+        when (childTool) {
+            "self_maintain", "self_evolve", "snaga_bridge" ->
+                if (!childArgs.has("action")) childArgs.put("action", operation)
+            "nova_update" -> if (!childArgs.has("mode")) childArgs.put("mode", operation)
+            "browser_job" -> if (childArgs.optString("task", "").isBlank()) childArgs.put("task", task)
+            "web_search", "search_marketplace" -> if (childArgs.optString("query", "").isBlank()) childArgs.put("query", task)
+            "skill_shelf" -> {
+                if (!childArgs.has("mode")) childArgs.put("mode", "browse")
+                if (childArgs.optString("query", "").isBlank()) childArgs.put("query", task)
+            }
+        }
+
+        val ledger = NovaEngineWiring.ledger()
+        val now = System.currentTimeMillis()
+        val job = ledger.admit(engine, now)
+            ?: return "The ${engine.name.lowercase()} engine is at its job cap (${NovaEngines.budgetFor(engine).maxConcurrent}); finish or stop a live job first."
+        ledger.transition(job.jobId, NovaEngines.JobState.RUNNING, now, "task dispatched from chat")
+        NovaEngineWiring.saveLedger()
+        var result: String
+        var failed = false
+        try {
+            result = when (engine) {
+                NovaEngines.EngineId.PLANNING -> when (val out = NovaEngineBrains.planFor(task, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
+                    is NovaEngineBrains.PlanOutcome.Planned -> "Plan (${out.steps.size} checked step(s)):\n" + out.steps.joinToString("\n") { "• ${it.id}: ${it.title} — check: ${it.check}" }
+                    is NovaEngineBrains.PlanOutcome.Failed -> "Planning failed — ${out.why}"
+                }
+                NovaEngines.EngineId.REASONING -> when (val out = NovaEngineBrains.reasonAbout(task, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
+                    is NovaEngineBrains.ReasonOutcome.Reasoned -> "Conclusion: ${out.verdict.conclusion}\n" + out.verdict.claims.joinToString("\n") { "• ${it.text} — check: ${it.check}" }
+                    is NovaEngineBrains.ReasonOutcome.Failed -> "Reasoning failed — ${out.why}"
+                }
+                NovaEngines.EngineId.CREATIVE -> when (val out = NovaEngineBrains.designBot(task, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
+                    is NovaEngineBrains.DesignOutcome.Designed -> NovaEngineBrains.botDefinitionJson(out.design).toString(2)
+                    is NovaEngineBrains.DesignOutcome.Failed -> "Creative design failed — ${out.why}"
+                }
+                else -> {
+                    val child = NovaBrains.ToolCall("${ctx.turnId}-${job.jobId}", childTool!!, childArgs.toString())
+                    executeTool(ctx, child)
+                }
+            }
+            failed = result.startsWith("Planning failed —") || result.startsWith("Reasoning failed —") ||
+                result.startsWith("Creative design failed —") || result.startsWith("Engine task failed —") ||
+                result.startsWith("Not run:") || !NovaEngineWiring.outcomeOk(result)
+        } catch (e: Exception) {
+            result = "Engine task failed — ${e.message ?: e.javaClass.simpleName}"
+            failed = true
+        } finally {
+            val settledAt = System.currentTimeMillis()
+            ledger.transition(job.jobId, if (failed) NovaEngines.JobState.FAILED else NovaEngines.JobState.DONE,
+                settledAt, if (failed) "task failed" else "task completed")
+            NovaEngineWiring.saveLedger()
+        }
+        return "${engine.name.lowercase()} engine job ${job.jobId} ${if (failed) "failed" else "done"}.\n$result"
+    }
+
+    /** Explicit engine-to-tool allowlist. It cannot be used as a
+     *  generic tool bridge: an operation must belong to its engine. */
+    private fun engineTool(engine: NovaEngines.EngineId, operation: String): String? = when (engine) {
+        NovaEngines.EngineId.CODEGEN -> mapOf("inspect" to "self_maintain", "prepare" to "self_maintain", "build" to "self_maintain")[operation]
+        NovaEngines.EngineId.TOOL_FACTORY -> if (operation in setOf("list", "create", "invoke")) "snaga_bridge" else null
+        NovaEngines.EngineId.DEBUGGER -> if (operation in setOf("inspect", "status", "list")) "self_maintain" else null
+        NovaEngines.EngineId.EXECUTION -> if (operation == "shell") "shell" else null
+        NovaEngines.EngineId.BROWSER -> mapOf("job" to "browser_job", "search" to "web_search", "fetch" to "web_fetch")[operation]
+        NovaEngines.EngineId.SCREEN -> mapOf("phone" to "phone_hands", "drive" to "self_drive", "view" to "self_view")[operation]
+        NovaEngines.EngineId.API -> mapOf("call" to "call_mcp_tool", "read" to "read_resource", "list" to "list_resources")[operation]
+        NovaEngines.EngineId.MEMORY -> mapOf("book" to "book", "files" to "device_files")[operation]
+        NovaEngines.EngineId.LEARNING -> if (operation == "skills") "skill_shelf" else null
+        NovaEngines.EngineId.MULTI_AGENT -> mapOf("invoke" to "invoke_subagent", "swarm" to "swarm", "workflow" to "run_workflow", "define" to "define_subagent", "manage" to "manage_subagents")[operation]
+        NovaEngines.EngineId.DEPLOYMENT -> mapOf("project" to "build_project", "app" to "build_app", "verify" to "verify_signed_app")[operation]
+        NovaEngines.EngineId.RECOVERY -> mapOf("maintain" to "self_maintain", "evolve" to "self_evolve", "update" to "nova_update")[operation]
+        NovaEngines.EngineId.PLUGIN -> mapOf("marketplace" to "search_marketplace", "api" to "call_mcp_tool", "resource" to "read_resource")[operation]
+        NovaEngines.EngineId.SCHEDULER, NovaEngines.EngineId.ROUTER,
+        NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING -> null
     }
 
     /**

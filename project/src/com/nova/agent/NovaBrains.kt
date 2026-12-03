@@ -2528,7 +2528,7 @@ object NovaBrains {
     // chat; the registry and its ledger are the machinery of
     // record (NovaEngines), the door adds no second truth.
     const val ENGINES_DESC =
-        "Her engine registry: the 18 engines her work runs on (planning, reasoning, creative, code generator, debugger, execution, browser, screen, API, memory, learning, multi-agent, scheduler, deployment, recovery, router, tool factory, plugin). \"list\" names them and what backs each; \"start\" with engine=<name> admits a registry job for that engine (a ledger record holding its seat — the machinery itself runs when your loop addresses it); \"stop\" with job=<id> stops one job, engine=<name> stops that engine's live jobs, job=\"all\" stops everything; \"ledger\" reads every engine job on record with its state. Engine jobs from your own work turns (each turn's plan) stand in the same ledger."
+        "Her engine registry: 18 engines. Use action=list to inspect; action=start only reserves a ledger seat and does not run work. Use action=run with engine and task to execute planning, reasoning, or creative engine cores. Other engines require an allowlisted operation plus arguments as a JSON object encoded in a string; supported names include codegen inspect/prepare/build, debugger inspect/status/list, execution shell, browser job/search/fetch, screen phone/drive/view, API call/read/list, memory book/files, learning skills, multi-agent invoke/swarm/workflow/define/manage, deployment project/app/verify, recovery maintain/evolve/update, tool-factory list/create/validate, and plugin marketplace/api/resource. Scheduler and router are internal services and have no standalone run operation. The existing tool permission and approval checks still apply. Use action=stop with job=<id>, engine=<name>, or job=all; action=ledger reads job states."
 
     fun toolOaEngines(): JSONObject = JSONObject()
         .put("type", "function")
@@ -2541,8 +2541,11 @@ object NovaBrains {
                         .put("type", "object")
                         .put(
                             "properties", JSONObject()
-                                .put("action", JSONObject().put("type", "string").put("enum", JSONArray().put("list").put("start").put("stop").put("ledger")))
-                                .put("engine", JSONObject().put("type", "string").put("description", "The engine's registry name for start/stop, e.g. \"planning\"."))
+                                .put("action", JSONObject().put("type", "string").put("enum", JSONArray().put("list").put("start").put("run").put("stop").put("ledger")))
+                                .put("engine", JSONObject().put("type", "string").put("description", "Engine name for start/stop/run, e.g. planning, execution, or browser."))
+                                .put("task", JSONObject().put("type", "string").put("description", "Required task, goal, problem, or brief for action=run."))
+                                .put("operation", JSONObject().put("type", "string").put("description", "Required allowlisted operation for module-backed engines, e.g. shell, search, app, or invoke."))
+                                .put("arguments", JSONObject().put("type", "string").put("description", "Arguments for the named operation as a JSON object encoded in a string."))
                                 .put("job", JSONObject().put("type", "string").put("description", "A job id for stop (e.g. \"eng-3\"), or \"all\" to stop every live job."))
                         )
                         .put("required", JSONArray().put("action"))
@@ -2557,8 +2560,11 @@ object NovaBrains {
                 .put("type", "OBJECT")
                 .put(
                     "properties", JSONObject()
-                        .put("action", JSONObject().put("type", "STRING").put("enum", JSONArray().put("list").put("start").put("stop").put("ledger")))
+                        .put("action", JSONObject().put("type", "STRING").put("enum", JSONArray().put("list").put("start").put("run").put("stop").put("ledger")))
                         .put("engine", JSONObject().put("type", "STRING"))
+                        .put("task", JSONObject().put("type", "STRING"))
+                        .put("operation", JSONObject().put("type", "STRING"))
+                        .put("arguments", JSONObject().put("type", "STRING"))
                         .put("job", JSONObject().put("type", "STRING"))
                 )
                 .put("required", JSONArray().put("action"))

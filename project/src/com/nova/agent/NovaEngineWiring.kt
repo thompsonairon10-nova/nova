@@ -320,8 +320,9 @@ object NovaEngineWiring {
         return NovaEngines.EngineId.values().firstOrNull { it.name == norm }
     }
 
-    /** The `engines` tool's whole logic, pure over the ledger:
-     *  list / start / stop / ledger. Every refusal is named. */
+    /** The `engines` tool's registry logic, pure over the ledger:
+     *  list / start / stop / ledger. Task execution is bound at
+     *  NovaChat because it needs the live router and tool doors. */
     fun toolCore(action: String, engineName: String, jobId: String, ledger: NovaEngines.EngineLedger, nowMs: Long): String {
         return when (action.trim().lowercase()) {
             "list" -> {
@@ -334,7 +335,7 @@ object NovaEngineWiring {
                     if (live > 0) sb.append(" — ").append(live).append(" job(s) live")
                     sb.append('\n')
                 }
-                sb.append("Start one with action=start and engine=<name>; stop with action=stop and job=<id> (or engine=<name>, or job=all).")
+                sb.append("Run a task with action=run, engine=<name>, task=<goal or problem>; start only records a seat. Stop with action=stop and job=<id> (or engine=<name>, or job=all).")
                 sb.toString().trim()
             }
             "start" -> {
@@ -381,7 +382,7 @@ object NovaEngineWiring {
                 }
                 sb.toString().trim()
             }
-            else -> "The engines door takes action=list, action=start (engine=<name>), action=stop (job=<id>, engine=<name>, or job=all), or action=ledger."
+            else -> "The engines door takes action=list, action=start (ledger only), action=run (engine=<name>, task=<text>), action=stop (job=<id>, engine=<name>, or job=all), or action=ledger."
         }
     }
 
