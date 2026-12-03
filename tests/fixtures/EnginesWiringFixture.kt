@@ -21,7 +21,8 @@ import java.io.File
  * the run at the named step; a short turn's unrun steps
  * counted, never dressed; a checkless claim refusing the
  * verdict; the stop gate (job STOPPED, no verdict port
- * exists on that road); the chat door (list / start / stop /
+ * exists on that road); the chat door (list / ledger-only start /
+ * bounded run / stop /
  * ledger over the one registry); the source seams in
  * NovaChat + NovaBrains.
  *
@@ -219,7 +220,16 @@ object EnginesWiringFixture {
         ok(chat.contains("NovaEngineWiring.onWorkCall(ctx, c.name)"), "NovaChat's work funnel carries the plan-gate seam")
         ok(chat.contains("NovaEngineWiring.onWorkResult(ctx, c.name, resultText)"), "NovaChat's work funnel carries the outcome seam")
         ok(chat.contains("NovaEngineWiring.onTurnSettle(ctx)"), "NovaChat's settle carries the verdict seam")
-        ok(chat.contains("\"engines\" -> NovaEngineWiring.toolEngines(args)"), "executeTool dispatches the engines door")
+        ok(chat.contains("\"engines\" -> if (args.optString(\"action\", \"list\").equals(\"run\", true))") &&
+            chat.contains("runEngineTask(ctx, args)") && chat.contains("else NovaEngineWiring.toolEngines(args)"),
+            "executeTool dispatches task runs and preserves registry actions")
+        ok(chat.contains("private fun runEngineTask(ctx: NovaTurnContext, args: JSONObject)") &&
+            chat.contains("NovaEngineBrains.planFor(task") && chat.contains("NovaEngineBrains.reasonAbout(task") &&
+            chat.contains("NovaEngineBrains.designBot(task") && chat.contains("executeTool(ctx, child)"),
+            "task runs use the three validated cores or re-enter the ordinary tool funnel")
+        ok(chat.contains("private fun engineTool(engine: NovaEngines.EngineId, operation: String)") &&
+            chat.contains("EngineId.SCHEDULER, NovaEngines.EngineId.ROUTER"),
+            "module-backed tasks are allowlisted and internal services have no standalone route")
         ok(brains.contains("\"engines\"") && brains.contains("toolOaEngines()") && brains.contains("toolGEngines()"), "NovaBrains carries the door's name + both provider schemas")
         ok(File(root, "project/src/com/nova/agent/NovaEngineWiring.kt").isFile, "the wiring stands as its own production file")
 
