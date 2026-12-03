@@ -11,33 +11,15 @@ import java.io.File
  *
  * A diagnosis is a SESSION: one JSON record under
  *     <storeDir>/archive/diagnoses/<id>.json
- * re-saved at every step, journalled at every step through
- * NovaJournal (kind "diagnosis"), with every conclusion pointing
- * at a NovaSnapshots snapshot id or a journal entry. The loop's
- * rule — snapshot before you change anything, and again after —
- * is mechanical here: the session takes snapshots through
- * NovaSnapshots (vc97) at the chartered points, never by copying
- * its machinery:
- *  - baseline at [start] (steps 1/2: the exact symptom, untouched,
- *    plus the state the cheapest checks read);
- *  - before each test and after each test (step 4);
- *  - at [Session.recordFix] — the ORIGINALS, taken BEFORE the
- *    caller's fix lands, so recordFix is called BEFORE the
- *    mutation and its snapshot id is the backup the report cites
- *    (step 6: nothing changed in place, rollback trivial);
- *  - at [Session.verify] (step 7);
- *  - at [Session.recordSideEffects] (step 8).
- * If a snapshot cannot be taken (NovaSnapshots returns no id —
- * the store had no settled body: missing, unreadable, or bytes
- * still moving), the step records that honestly in the session
- * JSON (snapshotId null + a plain-words note) — never a silent
- * skip, and the step itself still lands.
+ * re-saved at every step and journalled through NovaJournal
+ * (kind "diagnosis"). Snapshot collection was removed by the
+ * owner on 2026-11-26; snapshot fields remain for old records,
+ * but new sessions leave them null and explain that plainly.
  *
  * The steps in session order:
  *  1. [start] captures the exact [Symptom] (error text, failing
  *     step, her version + device/OS facts — they arrive inside
- *     the Symptom; this core holds no Android Context) and takes
- *     the baseline snapshot.
+ *     the Symptom; this core holds no Android Context).
  *  2. [Session.recordCheapChecks] records the cheapest checks
  *     first (file integrity, digests, requirements vs the device)
  *     as expected/actual verdicts.
@@ -45,17 +27,14 @@ import java.io.File
  *     probability descending, then testEase descending — each
  *     cause carrying what it predicts.
  *  4. [Session.beginTest] / [Session.endTest] test ONE cause at
- *     a time: a snapshot before (settings/state) and after
- *     (result + log excerpts — step 10: where she can't run it,
- *     the excerpts with their timestamps are the evidence, saved
- *     in the record before anything overwrites them), and the
- *     cause is marked confirmed or ruled out.
+ *     a time; result + log excerpts are recorded and the cause
+ *     is marked confirmed or ruled out. Where she can't run a
+ *     test, excerpts with timestamps are the evidence.
  *  5. [Session.concludeRootCause] records the root cause with
  *     its evidence chain symptom→cause, so the diagnosis can be
  *     re-checked.
- *  6. [Session.recordFix] records the smallest fix over the
- *     backup snapshot taken at the call. Per the owner's coding
- *     loop (steer 2026-11-19 13:29 EST, step 6), the fix is
+ *  6. [Session.recordFix] records the smallest fix. Per the
+ *     owner's coding loop (steer 2026-11-19 13:29 EST, step 6), the fix is
  *     recorded AS A REVIEWABLE PATCH with the original
  *     untouched: the full patch text is stored verbatim in the
  *     session record — for her repair domain, the named
@@ -66,13 +45,10 @@ import java.io.File
  *     caller's hands, and a fix beyond her repair domain is
  *     reported, not attempted (the caller records the root
  *     cause and no fix).
- *  7. [Session.verify] takes the verify snapshot, records what
- *     was checked and — named, never smoothed over — what is
- *     unverified, plus a note saying what the post-fix state was
- *     compared against (the step-1 baseline snapshot, or plainly
- *     that no baseline snapshot stands).
- *  8. [Session.recordSideEffects] takes the side-effect snapshot
- *     and records the before/after diff lines.
+ *  7. [Session.verify] records what was checked and — named,
+ *     never smoothed over — what remains unverified.
+ *  8. [Session.recordSideEffects] records declared side effects
+ *     without snapshot-based before/after comparison.
  *  9. [iterate] is the loop: a NEW session whose previousId
  *     links the old one; the new result is the new baseline and
  *     the old record is left untouched as history.
@@ -87,11 +63,9 @@ import java.io.File
  */
 object NovaDiagnose {
 
-    /** The standing note every snapshot field of a session
-     *  carries since the owner's removal (2026-11-26, "No
-     *  snapshot"): a diagnosis takes no snapshot at any
-     *  step — baseline, tests, fix, verify, side effects —
-     *  and the record says so plainly, never silently. */
+    /** The standing note carried by new-session snapshot fields.
+     *  The owner removed snapshot collection on 2026-11-26;
+     *  these fields stay nullable for compatibility with old records. */
     const val NO_SNAPSHOT_NOTE =
         "no snapshot — snapshots were removed from the loop by the owner's word (2026-11-26)"
 
