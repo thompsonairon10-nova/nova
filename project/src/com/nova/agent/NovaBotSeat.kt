@@ -3,22 +3,24 @@ package com.nova.agent
 import java.io.File
 
 /**
- * NovaBotSeat — the lightweight sandboxed script seat
- * (build 127, vc219).
+ * NovaBotSeat — legacy script-launch specification and fence
+ * validator (build 127, vc219). It does NOT create an OS
+ * sandbox and has no production launcher.
  *
  * Her Linux payload ALREADY carries usr/bin/node and
  * usr/bin/python3.14 at the standing pin (sha256
  * 2ebe7554…) — the seat rides those interpreters, so NO
  * payload change and NO embed change ride this file.
  *
- * The seat is a pure spec-builder + fence validator:
- * production execution rides NovaLinux's standing job
- * road (untouched here). A spec names ONE bot, ONE
+ * The seat is a pure spec-builder + path/env validator. A
+ * spec names ONE bot, ONE
  * interpreter, its script and its work dir INSIDE the
  * bot's own cabinet folder, a bounded wall, and an env of
  * exactly {BOT_ID, BOT_NAME} — NEVER any key material: a
  * spec that would carry a baked-key-shaped entry is
- * refused.
+ * refused. These checks do not confine filesystem access;
+ * production bots instead run through the read-only worker
+ * loop and never execute these scripts.
  *
  * PURE: no Android Context. Pure Kotlin + java.io.File.
  */

@@ -1,6 +1,8 @@
 package com.nova.agent
 
 import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * BotRegistryFixture — build 127 bot-registry lane (vc219
@@ -242,6 +244,31 @@ object BotRegistryFixture {
             "fun main() {}", "on Nova's orders", t0 + 23_000L)!!
         check("a kotlin-language bot gets null from specFor",
             NovaBotSeat.specFor(store, ktBot, 60_000L) == null)
+
+        // ---------- production wiring (read-only worker lane) ----------
+        val botParts = JSONArray().put(
+            JSONObject().put("agent", "Greeter Bot").put("task", "Greet the owner")
+        )
+        val (workerParts, workerError) = NovaSubAgents.parseParts(botParts, emptyList()) {
+            if (it == "Greeter Bot") "bot-greeter-bot" else it
+        }
+        check("swarm parser accepts the production bot resolver",
+            workerError == null && workerParts?.singleOrNull()?.slug == "bot-greeter-bot")
+        val chatSource = File(args[1], "project/src/com/nova/agent/NovaChat.kt")
+            .takeIf { it.isFile }?.readText(Charsets.UTF_8).orEmpty()
+        check("chat runtime turns natural-language bot scripts into worker seats",
+            chatSource.contains("language", ignoreCase = false) &&
+                chatSource.contains("equals(\"script\", ignoreCase = true)") &&
+                chatSource.contains("botWorkerInstructions(bot)") &&
+                chatSource.contains("resolveWorkerAgent(agent, shapes)"))
+        check("bot names resolve in direct, swarm and workflow runs",
+            chatSource.contains("parseParts(partsJson, shapes) { resolveWorkerAgent(it, shapes) }") &&
+                chatSource.contains("resolveWorkerAgent(stepDef.agent, shapes)") &&
+                chatSource.contains("RosterExecutor.Subtask(botWorkerSlug(bot.id), task)"))
+        check("bot prompts carry the no-code/no-shell rule",
+            chatSource.contains("Never run code, use shell") &&
+                chatSource.contains("stored scripts are instructions") &&
+                chatSource.contains("BOT WORKER RULE"))
 
         println(if (failures == 0) "BOT REGISTRY: ALL PASS" else "BOT REGISTRY: $failures FAILURE(S)")
         if (failures > 0) kotlin.system.exitProcess(1)

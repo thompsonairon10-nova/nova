@@ -307,7 +307,8 @@ object NovaSubAgents {
      *  a malformed call. */
     fun parseParts(
         partsJson: JSONArray,
-        shapes: List<Shape>
+        shapes: List<Shape>,
+        resolve: (String) -> String = { resolveAgent(it, shapes) }
     ): Pair<List<RosterExecutor.Subtask>?, String?> {
         if (partsJson.length() == 0) return null to "a swarm needs at least one part — an agent and its task."
         if (partsJson.length() > MAX_SWARM_PARTS) {
@@ -322,7 +323,7 @@ object NovaSubAgents {
             if (agent.isEmpty()) return null to "part ${i + 1} names no agent — nothing was started."
             if (task.isEmpty()) return null to "part ${i + 1} carries no task — nothing was started."
             if (task.length > TASK_CAP) return null to "part ${i + 1}'s task is ${task.length} characters — a part's task is capped at $TASK_CAP. Nothing was started."
-            out.add(RosterExecutor.Subtask(resolveAgent(agent, shapes), task))
+            out.add(RosterExecutor.Subtask(resolve(agent), task))
         }
         return out to null
     }
@@ -613,24 +614,24 @@ object NovaSubAgents {
     // ---------- tool declarations ----------
 
     const val INVOKE_DESC: String =
-        "Put one sub-agent on one bounded task and get a run handle back at once. The agent is a roster specialist's slug or a shape you defined with define_subagent; the worker runs read-only in the background and its result lands in the run — read it with manage_subagents. A worker's result is a tool result, not proof."
+        "Put one sub-agent or read-only script bot on one bounded task and get a run handle back at once. Name a roster specialist, a shape you defined with define_subagent, or a script-language bot by name or id. Bots run as read-only AI workers; their stored scripts are instructions and are never executed as code. Results land in the run — read it with manage_subagents. A worker's result is a tool result, not proof."
 
     const val DEFINE_DESC: String =
-        "Define, list, show or remove your own sub-agent shapes. A shape is a name plus the specialist document the worker runs under (capped at 8000 characters, the shipped specialists' bound). A defined shape runs through invoke_subagent and swarm by its name, beside the shipped roster."
+        "Create, list, show or remove your own read-only bot workers. A bot is a name plus the specialist instructions it runs under (capped at 8000 characters). It works through invoke_subagent, swarm and workflows beside Nova's shipped specialists; it gets only the bounded worker tool set and cannot execute shell or code."
 
     const val MANAGE_DESC: String =
-        "Manage sub-agent runs: list every run with its state, read one run's full report (every part's result in its slot — a part still out is not done, a failure is named, never folded away), or stop a run that is still going."
+        "Manage sub-agent and bot-worker runs: list every run with its state, read one run's full report (every part's result in its slot — a part still out is not done, a failure is named, never folded away), or stop a run that is still going. Bot workers are read-only AI workers; no stored script is executed."
 
     const val SWARM_DESC: String =
-        "Run several sub-agents at once as one piece: give each part an agent (a roster slug or a defined shape) and its bounded task. One run handle covers the whole swarm; the parts run in parallel and their results land together in the run — read them with manage_subagents."
+        "Run several sub-agents or read-only script bots at once as one piece: give each part an agent (a roster slug, a defined shape, or a script-language bot name/id) and its bounded task. Bots run as read-only AI workers; stored scripts are not executed. One run handle covers the whole swarm; the parts run in parallel and their results land together in the run — read them with manage_subagents."
 
     const val WORKFLOW_DESC: String =
-        "Define and run workflows. A workflow is a named list of steps, each naming an agent and its task; running it works the steps in order as one job — each step reads the earlier steps' results — and the whole run reports as one job, every step's result or failure in its own slot. Actions: define, run, list, show, remove."
+        "Define and run workflows. A workflow is a named list of steps, each naming a roster specialist, defined shape, or read-only script-language bot and its task; bot scripts are instructions, never executed code. Running works the steps in order as one job — each step reads earlier results — and every result or failure has its own slot. Actions: define, run, list, show, remove."
 
     fun oaInvokeTool(): JSONObject = NovaToolSchema.oaTool(
         "invoke_subagent", INVOKE_DESC,
         JSONObject()
-            .put("agent", NovaToolSchema.strOa("The worker to put on the task: a roster specialist's slug, or a defined shape's name or slug."))
+            .put("agent", NovaToolSchema.strOa("The worker: roster slug, defined shape name/slug, or read-only script-language bot name/id."))
             .put("task", NovaToolSchema.strOa("The bounded task for this worker — one part of a job, stated plainly, with what it should bring back.")),
         listOf("agent", "task")
     )
@@ -686,7 +687,7 @@ object NovaSubAgents {
                 "parts",
                 JSONObject()
                     .put("type", "array")
-                    .put("description", "The swarm's parts: one object per worker, each with agent (a roster slug or a defined shape) and task (its bounded part). At most 6 parts.")
+                    .put("description", "The swarm's parts: one object per worker with agent (roster slug, defined shape, or read-only script-language bot) and task (its bounded part). At most 6 parts.")
                     .put(
                         "items",
                         JSONObject()

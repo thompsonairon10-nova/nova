@@ -422,9 +422,9 @@ object NovaGroupChat {
      *  tried, longest first so a longer name wins its own
      *  line: the agent shapes' names + slugs (their slugs
      *  answer), the bots' names + ids (their bot speakers
-     *  answer — a bot so addressed is designated, and the
-     *  room's roads serve designations they have a road
-     *  for), "OpenCode" (the seat's speaker, only while
+     *  answer — a read-only script-language bot so addressed
+     *  is designated and runs through the roster worker road;
+     *  code-language bots have no worker road), "OpenCode" (the seat's speaker, only while
      *  the seat stands in the room), "Nova" (her own
      *  speaker). A name must be followed by a boundary
      *  (space, comma, colon, dash) or end the line — a

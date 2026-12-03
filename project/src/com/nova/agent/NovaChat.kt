@@ -9827,8 +9827,7 @@ object NovaChat {
      * sms read_threads/read_thread, messenger
      * conversations/read_thread/unread, nova_calendar
      * list/show, device_files photos/files/read_text,
-     * email_list/email_read/email_search, email_draft
-     * create/list/get/update/delete — the
+     * email_list/email_read/email_search — the
      * branches whose shipped code paths contain no gate call
      * and change nothing. Every other call — a tool outside the
      * subset, or an acting action inside one of these tools —
@@ -9855,17 +9854,20 @@ object NovaChat {
         } else {
             instructions
         }
+        val botPolicy = if (entry.slug.startsWith("bot-")) {
+            "\n\nBOT WORKER RULE: this is a read-only AI worker. The stored bot script is text for you to interpret, never executable code. Never run shell, code, scripts, or claim an automatic/background trigger. Use only the read-only tools actually offered here; return findings and cite what you read."
+        } else ""
         val system = capped +
             "\n\nYou are a roster worker inside Nova, on the owner's phone. You have at most $ROSTER_WORKER_MAX_ROUNDS rounds. " +
             "Tools: you may call only this read-only subset — contacts, device_calendar (list_events only), notifications (recent, search), " +
             "sms (read_threads, read_thread), messenger (conversations, read_thread, unread), " +
             "nova_calendar (list, show), device_files (photos, files, read_text), " +
-            "email_list, email_read, email_search and email_draft without its send action (reading and arranging mail only — sends and replies stay with the main turn). Any other tool call, and any acting or approval-gated action inside these tools, " +
+            "email_list, email_read and email_search. Drafting, sending, replies and other writes stay with the main turn. Any other tool call, and any acting or approval-gated action inside these tools, " +
             "comes back as a named worker gate refusal — never wait for an approval, work with what you can read, and return your result as plain text." +
             // APP-BUILD lane, D-4: the pinpoint rule rides
             // every worker's system text (the owner's gate
             // for agent work, 2026-11-23).
-            "\n\n" + NovaAppBuild.PINPOINT_WORKER_TEXT
+            "\n\n" + NovaAppBuild.PINPOINT_WORKER_TEXT + botPolicy
         // vc108 Mechanism 3: var, not val — the SAME pruning
         // seam as the main loop replaces this worker-local array
         // with its pruned copy at each round boundary (one seam,
@@ -10012,16 +10014,83 @@ object NovaChat {
      *  executor's own pool bound. */
     private val subAgentPool = java.util.concurrent.Executors.newFixedThreadPool(3)
 
-    /** The merged worker census a sub-agent call runs against:
-     *  the shipped roster entries plus her defined shapes, and
-     *  the loader that serves a shape's document from her store
-     *  where the executor asks for "roster/<slug>.md". */
+    /** Script-language bots are read-only worker seats, not
+     *  shell programs. Their natural-language script and design
+     *  become the worker document; JavaScript/Python records are
+     *  deliberately excluded because this path is not a sandbox. */
+    private fun botWorkerRecords(): List<NovaBotRegistry.BotRecord> {
+        val dir = groupStoreDir() ?: return emptyList()
+        return try {
+            NovaBotRegistry.ensureFounders(dir, System.currentTimeMillis())
+            NovaBotRegistry.bots(dir).filter {
+                it.definition.optString("language", "").trim().equals("script", ignoreCase = true)
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun botWorkerSlug(id: String): String = "bot-${NovaGroupChat.speakerSlug(id)}"
+
+    private fun botWorkerInstructions(bot: NovaBotRegistry.BotRecord): String {
+        val d = bot.definition
+        val tools = d.optJSONArray("tools") ?: JSONArray()
+        val checks = d.optJSONArray("completionChecks") ?: JSONArray()
+        return buildString {
+            append("You are ").append(bot.name).append(", one of Nova's read-only worker bots.\n")
+            append("Purpose: ").append(d.optString("purpose", "")).append("\n")
+            append("Architecture: ").append(d.optString("architecture", "")).append("\n")
+            append("Trigger: ").append(bot.trigger).append("\n")
+            append("Bot instructions: ").append(bot.script).append("\n")
+            if (tools.length() > 0) {
+                append("Declared capability names (not grants): ")
+                append((0 until tools.length()).map { tools.optString(it) }.joinToString(", "))
+                append(". Use only the read-only tools actually offered to this worker.\n")
+            }
+            if (checks.length() > 0) {
+                append("Completion checks: ")
+                append((0 until checks.length()).map { checks.optString(it) }.joinToString("; "))
+                append(". State which checks you could and could not establish.\n")
+            }
+            append("Never run code, use shell, modify data, or claim background monitoring. ")
+            append("Work only on the bounded task Nova gives you and return evidence with its source.")
+        }.take(ROSTER_INSTRUCTIONS_CAP)
+    }
+
+    /** Resolve an addressed worker across shipped specialists,
+     *  defined shapes, and the read-only script-bot seats. */
+    private fun resolveWorkerAgent(raw: String, shapes: List<NovaSubAgents.Shape>): String {
+        val shaped = NovaSubAgents.resolveAgent(raw, shapes)
+        if (shaped != raw.trim()) return shaped
+        val key = raw.trim()
+        val bot = botWorkerRecords().firstOrNull {
+            key.equals(it.id, ignoreCase = true) ||
+                key.equals(botWorkerSlug(it.id), ignoreCase = true) ||
+                key.equals(it.name, ignoreCase = true)
+        }
+        return bot?.let { botWorkerSlug(it.id) } ?: shaped
+    }
+
+    /** The merged worker census: shipped specialists, defined
+     *  shapes, and read-only script-language bots. Every custom
+     *  document is served from the store, never from a shell. */
     private fun subAgentCensus(): Pair<List<NovaRoster.Entry>, (String) -> String?> {
         val shapesRoot = NovaSubAgents.shapesStoreRoot()
         val shapes = NovaSubAgents.listShapes(shapesRoot)
-        val entries = NovaRosterAssets(appCtx).entries() + NovaSubAgents.shapeEntries(shapesRoot)
+        val bots = botWorkerRecords()
+        val botEntries = bots.mapIndexed { i, bot ->
+            NovaRoster.Entry(
+                rank = 2000 + i,
+                name = bot.name,
+                slug = botWorkerSlug(bot.id),
+                division = "Bots",
+                description = "A read-only bot worker: ${bot.definition.optString("purpose", "").take(120)}"
+            )
+        }
+        val entries = NovaRosterAssets(appCtx).entries() + NovaSubAgents.shapeEntries(shapesRoot) + botEntries
         val byPath = HashMap<String, String>()
         for (s in shapes) byPath[NovaSubAgents.assetPathFor(s.slug)] = s.instructions
+        for (bot in bots) byPath[NovaSubAgents.assetPathFor(botWorkerSlug(bot.id))] = botWorkerInstructions(bot)
         val loadText: (String) -> String? = { path ->
             byPath[path] ?: try {
                 appCtx.assets.open(path).bufferedReader(Charsets.UTF_8).readText()
@@ -10115,17 +10184,15 @@ object NovaChat {
                 // runs alone (OpenCode's designation is
                 // served by the steering crossing below,
                 // which is already address-gated). A bot so
-                // addressed is designated, but a bot takes
-                // its work from its trigger, not from a
-                // room line — no run launches for it and no
-                // line is authored for it; the designation
-                // is journalled. An unaddressed line is
+                // addressed can run only when it has a
+                // read-only script-language worker seat;
+                // code bots are never executed. An
+                // unaddressed line is
                 // heard by all — the standing fan-out whole.
+                val botRecords = botWorkerRecords()
                 val botNames = try {
                     NovaBotRegistry.bots(dir).associate { it.id to it.name }
-                } catch (e: Exception) {
-                    emptyMap()
-                }
+                } catch (e: Exception) { emptyMap() }
                 val addressee = NovaGroupChat.addresseeOf(
                     trimmed, shapes, NovaOpenCodeLink.seatLive(), botNames
                 )
@@ -10134,10 +10201,17 @@ object NovaChat {
                     addressee == NovaGroupChat.SPEAKER_NOVA ->
                         ensureGroupNovaSeat()?.let { subtasks.add(RosterExecutor.Subtask(it, task)) }
                     addressee != null && addressee.startsWith("bot-") -> {
-                        NovaJournal.write(
-                            "chat", "group",
-                            "A room line was addressed to ${NovaGroupChat.nameFor(addressee, shapes, botNames)} alone. Bots take their work from their triggers, not from room lines — no run was launched and nothing was authored for it."
-                        )
+                        val bot = botRecords.firstOrNull {
+                            NovaGroupChat.botSpeaker(it.id) == addressee
+                        }
+                        if (bot != null) {
+                            subtasks.add(RosterExecutor.Subtask(botWorkerSlug(bot.id), task))
+                        } else {
+                            NovaJournal.write(
+                                "chat", "group",
+                                "A room line was addressed to ${NovaGroupChat.nameFor(addressee, shapes, botNames)} alone, but that bot has no safe read-only worker seat (only script-language bots can run as workers; code bots are never executed). Nothing was launched."
+                            )
+                        }
                     }
                     addressee != null && addressee != NovaGroupChat.SPEAKER_OPENCODE -> {
                         if (shapes.any { it.slug == addressee }) {
@@ -10495,7 +10569,7 @@ object NovaChat {
                 val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
                 val (entries, loadText) = subAgentCensus()
                 val runner = NovaSubAgents.StepRunner { stepDef, context, index ->
-                    val slug = NovaSubAgents.resolveAgent(stepDef.agent, shapes)
+                    val slug = resolveWorkerAgent(stepDef.agent, shapes)
                     val taskText = if (context.isEmpty()) {
                         stepDef.task
                     } else {
@@ -10545,7 +10619,7 @@ object NovaChat {
             return "Not started — that task is ${task.length} characters; a bounded task is capped at ${NovaSubAgents.TASK_CAP}. State the part plainly and invoke again."
         }
         val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
-        val slug = NovaSubAgents.resolveAgent(agent, shapes)
+        val slug = resolveWorkerAgent(agent, shapes)
         val run = launchPartsRun(
             ctx, NovaSubAgents.Kind.INVOKE,
             "$agent — ${task.take(60)}",
@@ -10558,7 +10632,7 @@ object NovaChat {
         val partsJson = args.optJSONArray("parts")
             ?: return "Not started — swarm needs its parts: one object per worker, each with an agent and its task."
         val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
-        val (subtasks, error) = NovaSubAgents.parseParts(partsJson, shapes)
+        val (subtasks, error) = NovaSubAgents.parseParts(partsJson, shapes) { resolveWorkerAgent(it, shapes) }
         if (subtasks == null) return "Not started — $error"
         val run = launchPartsRun(
             ctx, NovaSubAgents.Kind.SWARM,
