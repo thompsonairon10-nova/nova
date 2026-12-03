@@ -59,6 +59,80 @@ object NovaSettingsVoices {
             act, inner,
             "Her voice is ElevenLabs, served from her Linux — when her Linux is down a sample cannot play, and the page says so instead of borrowing another voice. There is no other voice."
         )
+        callHandlingSection(act, inner, refresh)
+    }
+
+    /** vc225 §PANEL-PHONE-ICON + LEG 7 — CALL HANDLING
+     *  (bundle call-runtime/INTEGRATION.md: call settings
+     *  modes Off / Unknown callers / Busy / All forwarded
+     *  calls / VIP bypass / manual). The six modes are
+     *  listed, and the stored preference is shown — but NO
+     *  mode is ever shown as ACTIVE until it is verified on
+     *  his phone + carrier (NovaCallHandling.activeMode
+     *  returns null until then, and the page says so in
+     *  plain words). Tapping a mode stores the preference
+     *  only; the page keeps saying it is not active. The
+     *  loopback self-test toggle lives here too: on, the
+     *  phone-icon tap runs the loopback engine so he can
+     *  see the pill + transcript flow on his phone without
+     *  a provider; off, a provider session needs the
+     *  native WebRTC engine. */
+    private fun callHandlingSection(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        NovaScreens.section(act, inner, "Call handling")
+        val stored = try {
+            NovaStore.settings().optString("callHandlingMode", "off")
+        } catch (e: Exception) {
+            "off"
+        }
+        val verified = try {
+            NovaStore.settings().optBoolean("callHandlingVerified", false)
+        } catch (e: Exception) {
+            false
+        }
+        val active = NovaCallHandling.activeMode(stored, verified)
+        for (mode in NovaCallHandling.MODES) {
+            val label = NovaCallHandling.modeLabel(mode) +
+                if (mode == NovaCallHandling.storedOrOff(stored)) " — stored" else ""
+            val tv = NovaUi.text(act, label, 14.5f, act.theme.text)
+            tv.setPadding(NovaUi.dp(act, 4), NovaUi.dp(act, 6), NovaUi.dp(act, 4), NovaUi.dp(act, 6))
+            tv.setOnClickListener {
+                try {
+                    NovaStore.settings().put("callHandlingMode", mode)
+                    NovaStore.saveNow()
+                } catch (e: Exception) { }
+                refresh()
+            }
+            inner.addView(tv)
+        }
+        NovaScreens.mutedText(
+            act, inner,
+            if (active != null) "Active now: ${NovaCallHandling.modeLabel(active)}."
+            else "No call-handling mode is active — nothing is verified on your phone yet. " +
+                "Tapping a mode stores it as your preference only; it takes effect after it is verified."
+        )
+        val loopbackOn = try {
+            NovaStore.settings().optBoolean(NovaLiveService.LOOPBACK_TEST_KEY, false)
+        } catch (e: Exception) {
+            false
+        }
+        val loopbackRow = NovaUi.text(
+            act,
+            "Live self-test (loopback): " + if (loopbackOn) "on" else "off",
+            14.5f, act.theme.text
+        )
+        loopbackRow.setPadding(NovaUi.dp(act, 4), NovaUi.dp(act, 6), NovaUi.dp(act, 4), NovaUi.dp(act, 6))
+        loopbackRow.setOnClickListener {
+            try {
+                NovaStore.settings().put(NovaLiveService.LOOPBACK_TEST_KEY, !loopbackOn)
+                NovaStore.saveNow()
+            } catch (e: Exception) { }
+            refresh()
+        }
+        inner.addView(loopbackRow)
+        NovaScreens.mutedText(
+            act, inner,
+            "With the self-test on, tapping the phone icon runs the loopback engine so you can see the call pill and the transcript flow — it is not a real call. With it off, live voice needs the native WebRTC engine."
+        )
     }
 
     /** One shelf row: the voice's name at the left (the

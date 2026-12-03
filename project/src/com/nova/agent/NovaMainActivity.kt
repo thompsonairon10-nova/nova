@@ -562,6 +562,16 @@ class NovaMainActivity : Activity() {
     // button + badge it drives.
     private var groupScrim: View? = null
     private var groupPanelAnim: Animator? = null
+
+    // vc225 §PANEL-PHONE-ICON — the call pill: a vertical
+    // pill over the flow carrying EXACTLY TWO controls
+    // (hang up + mute), nothing else. It opens only while
+    // a live session is actually running; the tick closes
+    // it the moment the session is gone, so it can never
+    // pose as live.
+    private var callPill: LinearLayout? = null
+    private var callPillOpen: Boolean = false
+    private var callPillMuteIcon: android.widget.ImageView? = null
     private var groupPopPrimed: Boolean = false
     private var groupWatchGroupVersion: Long = -1L
     private var groupWatchDmVersion: Long = -1L
@@ -719,6 +729,149 @@ class NovaMainActivity : Activity() {
      *  icon's menu. The sheet's machinery is unchanged. */
     fun toggleGroupPanelDoor() {
         if (groupPanelOpen) closeGroupPanel() else openGroupPanelDoor()
+    }
+
+    // ---- vc225 §PANEL-PHONE-ICON: the call pill ----
+    //
+    // The phone icon's tap (NovaScreens.panelPhoneRow)
+    // lands here. The pill is a vertical pill over the
+    // flow carrying EXACTLY TWO controls and nothing else:
+    // HANG UP (end call) and MUTE (microphone
+    // mute/unmute) — no expand button, no extra controls,
+    // in his screenshot's form (vertical pill, hang-up
+    // red at top, mic below). Both controls act on the
+    // REAL live session: hang-up ends it + releases the
+    // microphone; mute toggles the owner's microphone.
+    // LIVE CHAT MAKES NO NEW SCREEN: the pill is an
+    // overlay on the root FrameLayout, never a navigation
+    // — show() is never called, the thread, composer and
+    // top bar stand exactly as they were, and everything
+    // said lands in that thread as ordinary chat messages
+    // (NovaLiveService.landLiveLine). The pill opens only
+    // while a session is actually live; tickChrome closes
+    // it the moment the session is gone.
+    /** The phone icon's tap: toggle the pill. A tap with
+     *  no session starts one (mic permission first); a tap
+     *  with a live session opens/closes the pill without
+     *  touching the session — hang-up is the only way the
+     *  pill ends a session. */
+    fun toggleCallPill() {
+        if (callPillOpen) {
+            closeCallPill()
+            return
+        }
+        if (NovaLiveService.isLive()) {
+            openCallPill()
+            return
+        }
+        val granted = checkSelfPermission(NovaMicRoad.PERMISSION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            requestPermissions(arrayOf(NovaMicRoad.PERMISSION), 9102)
+            return
+        }
+        startLiveSessionAndPill()
+    }
+
+    /** Start the service, then open the pill only once
+     *  the session is actually live — a refused start
+     *  (no engine, no backend, no token) never opens a
+     *  pill that poses as live; the refusal is named in
+     *  the thread instead. */
+    private fun startLiveSessionAndPill() {
+        NovaLiveService.start(this)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (NovaLiveService.isLive()) {
+                openCallPill()
+            } else {
+                val why = NovaRealtimeClient.lastError()
+                    ?: "no WebRTC engine is bundled in this build yet"
+                NovaChat.surfaceNote("Live voice did not start: $why")
+            }
+        }, 800)
+    }
+
+    private fun openCallPill() {
+        val host = overlayHost ?: return
+        var pill = callPill
+        if (pill == null) {
+            pill = buildCallPill()
+            callPill = pill
+            val lp = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            lp.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            lp.leftMargin = NovaUi.dp(this, 16)
+            host.addView(pill, lp)
+        }
+        refreshCallPillMute()
+        pill.visibility = View.VISIBLE
+        callPillOpen = true
+    }
+
+    private fun closeCallPill() {
+        callPillOpen = false
+        callPill?.visibility = View.GONE
+    }
+
+    /** The pill itself: a vertical pill, rounded dark,
+     *  with EXACTLY TWO controls — hang up (red handset,
+     *  top) and mute (mic, below). No expand button, no
+     *  extra controls, no labels drawn (the names live in
+     *  the contentDescriptions, as on the panel rows). */
+    private fun buildCallPill(): LinearLayout {
+        val pill = LinearLayout(this)
+        pill.orientation = LinearLayout.VERTICAL
+        pill.gravity = Gravity.CENTER
+        pill.background = NovaUi.rounded(NovaTheme.surfaceElevated(), 32, this, NovaTheme.hairline())
+        pill.clipToOutline = true
+        pill.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 16), NovaUi.dp(this, 12), NovaUi.dp(this, 16))
+        // HANG UP — ends the call (the session + the mic).
+        val hang = LinearLayout(this)
+        hang.orientation = LinearLayout.HORIZONTAL
+        hang.gravity = Gravity.CENTER
+        NovaUi.pressClean(hang)
+        hang.contentDescription = "Hang up"
+        NovaUi.lineIcon(this, "ic_line_phone", 28, NovaTheme.danger())?.let { iv ->
+            iv.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(this, 28), NovaUi.dp(this, 28))
+            hang.addView(iv)
+        }
+        hang.setOnClickListener {
+            NovaLiveService.stop(this)
+            closeCallPill()
+        }
+        pill.addView(hang)
+        pill.addView(NovaUi.spacer(this, 14))
+        // MUTE — the owner's microphone, mute/unmute.
+        val mute = LinearLayout(this)
+        mute.orientation = LinearLayout.HORIZONTAL
+        mute.gravity = Gravity.CENTER
+        NovaUi.pressClean(mute)
+        mute.contentDescription = "Mute"
+        val mic = NovaUi.lineIcon(this, "ic_line_mic", 28, NovaTheme.text())
+        if (mic != null) {
+            mic.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(this, 28), NovaUi.dp(this, 28))
+            mute.addView(mic)
+            callPillMuteIcon = mic
+        }
+        mute.setOnClickListener {
+            if (NovaLiveService.toggleMute()) refreshCallPillMute()
+        }
+        pill.addView(mute)
+        return pill
+    }
+
+    /** The mute control's state, from the real session:
+     *  muted wears the danger tint + "Unmute"; live wears
+     *  the plain ink + "Mute". */
+    private fun refreshCallPillMute() {
+        val icon = callPillMuteIcon ?: return
+        val muted = NovaLiveService.isMuted()
+        try {
+            icon.setColorFilter(if (muted) NovaTheme.danger() else NovaTheme.text())
+        } catch (e: Exception) { }
+        icon.contentDescription = if (muted) "Unmute" else "Mute"
     }
 
     /** BUILD 33 §GROUP-BUBBLE — the bubble's open: the
@@ -1875,6 +2028,13 @@ class NovaMainActivity : Activity() {
             // the stream resumes against THIS account's secret)
             // before the face builds.
             NovaReseal.onAccountChanged(id, filesDir)
+            // vc225 (build 34, LEG 3): the tool registry's
+            // builtins register once the account store is
+            // loaded — one registry for every structured tool
+            // call (files/memory/Linux/jobs/calls/capture).
+            // Registration only records the tools; nothing
+            // runs until a dispatch asks.
+            NovaToolRegistry.registerBuiltins()
             // APPEARANCE (panel seat-1 Blocker B1 fix): the signed-in
             // account's stored theme pick is applied now that ITS
             // store is the loaded one, before any face builds.
@@ -4250,6 +4410,27 @@ class NovaMainActivity : Activity() {
                 }
             }
         } catch (e: Exception) { }
+        // vc225 §PANEL-PHONE-ICON + LEG 5: the call pill
+        // stands only on the chat screen and only while a
+        // live session is actually running — off the chat,
+        // or with the session gone (hung up, errored, or
+        // refused), it closes; it can never pose as live.
+        // The same tick consumes a pending consented capture
+        // request (Leg 5): a camera request fires the
+        // existing camera road; a screen request is named in
+        // the thread (the MediaProjection flow completes it
+        // on device) and the record is spent either way.
+        try {
+            if (callPillOpen && (screen != "chat" || !NovaLiveService.isLive())) closeCallPill()
+            val pendingCapture = NovaLiveCapture.takePending()
+            if (pendingCapture != null) {
+                if (pendingCapture.optString("kind", "") == "camera") {
+                    startCameraCapture()
+                } else {
+                    NovaChat.surfaceNote("Screen capture was requested inside the live session — the screen-share flow completes it on your phone.")
+                }
+            }
+        } catch (e: Exception) { }
         // The under-logo step line rides the same tick (lane
         // nova-underlogo): the zone reads NovaSteps' UI read —
         // the same steps the chat face shows — takes the last
@@ -4658,6 +4839,18 @@ class NovaMainActivity : Activity() {
         // in NovaLinkScan, which owns the scan flow.
         if (requestCode == 9023) {
             NovaLinkScan.onPermissionResult(this, granted)
+        }
+        // vc225 §PANEL-PHONE-ICON: the live session's mic
+        // answer. A grant starts the session + opens the
+        // pill (the phone icon's tap asked for it); a denial
+        // is named in the thread and nothing starts.
+        if (requestCode == 9102) {
+            val micAsked = permissions.contains(android.Manifest.permission.RECORD_AUDIO)
+            if (granted && micAsked) {
+                startLiveSessionAndPill()
+            } else if (micAsked) {
+                NovaChat.surfaceNote("Live voice did not start: the microphone permission is off. Grant it in Settings › Apps › Nova › Permissions, then tap the phone icon again.")
+            }
         }
         // vc140 (A3, MIC-INSPECTION §5.3): the bridge's
         // permission asks ride request code 42, whose result

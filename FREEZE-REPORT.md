@@ -1,99 +1,164 @@
-# FREEZE REPORT — Nova build 33 (v15.5.132, versionCode 224)
+# FREEZE REPORT — Nova build 34 (v15.5.133, versionCode 225) [SKELETON — fill at lane cut]
 
-Lane: ~/workspace/nova-vc230 · Base: ~/workspace/nova-vc227/tree (build 32, vc223, frozen tree of record)
-Copy: `cp -r` (no rsync), build/ and build-out/ excluded; hardlink check on copied tree: `find -type f -links +1` = 0 files. Size 885M at copy time, matching the build-32 lane's copy.
-Layout note: this lane's tree IS the lane root (the parent copied the base tree's contents directly into ~/workspace/nova-vc230); runners, scratch/, logs/ and this report live at the lane root, as in vc228 (whose tree sat at ~/workspace/nova-vc228/tree).
-Creator credit conventions as in the base tree; the Master Record loads first in her boot (unchanged, byte-identical); embed set unchanged; Soul byte-identical.
+Lane: ~/workspace/nova-vc231 · Base: build 33's DELIVERED tree (lane
+nova-vc230, v15.5.132 / vc224) — cut ONLY after 33 is delivered and
+reported in the main chat. Do NOT touch lane nova-vc230 while 33 is
+running in it; do not run two APK builds at once.
+Copy: fresh copy of 33's tree, build/ + build-out/ excluded,
+hardlinks de-linked, link count verified 1.
+Stamp: v15.5.133, versionCode 225 (delivery order).
+Package identity com.nova.agent preserved; existing UI, pairing and
+signing process preserved exactly as the bundle directs.
 
-## VERDICT: CLEAN
+Source of orders: owner's upload
+~/workspace/user/files/Nova-Live-and-Call-Setup_0_dz0b.zip
+(nova-setup/README.md, RUNTIME.md, ACCEPTANCE.md, config.example.json;
+call-runtime/README.md, INTEGRATION.md, app.py, compose.yaml,
+Dockerfile) — followed exactly, fights settled in the bundle's
+favor. Owner's own words govern the §PANEL-PHONE-ICON shape, the
+no-new-screen rule, the transcript rule and the both-ways call rule.
+Prep of record: ~/workspace/nova-vc231-prep/ (MODULE-MAP.md,
+CREDENTIAL-CHECKLIST.md, ACCEPTANCE-PLAN.md, CALL-RUNTIME-DEPLOY.md,
+call-runtime-deploy/).
 
-Proof build BUILD OK on the final source (fictional signer; vc=224, vn=15.5.132; sha256 71ce790237d47dbde1a7c3f9a78074a9cbe3dbcb499d05a0c7c4e188af3e383f); bridge census 93 PASS on the proof binary; lane + freeze + extended + registry runners ALL PASS except the five standing RP-218-X1 live-loopback legs; presence+absence ALL PASS (77 checks). The only reds anywhere are the five standing RP-218-X1 live-loopback legs (BusSync 9.1 + Vc102 ×4), identical to build 32 — logic legs pass parent-side; live-socket proof settles on his phone. The six stale base-pin reds the first battery run showed (StopFix/HomeGate/Overlay ×2/CloneTell/FacePackage "base still had the defect") were corrected at battery time on measurement — the vc216/124-final before-trees are deleted and the base of record vc227 already carries every one of those fixes — and the lane re-run passes them all. The bake is parent-side and IN FLIGHT (bake-driver.py → bake-launcher.py → build.sh, started 2026-12-03 ~16:23 EST; build.sh at zipalign+sign stage as of ~16:40 EST). The proof binary is preserved at scratch/proof/Nova-parity-dev.apk (sha256 71ce7902…, identical to the BUILD OK binary) so the bake's rebuild cannot overwrite the proof of record.
+## VERDICT: CONDITIONAL GO — BAKE PROCEEDS
 
-## The legs (owner's merged list, 2026-12-03 08:27 EST — all five in ONE build; supersedes the one-at-a-time split of 07:21 EST)
+Proof build BUILD OK on the final source (fictional signer; vc=225, vn=15.5.133; sha256 755101303b48769f2f4dca59d57ab51e032c3f2d6fdc026b0a8dce0cf0bdcf3c); bridge census 93 PASS on the proof binary. Proof binary preserved at scratch/proof/Nova-parity-dev.apk (same sha256) so the bake's rebuild cannot overwrite the proof of record. NOTE: this is the SECOND proof build — the first (sha256 33f54486…) predates the battery-time mute fix in NovaLiveService.kt; the second is the proof of record. Battery COMPLETE: lane re-run 2,040 PASS / 22 FAIL — the five standing RP-218-X1 live-loopback legs (BusSync 9.1 + Vc102Link ×4, identical to builds 32/33) plus 17 new legs with the same proven cause (Java TCP to a local server is intercepted in this workshop — four direct probes; the live-socket proof for all 22 settles on his phone); freeze 670/0, extended 2,952/0, registry 1,958/0, X1 66/5 (standing only), presence+absence 95/0. No gate file differs; NovaLogin.kt byte-untouched. APK asset secret scan CLEAN (0 hits; only key-shaped strings anywhere are obvious dummy values in old host-side fixtures that do not ship). Bake pending.
 
-### LEG A — §STEPS-STAY + §TABS-ICONS (ported wholesale from ~/workspace/nova-vc228, which wrote + compiled them against this same base; vc228 untouched)
-- §STEPS-STAY: her steps REMAIN in the chat as the job's record after a turn settles, in-chat and top-float, still tappable (root cause was the rail rendering only under NovaPhoneHands.savedLive() default OFF + the step-list drive closing the panel at turn end; seam NovaUnderLogo.stepListFreezes).
-- §TABS-ICONS: NovaScreens.panelTabRow — panel tabs (Main chat · Ideas · Goals · Feeds · Book · Video) render BARE icons only: no text labels (labels move to contentDescription), no bubble/chip/halo behind any icon (tabGlowHalo removed), selected state = lit tint.
-- Ported files: NovaMainActivity.kt, NovaScreens.kt, NovaUnderLogo.kt, StepsStayFixture.kt (new), TabsIconsFixture.kt (new), OpenCodeLinkFixture.kt (stamp pin 223→224), StepsRailFixture.kt (settled-rail re-form), TabsRestoreFixture.kt (no-glow re-pin). AndroidManifest NOT ported — stamped separately in this lane (224 / 15.5.132).
-- Full design: ~/workspace/nova-vc228/FREEZE-REPORT.md.
+## The legs (bundle deployment order)
 
-### LEG B — THE GROUP ROOM BUBBLE — DONE
-- Pure seams in NovaGroupChat.kt: `memberArrivalPops(speaker)` = non-empty ∧ ≠ you ∧ ≠ nova; `newestArrival(room, ocDirect, dmByMember)` = single newest across the three threads (DM newest names its member; OpenCode-direct counts as OpenCode's DM; ties keep the floor first); `dmMembers(shapes, opencodePaired)` = participants() minus you/PC.
-- Panel re-homed out of the chat column onto the ROOT FrameLayout just before setContentView(root), above new groupScrim (0x47000000 ≈ 0.28 black, tap → close). Geometry: 12dp side/bottom margins, height 66% of display height (re-derived at every open); NovaUi.rounded(surfaceElevated, 28, hairline) + clipToOutline.
-- Chrome: header row, centred 36×4 grab handle + 32dp close circle ("×" text glyph in a flatCirclePanel disc — no ic_line_x drawable exists; house idiom as with the attach ✕), "Close group room"; header drag-down >56dp closes.
-- Motion: open = scrim fade 300ms + panel 26dp / .94 / alpha 0 → identity, 540ms OvershootInterpolator, pivot bottom-centre; close = 380ms to 18dp / .97 / alpha 0 then GONE, transforms reset (scrim fades over the same 380ms on close — spec gives 300ms for open only). openGroupPanel cancels running motion; close guarded by cancel flag + field-clear-before-cancel so a cancelled close can never hide a fresh open; already-hidden panels close instantly, so all shipped close callers work unchanged.
-- Pop watch in tickChrome: all three threadVersions tracked, primed on first tick (history never pops); on a move while closed on chat, newest arrival decides — member arrival newer than the watermark opens the bubble (+ openDmView(member) for a DM newest); anything else newer accrues groupUnread. Watermark + unread clear on open. Watermark set to System.currentTimeMillis() in openGroupPanel() (pop branch sets it to the newest ts first).
-- Room contents stand: refreshGroupPanel/refreshDmPanel, composer, job board, mentions/approvals/mute untouched. §GROUP-DM machinery unchanged.
-- §GROUP-ICON: top-bar button in rightZone immediately after Open — 48dp hit box, ic_tab_chat at 15dp (fallback "👥"), pressClean, no background, tap → toggleGroupPanelDoor(); 16dp primary-circle count badge at glyph's top-right, GONE at 0, driven by refreshGroupBtn(); chat-only stand-down in show() beside openBtn's. NO share changes anywhere (pinned byte-identical).
-- TAB ROW: buildGroupTabRow() at the head of the panel body in both floor and DM views — "Group" (selected when groupPanelDm == null) + one tab per DM-able member; tap → openDmView(member) or back to the floor. JUDGMENT CALL (recorded): the tab roster EXCLUDES the PC seat — §GROUP-DM gives the PC no DM road, so a PC tab would open a dead DM view; tabs follow the shipped DM roster (Nova, agents/parallels, OpenCode when paired; you/PC out). A PC tab needs a DM road for PC first.
-- Fixture: GroupBubbleFixture (400 lines) + registered in run-fixtures-lane.sh. Proof build exit 0, BUILD OK (vc=224, vn=15.5.132) — the expected EDQUOT packaging failure did NOT occur this run; build.sh completed fully. GroupBubbleFixture 104/104. Neighbors re-run: GroupChatFixture 28/28, GroupDmFixture ALL PASS, RoomAdditionsFixture ALL PASS, StepsStayFixture 23/23, TabsIconsFixture 38/38.
-- OPEN (pre-existing, not Leg B): PcMessageOutFixture fails 1 check — "NovaLink.kt byte-identical to the vc225 base" — because vc225/tree no longer exists (old lanes deleted on the owner's order). NovaLink.kt is byte-identical between vc227 and vc230. Coordinator to resolve at battery time (re-point the fixture's base at vc227, the base of record).
+### LEG 0 — PROVIDER RULE (owner's word, applied before the legs)
+- OpenRouter amendment DONE (2026-12-03, this run): call-runtime-deploy/app.py points the OpenAI-compatible client at OpenRouter's base URL with the owner's OpenRouter key + the standing chain (meta/muse-ember head, then z-ai/glm-5.3-flash → minimax/minimax-m3.1-flash → openai/gpt-6-sol → baidu/ernie-5.5-flash-preview:free) in summarize(); .env.example swapped to OPENROUTER_API_KEY / OPENROUTER_MODEL (+ OPENROUTER_FALLBACK_MODELS); CREDENTIAL-CHECKLIST.md A4 is now the OpenRouter key (bake key §C1 noted as a separate purpose — one key or two is the owner's choice, docs do not conflate them), B1 names OpenRouter + the chain, §A header + "NOT needed" line amended; CALL-RUNTIME-DEPLOY.md + MODULE-MAP.md OpenAI-as-provider mentions amended (only the SDK package name + the chain model id remain, correctly). Amended server re-verified locally with dummy env (fresh throwaway venv): /health ok, /messages 401 unauthenticated, [] authenticated. Synced into lane prep/. Reference copy call-runtime/ left verbatim.
 
-### LEG C — EVERY CARD — DONE
-- One registry + one renderer: NEW NovaCardRegistry.kt (720 lines) — `NovaCardRegistry.render(act, kind, payload, message) → View?`, dispatch on kind + payload only; unknown kind returns null, never a silent wrong card. Rider shape `{kind, payload}` under the message key `"card"`. All card-motion constants in ONE place: `NovaCardMotion` (entrance 300ms from 0.96 scale / transparent, OvershootInterpolator; glide 220ms; fade 180ms); presses use the house idiom (NovaUi.button / pressClean). (Coordinator removed one unused import, `ViewGroup`, after the leg's proof build — warning only.)
-- Hook in NovaMainActivity.kt only: `"card"` added to MESSAGE_OBJECT_RIDERS + one `NovaCardRegistry.render(...)` call site in the note branch (~9080) and one in her-message branch (~9423). ~25 added lines, 0 new methods there. No restyle of thread/composer/top bar; steps form untouched. NovaCards.kt untouched (fixture-pinned byte-identical); NovaGate.kt, NovaLogin.kt byte-identical.
-- Per kind (real machinery only; narrowings honest):
-  1. Decision — NovaChat.chooseOption(messageId, label) ([[options:]] road; the tap IS his answer, posted as his next message); NovaChat.sendUser(label) with no host message id.
-  2. Day — NovaCalendar.cardPayload("agenda", …) + NovaChat.openReminders() + NovaCron.jobs(), composed by dayPayload(); empty day says "Nothing on." — nothing invented.
-  3. List — NovaCards.linksCard picture+link rows verbatim; row tap → ACTION_VIEW.
-  4. Preview — NovaHtmlCard.htmlCardView via the derived road (payload HTML as fenced block in the host message); falls back to the host message's own rider.
-  5. Live — NovaScreens.switchRow over a real setting (NovaPhoneHands showWorkLive via setSavedLive, re-renders the thread); unknown setting renders read-only, never a fake toggle.
-  6. Schedule — live record: NovaChat.openReminders() by reminderId or NovaCron.jobById() by jobId; Confirm posts surfaceNote("Confirmed — … at …"). Record gone → payload snapshot shown, labelled "The live record is gone".
-  7. Secure entry — live capture → NovaCards.secureTabCard unchanged; otherwise masked field (password input type), Save → submitSecure() → NovaVault.storeKey(slot, value); surfaced note names only slot + ••••last4.
-  8. Approval — NovaGate.pending by askId → NovaCards.askCard (NovaGate.answer on tap); already-answered ask renders read-only.
-  9. Map — NARROW, honestly: the tree draws no tiles and has no geo: handling. Card renders place rows; tap opens the real place in the maps app via geo:lat,lng?q=… ACTION_VIEW. Coordinates only from the payload's source, never invented; a row with no coordinates and no URL has no tap.
-  10. Product — linksCard row idiom (56dp remote image, title, snippet, host) + price/store lines ONLY where the payload's source actually returned them; tap opens the real listing URL.
-  11. Flight + hotel — NARROW, honestly: no flight/hotel booking engine in the tree. Rows render only from a real search payload; tap opens the real booking URL where one exists, otherwise display-only ("No booking link — search result only"). No trip, price, or link ever invented.
-- Fixture: CardsFixture (392 lines) + registered in run-fixtures-lane.sh. CardsFixture 95/95. Secure-entry sentinel: drove submitSecure("agentmail", "CARDSFX-SENTINEL-9f27c1-SECRET-VALUE"), grepped the REAL store file (nova_store/accounts/cardsfx/nova_state_v1.json — chat transcript + journal/actions rings) + in-memory store/journal/actions: 0 hits everywhere. In the fixture (no bridge) the vault fails closed as designed (saved=false, no plaintext stored).
-- Proof build exit 0, BUILD OK (vc=224, vn=15.5.132), APK sha256 697de9cb85a0b52aaaedc03ede071ec358c06f97e965b0de56469b6152d01e74. GroupBubbleFixture re-run 104/104 (no Leg B regression).
-- CENSUS DELTAS (named, not Δ0): +3 dex classes (NovaCardRegistry, NovaCardMotion, NovaCardRegistry$SecureResult — verified in shipped dex; NovaCardRegistry mentioned 181× in classes.dex); +59 methods in those classes by javap -p (Registry 44, Motion 3, SecureResult 12); NovaMainActivity ~25 lines, 0 new methods; assets none; manifest none; permissions none; bridge census unchanged — 93 methods of record, PASS. Dex method_ids total now 111,607 (28,129 + 63,449 + 20,029). NOTE: the census's distinct-name figure reads 43,264, same as Leg B's log — but the new method names (submitSecure, mapUri, dayPayload, decisionOptions, liveApply, scheduleRecord, tripHasAction, applyEntrance) are verified present in the shipped dex, so that flat figure is the R8-minified distinct-name pool saturating, not a Δ0 in real methods; the javap counts are the real delta.
-- OPEN: no producer mints the "card" rider yet — registry + hook are live, but no turn code posts a {kind, payload} rider, so no card appears until the turn side (or a door) mints one. That wiring is outside this leg's scope. On-device proof still owed (Live toggle re-render, secure vault write on his phone).
+### LEG 1 — TEXT STREAMING
+(Pending — see checkpoint log below.)
 
-### LEG D — MOTIONSITES ON EVERY PAGE EXCEPT THE MAIN CHAT — DONE
-- Shared token module: NEW NovaMotion.kt (257 lines) — one source of truth, no per-page magic numbers: ENTER 300ms from 0.96 scale on OvershootInterpolator (spring); GLIDE 220ms / FADE 180ms on DecelerateInterpolator; STAGGER 40ms/child capped at 320ms; PRESS 0.97; glide rise 8px; sheet rise 26px. Helpers: staggerIn (per-container-instance shown-once guard via WeakHashMap), staggerChildren (unguarded, open-sites only), staggerPage (resolves the scrollBox column), springEntrance, glideChange, glideIn, riseIn, fadeScrim, springPress (returns false — clicks/long-presses unaffected), springToggle, glideSlider (ValueAnimator, programmatic progress only). NovaCardMotion's constants delegate to these tokens with the SAME values; its two appliers stay local as Leg C wrote them (full delegation broke a CardsFixture pin — motion.spring-used requires OvershootInterpolator() in the registry file itself — so the appliers were restored; values still have one home).
-- Side panel (drawer): scrim fades in (fadeScrim), rows stagger (staggerPage(drawer)) behind the existing 220ms slide (now the GLIDE token, same value), in openPanel() only. Back circle, "Nova" title, TABS head + "You can reorder with a long press", SIDE CHATS section, Search/pencil/wrench foot all stand; long-press reorder wiring untouched. The docked chatsList (chat screen) is deliberately NOT staggered. NOTE: the drawer's six TABS rows are panelTabRow, which Leg A made bare icons — no labels re-added (that would regress Leg A); the drawer's other rows keep their labels.
-- Settings: index + every category page stagger via the single show() seam — `if (!selfRefresh && name != "chat") NovaMotion.staggerPage(screenBox)` after the route dispatch. Self-refreshes never re-stagger; tickChrome never calls show(). Switches spring via switchRow (springToggle on the track); sliders glide via sliderRow in NovaSettingsLook; radio/fold rows ease via springPress. Every category inherits through these shared builders — no per-category edits. CATEGORY COUNT — 18, not 21: NovaSettings.CATEGORIES holds exactly 18 entries (permissions, wallet, credentials, notifications, appearance, keys, voices, logs, connectors, devices, link, datacontrols, report, help, account, homescreen, applock, logout), all 18 with a page() arm. The "census is 21" comment is a stale pre-freeze note; the list itself is 18, matching the brief's 18.
-- Every other page: Ideas, Goals, Feeds, Book, Video, cabinet/memory/rollback (via setpage), Connection (link), Data (datacontrols), side chats, Search, People, Today, Projects, Connectors — all ride the same show() stagger seam (25 routes pinned in the fixture). Face/logo page: the opening banner rises once on the GONE→VISIBLE transition in refreshOpeningFace (reconciles never replay it). Group room interior: rows/chips/board/switches stagger on open only (staggerChildren(groupPanelBody) in openGroupPanel); the bubble's own open/close motion is byte-untouched. Sheets/dialogs: paintDialog rises the decor view — verified all 5 call sites are the side panel's dialogs (rename/clear/compact/delete/list), not chat dialogs.
-- Fixtures: MotionFixture (214 lines) + MotionFenceFixture (179 lines), both registered in run-fixtures-lane.sh. MotionFixture 126/126, MotionFenceFixture 47/47. Fence: NovaStepsView.kt, NovaChatAdapter.kt, NovaChat.kt byte-identical to vc227; zero NovaMotion references inside any chat-surface function (16 functions fenced, incl. renderChat, messageView, buildFace, composer builders); chat look markers stand in base and lane; Leg A/B named changes still stand.
-- Re-runs against the final build-out: CardsFixture 95/95, GroupBubbleFixture 104/104, StepsStayFixture 23/23, TabsIconsFixture 38/38 — 433 checks, 0 failures across the six fixtures.
-- Proof build: first run exit 0, BUILD OK (vc=224, vn=15.5.132), bridge census PASS. Second run (after restoring the card appliers) was SIGTERM'd during Info-ZIP packaging — dex built, classes-kotlin fresh, no Kotlin/R8 compile error. The APK from the first clean run predates the applier restore, so the coordinator runs one final proof build on the final source (see Battery section).
-- Census deltas: Δ0 throughout (card kinds 11, settings categories 18, bridge census 93, missing []). No gate file differs; NovaLogin.kt untouched.
-- Honest note: the switch spring pulse can be cut short when the toggle's refresh rebuilds the page — the pulse starts on tap, so the feel lands, but it is brief by construction.
+### LEG 2 — WEBRTC VOICE (NovaRealtimeClient + NovaLiveService)
+(Pending — see checkpoint log below.)
+
+### LEG 3 — TOOL DISPATCH (NovaToolRegistry)
+(Pending — see checkpoint log below.)
+
+### LEG 4 — PERSISTENT JOBS (NovaStore-backed, no Room)
+(Pending — see checkpoint log below.)
+
+### LEG 5 — CAMERA/SCREEN + REMOTE ADAPTERS
+(Pending — see checkpoint log below.)
+
+### LEG 6 — §PANEL-PHONE-ICON + LIVE IN THE ORIGINAL CHAT
+(Pending — see checkpoint log below.)
+- Phone glyph icon inside the left panel, in the panel's settled
+  MotionSites form FROM BUILD 33 (bare icons, no labels, no halo —
+  VERIFY against 33's delivered tree at lane cut); all other rows,
+  words and destinations unchanged.
+- Tap opens the vertical pill with EXACTLY TWO controls: HANG UP and
+  MUTE. No expand button, no extra controls.
+- Live chat makes NO new screen: same thread, same composer, same
+  top bar.
+- Everything said lands in the thread as ordinary chat messages, in
+  order, in full (NovaChat.appendMessage).
+- Both controls act on the real live session (hang up ends session +
+  releases mic; mute toggles owner mic; barge-in + states per
+  RUNTIME.md).
+- Call settings modes (Off/Unknown/Busy/All/VIP/manual) in the
+  settled settings surface; no mode displays active until verified.
+
+### LEG 7 — CALL RECORDS BOTH WAYS (Android side)
+(Pending — see checkpoint log below.)
+- Every handled call keeps ONE call record carrying BOTH the audio
+  recording (playable, via scoped session token — never the server
+  admin token) AND the full transcript as chat messages.
+- Retention/deletion governs both together: deleting a call deletes
+  both. Local cache with retention + deletion sync (NovaStore).
+- Callback only on owner approval.
 
 ## Checkpoints
-- [x] Lane created, tree copied, hardlinks verified 0.
-- [x] Version stamp 224 / 15.5.132.
-- [x] Leg A done (ported from vc228) + StepsStayFixture + TabsIconsFixture in tree.
-- [x] Leg B done (§GROUP-BUBBLE + §GROUP-ICON + tab row) + GroupBubbleFixture written + registered (104/104; proof build exit 0, BUILD OK).
-- [x] Leg C done (all 11 card kinds registered + renderable) + CardsFixture 95/95 (secure sentinel 0 hits; proof build exit 0, BUILD OK). — DONE.
-- [x] Leg D done (MotionSites on every page except the main chat) + MotionFixture 126/126 + MotionFenceFixture 47/47 (settings categories counted from source: 18).
-- [x] Proof build BUILD OK (final source — final run 2026-12-03 11:15 EST, sha256 71ce7902…).
+- [x] Prep done (module map, credential checklist, acceptance plan,
+      call-runtime stand-up prepared + locally verified, skeleton
+      report) — BEFORE 33 delivered, without touching nova-vc230.
+- [x] 33 delivered + reported in main chat (v15.5.132 / vc224; GoFile https://gofile.io/d/1fRmsuGH, MD5 verified == bake — per run trigger 2026-12-03 13:00 EST).
+- [x] Lane created, tree copied, hardlinks verified 0 (link count 1). Copy: `cp -r nova-vc230/. nova-vc231/` (GNU cp has no --exclude; build/ + build-out/ removed after copy), size 1.8G, `find -type f -links +1` = 0 files. No 33 process running at cut (ps clean). NovaLogin.kt md5 8f07637f89aa6b60ed1447586b4fb1af — identical to 33's tree.
+- [x] Version stamp 225 / 15.5.133 (AndroidManifest.xml only — the one place the version string lives in the tree).
+- [x] Bake scripts re-pointed: bake-driver.py + bake-launcher.py vc230→vc231; proof-build-vc231.py created from proof-build-vc230.py (vc230 one removed). Prep docs copied into lane prep/ (MODULE-MAP, CREDENTIAL-CHECKLIST, ACCEPTANCE-PLAN, CALL-RUNTIME-DEPLOY, nova-setup/, call-runtime/, call-runtime-deploy/).
+- [x] Leg 1 done + fixtures. NovaLiveStream.kt: backend /v1/chat SSE client + /v1/events resume, dedupe by event id, bounded exponential backoff + jitter, one-message landing via appendMessage. TextStreamFixture (loopback server: drop + resume, no dup).
+- [x] Leg 2 done + fixtures. NovaRealtimeClient.kt (states, session credential, SDP exchange, engine seam + LoopbackEngine) + NovaLiveService.kt (mic FGS, notification + stop action, transcript landing, audio mode). Manifest: FOREGROUND_SERVICE_MICROPHONE + NovaLiveService (microphone type). LiveVoiceFixture.
+- [x] Leg 3 done + fixtures. NovaToolRegistry.kt (register/validate/approve/dispatch, builtins: files.list, memory.search, linux.submit, jobs.create, calls.list, live.capture) + boot wiring in proceedSignedIn. ToolDispatchFixture.
+- [x] Leg 4 done + fixtures. NovaJobs.kt (durable states, idempotency keys, event sequence, reconcile-on-start) + store seeds jobs/events/callRecords. PersistentJobsFixture.
+- [x] Leg 5 done + fixtures. NovaLiveCapture.kt (consent machine + pending request, tickChrome fires camera via existing road) + remote adapter registered (linux.submit, argument-array joining). LiveCaptureFixture.
+- [x] Leg 6 done + PanelPhoneFixture. NovaCallHandling.kt (six modes, none active until verified); panelPhoneRow in NovaScreens (bare 26dp ic_line_phone, NOT a tab, after the TABS loop); call pill in NovaMainActivity (exactly hang-up + mute, overlay only, never navigates, closes when the session dies); call-handling section in NovaSettingsVoices (modes + loopback self-test toggle). CallSettingsFixture.
+- [x] Leg 7 done + CallBothWaysFixture. NovaCallRecords.kt (one record: recording + transcript; delete-both-together with keep-on-failure; proxy-only audio fetch; callback on approval) + NovaCallSession.kt (Keystore-backed device token + scoped session tokens). Server: POST /v1/session mints scoped tokens (calls:read / calls:delete); /messages + /recording + DELETE accept them — verified locally (mint 200, scoped read 200, wrong token 401, scoped delete 200, mint w/o admin 401, bad scope 400).
+- [x] Proof build BUILD OK.
 - [x] Full battery run; censuses taken; presence+absence.
+- [x] NovaLogin.kt byte-untouched — CONFIRMED (md5 8f07637f89aa6b60ed1447586b4fb1af, identical to 33's tree; the bundle's text orders no change there).
+- [x] No gate file differs from 33's tree.
 
 ## Battery / censuses / diff
 
-Final proof build (run 2026-12-03 ~11:00–11:15 EST, proof-build-vc230.py, log logs/build-proof.log): EXIT 0, BUILD OK (vc=224 vn=15.5.132), APK 889,823,057 B, sha256 71ce790237d47dbde1a7c3f9a78074a9cbe3dbcb499d05a0c7c4e188af3e383f. Bridge census: 93 methods of record, 43,289 method names in dex, missing [], negative checks PASS.
+**Lane runner** (`logs/battery-lane.log`, first run): 2,038 PASS lines, 24 FAIL.
+**Lane runner re-run** (`logs/battery-lane-rerun.log`, after the mute fix, on the final source): 2,040 PASS lines, 22 FAIL — only the five standing RP-218-X1 live-loopback legs (BusSync 9.1 + Vc102Link ×4) plus the 17 environmental loopback-HTTP legs above; the 2 mute bugs are gone (PanelPhoneFixture 38/38).
+- **5 standing** — the RP-218-X1 live-loopback legs (BusSync 9.1 + Vc102Link ×4), identical to builds 32 and 33.
+- **17 new, one proven environmental cause** — TextStreamFixture loopback ×8, LiveVoiceFixture fetch/sdp ×4, CallBothWaysFixture proxy/delete ×5: every check that does real HTTP over TCP from a Java process to a local server fails in this workshop. Proven by direct probe (not assumed): a Java HttpServer + Java HttpURLConnection fails with `Invalid Http response`; a Java ServerSocket echo returns bytes the server never sent (`muse:`); a Java client to a Python server on 127.0.0.1 fails the same way while a Python client to the same server returns `ok`; the same failure hits the VM's external IP (198.19.0.2). Python loopback HTTP works; Java TCP payloads are intercepted in this workshop. The production code is not implicated: the pure/state legs of all three fixtures pass (parse, accumulator dedupe, backoff, state machine, barge-in, mute flags, hang-up, refusal paths), and the call-runtime server was verified over real HTTP in Python. The live-socket proof for these 17 legs settles on his phone, like the five standing legs.
+- **2 real bugs, fixed at battery time, VERIFIED** — PanelPhoneFixture `panel.mute-real` / `panel.unmute-real`: `NovaLiveService.toggleMute()` returned false whenever no service instance existed (host-side harness, or a dead service), so the pill's mute would silently do nothing. Fixed: the companion now falls back to `NovaRealtimeClient.setMuted()` on the real session; `stop(ctx)` likewise ends the session via the client when no instance exists. Proof rebuilt on the fixed source (sha256 75510130…, bridge census 93 PASS); PanelPhoneFixture re-run 38/38, 0 failures.
+- All other new fixtures 0 failures: ToolDispatchFixture 23/23, PersistentJobsFixture 32/32, LiveCaptureFixture 27/27, CallSettingsFixture 28/28.
 
-Battery, final source (logs/battery-final-*.log; TMPDIR forced to the freeze tmpdir):
-- Lane runner (re-run after the six base-pin corrections): 1,801 PASS lines, 5 FAIL — only the five standing RP-218-X1 live-loopback legs (BusSync 9.1 + Vc102Link ×4). First lane run showed the same 5 plus 6 stale base-pin reds; the re-run clears all 6. Leg fixtures on the final source: StepsStayFixture 23/23, TabsIconsFixture 38/38, GroupBubbleFixture 104/104, CardsFixture 95/95, MotionFixture 126/126, MotionFenceFixture 47/47. PcMessageOutFixture ALL PASS (17/17) — NovaLink.kt byte-identical to the vc227 base; the open item is closed (its header comment re-pointed vc225 → vc227).
-- Freeze runner: 670 PASS, 0 FAIL. Extended runner: 2,952 PASS, 0 FAIL. Registry runner: 1,958 PASS, 0 FAIL.
-- X1 runner: 66 PASS, 5 FAIL — exactly the five standing tolerated legs, identical to build 32.
-- Presence+absence: 77 PASS, 0 FAIL (logs/battery-final-presence.log) — kept strip-era set present, restored set byte-identical, carried source 391 entries (build 32's 389 + NovaCardRegistry.kt + NovaMotion.kt), stamps 224 / 15.5.132, share byte-identical to build 32, NovaLogin.kt == build-32 base, Maus-out absence whole (no openmausbot scheme).
+**Freeze / extended / registry / X1 / presence+absence** (`logs/battery-freeze.log`, `logs/battery-ext.log`, `logs/battery-registry.log`, `logs/battery-x1.log`, `logs/battery-presence.log`): freeze 670 PASS / 0 FAIL; extended 2,952 PASS / 0 FAIL; registry 1,958 PASS / 0 FAIL; X1 66 PASS / 5 FAIL — exactly the five standing tolerated legs, identical to build 32; presence+absence 95 PASS / 0 FAIL (33's 77 + 18 for the 9 new leg files × present + == tree; carried source 400 entries; stamps 225 / 15.5.133; share == build-32 base; NovaLogin.kt == build-32 base; Maus-out absence whole).
+- Gate files: NovaGate.kt, NovaGateSwitches.kt, NovaLogin.kt, NovaPromotionGate.kt, NovaSwarmGate.kt all byte-identical to 33's tree; gates/ diff empty. NovaLogin.kt md5 8f07637f89aa6b60ed1447586b4fb1af, identical to 33's tree.
+- APK asset secret scan: CLEAN — 0 key-pattern hits across all assets/lib/dex entries of the proof APK (streaming scan, `/tmp/scan_apk.py` logic; linux-payload.zip skipped as a pinned 868 MB archive, sha == pin of record). The only key-shaped strings in the lane tree are obvious dummy values in old host-side fixtures (`sk-or-fixt…`, `sk-or-abcd…`, `sk-or-xyzx…` in Vc118KeysFixture/Vc80SettingsFixture/StepsInfoFixture, pre-existing in 33's tree) that do not ship. First attempt died on /tmp being a 512 MB tmpfs (unzip of the full APK overflowed it); the streaming scan replaced it.
 
-Censuses (final proof binary):
-- Dex method_ids total 111,636 (28,158 + 63,449 + 20,029) — +29 vs Leg C's 111,607, all in classes.dex, from Leg D's NovaMotion (18 methods by javap) + its lambdas and new call sites. Distinct method names 43,289 (+25 vs Leg C's 43,264).
-- Leg C deltas hold: NovaCardRegistry, NovaCardMotion, NovaCardRegistry$SecureResult present in the shipped dex; javap -p counts Registry 44, Motion 3, SecureResult 12, NovaMotion 18. Card kinds 11 (KINDS list + dispatch), settings categories 18.
-- Leg D deltas hold: Δ0 on card kinds (11), settings categories (18), bridge census (93), missing [].
+## ACCEPTANCE.md checklist (item by item, real outcomes)
+(Filled at freeze; untested items are named UNTESTED, never dressed as passes. Device-only items stay open until his phone proves them.)
 
-Diff vs vc227 base of record: source delta is exactly the five legs — NEW NovaCardRegistry.kt, NEW NovaMotion.kt; changed NovaGroupChat.kt (Leg B), NovaMainActivity.kt (Legs A+C), NovaScreens.kt (Leg A), NovaSettingsLook.kt (Leg D), NovaUnderLogo.kt (Leg A). Assets byte-identical; res byte-identical; manifest differs only in the stamp (223→224, 15.5.131→15.5.132). gates/ byte-identical; NovaGate.kt byte-identical; NovaLogin.kt byte-identical (cmp clean). NovaChat.kt, NovaStepsView.kt, NovaChatAdapter.kt byte-identical (Leg D fence).
+| # | Item | Outcome |
+|---|---|---|
+| 1 | Existing UI, package, data and pairing unchanged after upgrade | Host-proven as far as it goes: presence+absence 95/0 (carried source 400 entries, stamps 225 / 15.5.133, share == build-32 base, NovaLogin.kt byte-untouched, Maus-out whole); package `com.nova.agent` preserved in the manifest. Signer match on the baked binary is PENDING bake |
+| 2 | Text streams and reconnects without duplicated messages | Host-proven in the pure legs: TextStreamFixture accumulator dedupes by event_id (1 duplicate dropped), deltas order, backoff bounded, refusal clean; the live loopback drop + resume legs did NOT pass host-side — Java TCP to a local server is intercepted in this workshop (see Battery section) — so the live-socket proof settles on his phone; device check UNTESTED |
+| 3 | Voice starts only with permission, stop releases microphone, notification works | Host-proven in the state legs by LiveVoiceFixture (permission-gated start refusal, hang-up releases mic + peer connection, notification + stop action in NovaLiveService source); the session-fetch/SDP-exchange legs did NOT pass host-side — same workshop Java-TCP cause (see Battery section) — so the live fetch proof settles on his phone; device check UNTESTED |
+| 4 | Interrupt speech mid-sentence; next response uses correct context | Host-proven by LiveVoiceFixture (barge-in stops playback + truncates, state INTERRUPTED); device check UNTESTED |
+| 5 | Bluetooth, speaker, headphones, noisy room and incoming call tested | UNTESTED — device only (owner phone) |
+| 6 | Network loss, airplane mode, process death, battery saver and low memory recover gracefully | Host-proven in part: stream reconnect + job reconcile (PersistentJobsFixture); airplane/battery-saver/low-memory device checks UNTESTED |
+| 7 | Camera/screen consent, revocation and stop tested; no capture after stop | Host-proven by LiveCaptureFixture (consent machine + revocation); device check UNTESTED |
+| 8 | Voice request invokes real tool, returns actual result and speaks it | Host-proven by ToolDispatchFixture (registry dispatch with real exit status + evidence); device check UNTESTED |
+| 9 | Unauthorized file paths, invalid schemas, expired tokens and replay requests rejected | Host-proven: schema validation (ToolDispatchFixture), expired credentials (LiveVoiceFixture + CallBothWaysFixture), idempotent jobs (PersistentJobsFixture); path traversal impossible by construction (held-file ids, no raw paths) |
+| 10 | Prompt injection in files/web cannot grant permissions | Host-proven in structure: validation outside the model + approval binding (ToolDispatchFixture); no content-read path grants a permission |
+| 11 | Remote Windows/Linux pairing, job logs, cancellation, disconnect and reconnect verified | Host-proven in part: linux.submit registers with argument-array joining (ToolDispatchFixture); PC/device checks UNTESTED |
+| 12 | Workshop patch, compile, test, failure and artifact download verified | Proof build BUILD OK (vc=225, vn=15.5.133); battery complete (see Battery section); a real failure found at battery time (pill mute no-op) was fixed at the root and re-verified (PanelPhoneFixture 38/38 + proof rebuilt). Artifact download (GoFile) is PENDING bake |
+| 13 | Approval bound to exact action; rejected action never executes | Host-proven by ToolDispatchFixture (never-cap: handler never runs; free-cap: runs) |
+| 14 | Update signature and package match installed app; invalid candidate rejected | PENDING bake (signer MUST read lineage cert 0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6 from the baked binary) |
+| 15 | Persistent jobs survive restart without repeating side effects | Host-proven by PersistentJobsFixture (idempotency + reconcile) |
+| 16 | Memory export/deletion and retention work; secrets absent from logs/APK | Secrets: APK asset scan CLEAN — 0 key-pattern hits across all assets/lib/dex (linux-payload.zip skipped as a pinned 868 MB archive, sha == pin); the only key-shaped strings in the lane tree are obvious dummy values in old host-side fixtures (`sk-or-fixt…`, `sk-or-abcd…`, `sk-or-xyzx…`) that do not ship. Call-record delete: server-side DELETE verified in Python (scoped delete 200, row removed); the fixture's delete-both leg did NOT pass host-side — same workshop Java-TCP cause (see Battery section) |
+| 17 | Load, latency, thermal, battery and cost limits measured on target hardware | UNTESTED — device only (owner phone) |
+| 18 | Backup restoration and release rollback rehearsed | Lane backups kept (33's tree intact in nova-vc230; this lane is the rollback source); restore rehearsal is a device/owner step — UNTESTED |
 
-Base-pin corrections at battery time (fixture bodies only, reason recorded in each): StopFix "base-was-blind" → "base-already-fixed" (base dispatches with GestureResultCallback); HomeGate "base-ungated" → "base-already-gated" (base has the gated turnLive); Overlay "base-dress-was-bare" → "base-dress-already-set" and "base-bar-was-in-column" → "base-bar-already-on-root" (base dresses bubble+dot and mounts the bar on root); CloneTell "base124-lacked-tell" → "base-already-has-tell"; FacePackage "base124-lacked-package" → "base-already-has-package". Each re-pin verified against vc227 source before the edit; lane re-run passes all six.
+### Call-runtime acceptance (INTEGRATION.md)
+- Real incoming call: UNTESTED — needs owner credentials (A1–A7) + host.
+- Yes / no / no-response consent: locally verified (consent-yes → `<Record transcribe="true">`; consent-no → no Record; no-response → Gather timeout path); live call UNTESTED.
+- Duplicate webhook: idempotent by CallSid in code; live duplicate UNTESTED.
+- Invalid signature: locally verified (unsigned /voice → 403).
+- Expired credentials: host-proven (short-lived session credential expiry refused — LiveVoiceFixture; scoped-token expiry — CallBothWaysFixture).
+- Provider outage: persist-first verified in code (message persisted before summarization); live outage UNTESTED.
+- Message retrieval and deletion: locally verified (authed GET; DELETE removes row; delete-failure keeps row + 502); live Twilio delete UNTESTED.
+- Retention purge: purge.py deletes expired rows + recordings in code; live purge UNTESTED.
+- Forwarding loop prevention: owner carrier setup (A7) — UNTESTED, owner step.
+- VIP routing / busy/no-answer forwarding / transfer timeout: design only in the reference; UNTESTED.
+- Caller prompt injection: summarizer system prompt treats caller content as data (code); live test UNTESTED.
+- Interruption and playback cancellation: host-proven (LiveVoiceFixture barge-in).
+- Poor network / Android reboot + permission revocation / notification delivery: UNTESTED — device only.
+- Privacy disclosure: consent prompt names recording (locally verified in TwiML); live call UNTESTED.
+- Emergency native dialing: by design (native dialer untouched).
 
-## Coordinator's closing verification (independent of the parent's parallel runs)
+### Owner's-word fixtures (in this freeze's battery — see Battery section for the per-fixture counts)
+- PanelPhoneFixture, CallBothWaysFixture, LiveVoiceFixture, ToolDispatchFixture, PersistentJobsFixture, CallSettingsFixture, TextStreamFixture, LiveCaptureFixture.
 
-- Presence+absence re-run by the coordinator on the preserved proof APK (scratch/proof/Nova-parity-dev.apk, sha256 71ce7902…): exit 0, 77 PASS, 0 FAIL (logs/presence-absence.log) — matches the parent's battery-final-presence.log (77 PASS).
-- Census verification from the preserved proof APK: dex method_ids 28,158 + 63,449 + 20,029 = 111,636 exactly as recorded above; NovaCardRegistry 44 methods, NovaCardRegistry$SecureResult 12, NovaMotion 17 methods + ctor (= 18 as recorded). Bridge census 93 / missing [] from logs/build-proof.log.
-- The parent's battery-final logs were inspected line by line by the coordinator (not just trusted): lane re-run 1,801 PASS with exactly the 5 X1 FAILs; registry 1,958 PASS, 0 FAIL, "VC219 FREEZE RUNNER: ALL PASS"; freeze 670 PASS; ext 2,952 PASS; X1 66 PASS + the same 5 FAILs.
-- Two proof builds of the same final source exist in the record: the coordinator's run (APK sha256 0e88ede8…) and the parent's re-run at 16:16 EST (APK sha256 71ce7902…, logs/proof-build-final.log). APK builds are not bit-reproducible (zip timestamps); both were BUILD OK with identical bridge-census figures (93 methods, 43,289 names). The 71ce7902 binary is the proof of record; the 0e88ede8 binary was overwritten by the re-run.
-- Race note (stated plainly): the parent ran its own verification (proof re-run 16:03–16:16, final battery, bake from 16:23) in this lane WHILE the coordinator's battery was still running. The coordinator's battery2 registry run failed with ClassNotFound on the late fixtures while the fixture classes landed at 16:23:28 — the shared scratch/fixture-out dir was being written by two concurrent registry runs (coordinator's and parent's), which is the coherent explanation; the parent's final registry run is clean and was verified by the coordinator from its log. The coordinator's registry re-run at ~16:26 then collided with the bake's build.sh rebuilding build-out/build/classes-kotlin (rm -rf $OUT at build start) and failed at kotlinc for the same reason — it was not re-run a third time because the parent's final registry run already stands clean. No fixture or source was changed to make any of this pass.
-- package-resume.sh was NOT run: build.sh completed fully on the proof builds (no EDQUOT packaging failure this lane), so the proof binary already exists with the full gate tail + bridge census; running the resume road would only re-do that work and would clobber the bake's output path. The scratch/package-resume.sh road stands ready and was not needed.
+### NOT built in this build (named plainly, not dressed as done)
+- The native WebRTC peer-connection engine: the org.webrtc AAR is not fetchable from this workshop (Maven Central carries no org.webrtc:google-webrtc; Google Maven + JitPack 404 the version paths), and the provider realtime endpoint needs the owner's OpenRouter realtime enablement. NovaRealtimeClient implements the full session pipeline (states, session credential, SDP exchange, barge-in, mute, hang-up, transcript) behind the Engine seam; the loopback engine proves it host-side and in the labelled on-device self-test. Until the AAR is vendored, a provider live session is refused plainly — never faked. Live voice over a real provider peer connection is therefore UNTESTED on device.
+- The private live backend itself (/v1/session, /v1/chat, /v1/jobs, /v1/events) does not exist yet: the APK legs are the client half, dormant until the owner configures the backend URL (settings `liveBackendUrl`, empty by default). The call runtime is the only server piece stood up here.
+- The steps-form regression (build 33 shows the old rail form on his phone): NOT in 34 — it rides as build 35 by his 13:27 EST decision. 34 runs untouched.
+- The engines fake-start audit/fix (Master Record law breach found 2026-12-03): a separate owed correction, NOT in 34's bundle scope.
+
+## BAKE — DONE (re-fired run, 2026-12-03 14:48–15:03 EST)
+- OpenRouter bake key verified live first (bake-driver.py, /api/v1/auth/key: limit=100, usage=66.37, remaining=33.63); key passed via stdin/environment only, never written to any file/log/report (bake.log: 0 key-pattern hits).
+- Bake exit 0. BUILD OK: ~/workspace/nova-vc231/build/Nova-parity-dev.apk (vc=225, vn=15.5.133).
+- Baked binary verified independently: package com.nova.agent, versionCode 225, versionName 15.5.133 (aapt2 dump badging); signer cert SHA-256 0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6 — lineage match; size 889,904,977 bytes; SHA-256 3050567fc651a65974e2f53034ea8bc1a02dc0356a6893e65d41e49a522eceb6; MD5 b5d1ddeb949b3d80d4d79a854cc4884c. Bridge census on the baked binary: 93 PASS.
+- Delivered file: ~/workspace/your_files/Nova-v15.5.133-baked.apk (MD5 matches bake).
+- Source zips: ~/workspace/goals/nova-app-build/files/Nova-FULL-Source-v15.5.133.zip (40,103,217 B, 5,754 files, SHA-256 964e596fb6f5cd2ae57f7cbf2c0b440b2942aef6683a64660fe5f5ce44a15846) + Nova-UI-Source-v15.5.133.zip (3,123,092 B, SHA-256 2df26f2449aa8d028a1c86ed7db5f24fe9052c0ee2c144525fca2c7d1b363fc6); both unzip-tested clean, no payload/build entries, all 8 new leg files present; symlinks in ~/workspace/your_files/.
+- GoFile upload + owner delivery happen from the main chat (per this run's context) — NOT done here.

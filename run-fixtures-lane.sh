@@ -19,10 +19,10 @@ TC=$HOME/workspace/nova-apk/toolchain
 export JAVA_HOME=$TC/jdk17
 export PATH=$JAVA_HOME/bin:$PATH
 J=$JAVA_HOME/bin/java
-LANE=$HOME/workspace/nova-vc230
+LANE=$HOME/workspace/nova-vc231
 T=$LANE/tests
 B=$LANE/build-out/build
-OUT=$HOME/workspace/nova-vc230/scratch/fixture-out-lane
+OUT=$HOME/workspace/nova-vc231/scratch/fixture-out-lane
 rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/shims"
 FAIL=0
 
@@ -65,7 +65,8 @@ $J -Xmx3g -Dkotlin.daemon.enabled=false -cp $TC/kotlin-2.4.21/lib/kotlin-compile
   $T/fixtures/FacePackageFixture.kt $T/fixtures/EnginesFixture.kt \
   $T/fixtures/EnginesWiringFixture.kt $T/fixtures/GroupChatFixture.kt \
   $T/fixtures/CameraFixFixture.kt $T/fixtures/OpenCodeLinkFixture.kt $T/fixtures/OpenCodeProviderFixture.kt $T/fixtures/GroupDmFixture.kt $T/fixtures/PcMessageOutFixture.kt $T/fixtures/GroupBubbleFixture.kt $T/fixtures/RoomAdditionsFixture.kt $T/fixtures/TabsOutFixture.kt $T/fixtures/LogoFlowFixture.kt $T/fixtures/ShellPermissionFixture.kt $T/fixtures/GatesToPermissionsFixture.kt $T/fixtures/FaceFixFixture.kt $T/fixtures/FoldTapFixture.kt $T/fixtures/ConnectionPageFixture.kt $T/fixtures/EmbeddedLinkFixture.kt \
-  $T/fixtures/BusSyncFixture.kt $T/fixtures/Vc102LinkFixture.kt $T/fixtures/CardsFixture.kt $T/fixtures/MotionFixture.kt $T/fixtures/MotionFenceFixture.kt || exit 1
+  $T/fixtures/BusSyncFixture.kt $T/fixtures/Vc102LinkFixture.kt $T/fixtures/CardsFixture.kt $T/fixtures/MotionFixture.kt $T/fixtures/MotionFenceFixture.kt \
+  $T/fixtures/TextStreamFixture.kt $T/fixtures/LiveVoiceFixture.kt $T/fixtures/ToolDispatchFixture.kt $T/fixtures/PersistentJobsFixture.kt $T/fixtures/LiveCaptureFixture.kt $T/fixtures/PanelPhoneFixture.kt $T/fixtures/CallBothWaysFixture.kt $T/fixtures/CallSettingsFixture.kt || exit 1
 
 CP="$OUT/classes:$OUT/shims:$B/classes-kotlin:$B/classes:$T/json-20240303.jar:$TC/kotlin-2.4.21/lib/kotlin-stdlib.jar:$TC/platform-extract/android-35/android.jar:$LANE/project/libs/zxing-core-3.5.3.jar"
 run() { echo "=== $1 ==="; timeout 600 $J -cp "$CP" "com.nova.agent.$1" "$(mktemp -d)" "$LANE" || FAIL=1; }
@@ -174,6 +175,22 @@ timeout 600 $J -cp "$CP" com.nova.agent.EmbeddedLinkFixture "$(mktemp -d)" "$LAN
 run GroupChatFixture
 run BusSyncFixture
 run Vc102LinkFixture
+echo "=== TextStreamFixture (build 34 leg 1 TEXT STREAMING; this tree) ==="
+timeout 600 $J -cp "$CP" com.nova.agent.TextStreamFixture "$(mktemp -d)" "$LANE" || FAIL=1
+echo "=== LiveVoiceFixture (build 34 leg 2 WEBRTC VOICE; this tree) ==="
+timeout 600 $J -cp "$CP" com.nova.agent.LiveVoiceFixture "$(mktemp -d)" "$LANE" || FAIL=1
+echo "=== ToolDispatchFixture (build 34 leg 3 TOOL DISPATCH; this tree) ==="
+timeout 600 $J -cp "$CP" com.nova.agent.ToolDispatchFixture "$(mktemp -d)" "$LANE" || FAIL=1
+echo "=== PersistentJobsFixture (build 34 leg 4 PERSISTENT JOBS; this tree) ==="
+timeout 600 $J -cp "$CP" com.nova.agent.PersistentJobsFixture "$(mktemp -d)" "$LANE" || FAIL=1
+echo "=== LiveCaptureFixture (build 34 leg 5 CAMERA/SCREEN consent; this tree) ==="
+timeout 600 $J -cp "$CP" com.nova.agent.LiveCaptureFixture "$(mktemp -d)" "$LANE" || FAIL=1
+echo "=== PanelPhoneFixture (build 34 leg 6 §PANEL-PHONE-ICON; this tree) ==="
+timeout 600 $J -cp "$CP" com.nova.agent.PanelPhoneFixture "$(mktemp -d)" "$LANE" || FAIL=1
+echo "=== CallBothWaysFixture (build 34 leg 7 CALL RECORDS BOTH WAYS; this tree) ==="
+timeout 600 $J -cp "$CP" com.nova.agent.CallBothWaysFixture "$(mktemp -d)" "$LANE" || FAIL=1
+echo "=== CallSettingsFixture (build 34 leg 6 call settings modes; this tree) ==="
+timeout 600 $J -cp "$CP" com.nova.agent.CallSettingsFixture "$(mktemp -d)" "$LANE" || FAIL=1
 echo "=== MasterBootFixture ==="
 timeout 600 $J -cp "$CP" com.nova.agent.MasterBootFixture "$(mktemp -d)" "$LANE" "$HOME/workspace/your_files/Nova-Master-Heart-and-Knowledge-Record.md" || FAIL=1
 

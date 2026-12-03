@@ -1,18 +1,21 @@
 #!/bin/bash
-# VC230 presence + absence proof — BUILD 33 (v15.5.132, vc224).
+# VC231 presence + absence proof — BUILD 34 (v15.5.133, vc225).
 # Sections 1-7 are the standing base proof carried from the
 # vc228 script (the base is byte-identical outside the delta);
-# the base here is the build-32 frozen tree of record
-# (~/workspace/nova-vc227/tree) and the APK is this lane's
-# proof build (~/workspace/nova-vc230/build/Nova-parity-dev.apk).
+# the share/login pins still read against the build-32 frozen
+# tree of record (~/workspace/nova-vc227/tree) and the APK is
+# this lane's proof build (~/workspace/nova-vc231/build/Nova-parity-dev.apk).
 # Section 8 carries the build 30/31 checks that still stand
-# (Maus out whole) and adds build 33's own: carried 389 -> 391
-# (+2 named: NovaCardRegistry.kt, NovaMotion.kt; the fixtures
-# do not ride), the five legs' substance greps, stamps 224 /
-# 15.5.132, share byte-identical to build 32.
+# (Maus out whole) and build 33's legs, and adds build 34's own:
+# carried 391 -> 400 (+9 named: NovaLiveStream.kt,
+# NovaRealtimeClient.kt, NovaLiveService.kt, NovaToolRegistry.kt,
+# NovaJobs.kt, NovaLiveCapture.kt, NovaCallRecords.kt,
+# NovaCallSession.kt, NovaCallHandling.kt; the fixtures do not
+# ride), the seven legs' substance greps, stamps 225 / 15.5.133,
+# share byte-identical to build 32, Login untouched.
 set -u
-APK=$HOME/workspace/nova-vc230/scratch/proof/Nova-parity-dev.apk
-TREE=$HOME/workspace/nova-vc230
+APK=$HOME/workspace/nova-vc231/scratch/proof/Nova-parity-dev.apk
+TREE=$HOME/workspace/nova-vc231
 BASE=$HOME/workspace/nova-vc227/tree
 FAIL=0
 chk() { if [ "$2" -eq 0 ]; then echo "PASS: $1"; else echo "FAIL: $1"; FAIL=1; fi; }
@@ -101,17 +104,17 @@ for so in libnova_llama.so liblitertlm_jni.so; do
   chk "tree $so ABSENT (local brain out)" $?
 done
 
-# 8. BUILD 33 delta: carried source 389 -> 391; legs' substance; Maus still out.
+# 8. BUILD 34 delta: carried source 391 -> 400; legs' substance; Maus still out.
 unzip -p "$APK" assets/nova-source.zip > "$TMPD/nova-source.zip"
 SRC_LIST=$(unzip -Z1 "$TMPD/nova-source.zip" | sort)
 SRC_COUNT=$(echo "$SRC_LIST" | grep -c .)
-[ "$SRC_COUNT" -eq 391 ]; chk "nova-source.zip carries 391 entries (build 32's 389 + NovaCardRegistry.kt + NovaMotion.kt; fixtures do not ride)" $?
+[ "$SRC_COUNT" -eq 400 ]; chk "nova-source.zip carries 400 entries (build 33's 391 + 9 leg files; fixtures do not ride)" $?
 unzip -p "$TMPD/nova-source.zip" "source/AndroidManifest.xml" > "$TMPD/AndroidManifest.xml"
 cmp -s "$TMPD/AndroidManifest.xml" "$TREE/project/AndroidManifest.xml"
-chk "carried AndroidManifest.xml == tree (stamps 224 / 15.5.132 ride)" $?
-grep -q 'versionCode="224"' "$TREE/project/AndroidManifest.xml"; chk "tree manifest stamps versionCode 224" $?
-grep -q 'versionName="15.5.132"' "$TREE/project/AndroidManifest.xml"; chk "tree manifest stamps versionName 15.5.132" $?
-for f in NovaMainActivity.kt NovaScreens.kt NovaUnderLogo.kt NovaGroupChat.kt NovaSettingsLook.kt NovaCardRegistry.kt NovaMotion.kt; do
+chk "carried AndroidManifest.xml == tree (stamps 225 / 15.5.133 ride)" $?
+grep -q 'versionCode="225"' "$TREE/project/AndroidManifest.xml"; chk "tree manifest stamps versionCode 225" $?
+grep -q 'versionName="15.5.133"' "$TREE/project/AndroidManifest.xml"; chk "tree manifest stamps versionName 15.5.133" $?
+for f in NovaMainActivity.kt NovaScreens.kt NovaUnderLogo.kt NovaGroupChat.kt NovaSettingsLook.kt NovaCardRegistry.kt NovaMotion.kt NovaLiveStream.kt NovaRealtimeClient.kt NovaLiveService.kt NovaToolRegistry.kt NovaJobs.kt NovaLiveCapture.kt NovaCallRecords.kt NovaCallSession.kt NovaCallHandling.kt; do
   echo "$SRC_LIST" | grep -q "^source/com/nova/agent/$f$"; chk "carried $f present" $?
   unzip -p "$TMPD/nova-source.zip" "source/com/nova/agent/$f" > "$TMPD/$f"
   cmp -s "$TMPD/$f" "$TREE/project/src/com/nova/agent/$f"
@@ -160,8 +163,8 @@ grep -q 'openmausbot' "$TREE/project/AndroidManifest.xml"; [ $? -ne 0 ]; chk "th
 
 rm -rf "$TMPD"
 if [ $FAIL -eq 0 ]; then
-  echo "PRESENCE+ABSENCE (BUILD 33): ALL PASS"
+  echo "PRESENCE+ABSENCE (BUILD 34): ALL PASS"
 else
-  echo "PRESENCE+ABSENCE (BUILD 33): FAILURES PRESENT"
+  echo "PRESENCE+ABSENCE (BUILD 34): FAILURES PRESENT"
   exit 1
 fi

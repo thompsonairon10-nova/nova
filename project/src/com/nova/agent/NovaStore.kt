@@ -213,7 +213,21 @@ object NovaStore {
             // bookProfile object is NOT seeded here: NovaBook
             // .profile() creates it lazily beside these arrays
             // (the NovaChat.chats() lazy pattern).
-            "bookCustomers", "bookSuggestions", "bookFiledMail"
+            "bookCustomers", "bookSuggestions", "bookFiledMail",
+            // vc225 (build 34, bundle RUNTIME.md §Persistent
+            // tasks and memory): the live/call legs' durable
+            // arrays — jobs (persistent jobs with the
+            // contract's durable states + idempotency keys),
+            // events (the transactional event sequence) and
+            // callRecords (one record per handled call carrying
+            // BOTH its audio recording and its full transcript).
+            // Seeded here on the vc83/vc129 precedent so they
+            // inherit the account seal, the snapshot / rollback
+            // net and the export like every array above; a
+            // pre-vc225 store simply gains them empty. No Room
+            // is introduced: the store IS the database of
+            // record on the device, per the module map.
+            "jobs", "events", "callRecords"
         )
         for (k in arrays) if (!root.has(k) || root.isNull(k)) root.put(k, JSONArray())
         // vc69 (T2, owner order 2026-11-14 — Feed removed: tab +

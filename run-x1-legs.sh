@@ -7,10 +7,10 @@ TC=$HOME/workspace/nova-apk/toolchain
 export JAVA_HOME=$TC/jdk17
 export PATH=$JAVA_HOME/bin:$PATH
 J=$JAVA_HOME/bin/java
-LANE=$HOME/workspace/nova-vc230
+LANE=$HOME/workspace/nova-vc231
 T=$LANE/tests
 B=$LANE/build-out/build
-OUT=$HOME/workspace/nova-vc230/scratch/fixture-out-x1
+OUT=$HOME/workspace/nova-vc231/scratch/fixture-out-x1
 rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/shims"
 FAIL=0
 

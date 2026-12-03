@@ -1,0 +1,19 @@
+# Release acceptance checklist (all untested)
+- [ ] Existing UI, package, data and pairing unchanged after upgrade.
+- [ ] Text streams and reconnects without duplicated messages.
+- [ ] Voice starts only with permission, stop releases microphone, notification works.
+- [ ] Interrupt speech mid-sentence; next response uses correct context.
+- [ ] Bluetooth, speaker, headphones, noisy room and incoming call tested.
+- [ ] Network loss, airplane mode, process death, battery saver and low memory recover gracefully.
+- [ ] Camera/screen consent, revocation and stop tested; no capture after stop.
+- [ ] Voice request invokes real tool, returns actual result and speaks it.
+- [ ] Unauthorized file paths, invalid schemas, expired tokens and replay requests rejected.
+- [ ] Prompt injection in files/web cannot grant permissions.
+- [ ] Remote Windows/Linux pairing, job logs, cancellation, disconnect and reconnect verified.
+- [ ] Workshop patch, compile, test, failure and artifact download verified.
+- [ ] Approval bound to exact action; rejected action never executes.
+- [ ] Update signature and package match installed app; invalid candidate rejected.
+- [ ] Persistent jobs survive restart without repeating side effects.
+- [ ] Memory export/deletion and retention work; secrets absent from logs/APK.
+- [ ] Load, latency, thermal, battery and cost limits measured on target hardware.
+- [ ] Backup restoration and release rollback rehearsed.

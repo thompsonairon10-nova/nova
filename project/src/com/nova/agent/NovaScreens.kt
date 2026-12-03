@@ -1128,6 +1128,22 @@ object NovaScreens {
         inner.addView(hint)
         val order = NovaPanelLogic.tabOrder(NovaStore.settings().optJSONArray("tabOrder"))
         for (id in order) inner.addView(panelTabRow(act, id, order))
+        // vc225 §PANEL-PHONE-ICON (owner, 2026-12-03 08:48
+        // EST: "Make a phone icon inside the left panel"):
+        // the phone row stands HERE, after the TABS rows,
+        // on the deleted Call row's own site (vc66 F9 /
+        // vc90 Change 3a — the panel's Call row was deleted
+        // with the in-chat voice call entire). It is NOT a
+        // tab: it is not in TAB_IDS, it takes no part in
+        // tabOrder / lastTabScreen / panelTab, and it
+        // navigates nowhere — it opens the call pill over
+        // the flow. Its form is the panel's settled form
+        // from build 33 (§TABS-ICONS): the glyph alone,
+        // bare — no label drawn, no bubble/chip/halo behind
+        // it — 26dp, pressClean, the name only in its
+        // contentDescription. Every other row, word and
+        // destination is unchanged.
+        inner.addView(panelPhoneRow(act))
         if (panelReorder) {
             secondaryButton(act, inner, "Done reordering") {
                 panelReorder = false
@@ -1334,6 +1350,40 @@ object NovaScreens {
                 act.show("chats")
                 true
             } else false
+        }
+        return r
+    }
+
+    /** vc225 §PANEL-PHONE-ICON — the phone row (owner,
+     *  2026-12-03 08:48 EST: "Make a phone icon inside the
+     *  left panel"). It is NOT a tab row: it is not in
+     *  TAB_IDS, it never writes lastTabScreen / panelTab,
+     *  and it navigates nowhere. Its tap opens the call
+     *  pill over the flow (NovaMainActivity.toggleCallPill)
+     *  and starts the live session behind it — the live
+     *  conversation itself stays in the ORIGINAL chat
+     *  interface (no new screen). Form: the panel's settled
+     *  form from build 33 (§TABS-ICONS) — the glyph alone,
+     *  bare, 26dp, no label drawn, no bubble/chip/halo
+     *  behind it; the name lives only in the
+     *  contentDescription. The glyph is ic_line_phone, the
+     *  feather handset the tree already carries. */
+    private fun panelPhoneRow(act: NovaMainActivity): LinearLayout {
+        val r = LinearLayout(act)
+        r.orientation = LinearLayout.HORIZONTAL
+        r.gravity = Gravity.CENTER_VERTICAL
+        r.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
+        // vc224 §TABS-ICONS, same rule as the tab rows: no
+        // background stands on the row in any state.
+        NovaUi.pressClean(r)
+        r.contentDescription = "Phone"
+        val iv = NovaUi.lineIcon(act, "ic_line_phone", 26, drawerMuted(act))
+        if (iv != null) {
+            iv.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 26), NovaUi.dp(act, 26))
+            r.addView(iv)
+        }
+        r.setOnClickListener {
+            act.toggleCallPill()
         }
         return r
     }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="224"
-    android:versionName="15.5.132">
+    android:versionCode="225"
+    android:versionName="15.5.133">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
@@ -170,6 +170,15 @@
          wakes honestly when the grant is absent. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- vc225 (build 34, bundle RUNTIME.md §Android): the live-voice
+         leg's microphone foreground service (NovaLiveService) declares
+         the microphone FGS type; FOREGROUND_SERVICE_MICROPHONE is its
+         matching normal (install-time) permission. The service starts
+         ONLY from the owner's user-started live session — never on
+         boot, never silently — and stops the moment the session ends.
+         RECORD_AUDIO above is the runtime grant the mic road already
+         asks for at the session's start. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- CALL AUDIO LANE (BUILD 90, 2026-11-27): the
          reconnect wake lock — a PARTIAL_WAKE_LOCK the call
          service holds ONLY through a network drop's
@@ -310,6 +319,19 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-queued background work requested in Nova's chat — scheduled jobs, watches and catch-up work that must continue while the app is closed, always under a persistent user-visible notification naming the current job." />
         </service>
+
+        <!-- vc225 (build 34, bundle RUNTIME.md §Android + §Live
+             voice): NovaLiveService, the user-started microphone
+             foreground service for a live voice session. Microphone
+             FGS type; not exported; started only by the owner's
+             tap (phone icon → live session) and stopped by hang-up
+             or the notification's stop action — never on boot,
+             never silently. The persistent notification names the
+             live session and carries the stop action. -->
+        <service
+            android:name=".NovaLiveService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- v11 (SCHED-01): reminder alarms + post-reboot rescheduling.
              v12 (leg 14 / organ 3): the same receiver also carries the

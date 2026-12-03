@@ -7,10 +7,10 @@ import os
 import subprocess
 import sys
 
-TREE = os.path.expanduser("~/workspace/nova-vc230")
-LOG = os.path.expanduser("~/workspace/nova-vc230/logs/bake.log")
+TREE = os.path.expanduser("~/workspace/nova-vc231")
+LOG = os.path.expanduser("~/workspace/nova-vc231/logs/bake.log")
 ENV_FILE = os.path.expanduser("~/workspace/elevenlabs-project/.env.local")
-TMPDIR = os.path.expanduser("~/workspace/nova-vc230/tmpdir")
+TMPDIR = os.path.expanduser("~/workspace/nova-vc231/tmpdir")
 
 openrouter_key = sys.stdin.read().strip()
 if not openrouter_key:

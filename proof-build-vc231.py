@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""vc226 proof-build launcher (build 33, v15.5.132).
+"""vc231 proof-build launcher (build 34, v15.5.133).
 Dummy baked values only (proofdummy-sd119-*), the freeze
 fictional keystore (build.sh generates it, CN=Android Debug),
 TMPDIR on the freeze tmpdir. No real key is read or handled
@@ -8,14 +8,14 @@ import os
 import subprocess
 import sys
 
-TREE = os.path.expanduser("~/workspace/nova-vc230")
-LOG = os.path.expanduser("~/workspace/nova-vc230/logs/build-proof.log")
-TMPDIR = "/home/hatch/workspace/nova-vc230/tmpdir"
+TREE = os.path.expanduser("~/workspace/nova-vc231")
+LOG = os.path.expanduser("~/workspace/nova-vc231/logs/build-proof.log")
+TMPDIR = "/home/hatch/workspace/nova-vc231/tmpdir"
 
 os.makedirs(TMPDIR, exist_ok=True)
 env = dict(os.environ)
 env["TMPDIR"] = TMPDIR
-env["NOVA_KEYSTORE"] = "/home/hatch/workspace/nova-vc230/proof.keystore"
+env["NOVA_KEYSTORE"] = "/home/hatch/workspace/nova-vc231/proof.keystore"
 env["NOVA_BAKED_KEY_OPENROUTER"] = "proofdummy-sd119-openrouter"
 env["NOVA_BAKED_KEY_GOOGLE"] = "proofdummy-sd119-google"
 env["NOVA_BAKED_KEY_ELEVENLABS"] = "proofdummy-sd119-elevenlabs"
