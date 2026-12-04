@@ -11366,8 +11366,19 @@ class NovaMainActivity : Activity() {
                 } catch (e: Exception) {
                 }
             }
-            loadAttachments(listOf(uri))
-            return
+            // Some camera apps return RESULT_OK without writing
+            // their EXTRA_OUTPUT URI. Treat that as a failed full
+            // capture and use the returned thumbnail when present;
+            // otherwise loadAttachments stages an empty image and
+            // the composer has no thumbnail to show.
+            if (cameraUriContainsImage(uri)) {
+                loadAttachments(listOf(uri))
+                return
+            }
+            try {
+                contentResolver.delete(uri, null, null)
+            } catch (e: Exception) {
+            }
         }
         // Thumbnail fallback (no MediaStore door on this phone):
         // the camera's returned bitmap, JPEG-encoded and received
@@ -11407,6 +11418,18 @@ class NovaMainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    /** True only when the camera's output URI contains decodable image data. */
+    private fun cameraUriContainsImage(uri: Uri): Boolean = try {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val opened = contentResolver.openInputStream(uri)?.use { stream ->
+            android.graphics.BitmapFactory.decodeStream(stream, null, bounds)
+            bounds.outWidth > 0 && bounds.outHeight > 0
+        } ?: false
+        opened
+    } catch (e: Exception) {
+        false
     }
 
     /** Attach-fix lane (2026-11-26): the un-attach door — the
