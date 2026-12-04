@@ -67,6 +67,11 @@ object EnginesWiringFixture {
         fun src(name: String): String =
             File(root, "project/src/com/nova/agent/$name").let { if (it.isFile) it.readText() else "" }
 
+        ok(!NovaEngineWiring.needsPlan("web_search"), "a simple web search bypasses planning")
+        ok(!NovaEngineWiring.needsPlan("web_fetch"), "a direct page fetch bypasses planning")
+        ok(NovaEngineWiring.needsPlan("shell"), "a command execution still receives a plan")
+        ok(NovaEngineWiring.needsPlan("device_files"), "file operations still receive a plan")
+
         println("== a wired turn, end to end ==")
         val ledger = NovaEngines.EngineLedger()
         val planPort = ScriptedPort(listOf(PLAN_JSON))
