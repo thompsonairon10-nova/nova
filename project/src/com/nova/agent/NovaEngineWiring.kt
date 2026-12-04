@@ -455,7 +455,16 @@ object NovaEngineWiring {
         var gate: PlanGate? = null
         val outcomes = ArrayList<WorkOutcome>()
         var planning = false
+        var planAttempted = false
     }
+
+    /** Informational reads can run immediately. Planning is
+     *  reserved for calls that change state or execute work. */
+    fun needsPlan(toolName: String): Boolean = toolName !in setOf(
+        "web_search", "web_fetch", "read_file", "list_files", "search_files",
+        "nova_tabs", "skill_shelf", "email_list", "email_read", "email_search",
+        "contacts", "device_calendar", "notifications", "sms", "download_file"
+    )
 
     private val turns = java.util.concurrent.ConcurrentHashMap<String, TurnWire>()
 
@@ -474,8 +483,9 @@ object NovaEngineWiring {
      *  into the round. */
     fun onWorkCall(ctx: NovaTurnContext, toolName: String) {
         val wire = turns.getOrPut(ctx.turnId) { TurnWire(ctx.userText) }
-        if (wire.gate == null && !wire.planning) {
+        if (wire.gate == null && !wire.planning && !wire.planAttempted && needsPlan(toolName)) {
             wire.planning = true
+            wire.planAttempted = true
             try {
                 if (!ctx.stopRequested && NovaBrains.routerCanRun()) {
                     val gate = planGate(ctx.userText, routerPort { ctx.stopRequested || ctx.stale() }, ledger(), System.currentTimeMillis())
