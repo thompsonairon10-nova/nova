@@ -9736,11 +9736,11 @@ object NovaChat {
         return try {
             val home = NovaLinux.homeDir(appCtx)
             val expanded = when {
-                path == "~" -> home
+                path == "~" -> home.path
                 path.startsWith("~/") -> java.io.File(home, path.substring(2)).path
                 else -> path
             }
-            val raw = File(expanded)
+            val raw = java.io.File(expanded)
             val candidates = if (raw.isAbsolute) {
                 listOf(raw)
             } else {
