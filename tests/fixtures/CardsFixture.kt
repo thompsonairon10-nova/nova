@@ -65,6 +65,7 @@ object CardsFixture {
         }
         val regSrc = src("NovaCardRegistry.kt")
         val mainSrc = src("NovaMainActivity.kt")
+        val chatSrc = src("NovaChat.kt")
 
         // ---------- the registry: all 11 kinds, nothing else ----------
         val kinds = listOf(
@@ -89,6 +90,20 @@ object CardsFixture {
         check(
             "decision.options-empty",
             NovaCardRegistry.decisionOptions(obj()).isEmpty()
+        )
+        val decisionRider = NovaCardRegistry.decisionRider("Tea or coffee?", listOf("Tea", "Coffee"))
+        val decisionPayload = decisionRider?.optJSONObject("payload")
+        val decisionRiderOptions = if (decisionPayload == null) emptyList() else NovaCardRegistry.decisionOptions(decisionPayload)
+        check(
+            "decision.rider-produced-from-real-options",
+            decisionRider?.optString("kind") == "decision" &&
+                decisionRiderOptions == listOf("Tea", "Coffee")
+        )
+        check("decision.rider-refuses-one-option", NovaCardRegistry.decisionRider("Pick", listOf("Only one")) == null)
+        check(
+            "decision.rider-wired-at-message-append",
+            chatSrc.contains("NovaCardRegistry.decisionRider(finalText, cardOptions)") &&
+                mainSrc.contains("if (!NovaCardRegistry.ownsDecisionRider(m)) addOptionsRow(wrap, m)")
         )
         check(
             "decision.road-with-message",

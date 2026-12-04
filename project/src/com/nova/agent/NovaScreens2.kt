@@ -61,7 +61,7 @@ object NovaScreens2 {
         NovaScreens.bodyText(act, inner, "Chats: ${store.optJSONArray("chats")?.length() ?: 0} · Memories: ${store.optJSONArray("memories")?.length() ?: 0}")
         NovaScreens.bodyText(act, inner, "Goals open: ${openCount("goals")} · Ideas: ${store.optJSONArray("ideas")?.length() ?: 0}")
         NovaScreens.bodyText(act, inner, "Projects: ${store.optJSONArray("projects")?.length() ?: 0} · Designs: ${store.optJSONArray("egm")?.length() ?: 0}")
-        NovaScreens.bodyText(act, inner, "PC link: removed — Nova is standalone in this build")
+        NovaScreens.bodyText(act, inner, "PC link: ${NovaLink.statusText(act)}")
         NovaScreens.section(act, inner, "The last thing Nova did")
         val last = NovaJournal.lastAction()
         if (last != null) {

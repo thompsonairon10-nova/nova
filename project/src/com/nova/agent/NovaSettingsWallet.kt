@@ -1,7 +1,5 @@
 package com.nova.agent
 
-import android.content.Intent
-import android.net.Uri
 import android.text.InputType
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -12,16 +10,9 @@ import org.json.JSONObject
  * NovaSettingsWallet — vc80 (charter 11b + 11c): the two
  * Settings pages T1's NovaSettings dispatch routes to here.
  *
- *  - [walletPage] — WALLET: three named doors, Stripe, Link
- *    and Shop Pay. Each door's connection state is read from
- *    its NovaVault slot (`stripe` / `link` / `shoppay` —
- *    slots the coordinator adds to NovaVault.KEY_SLOTS +
- *    SLOT_LABELS + NovaStore settings defaults; until they
- *    land, every accessor fails closed exactly as an unknown
- *    slot does today: the door reads Not connected and
- *    nothing can be stored). A door reads Connected ONLY
- *    when its slot actually holds a value — never from a
- *    flag, never from a tap.
+ *  - [walletPage] — WALLET: four encrypted credential slots.
+ *    A saved value is not a provider connection and does not
+ *    enable payments in this build; the UI labels it KEY SAVED.
  *  - [credentialsPage] — SECURE CREDENTIALS: his website
  *    usernames + passwords, on the dormant machinery the S2
  *    survey found: the top-level `logins` array in NovaStore
@@ -34,45 +25,7 @@ import org.json.JSONObject
  *    own rule). Passwords are never journalled, never put
  *    in chat, never logged: journal lines name the site only.
  *
- * THE WALLET SIGN-IN MECHANISM (the strongest real surface
- * in this tree — there is no WebView in the native face
- * at all (vc90 Change 4 removed the one sandboxed preview
- * WebView with NovaAppFlow entire), and there is no
- * Custom Tabs anywhere in src/): the Google Workspace Android leg's
- * shape, cloned not shared —
- *   tap Connect → the service's own sign-in opens via
- *   ACTION_VIEW with redirect_uri =
- *   com.nova.agent:/oauth2redirect and a per-door `state`
- *   (nova-wallet-stripe / -link / -shoppay) → the redirect
- *   lands on the legacy .MainActivity gate, which parses it
- *   with OAuthRedirect and hands it to the NovaBridgeHost
- *   postbox → the bridge fires the NovaEvents
- *   "oauth.result" broadcast (code, state, error) → this
- *   file's one-shot listener consumes ONLY its own door's
- *   state while its own flow is open (the Workspace
- *   state-discrimination rule; foreign or stateless results
- *   are ignored, never stored) → a credential that actually
- *   arrived is stored via NovaVault.storeKey into the
- *   door's slot; an error, an empty return, or an
- *   unencryptable value connects NOTHING.
- * Honest limits (also in the track report): the return
- * channel carries code/state/error only, so what is stored
- * is the value the service returned in the code position —
- * no server-side code exchange is performed or claimed;
- * and none of Stripe / Link / Shop Pay today publishes a
- * consumer sign-in that redirects a token to a third-party
- * app scheme without service-side app registration, so the
- * working door on day one — named as such on the page — is
- * "Enter a key securely instead" (for Stripe, its API key),
- * which routes to the chat secure capture
- * (NovaChatDoors.beginKeyCapture, the vc73 Amendment 13
- * idiom: beginKeyCapture(arg) then act.show("chat")).
- * (vc88 comment correction, Change 4c audit: the former
- * DEPENDENCY note here — keySlotForArg having no wallet
- * kinds — is resolved history: NovaChatDoors.keySlotForArg
- * maps stripe/link/shoppay and NovaVault carries the slots,
- * so the capture routes into them like every other key.)
- */
+ * The payment slots are encrypted credential storage only. This build has no registered provider OAuth clients and no payment operation; the settings page labels stored values KEY SAVED, never CONNECTED. */
 object NovaSettingsWallet {
 
     // ---------- Wallet ----------
@@ -80,176 +33,27 @@ object NovaSettingsWallet {
     private data class Door(
         val slot: String,
         val name: String,
-        val state: String,
-        val signInUrl: String,
         val captureArg: String,
         val note: String
     )
 
-    private const val REDIRECT_URI = "com.nova.agent:/oauth2redirect"
-    private const val FLOW_TTL_MS = 5 * 60 * 1000L
-
     private val DOORS = listOf(
-        Door(
-            "stripe", "Stripe", "nova-wallet-stripe",
-            "https://dashboard.stripe.com/login", "stripe",
-            "Stripe connects tools like Nova with an API key (in your Stripe dashboard: Developers › API keys). The secure key entry below is the path that works today; Connect is here for Stripe's sign-in return when Stripe is set up to hand Nova a token back."
-        ),
-        Door(
-            "link", "Link", "nova-wallet-link",
-            "https://link.com/", "link",
-            "Link is Stripe's saved-payment sign-in. It does not hand tokens to other apps today, so this door reads Connected only if a credential ever arrives through Nova's app link or is entered securely below."
-        ),
-        Door(
-            "shoppay", "Shop Pay", "nova-wallet-shoppay",
-            "https://shop.app/", "shop pay",
-            "Shop Pay is Shopify's checkout sign-in. It does not hand tokens to other apps today, so this door reads Connected only if a credential ever arrives through Nova's app link or is entered securely below."
-        ),
-        // vc92 Lane H (P-18, 2026-11-19): the fourth door — PayPal,
-        // mirroring the three shipped doors exactly (own state,
-        // own sign-in URL, own vault slot, secure key entry).
-        Door(
-            "paypal", "PayPal", "nova-wallet-paypal",
-            "https://www.paypal.com/signin", "paypal",
-            "PayPal is a saved-payment sign-in. It does not hand tokens to other apps today, so this door reads Connected only if a credential ever arrives through Nova's app link or is entered securely below."
-        )
+        Door("stripe", "Stripe", "stripe", "A Stripe key can be saved encrypted, but no Nova payment operation uses it in this build."),
+        Door("link", "Link", "link", "Link credentials are not usable by a Nova action in this build."),
+        Door("shoppay", "Shop Pay", "shop pay", "Shop Pay credentials are not usable by a Nova action in this build."),
+        Door("paypal", "PayPal", "paypal", "PayPal credentials are not usable by a Nova action in this build.")
     )
 
-    // Page state, held on the object so it survives the
-    // refresh() re-render (the renderMemories G14 idiom).
-    private var walletStatus: MutableMap<String, String> = mutableMapOf()
-    private var walletAct: NovaMainActivity? = null
-    private var walletRefresh: (() -> Unit)? = null
+    /** A saved value is not provider authentication or payment capability. */
+    private fun keySaved(slot: String): Boolean = NovaVault.plainKey(slot).isNotEmpty()
 
-    // The one open sign-in flow, if any. A flow is a door's
-    // slot + its start time + its one-shot oauth.result
-    // listener; it ends on its own result, on a restart, or
-    // by going stale past FLOW_TTL_MS.
-    private var flowSlot: String = ""
-    private var flowStartedAt: Long = 0L
-    private var flowListener: ((String, Array<out Any?>) -> Unit)? = null
-
-    /** Connected = the door's vault slot actually holds a
-     *  value (the NovaConnectors keySaved idiom). An unknown
-     *  slot reads as not connected — fail closed. */
-    private fun connected(slot: String): Boolean =
-        NovaVault.plainKey(slot).isNotEmpty()
-
-    /** vc130: the Settings index pill's reader — how many of
-     *  the four doors are connected, through the SAME
-     *  [connected] read the page renders (one shared reader,
-     *  so the pill and the page can never disagree). */
-    fun connectedCount(): Int = DOORS.count { connected(it.slot) }
-
-    private fun endFlow() {
-        flowListener?.let { NovaEvents.listeners.remove(it) }
-        flowListener = null
-        flowSlot = ""
-        flowStartedAt = 0L
-    }
-
-    private fun sayStatus(slot: String, msg: String) {
-        walletStatus[slot] = msg
-        val act = walletAct
-        val refresh = walletRefresh
-        if (act != null && refresh != null) {
-            // A3-5: the stored refresh is an unconditional
-            // navigation to this page — fire it ONLY while the
-            // Wallet page is actually showing, so an OAuth
-            // return landing after the user has gone elsewhere
-            // cannot yank them back here. The line itself is
-            // safe in walletStatus for the next visit either way.
-            if (act.screen == "setpage" && act.settingsPageKey == "wallet") {
-                act.runOnUiThread { refresh() }
-            } else {
-                // The flow has ended away from the page: drop
-                // the page-scoped callbacks instead of retaining
-                // the activity and a stale navigation for the
-                // process lifetime.
-                walletAct = null
-                walletRefresh = null
-            }
-        }
-    }
-
-    /**
-     * Open the service's own sign-in (ACTION_VIEW) with
-     * Nova's app link as the redirect and this door's state,
-     * and arm the one-shot, state-discriminated return
-     * listener. Stores ONLY a credential that actually
-     * arrives on the return; every other outcome — error,
-     * empty return, encryption failure — connects nothing
-     * and says so.
-     */
-    private fun beginConnect(act: NovaMainActivity, door: Door) {
-        val now = System.currentTimeMillis()
-        if (flowSlot == door.slot && now - flowStartedAt < FLOW_TTL_MS) {
-            sayStatus(door.slot, "${door.name} sign-in is already open — finish it in the browser, or wait a few minutes and tap Connect again.")
-            return
-        }
-        endFlow()
-        flowSlot = door.slot
-        flowStartedAt = now
-        val listenerRef = arrayOfNulls<(String, Array<out Any?>) -> Unit>(1)
-        val listener: (String, Array<out Any?>) -> Unit = { event, args ->
-            if (event == "oauth.result") {
-                val code = args.getOrNull(0) as? String
-                val state = args.getOrNull(1) as? String
-                val error = args.getOrNull(2) as? String
-                // STATE DISCRIMINATION (the Workspace rule):
-                // only this door's state, only while this
-                // door's flow is open. Anything else is not
-                // ours and is never stored.
-                if (state == door.state && flowSlot == door.slot) {
-                    NovaEvents.listeners.remove(listenerRef[0])
-                    endFlow()
-                    val credential = code ?: ""
-                    when {
-                        !error.isNullOrEmpty() -> {
-                            NovaJournal.logAction("Wallet sign-in did not finish (${door.name}): $error — nothing connected", "failed")
-                            sayStatus(door.slot, "${door.name} sign-in did not finish: $error. Nothing was connected.")
-                        }
-                        credential.isEmpty() -> {
-                            NovaJournal.logAction("Wallet sign-in returned no credential (${door.name}) — nothing connected", "failed")
-                            sayStatus(door.slot, "${door.name} sign-in returned no credential — nothing was connected.")
-                        }
-                        NovaVault.storeKey(door.slot, credential) -> {
-                            NovaJournal.logAction("Wallet connected (${door.name}) — the credential returned by sign-in was saved encrypted", "done")
-                            NovaChat.surfaceNote("${door.name} connected — the credential the sign-in returned is saved encrypted in the vault.")
-                            sayStatus(door.slot, "Connected — the credential from sign-in is saved encrypted (••••${NovaVault.keyLast4(door.slot)}).")
-                        }
-                        else -> {
-                            NovaJournal.logAction("Wallet sign-in returned a credential (${door.name}) that could not be encrypted — NOT saved, nothing connected", "failed")
-                            sayStatus(door.slot, "${door.name} answered, but its credential could not be encrypted on this phone — it was NOT saved. Nothing was connected.")
-                        }
-                    }
-                }
-            }
-        }
-        listenerRef[0] = listener
-        flowListener = listener
-        NovaEvents.listeners.add(listener)
-        val url = Uri.parse(door.signInUrl).buildUpon()
-            .appendQueryParameter("redirect_uri", REDIRECT_URI)
-            .appendQueryParameter("state", door.state)
-            .build().toString()
-        try {
-            act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            NovaJournal.logAction("Wallet sign-in opened (${door.name})", "done")
-            sayStatus(door.slot, "Opened ${door.name} sign-in in your browser — approve there, and when the service hands Nova a credential back through her app link it lands here, encrypted. Nova never sees your ${door.name} password.")
-        } catch (e: Exception) {
-            endFlow()
-            NovaJournal.logAction("Wallet sign-in could not open (${door.name})", "failed")
-            sayStatus(door.slot, "Could not open ${door.name} sign-in: ${e.message}")
-        }
-    }
+    /** Settings index badge: count saved credentials, not connected services. */
+    fun keySavedCount(): Int = DOORS.count { keySaved(it.slot) }
 
     fun walletPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
-        walletAct = act
-        walletRefresh = refresh
         NovaScreens.mutedText(
             act, inner,
-            "Four doors: Stripe, Link, Shop Pay and PayPal. These are sign-in doors: Connect opens the service's own sign-in — you approve there, and a token (never your password for the service) is what comes back to Nova and lands in her encrypted vault. A door reads Connected only when a token is actually saved in its slot. The truth about paying: no payment can be charged from the phone in this build — there is no payment-method retrieval and no checkout payment here; these doors hold a sign-in credential, nothing more."
+            "These encrypted slots can hold credentials, but they are not live service connections: this build has no payment or checkout operation that uses them. Provider sign-in cannot return credentials without a registered OAuth client. A saved key is labeled KEY SAVED, never CONNECTED."
         )
         // vc130 (the approved Wallet form): each door is its
         // own card — name + status pill in the head, the
@@ -258,7 +62,7 @@ object NovaSettingsWallet {
         // verbatim: no payment can be charged from the phone
         // in this build.
         for (door in DOORS) {
-            val isConnected = connected(door.slot)
+            val isKeySaved = keySaved(door.slot)
             val card = NovaScreens.v14Card(act, inner)
             val head = LinearLayout(act)
             head.orientation = LinearLayout.HORIZONTAL
@@ -268,25 +72,21 @@ object NovaSettingsWallet {
             head.addView(
                 NovaScreens.pillView(
                     act,
-                    if (isConnected) "CONNECTED" else "NOT CONNECTED",
-                    if (isConnected) NovaScreens.PillTone.ON else NovaScreens.PillTone.OFF
+                    if (isKeySaved) "KEY SAVED" else "NOT CONNECTED",
+                    if (isKeySaved) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
                 )
             )
             card.addView(head)
             NovaScreens.bodyText(
                 act, card,
-                if (isConnected) "Connected — a credential is saved (••••${NovaVault.keyLast4(door.slot)}), encrypted in the vault on this account."
+                if (isKeySaved) "Key saved encrypted (••••${NovaVault.keyLast4(door.slot)}). No active service or payment operation uses it in this build."
                 else "Not connected."
             )
             NovaScreens.mutedText(act, card, door.note)
-            walletStatus[door.slot]?.takeIf { it.isNotEmpty() }?.let {
-                NovaScreens.bodyText(act, card, it)
-            }
-            if (isConnected) {
-                NovaScreens.dangerButton(act, card, "Disconnect ${door.name}") {
+            if (isKeySaved) {
+                NovaScreens.dangerButton(act, card, "Remove saved ${door.name} key") {
                     NovaVault.removeKey(door.slot)
-                    NovaJournal.logAction("Wallet disconnected (${door.name}) — the saved credential was removed", "done")
-                    walletStatus[door.slot] = "Disconnected — the saved ${door.name} credential was removed from the vault."
+                    NovaJournal.logAction("Wallet key removed (${door.name}) — the saved credential was removed", "done")
                     refresh()
                 }
                 NovaScreens.secondaryButton(act, card, "Replace with a key entered securely") {
@@ -294,18 +94,10 @@ object NovaSettingsWallet {
                     act.show("chat")
                 }
             } else {
-                NovaScreens.actionButton(act, card, "Connect ${door.name}") {
-                    beginConnect(act, door)
-                }
+                NovaScreens.mutedText(act, card, "Provider sign-in is not configured in this build; it cannot return a credential here.")
                 NovaScreens.secondaryButton(act, card, "Enter a key securely instead") {
-                    // The chat secure capture (vc73 Amendment
-                    // 13 idiom, as the GitHub/Plaid doors call
-                    // it): Nova asks in chat, the pasted value
-                    // is saved encrypted under its slot with a
-                    // masked confirmation. Wallet kinds need
-                    // the keySlotForArg extension specced in
-                    // the track report before the capture can
-                    // route to this door's slot.
+                    // The chat secure capture asks in chat and
+                    // stores this slot's value encrypted.
                     NovaChatDoors.beginKeyCapture(door.captureArg)
                     act.show("chat")
                 }

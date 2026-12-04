@@ -169,8 +169,26 @@ object BusSyncFixture {
             "2.6 pairing alone does NOT open the road — the switch still stands off",
             !NovaBus.switchOn(bus) && !NovaBus.roadOpen(bus)
         )
+        val verifiedPairRoot = NovaBus.stateRoot(JSONObject())
+        val verifiedPairPeer = FakePeer(emptyList(), NovaBus.shaOf("482913"))
+        val verifiedPairError = NovaBus.pairVerified(
+            verifiedPairRoot, "http://pc.example/nova-bus", "482913", "His PC", verifiedPairPeer.transport
+        )
         check(
-            "2.7 his switch opens the road once paired",
+            "2.7 a real protocol response and code hash are required before pairing stands",
+            verifiedPairError == null && NovaBus.isPaired(verifiedPairRoot) && verifiedPairPeer.calls == 1
+        )
+        val refusedPairRoot = NovaBus.stateRoot(JSONObject())
+        val refusedPairError = NovaBus.pairVerified(
+            refusedPairRoot, "http://pc.example/nova-bus", "bad-code", "Wrong PC",
+            NovaBus.BusTransport { _, _ -> throw java.io.IOException("pairing token refused") }
+        )
+        check(
+            "2.8 a refused handshake leaves no paired status",
+            refusedPairError != null && !NovaBus.isPaired(refusedPairRoot)
+        )
+        check(
+            "2.9 his switch opens the road once paired",
             NovaBus.setSwitch(bus, true) == null && NovaBus.roadOpen(bus)
         )
         NovaBus.unpair(bus)
@@ -432,7 +450,11 @@ object BusSyncFixture {
             server.start()
             try {
                 val wireRoot = NovaBus.stateRoot(JSONObject())
-                NovaBus.pair(wireRoot, "http://127.0.0.1:${server.address.port}/nova-bus", "482913", "Loopback PC")
+                val pairError = NovaBus.pairVerified(
+                    wireRoot, "http://127.0.0.1:${server.address.port}/nova-bus", "482913", "Loopback PC",
+                    NovaBus.HttpBusTransport()
+                )
+                check("9.0 pairing validates the real loopback peer", pairError == null && NovaBus.isPaired(wireRoot))
                 NovaBus.setSwitch(wireRoot, true)
                 val store9 = File(dir, "store9")
                 NovaBus.writeVaultNote(store9, phoneOnly)
@@ -467,7 +489,7 @@ object BusSyncFixture {
         )
         check(
             "10.2 NovaChat's bus door runs the production transport and the vault seams",
-            chatSrc.contains("NovaBus.HttpBusTransport()") && chatSrc.contains("NovaBus.runSync(") &&
+            chatSrc.contains("NovaBus.pairVerified(") && chatSrc.contains("NovaBus.HttpBusTransport()") && chatSrc.contains("NovaBus.runSync(") &&
                 chatSrc.contains("NovaBus.scanVault(")
         )
 

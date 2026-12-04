@@ -2528,7 +2528,7 @@ object NovaBrains {
     // chat; the registry and its ledger are the machinery of
     // record (NovaEngines), the door adds no second truth.
     const val ENGINES_DESC =
-        "Her engine registry: 18 engines. Use action=list to inspect; action=start only reserves a ledger seat and does not run work. Use action=run with engine, task and operation. Planning, reasoning, creative, and debugger use their validated engine cores. Other task engines use allowlisted operations: codegen inspect/prepare/build, execution shell, browser job/search/fetch, screen phone/drive/view, API call/read/list, memory save/files, learning skills, multi-agent invoke/swarm/workflow/define/manage, deployment project/app/verify, recovery maintain/evolve/fetch/install/status/cancel, tool-factory list/create/invoke, and plugin marketplace/api/resource. Include arguments as a JSON object encoded in a string. Scheduler and router are internal services and have no standalone run operation. Existing tool permission and approval checks still apply. Use action=stop with job=<id>, engine=<name>, or job=all; action=ledger reads job states."
+        "Her engine registry: 18 engines. Use action=list to inspect. Legacy action=start is refused because a job without a task would be a false RUNNING record. Use action=run with engine and operation. Planning, reasoning, creative, and debugger use their validated engine cores; creative design files and enables a manually invoked read-only bot. Debugger accepts a problem plus optional arguments.job_id (observed Linux status/log), source_paths (up to four carried-source-relative files), work_paths (up to four relative files from a current-build marker-verified source workshop), log_text (unverified excerpt), or session_id (review or linked follow-up). Reads are bounded and likely secrets redacted; conclusions are hypotheses. For an owner-requested source fix, open the source workshop, inspect and edit its writable copy using the standing file/Linux tools, file the diff with 'file my source diff', then run 'compile check my source workshop' for a compiler-only verdict. Never claim changes or checks until their tools confirm them; no signing or installation is part of this handoff. Other task engines use allowlisted operations: codegen inspect/prepare/build, execution shell, browser job/search/fetch, screen phone/drive/view, API call/read/list, memory save/files, learning skills, multi-agent invoke/swarm/workflow/define/manage, deployment project/app/verify, recovery maintain/evolve/fetch/install/status/cancel, tool-factory list/create/invoke, and plugin marketplace/api/resource. Include arguments as a JSON object encoded in a string. Scheduler and router are internal services and have no standalone run operation. For a structured registry adapter, use action=run, engine=registry, and operation=files.list, memory.search, calls.list, or live.capture; pass its arguments as JSON text. Capture asks for owner approval and requires an active live camera session. Existing tool permission and approval checks still apply. Use action=stop with job=<id>, engine=<name>, or job=all; action=ledger reads job states."
 
     fun toolOaEngines(): JSONObject = JSONObject()
         .put("type", "function")
@@ -2542,10 +2542,10 @@ object NovaBrains {
                         .put(
                             "properties", JSONObject()
                                 .put("action", JSONObject().put("type", "string").put("enum", JSONArray().put("list").put("start").put("run").put("stop").put("ledger")))
-                                .put("engine", JSONObject().put("type", "string").put("description", "Engine name for start/stop/run, e.g. planning, execution, or browser."))
-                                .put("task", JSONObject().put("type", "string").put("description", "Required task, goal, problem, or brief for action=run."))
-                                .put("operation", JSONObject().put("type", "string").put("description", "Required allowlisted operation for module-backed engines, e.g. shell, search, app, or invoke."))
-                                .put("arguments", JSONObject().put("type", "string").put("description", "Arguments for the named operation as a JSON object encoded in a string."))
+                                .put("engine", JSONObject().put("type", "string").put("description", "Engine for start/stop/run, e.g. planning, execution, browser, or registry."))
+                                .put("task", JSONObject().put("type", "string").put("description", "Task, goal, problem, or brief. The debugger may omit it when arguments contain job_id, log_text, source_paths, work_paths, or session_id."))
+                                .put("operation", JSONObject().put("type", "string").put("description", "Allowlisted operation for action=run; for action=registry use files.list, memory.search, calls.list, or live.capture."))
+                                .put("arguments", JSONObject().put("type", "string").put("description", "JSON object encoded in a string. Debugger fields: job_id, source_paths, work_paths, log_text, session_id; other tools use their operation's arguments."))
                                 .put("job", JSONObject().put("type", "string").put("description", "A job id for stop (e.g. \"eng-3\"), or \"all\" to stop every live job."))
                         )
                         .put("required", JSONArray().put("action"))
@@ -2562,9 +2562,9 @@ object NovaBrains {
                     "properties", JSONObject()
                         .put("action", JSONObject().put("type", "STRING").put("enum", JSONArray().put("list").put("start").put("run").put("stop").put("ledger")))
                         .put("engine", JSONObject().put("type", "STRING"))
-                        .put("task", JSONObject().put("type", "STRING"))
+                        .put("task", JSONObject().put("type", "STRING").put("description", "Task, goal, problem, or brief; debugger may omit with evidence arguments."))
                         .put("operation", JSONObject().put("type", "STRING"))
-                        .put("arguments", JSONObject().put("type", "STRING"))
+                        .put("arguments", JSONObject().put("type", "STRING").put("description", "JSON string; debugger accepts job_id, source_paths, work_paths, log_text, session_id."))
                         .put("job", JSONObject().put("type", "STRING"))
                 )
                 .put("required", JSONArray().put("action"))

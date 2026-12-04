@@ -203,6 +203,10 @@ fun main(args: Array<String>) {
     // ---------- source pins: the tools ----------
     val doors = src("NovaChatDoors.kt")
     check("doors: build_app tool stands", doors.contains("fun buildAppTool("))
+    check("doors: build_app guides app creation before packaging",
+        NovaChatDoors.BUILD_APP_DESC.contains("APP-CREATION WORKFLOW") &&
+            NovaChatDoors.BUILD_APP_DESC.contains("implement the requested app") &&
+            NovaChatDoors.BUILD_APP_DESC.contains("retry at most once"))
     check("doors: verify_signed_app tool stands", doors.contains("fun verifySignedAppTool("))
     check("doors: the hand-off is composed from the core", doors.contains("NovaApkRoad.handoffText(facts)"))
     check("doors: the pending record key stands", doors.contains("\"apkRoadPending\""))

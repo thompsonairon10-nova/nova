@@ -116,18 +116,22 @@ object Defect9UpdateFixture {
 
         // ---------------------------------------------------- J: the judge
         check("J1 her package + newer is OK",
-            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145) == NovaUpdateCore.Judge.OK)
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145, "aa", "aa") == NovaUpdateCore.Judge.OK)
         check("J2 wrong package refused",
-            NovaUpdateCore.judgeStaged(144, "com.someone.else", 145) == NovaUpdateCore.Judge.WRONG_PACKAGE)
+            NovaUpdateCore.judgeStaged(144, "com.someone.else", 145, "aa", "aa") == NovaUpdateCore.Judge.WRONG_PACKAGE)
         check("J3 same version refused (could never install)",
-            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 144) == NovaUpdateCore.Judge.NOT_NEWER)
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 144, "aa", "aa") == NovaUpdateCore.Judge.NOT_NEWER)
         check("J4 older version refused",
-            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 143) == NovaUpdateCore.Judge.NOT_NEWER)
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 143, "aa", "aa") == NovaUpdateCore.Judge.NOT_NEWER)
         check("J5 unreadable archive refused",
-            NovaUpdateCore.judgeStaged(144, "", -1) == NovaUpdateCore.Judge.UNREADABLE)
+            NovaUpdateCore.judgeStaged(144, "", -1, "aa", "aa") == NovaUpdateCore.Judge.UNREADABLE)
         check("J6 refusals speak plainly",
             NovaUpdateCore.judgeRefusal(NovaUpdateCore.Judge.NOT_NEWER, 143, 144).contains("not newer") &&
                 NovaUpdateCore.judgeRefusal(NovaUpdateCore.Judge.WRONG_PACKAGE, 145, 144).contains("not a Nova update"))
+        check("J7 a different signer is refused",
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145, "aa", "bb") == NovaUpdateCore.Judge.WRONG_SIGNER)
+        check("J8 missing signer evidence is refused",
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145, "aa", null) == NovaUpdateCore.Judge.UNREADABLE)
 
         // ---------------------------------------------------- L: the ledger machine
         var ledger = NovaUpdateCore.Ledger()
@@ -229,6 +233,11 @@ object Defect9UpdateFixture {
         val glueSection = upd.substringAfter("\nobject NovaUpdate {", "")
         check("G7 the marker's only writer is the reconcile transition (the glue never constructs it)",
             glueSection.isNotEmpty() && !glueSection.contains("RoadProof(") && glueSection.contains("NovaUpdateCore.reconcile"))
+        check("G8 the update verifier requires and compares both signer certificate fingerprints",
+            upd.contains("installedIdentity?.signerSha256") &&
+                upd.contains("stagedIdentity?.signerSha256") &&
+                upd.contains("Judge.WRONG_SIGNER") &&
+                upd.contains("GET_SIGNING_CERTIFICATES"))
 
         finish()
     }

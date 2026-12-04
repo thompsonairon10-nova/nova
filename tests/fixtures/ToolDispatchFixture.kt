@@ -20,8 +20,8 @@ import org.json.JSONObject
  *  - results carry real exit status + evidence;
  *  - a timeout ends the wait with status 124, never a
  *    fake result;
- *  - the builtins register and dispatch (files.list,
- *    jobs.create with idempotency, calls.list).
+ *  - the safe builtins register and dispatch (files.list,
+ *    calls.list); unsafe orphan handlers are not registered.
  *
  * Usage: ToolDispatchFixture <tempdir> <laneRoot>
  */
@@ -67,6 +67,30 @@ object ToolDispatchFixture {
         // ---------- unknown tool ----------
         val unknown = NovaToolRegistry.dispatch("no.such.tool", JSONObject(), NovaToolRegistry.ToolContext("c1", "test"))
         check("tool.unknown-refused", !unknown.ok && unknown.exitStatus == 3)
+
+        var permissionHandlerRan = false
+        NovaToolRegistry.register(
+            NovaToolRegistry.Registration(
+                name = "test.permission",
+                description = "A permission guarded test tool.",
+                inputSchema = NovaToolRegistry.schema("test.permission", "Test.", JSONObject(), null),
+                outputSchema = null,
+                permission = "android.permission.CAMERA",
+                timeoutMs = 1_000,
+                sideEffects = setOf(NovaToolRegistry.SideEffect.READ),
+                location = NovaToolRegistry.Location.ON_DEVICE,
+                cancellable = false,
+                handler = { _, _ ->
+                    permissionHandlerRan = true
+                    NovaToolRegistry.ToolResult(true, 0, "ran")
+                }
+            )
+        )
+        val missingPermissionContext = NovaToolRegistry.dispatch(
+            "test.permission", JSONObject(), NovaToolRegistry.ToolContext("c1", "test")
+        )
+        check("tool.permission-is-enforced-before-handler",
+            !missingPermissionContext.ok && missingPermissionContext.exitStatus == 1 && !permissionHandlerRan)
 
         // ---------- approval binding (test tool) ----------
         var ran = false
@@ -150,25 +174,15 @@ object ToolDispatchFixture {
 
         // ---------- builtins ----------
         NovaToolRegistry.registerBuiltins()
+        check("tool.builtins-safe-subset", setOf("files.list", "memory.search", "calls.list", "live.capture")
+            .all { NovaToolRegistry.registered(it) != null })
+        check("tool.no-untracked-linux-or-job-handler",
+            NovaToolRegistry.registered("linux.submit") == null &&
+                NovaToolRegistry.registered("jobs.create") == null)
         val listed = NovaToolRegistry.dispatch("files.list", JSONObject(), NovaToolRegistry.ToolContext("c1", "test"))
         check("tool.builtin-files-list", listed.ok && listed.exitStatus == 0 && listed.evidence.contains("held files: 0"))
-        val job1 = NovaToolRegistry.dispatch(
-            "jobs.create", JSONObject().put("key", "k1").put("kind", "test"),
-            NovaToolRegistry.ToolContext("c1", "test")
-        )
-        check("tool.builtin-jobs-create", job1.ok && job1.evidence.contains("QUEUED"))
-        val job2 = NovaToolRegistry.dispatch(
-            "jobs.create", JSONObject().put("key", "k1").put("kind", "test"),
-            NovaToolRegistry.ToolContext("c1", "test")
-        )
-        check("tool.builtin-jobs-idempotent", job2.ok && job1.evidence == job2.evidence)
         val calls = NovaToolRegistry.dispatch("calls.list", JSONObject(), NovaToolRegistry.ToolContext("c1", "test"))
-        check("tool.builtin-calls-list", calls.ok && calls.evidence.contains("call records: 0"))
-        val badJob = NovaToolRegistry.dispatch(
-            "jobs.create", JSONObject().put("kind", "test"),
-            NovaToolRegistry.ToolContext("c1", "test")
-        )
-        check("tool.builtin-jobs-requires-key", !badJob.ok && badJob.exitStatus == 3)
+        check("tool.builtin-calls-list", calls.ok && calls.evidence.contains("No handled-call records are stored") && calls.evidence.contains("does not place, handle, or record calls"))
 
         // ---------- source shape ----------
         val srcDir = File(lane, "project/src/com/nova/agent")
@@ -180,6 +194,10 @@ object ToolDispatchFixture {
         check("tool.src-approval-gate", regSrc.contains("NovaGate.awaitApproval"))
         check("tool.src-no-model-success", regSrc.contains("never model text") || regSrc.contains("never reported from"))
         check("tool.src-boot-wired", src("NovaMainActivity.kt").contains("NovaToolRegistry.registerBuiltins()"))
+        check("tool.chat-reaches-validated-dispatch",
+            src("NovaChat.kt").contains("\"registry\" -> runRegistryCall(ctx, args)") &&
+                src("NovaChat.kt").contains("NovaToolRegistry.dispatch(") &&
+                src("NovaChat.kt").contains("if (name !in allowed)"))
 
         println("ToolDispatchFixture: $checks checks, $failures failures")
         if (failures > 0) exitProcess(1)

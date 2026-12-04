@@ -78,7 +78,8 @@ object NovaDiagnose {
         val failingStep: String,
         val appVersion: String,
         val osVersion: String,
-        val deviceLabel: String
+        val deviceLabel: String,
+        val evidence: String = ""
     ) {
         fun toJson(): JSONObject = JSONObject()
             .put("errorText", errorText)
@@ -86,6 +87,7 @@ object NovaDiagnose {
             .put("appVersion", appVersion)
             .put("osVersion", osVersion)
             .put("deviceLabel", deviceLabel)
+            .put("evidence", evidence)
 
         companion object {
             fun fromJson(o: JSONObject): Symptom = Symptom(
@@ -93,7 +95,8 @@ object NovaDiagnose {
                 failingStep = o.optString("failingStep", ""),
                 appVersion = o.optString("appVersion", ""),
                 osVersion = o.optString("osVersion", ""),
-                deviceLabel = o.optString("deviceLabel", "")
+                deviceLabel = o.optString("deviceLabel", ""),
+                evidence = o.optString("evidence", "")
             )
         }
     }
@@ -547,6 +550,10 @@ object NovaDiagnose {
                         "${i + 1}. ${c.label} — predicts ${c.prediction} — ${c.verdict}"
                     }.joinToString("; ")
                 )
+            }
+            if (symptom.evidence.isNotBlank()) {
+                sb.append("\nObserved evidence (source and provenance are named inline): ")
+                    .append(symptom.evidence)
             }
             sb.append("\nTests: ")
             if (testsState.isEmpty()) {

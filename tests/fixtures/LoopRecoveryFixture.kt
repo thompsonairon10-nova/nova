@@ -98,8 +98,14 @@ object LoopRecoveryFixture {
         check(
             "target.cd-prefixed-command",
             NovaLoopRecovery.targetKeyOf(
-                "shell", args("command" to "cd nova-source-work && patch -p1 $f < strike-a.patch")
+                "shell", args("command" to "cd nova-source-work && patch -p1 com/nova/agent/NovaSelfMaintainDoor.kt < strike-a.patch")
             ) == f
+        )
+        check(
+            "target.explicit-cwd-qualifies-relative-file",
+            NovaLoopRecovery.targetKeyOf(
+                "shell", args("cwd" to "projects/nova", "command" to "patch -p1 src/Main.kt < fix.patch")
+            ) == "projects/nova/src/Main.kt"
         )
         check("method.patch", NovaLoopRecovery.methodKeyOf("shell", patchA) == "patch")
         check(
@@ -132,6 +138,12 @@ object LoopRecoveryFixture {
             "footprint.unresolved-is-unmeasured",
             NovaLoopRecovery.stateFootprint("shell", patchA) { null } == ""
         )
+        check(
+            "footprint.relative-file-is-qualified-by-cwd",
+            NovaLoopRecovery.stateFilesOf(
+                "shell", args("cwd" to "projects/nova", "command" to "kotlinc src/Main.kt")
+            ) == listOf("projects/nova/src/Main.kt")
+        )
 
         // ---------- failure classification ----------
         val failPatch1 =
@@ -151,6 +163,10 @@ object LoopRecoveryFixture {
             ) == ""
         )
         check("class.shell-ok", NovaLoopRecovery.failureKindOf(shellOk) == "")
+        val tailPermission = failPatch1 + "\nOutput tail: permission denied was printed by the compiler"
+        val tailTracker = NovaLoopRecovery.Tracker()
+        tailTracker.note("shell", patchA, "H0", "H0", tailPermission)
+        check("wall.shell-error-phrase-in-tail-still-counts", tailTracker.streakOf("shell", f) == 1)
         check(
             "class.identities-differ-across-errors",
             NovaLoopRecovery.failureIdentityOf(failPatch1) !=
@@ -251,6 +267,22 @@ object LoopRecoveryFixture {
             "fallback.same-error-twice-pivots",
             tr3.note("build_project", bpArgs, "", "", errB) is
                 NovaLoopRecovery.Tracker.Decision.Pivot
+        )
+
+        // A build can emit a different timestamped/log-tail each
+        // time it fails. Those diagnostics are not successful evidence
+        // and must not keep a repeated no-progress build alive.
+        val buildTracker = NovaLoopRecovery.Tracker()
+        val buildArgs = args("project" to "projects/clone", "type" to "debug")
+        val envFailure1 = "Build didn't finish — packaging script failed.\nmissing /usr/bin/env"
+        val envFailure2 = "Build didn't finish — packaging script failed.\nmissing /usr/bin/env\njob 42"
+        check(
+            "build.failure-log-is-not-new-evidence",
+            buildTracker.note("build_project", buildArgs, "", "", envFailure1) ==
+                NovaLoopRecovery.Tracker.Decision.Continue &&
+                buildTracker.note("build_project", buildArgs, "", "", envFailure2) is
+                NovaLoopRecovery.Tracker.Decision.Pivot &&
+                buildTracker.streakOf("build_project", "projects/clone") == 0
         )
 
         // ---------- new evidence reopens a closed approach ----------

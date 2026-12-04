@@ -73,10 +73,19 @@ object BotRegistryFixture {
         check("the founders stand under their pinned ids",
             NovaBotRegistry.bots(store).map { it.id } ==
                 listOf("backup", "checks", "fetch", "nudge", "storage", "wake"))
-        check("a founder files DEFINED at version 1",
+        check("Nudge founder starts as the inbound-message subscriber at version 1",
             NovaBotRegistry.bot(store, "nudge")?.let {
-                it.state == "DEFINED" && it.version == 1 && it.name == "Nudge Bot"
+                it.state == "RUNNING" && it.version == 1 && it.name == "Nudge Bot" &&
+                    it.definition.optString("triggerRoute") == NovaBotRegistry.ROUTE_INBOUND_MESSAGE
             } == true)
+        check("on-the-fly SMS watcher resolves to the shared SMS event route",
+            NovaBotRegistry.routeForTrigger(NovaBotRegistry.triggerForBrief("Create a bot to watch all SMS messages and nudge Nova")) == NovaBotRegistry.ROUTE_SMS)
+        check("supported generic arrival trigger resolves to notification route",
+            NovaBotRegistry.routeForTrigger("when a phone notification arrives") == NovaBotRegistry.ROUTE_NOTIFICATION)
+        check("email and missed-call triggers resolve to inbound-message route",
+            NovaBotRegistry.routeForTrigger("when an email or missed call arrives") == NovaBotRegistry.ROUTE_INBOUND_MESSAGE)
+        check("unknown event trigger remains manual instead of pretending to watch",
+            NovaBotRegistry.routeForTrigger("when a remote PC build completes") == NovaBotRegistry.ROUTE_MANUAL)
         check("the founders index stands with a line per bot",
             File(vault, "bots/index.md").isFile &&
                 File(vault, "bots/index.md").readText().lines().count { it.startsWith("- ") } == 6)
@@ -97,6 +106,8 @@ object BotRegistryFixture {
                 back.createdMs == greeter.createdMs && back.updatedMs == greeter.updatedMs &&
                 back.trigger == greeter.trigger && back.script == greeter.script &&
                 back.definition.toString() == greeter.definition.toString())
+        check("filed bots carry their resolved universal route",
+            greeter?.definition?.optString("triggerRoute") == NovaBotRegistry.ROUTE_MANUAL)
         check("a duplicate id is refused",
             NovaBotRegistry.fileBot(
                 store, greeterDesign, "say hello and name the day", "a new chat opens",

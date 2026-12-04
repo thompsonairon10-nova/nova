@@ -105,6 +105,9 @@ object NovaEngineWorkshopPage {
         form.addView(args, argsLp)
 
         NovaScreens.mutedText(act, form, "Some operations need fields such as a URL, project, target, or server in this JSON. The request runs through Nova's existing permission and approval checks.")
+        if (engine == NovaEngines.EngineId.DEBUGGER) {
+                NovaScreens.mutedText(act, form, "Debugger inputs: job_id reads that Linux terminal job's observed status and log; source_paths reads up to four relative files from Nova's carried source library; work_paths reads up to four relative files from a current-build, marker-verified source workshop; log_text supplies an unverified excerpt; session_id reviews a saved diagnosis or links a follow-up when you also provide a new task/evidence. Reads are bounded and likely secrets are redacted.")
+        }
         val dialog = AlertDialog.Builder(act)
             .setTitle("$title task")
             .setView(form)
@@ -114,22 +117,28 @@ object NovaEngineWorkshopPage {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val goal = task.text.toString().trim()
-                if (goal.isEmpty()) {
-                    task.error = "Enter a task first"
-                    return@setOnClickListener
-                }
+                val selectedOperation = operation.selectedItem?.toString() ?: operations.first()
                 val argumentText = args.text.toString().trim().ifEmpty { "{}" }
-                try {
+                val parsedArgs = try {
                     JSONObject(argumentText)
                 } catch (e: Exception) {
                     args.error = "Enter a JSON object, such as {}"
+                    return@setOnClickListener
+                }
+                val debugReview = engine == NovaEngines.EngineId.DEBUGGER &&
+                    selectedOperation == "diagnose" && parsedArgs.optString("session_id").isNotBlank()
+                val debugEvidence = engine == NovaEngines.EngineId.DEBUGGER &&
+                    selectedOperation == "diagnose" &&
+                    (parsedArgs.has("job_id") || parsedArgs.has("log_text") || parsedArgs.has("source_paths") || parsedArgs.has("work_paths"))
+                if (goal.isEmpty() && !debugReview && !debugEvidence) {
+                    task.error = "Enter a task, or pass session_id, job_id, source_paths, or work_paths in the debugger inputs"
                     return@setOnClickListener
                 }
                 val request = JSONObject()
                     .put("action", "run")
                     .put("engine", engine.name.lowercase())
                     .put("task", goal)
-                    .put("operation", operation.selectedItem?.toString() ?: operations.first())
+                    .put("operation", selectedOperation)
                     .put("arguments", argumentText)
                 dialog.dismiss()
                 act.show("chat")

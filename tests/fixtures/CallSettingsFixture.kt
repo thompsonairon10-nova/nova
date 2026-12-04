@@ -69,6 +69,7 @@ object CallSettingsFixture {
         check("settings.surface-not-active", voicesSrc.contains("No call-handling mode is active"))
         check("settings.surface-gated", voicesSrc.contains("NovaCallHandling.activeMode"))
         check("settings.surface-loopback-toggle", voicesSrc.contains("Live self-test (loopback)"))
+        check("settings.live-backend-limit-stated", voicesSrc.contains("no bundled native WebRTC engine") && voicesSrc.contains("private live backend cannot be paired from Settings"))
 
         println("CallSettingsFixture: $checks checks, $failures failures")
         if (failures > 0) exitProcess(1)

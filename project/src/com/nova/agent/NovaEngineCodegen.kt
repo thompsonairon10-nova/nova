@@ -1,9 +1,11 @@
 package com.nova.agent
 
 /**
- * NovaEngineCodegen — the CODE GENERATOR and DEPLOYMENT
- * engines as machinery (owner order 2026-12-02 05:52 EST:
- * real engines, real runtime, no fluff, no mockups).
+ * NovaEngineCodegen — a pure workflow specification retained
+ * for host-side fixtures. This object has no production caller.
+ * Shipped CODEGEN and DEPLOYMENT tasks run through
+ * NovaEngineWiring into the source-work and app-build doors;
+ * this helper must not be presented as their runtime engine.
  *
  * CODEGEN. She already had a real workshop (NovaSourceWork),
  * a real compile-check road (build 119 §E) and a real app
@@ -24,17 +26,16 @@ package com.nova.agent
  * standing gates on installing Nova herself are untouched
  * and outside this file's world.
  *
- * PURE: no Android Context. Ports are injected; fixtures
- * drive the real discipline over real temp-dir files.
+ * PURE: no Android Context. Ports are injected by fixtures
+ * over temp-dir files; this file does not perform production
+ * source edits, APK packaging, or publishing.
  */
 object NovaEngineCodegen {
 
     // ================= CODE GENERATOR =================
 
-    /** The workshop, as a port: write a file, compile-check
-     *  a file. Production binds her source workshop + the
-     *  compile-check road; the fixture binds a real temp-dir
-     *  workshop whose check runs a real syntax gate. */
+    /** The fixture workshop port: write a file and compile-check
+     *  a file against a temp-dir test workspace. */
     interface WorkshopPort {
         fun writeFile(path: String, content: String): Boolean
         fun compileCheck(path: String): CompileResult
@@ -134,24 +135,20 @@ object NovaEngineCodegen {
 
     // ================= DEPLOYMENT =================
 
-    /** Packaging, as a port: a project in, an artifact path
-     *  out (null = packaging failed). Production binds
-     *  NovaAppBuild / NovaApkRoad. */
+    /** The fixture packaging port: a test project in, artifact
+     *  path out (null = packaging failed). */
     fun interface PackagePort {
         fun packageProject(projectId: String): String?
     }
 
-    /** Verification, as a port: the artifact's real bytes.
-     *  Production binds the read-back SHA-256 road
-     *  NovaDeliver verifies with. */
+    /** Fixture verification reads the test artifact's bytes. */
     interface VerifyPort {
         fun sizeBytes(path: String): Long
         fun sha256(path: String): String?
     }
 
-    /** Publishing, as a port: an artifact in, a receipt id
-     *  out (null = publish failed). Production binds
-     *  NovaDeliver's verified publisher. */
+    /** Fixture publisher returns a synthetic receipt id for
+     *  the verified test artifact. */
     fun interface PublishPort {
         fun publish(path: String): String?
     }

@@ -135,6 +135,29 @@ object NovaCardRegistry {
         return out
     }
 
+    /** Build the unified decision-card rider from options
+     *  already parsed out of a real assistant message. The
+     *  caller stores it beside the message's stable id so the
+     *  renderer's tap answers that same message. */
+    fun decisionRider(question: String, options: List<String>): JSONObject? {
+        val clean = options.map { it.trim() }.filter { it.isNotEmpty() }
+        if (clean.size < 2) return null
+        return JSONObject()
+            .put("kind", "decision")
+            .put(
+                "payload",
+                JSONObject()
+                    .put("question", question.trim().ifEmpty { "Your call" })
+                    .put("options", JSONArray(clean))
+            )
+    }
+
+    /** True when this message's options are rendered by the
+     *  unified decision card; older stored messages continue
+     *  through the legacy options row. */
+    fun ownsDecisionRider(message: JSONObject): Boolean =
+        message.optJSONObject("card")?.optString("kind", "") == "decision"
+
     /** Which answer road a decision tap takes: the
      *  [[options:]] road when the card rides a host message,
      *  else a plain user message. */

@@ -177,6 +177,12 @@ object GroupBubbleFixture {
             "tabs.roster-nova-seat-not-doubled",
             membersPaired.count { it.id == "nova" } == 1
         )
+        val bots = mapOf("checks-bot" to "Checks Bot")
+        val membersWithBots = NovaGroupChat.dmMembers(shapes, true, bots)
+        check(
+            "tabs.roster-includes-enabled-bot-dm",
+            membersWithBots.map { it.id } == listOf("nova", "opencode", "bot-checks-bot", "agent-researcher")
+        )
 
         // ---------- the seam over a real vault round-trip ----------
         val storeDir = File(dir, "vault")
@@ -329,6 +335,7 @@ object GroupBubbleFixture {
         check("room.approvals-stands", mainSrc.contains("renderRoomAsks(body, shapes)"))
         check("room.mute-stands", mainSrc.contains("quiet: ON") && mainSrc.contains("quiet: off"))
         check("room.dm-roster-stands", mainSrc.contains("val dmRoster = NovaGroupChat.dmMembers("))
+        check("room.enabled-bots-offer-dm-tabs", mainSrc.contains("NovaChat.groupBotNames()") && mainSrc.contains("botNames"))
 
         // ---------- source shape: §GROUP-ICON ----------
         check("icon.artwork", mainSrc.contains("NovaUi.lineIcon(this, \"ic_tab_chat\", 15, hdrInk)"))

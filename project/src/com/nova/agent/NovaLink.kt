@@ -782,7 +782,7 @@ object NovaLink {
         val host = endpointHost()
         val port = endpointPort()
         val lead = when (doorState()) {
-            "CONNECTED" -> "Connected — the PC at $host:$port accepted Nova's proof and greeted her."
+            "CONNECTED" -> "Connected for presence only — the PC at $host:$port accepted Nova's proof and greeted her. This build does not carry jobs, files, or memory sync over this link."
             "PAIRED" -> "Paired with $host:$port — not connected right now."
             else -> "Not paired — scan the PC's pairing code to pair."
         }
@@ -969,7 +969,7 @@ object NovaLink {
         heldSession = session
         session.onDropped = { reason -> onHeldSessionDropped(session, reason) }
         old?.close()
-        val result = "Connected — the PC at $host:$port accepted Nova's proof and greeted her."
+        val result = "Connected for presence only — the PC at $host:$port accepted Nova's proof and greeted her. This build does not carry jobs, files, or memory sync over this link."
         recordOutcome(true, result, true)
         if (!session.isOpen()) {
             // The watcher saw the drop before the callback

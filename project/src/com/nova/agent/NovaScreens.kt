@@ -452,7 +452,7 @@ object NovaScreens {
         // states, and exports a case on his tap. Nothing
         // here promotes anything.
         section(act, inner, "Device proofs")
-        bodyText(act, inner, "Verification cases for builds, and the promotion ledger that records your decisions. Decisions are made in chat, on the case card — this page only shows and exports.")
+        bodyText(act, inner, "This page can display and export device-proof cases and the promotion ledger. This build does not create verification cases or submit them to the checker yet; no build is promoted from this page.")
         mutedText(act, inner, "Promotion gate tool: ${NovaLinux.gateToolState(act)} (tool version ${NovaLinuxCore.GATE_TOOL_VERSION})")
         val chain = NovaDeviceProofs.readLedger(storeDir)
         mutedText(
@@ -463,19 +463,26 @@ object NovaScreens {
         )
         val proofCases = NovaDeviceProofs.caseDirs(storeDir)
         if (proofCases.isEmpty()) {
-            mutedText(act, inner, "No verification cases yet. A case opens when a build's device-proof run is prepared; until one is decided, its build stays on hold.")
+            mutedText(act, inner, "No verification cases are stored. The app has no shipped producer for these cases, so a build cannot enter the device-proof promotion flow yet.")
         }
         for (caseDir in proofCases) {
             val buildName = caseDir.parentFile?.name ?: ""
             val reportId = caseDir.name
             bodyText(act, inner, "Case $reportId", 15f)
             val report = NovaPromotionGate.readCaseReport(caseDir)
-            val decisionLine = report?.optJSONObject("checker_result")?.optString("decision", "") ?: ""
+            val gateResult = report?.optJSONObject("gate_result")
+            val reportLine = when {
+                report == null -> "no report yet — the case stays HOLD"
+                gateResult == null -> "report exists; audit checker did not run — the case stays HOLD"
+                gateResult.optBoolean("promotable", false) ->
+                    "audit record passed; report decision remains ${report.optString("decision", "HOLD_DO_NOT_PROMOTE")}"
+                else -> "audit checker HOLD (${gateResult.optJSONArray("violations")?.length() ?: 0} violation(s))"
+            }
             val index = NovaDeviceProofs.derivedIndex(storeDir, NovaDeviceProofs.caseManifest(caseDir))
             mutedText(
                 act, inner,
                 "Build $buildName · derived state ${index.optString("build_state", "PENDING")}" +
-                    if (decisionLine.isNotEmpty()) " · checker report: $decisionLine" else " · no checker report yet — the case stays HOLD"
+                    " · $reportLine"
             )
             val parts = buildName.split("-", limit = 2)
             val caseVc = parts.getOrNull(0)?.toIntOrNull() ?: 0
@@ -1735,9 +1742,11 @@ object NovaScreens {
             actionButton(act, inner, "Add") {
                 val t = input.text.toString().trim()
                 if (t.isNotEmpty()) {
+                    val entry = JSONObject().put("id", novaNewId()).put("text", t)
+                        .put("ts", System.currentTimeMillis()).put("done", false)
+                        .put("links", JSONArray().put(NovaGrowthNotes.searchLinkFor(t)))
                     storeArray(key).put(
-                        JSONObject().put("id", novaNewId()).put("text", t)
-                            .put("ts", System.currentTimeMillis()).put("done", false)
+                        entry
                     )
                     NovaStore.saveNow()
                     act.show(kind)
@@ -1775,6 +1784,45 @@ object NovaScreens {
             val t = NovaUi.text(act, title, 14.5f, if (done) act.theme.muted else act.theme.text)
             texts.addView(t)
             if (sub.isNotEmpty()) texts.addView(NovaUi.text(act, sub, 12f, act.theme.muted))
+            if (kind == "ideas" || kind == "goals") {
+                val links = item.optJSONArray("links") ?: JSONArray().put(NovaGrowthNotes.searchLinkFor(title))
+                for (linkIndex in 0 until minOf(3, links.length())) {
+                    val link = links.optJSONObject(linkIndex) ?: continue
+                    val url = link.optString("url")
+                    if (!url.startsWith("https://")) continue
+                    val linkRow = LinearLayout(act)
+                    linkRow.orientation = LinearLayout.HORIZONTAL
+                    linkRow.gravity = Gravity.CENTER_VERTICAL
+                    linkRow.setPadding(0, NovaUi.dp(act, 6), 0, NovaUi.dp(act, 2))
+                    val imageUrl = link.optString("image")
+                    if (imageUrl.startsWith("https://")) {
+                        val imageKey = "url:" + imageUrl
+                        val bmp = act.cachedThreadImage(imageKey)
+                        if (bmp != null) {
+                            val thumb = ImageView(act)
+                            thumb.setImageBitmap(bmp)
+                            thumb.scaleType = ImageView.ScaleType.CENTER_CROP
+                            val thumbLp = LinearLayout.LayoutParams(NovaUi.dp(act, 42), NovaUi.dp(act, 42))
+                            thumbLp.rightMargin = NovaUi.dp(act, 9)
+                            linkRow.addView(thumb, thumbLp)
+                        } else {
+                            act.warmThreadImageUrl(imageUrl) {
+                                if (act.screen == kind) act.show(kind)
+                            }
+                        }
+                    }
+                    val linkText = LinearLayout(act)
+                    linkText.orientation = LinearLayout.VERTICAL
+                    val linkTitle = link.optString("title").ifEmpty { NovaWeb.hostOf(url) }
+                    linkText.addView(NovaUi.text(act, linkTitle, 12f, NovaTheme.vsLink(), bold = true))
+                    linkText.addView(NovaUi.text(act, NovaWeb.hostOf(url), 10.5f, act.theme.muted))
+                    linkRow.addView(linkText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    linkRow.setOnClickListener {
+                        try { act.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (_: Exception) { }
+                    }
+                    texts.addView(linkRow)
+                }
+            }
             r.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             if (editable) {
                 val toggle = NovaUi.text(act, if (done) "↩" else "✓", 16f, act.theme.text)

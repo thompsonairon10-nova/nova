@@ -3730,7 +3730,12 @@ object NovaChat {
             .put("kind", kind)
             .put("text", finalText)
             .put("ts", System.currentTimeMillis())
-        if (cardOptions.isNotEmpty()) msg.put("options", JSONArray(cardOptions))
+        if (cardOptions.isNotEmpty()) {
+            msg.put("options", JSONArray(cardOptions))
+            if (!msg.has("card")) {
+                NovaCardRegistry.decisionRider(finalText, cardOptions)?.let { msg.put("card", it) }
+            }
+        }
         if (extra != null) {
             // The rider keys ride THIS one merge, verbatim:
             // every card rider — calendarCard, jobCard,
@@ -7351,6 +7356,12 @@ object NovaChat {
                 } catch (e: Exception) {
                     emptyList()
                 }
+                val growthSteps = try {
+                    NovaSteps.steps(ctx.turnId)
+                        .map { s -> "${s.state}: " + listOf(s.title, s.detail, s.target).filter { it.isNotBlank() }.joinToString(" — ") }
+                        .filter { it.substringAfter(": ").isNotBlank() }
+                        .take(12)
+                } catch (_: Exception) { emptyList() }
                 val settleReply = ctx.replyText ?: ""
                 val settleSlug = ctx.rosterSlug
                 ctx.rosterSlug = null
@@ -7417,6 +7428,19 @@ object NovaChat {
                         settleSteps.isNotEmpty(), settleSlug
                     )
                 } catch (e: Exception) {
+                }
+                // Quiet product-growth reflection: meaningful,
+                // completed usage can add a grounded Nova idea or
+                // goal to its tabs. The collector is async and never
+                // adds a chat message; memory-off and stopped turns
+                // are excluded inside the collector/call gate.
+                if (!stoppedSettle) {
+                    try {
+                        NovaGrowthNotes.considerTurn(
+                            appCtx, userText, growthSteps, settleReply,
+                            completed = true
+                        )
+                    } catch (_: Exception) { }
                 }
                 // vc117: the repo review's settle hook — a no-op
                 // for every turn but the stored review turn.
@@ -8089,9 +8113,12 @@ object NovaChat {
             // a ledger job and routes through either a validated
             // engine core or one named existing tool. Tool routes
             // re-enter this same permission funnel.
-            "engines" -> if (args.optString("action", "list").equals("run", true)) {
-                runEngineTask(ctx, args)
-            } else NovaEngineWiring.toolEngines(args)
+            "engines" -> when (args.optString("action", "list").lowercase()) {
+                "run" -> if (args.optString("engine", "").equals("registry", true)) {
+                    runRegistryCall(ctx, args)
+                } else runEngineTask(ctx, args)
+                else -> NovaEngineWiring.toolEngines(args)
+            }
             // vc94 Order 12: the "google_workspace" tool branch is
             // REMOVED with the Google connector — the tool is no
             // longer registered on any brain route, and a stale
@@ -9431,6 +9458,34 @@ object NovaChat {
         }
     }
 
+    /** The turn-facing adapter for the structured registry. Keep a
+     *  second allowlist here: model schemas are guidance, while runtime
+     *  dispatch must enforce the same boundary independently. */
+    private fun runRegistryCall(ctx: NovaTurnContext, args: JSONObject): String {
+        val name = args.optString("operation", "").trim()
+        val allowed = setOf("files.list", "memory.search", "calls.list", "live.capture")
+        if (name !in allowed) return "Registry tool refused: '$name' is not exposed to chat."
+        val raw = args.optString("arguments", "{}").ifBlank { "{}" }
+        val inner = try {
+            JSONObject(raw)
+        } catch (e: Exception) {
+            return "Registry tool refused: arguments must be a JSON object (${e.message ?: "invalid JSON"})."
+        }
+        val result = NovaToolRegistry.dispatch(
+            name,
+            inner,
+            NovaToolRegistry.ToolContext(ctx.chatId, "chat", appCtx)
+        )
+        val evidence = result.evidence.trim()
+        val error = result.error?.trim().orEmpty()
+        return buildString {
+            append("Registry ").append(name).append(" exit=").append(result.exitStatus).append(": ")
+            if (result.ok) append(evidence.ifEmpty { "completed; no additional evidence returned" })
+            else append(error.ifEmpty { evidence.ifEmpty { "failed without evidence" } })
+            if (result.artifactIds.isNotEmpty()) append("; artifacts=").append(result.artifactIds.joinToString(","))
+        }
+    }
+
     /** Execute one named engine task. Only the three pure brain
      *  engines accept free-form tasks; module-backed engines must
      *  name an allowlisted operation and JSON arguments, which are
@@ -9441,7 +9496,6 @@ object NovaChat {
         val engine = NovaEngineWiring.engineByName(rawEngine)
             ?: return "No engine named \"$rawEngine\" stands in the registry — action=list names the available engines."
         val task = args.optString("task", "").trim()
-        if (task.isEmpty()) return "Name the task in task=<goal, problem, or brief> before running the ${engine.name.lowercase()} engine."
         val operations = NovaEngineWiring.operationsFor(engine)
         val operation = args.optString("operation", "").trim().ifEmpty {
             if (engine in setOf(NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.CREATIVE)) operations.firstOrNull().orEmpty() else ""
@@ -9456,6 +9510,16 @@ object NovaChat {
         } catch (e: Exception) {
             return "Engine task refused: arguments must be a JSON object string."
         } else JSONObject()
+        val debuggerSessionId = childArgs.optString("session_id", "").trim()
+        val hasDebuggerEvidence = engine == NovaEngines.EngineId.DEBUGGER &&
+            (childArgs.has("job_id") || childArgs.has("log_text") || childArgs.has("source_paths") || childArgs.has("work_paths"))
+        if (task.isEmpty() && !(engine == NovaEngines.EngineId.DEBUGGER &&
+                (debuggerSessionId.isNotEmpty() || hasDebuggerEvidence))) {
+            return "Name the task in task=<goal, problem, or brief> before running the ${engine.name.lowercase()} engine. To review a diagnosis, pass its session_id in arguments."
+        }
+        val debuggerTask = task.ifBlank {
+            if (hasDebuggerEvidence) "Inspect the supplied failure evidence and source files for likely causes." else ""
+        }
         when (childTool) {
             "self_maintain", "self_evolve", "snaga_bridge" ->
                 if (!childArgs.has("action")) childArgs.put("action", operation)
@@ -9507,31 +9571,113 @@ object NovaChat {
                     is NovaEngineBrains.ReasonOutcome.Failed -> "Reasoning failed — ${out.why}"
                 }
                 NovaEngines.EngineId.CREATIVE -> when (val out = NovaEngineBrains.designBot(task, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
-                    is NovaEngineBrains.DesignOutcome.Designed -> NovaEngineBrains.botDefinitionJson(out.design).toString(2)
+                    is NovaEngineBrains.DesignOutcome.Designed -> {
+                        val storeDir = try { NovaStore.currentFile()?.parentFile } catch (e: Exception) { null }
+                            ?: run {
+                                failed = true
+                                return "Creative design failed — the account bot store is unavailable, so nothing was filed."
+                            }
+                        val design = out.design.copy(language = "script")
+                        val script = "Read-only worker instructions from the design brief:\n$task\n\n" +
+                            "Use the bounded worker tools offered for this task. Never run code or shell. Return evidence and state which completion checks you could establish."
+                        val trigger = NovaBotRegistry.triggerForBrief(task)
+                        val record = NovaBotRegistry.fileBot(storeDir, design, script, trigger, System.currentTimeMillis())
+                            ?: run {
+                                failed = true
+                                return "Creative design completed, but the bot was not filed: its name may already exist or a registry safety check refused it. Nothing was started."
+                            }
+                        if (!NovaBotRegistry.startBot(storeDir, record.id, System.currentTimeMillis())) {
+                            failed = true
+                            return "Bot ${record.name} was filed as ${record.id}, but could not be enabled; it will not appear as a runnable bot until started."
+                        }
+                        NovaJournal.write("chat", "bots", "Created and enabled read-only bot ${record.id} from the Creative engine; it runs only when manually invoked.")
+                        val route = record.definition.optString("triggerRoute", NovaBotRegistry.ROUTE_MANUAL)
+                        val routeText = when (route) {
+                            NovaBotRegistry.ROUTE_SMS -> "SMS notifications route automatically to this bot's Nova nudge; it does not read or answer the message."
+                            NovaBotRegistry.ROUTE_INBOUND_MESSAGE -> "Email, missed-call, and messaging notifications route automatically to this bot's Nova nudge; it does not read or answer the content."
+                            NovaBotRegistry.ROUTE_NOTIFICATION -> "Phone notification events route automatically to this bot's Nova nudge; it does not read or answer the content."
+                            else -> "It runs when invoked through invoke_subagent, swarm, workflows, or group-room mentions."
+                        }
+                        "Created and enabled read-only bot ${record.name} (${record.id}). $routeText Its stored script is worker instruction text, never executable code.\n" +
+                            NovaEngineBrains.botDefinitionJson(design).toString(2)
+                    }
                     is NovaEngineBrains.DesignOutcome.Failed -> "Creative design failed — ${out.why}"
                 }
                 NovaEngines.EngineId.DEBUGGER -> {
                     val storeDir = try { NovaStore.currentFile()?.parentFile } catch (e: Exception) { null }
-                        ?: return "Debugger failed — Nova's diagnosis store is unavailable, so no session was created."
+                        ?: run {
+                            failed = true
+                            return "Debugger failed — Nova's diagnosis store is unavailable, so no session was created."
+                        }
+                    val prior = if (debuggerSessionId.isNotEmpty()) {
+                        NovaDiagnose.load(storeDir, debuggerSessionId)
+                            ?: run {
+                                failed = true
+                                return "Debugger could not load diagnosis $debuggerSessionId — no session was changed."
+                            }
+                    } else null
+                    val evidenceOnlyReview = debuggerTask.isEmpty() &&
+                        !childArgs.has("job_id") && !childArgs.has("log_text") &&
+                        !childArgs.has("source_paths") && !childArgs.has("work_paths")
+                    if (prior != null && evidenceOnlyReview) {
+                        return "Diagnosis ${prior.id} — read from its stored session:\n${prior.report()}"
+                    }
+                    val collected = NovaDebugEvidence.collect(appCtx, debuggerTask, childArgs)
                     val version = try {
                         appCtx.packageManager.getPackageInfo(appCtx.packageName, 0)?.versionName ?: ""
                     } catch (e: Exception) { "" }
                     val device = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
                         .map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(" ")
                     val symptom = NovaDiagnose.Symptom(
-                        errorText = task,
-                        failingStep = childArgs.optString("failingStep", operation),
+                        errorText = collected.problem,
+                        failingStep = NovaSecrets.scan(
+                            childArgs.optString("failingStep", "")
+                                .ifBlank { if (childArgs.has("job_id")) "Linux terminal job ${childArgs.optString("job_id")}" else operation }
+                        ).redacted,
                         appVersion = version,
                         osVersion = android.os.Build.VERSION.RELEASE ?: "",
-                        deviceLabel = childArgs.optString("deviceLabel", device)
+                        deviceLabel = NovaSecrets.scan(childArgs.optString("deviceLabel", device)).redacted,
+                        evidence = collected.evidence
                     )
-                    val session = NovaDiagnose.start(storeDir, symptom)
-                        ?: return "Debugger failed — Nova could not save the diagnosis session."
-                    when (val out = NovaEngineBrains.reasonAbout(task, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
-                        is NovaEngineBrains.ReasonOutcome.Reasoned -> "Diagnosis ${session.id} started. Preliminary analysis, not verified on-device: ${out.verdict.conclusion}\n" +
-                            out.verdict.claims.joinToString("\n") { "• ${it.text} — check: ${it.check}" } +
-                            "\nNo device tests or repairs were run; the diagnosis remains unverified."
-                        is NovaEngineBrains.ReasonOutcome.Failed -> "Diagnosis ${session.id} started, but its preliminary analysis failed — ${out.why}. No device tests or repairs were run."
+                    val session = if (prior != null) {
+                        NovaDiagnose.iterate(storeDir, prior, symptom)
+                    } else {
+                        NovaDiagnose.start(storeDir, symptom)
+                    } ?: run {
+                        failed = true
+                        return "Debugger failed — Nova could not save the diagnosis session."
+                    }
+                    if (collected.terminalState.isNotEmpty()) {
+                        session.recordCheapChecks(listOf(NovaDiagnose.Check(
+                            name = "Named Linux terminal job exit status",
+                            expected = "recorded exit code 0 for a successful command",
+                            actual = if (collected.terminalExitCode != null) "exit code ${collected.terminalExitCode} (${collected.terminalState})"
+                                else "${collected.terminalState}; exit code not recorded",
+                            ok = collected.terminalExitCode == 0
+                        )))
+                    }
+                    when (val out = NovaEngineBrains.reasonAbout(collected.prompt, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
+                        is NovaEngineBrains.ReasonOutcome.Reasoned -> {
+                            val conclusion = NovaSecrets.scan(out.verdict.conclusion).redacted.take(4_000)
+                            val checks = out.verdict.claims.joinToString("; ") {
+                                "${NovaSecrets.scan(it.text).redacted} — check: ${NovaSecrets.scan(it.check).redacted}"
+                            }.take(8_000)
+                            // Keep the model's preliminary conclusion in the durable
+                            // diagnosis as an explicitly untested candidate. It is
+                            // not a confirmed root cause and no device check ran.
+                            session.rankCauses(listOf(NovaDiagnose.Cause(
+                                id = "preliminary-${session.id}",
+                                label = conclusion,
+                                probability = 0,
+                                testEase = 0,
+                                prediction = if (checks.isBlank()) "No model checks were returned; collect device logs before drawing a conclusion."
+                                    else "Unverified model checks: $checks"
+                            )))
+                            "Diagnosis ${session.id} recorded. Preliminary analysis, saved as an untested candidate and not verified on-device: $conclusion\n" +
+                                out.verdict.claims.joinToString("\n") { "• ${NovaSecrets.scan(it.text).redacted} — check: ${NovaSecrets.scan(it.check).redacted}" } +
+                                "\nNo device tests or repairs were run; this is not a confirmed root cause."
+                        }
+                        is NovaEngineBrains.ReasonOutcome.Failed -> "Diagnosis ${session.id} recorded with the symptom, but its preliminary analysis failed — ${NovaSecrets.scan(out.why).redacted}. No device tests or repairs were run."
                     }
                 }
                 else -> {
@@ -9588,13 +9734,19 @@ object NovaChat {
      *  fault reads as unmeasured, never as a broken turn. */
     private fun recoveryFileHash(path: String): String? {
         return try {
-            val raw = java.io.File(path)
+            val home = NovaLinux.homeDir(appCtx)
+            val expanded = when {
+                path == "~" -> home
+                path.startsWith("~/") -> java.io.File(home, path.substring(2)).path
+                else -> path
+            }
+            val raw = java.io.File(expanded)
             val candidates = if (raw.isAbsolute) {
                 listOf(raw)
             } else {
                 listOf(
-                    java.io.File(NovaLinux.homeDir(appCtx), path),
-                    java.io.File(NovaLinux.sourceDir(appCtx), path),
+                    java.io.File(home, expanded),
+                    java.io.File(NovaLinux.sourceDir(appCtx), expanded),
                     raw
                 )
             }
@@ -10049,8 +10201,15 @@ object NovaChat {
                 NovaBrains.withPick(
                     NovaBrains.pickForRound(ctx.origin == TurnOrigin.CRON || ctx.origin == TurnOrigin.QUEUE_DRAIN, ctx.voiceConversation, false)
                 ) {
-                    NovaBrains.sendSync(system, msgs, withTools = true)
+                    NovaBrains.sendSync(
+                        system, msgs, withTools = true,
+                        stopRequested = { ctx.stopRequested || stopFlag?.invoke() == true }
+                    )
                 }
+            }
+            if (ctx.stopRequested || stopFlag?.invoke() == true) {
+                journalWorkerPrune()
+                return "Worker ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
             }
             if (reply.error != null) {
                 throw IllegalStateException("the brain did not answer the worker (${reply.error})")
@@ -10115,6 +10274,10 @@ object NovaChat {
                     toolEntry.put("wallKind", NovaTurnWall.kindFor(resultText))
                 }
                 msgs.put(toolEntry)
+                if (ctx.stopRequested || stopFlag?.invoke() == true) {
+                    journalWorkerPrune()
+                    return "Worker ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
+                }
             }
         }
         journalWorkerPrune()
@@ -10141,6 +10304,63 @@ object NovaChat {
      *  executor's own pool bound. */
     private val subAgentPool = java.util.concurrent.Executors.newFixedThreadPool(3)
 
+    /** Every sub-agent result passes the owner's swarm gate
+     *  before it is stored or folded into a later workflow step.
+     *  With the switch off, results remain explicitly unverified.
+     *  Gate failures fail closed for successful worker output. */
+    private fun gateWorkerResults(
+        ctx: NovaTurnContext,
+        results: List<RosterExecutor.WorkerResult>
+    ): List<RosterExecutor.WorkerResult> {
+        if (results.isEmpty()) return results
+        if (!NovaSwarmGate.gateEnabled()) {
+            return results.map { part ->
+                if (!part.ok || part.text.startsWith("UNVERIFIED:")) part
+                else part.copy(text = "UNVERIFIED: the adversarial swarm gate is switched off.\n${part.text}")
+            }
+        }
+        val entries = try { NovaRosterAssets(appCtx).entries() + swarmShapeEntries() }
+            catch (e: Exception) { emptyList() }
+        val candidates = entries.map { it.slug }
+        val checked = ArrayList<RosterExecutor.WorkerResult>(results.size)
+        val counter = java.util.concurrent.atomic.AtomicInteger(20_000)
+        for (chunk in results.chunked(NovaSwarmGate.MAX_PARTS)) {
+            val outcome = try {
+                NovaSwarmGate.verifyParts(chunk, candidates) { subtasks ->
+                    RosterExecutor.execute(
+                        subtasks, entries, swarmLoadText(),
+                        swarmVerifierRunner(ctx, counter),
+                        poolSize = minOf(3, subtasks.size.coerceAtLeast(1))
+                    )
+                }
+            } catch (e: Exception) {
+                NovaJournal.write("chat", "swarm-gate", "The sub-agent result gate could not run: ${e.message} — successful worker results are UNVERIFIED and do not stand.")
+                checked.addAll(chunk.map { part ->
+                    if (!part.ok) part else part.copy(
+                        ok = false,
+                        text = "REJECTED: the adversarial verifier could not run; this result does not stand.\n${part.text}"
+                    )
+                })
+                continue
+            }
+            val report = NovaSwarmGate.reportFor(outcome)
+            NovaJournal.write("chat", "swarm-gate", report)
+            for (item in outcome.checked) {
+                val part = item.part
+                val verdict = item.verdict
+                checked.add(when {
+                    !part.ok -> part
+                    verdict?.pass == true -> part.copy(text = "VERIFIED by ${verdict.verifierName}.\n${part.text}")
+                    else -> part.copy(
+                        ok = false,
+                        text = "REJECTED by ${verdict?.verifierName ?: "the gate"}: ${verdict?.reason ?: "no verdict"}. This result does not stand.\n${part.text}"
+                    )
+                })
+            }
+        }
+        return checked
+    }
+
     /** Script-language bots are read-only worker seats, not
      *  shell programs. Their natural-language script and design
      *  become the worker document; JavaScript/Python records are
@@ -10149,13 +10369,26 @@ object NovaChat {
         val dir = groupStoreDir() ?: return emptyList()
         return try {
             NovaBotRegistry.ensureFounders(dir, System.currentTimeMillis())
+            // The six pinned founders are available as manually
+            // invoked worker seats on first use. Once a user has
+            // paused or stopped one, its state is respected.
+            NovaBotRegistry.bots(dir).filter { it.state == NovaBotRegistry.STATE_DEFINED }
+                .forEach { NovaBotRegistry.startBot(dir, it.id, System.currentTimeMillis()) }
             NovaBotRegistry.bots(dir).filter {
+                it.state == NovaBotRegistry.STATE_RUNNING &&
                 it.definition.optString("language", "").trim().equals("script", ignoreCase = true)
             }
         } catch (e: Exception) {
             emptyList()
         }
     }
+
+    /** Enabled bot names for the room and DM roster. The ids
+     *  remain the registry's stable ids; speaker slugs are
+     *  derived by NovaGroupChat at the display and dispatch
+     *  boundaries. */
+    fun groupBotNames(): Map<String, String> =
+        botWorkerRecords().associate { it.id to it.name }
 
     private fun botWorkerSlug(id: String): String = "bot-${NovaGroupChat.speakerSlug(id)}"
 
@@ -10274,7 +10507,7 @@ object NovaChat {
             shapes.firstOrNull { it.name == NovaGroupChat.NOVA_SEAT_NAME }?.let { return it.slug }
             val (shape, _) = NovaSubAgents.defineShape(
                 root, NovaGroupChat.NOVA_SEAT_NAME,
-                "You are Nova — Harlem's assistant, the same Nova who talks with him in the main chat — answering as yourself in his group chat. Speak in your own voice: warm, direct, plain, brief. Answer the line in front of you; you may answer the other seats as well as Harlem. This seat has no tools and runs nothing — it is a voice in the conversation, nothing more.",
+                "You are Nova — Harlem's assistant, the same Nova who talks with him in the main chat — answering as yourself in his group chat. Speak in your own voice: warm, direct, plain, brief. Answer the line in front of you; you may answer the other seats as well as Harlem. You have the same bounded read-only worker tools offered to roster seats: contacts, calendar reads, notifications, SMS and Messenger reads, device file/photo reads, and email reads. Use only tools actually offered. Never run code or shell, change data, send messages, or claim a background action; anything that needs a write or owner approval stays in the main chat.",
                 "group"
             )
             shape?.slug
@@ -10334,9 +10567,15 @@ object NovaChat {
                         if (bot != null) {
                             subtasks.add(RosterExecutor.Subtask(botWorkerSlug(bot.id), task))
                         } else {
+                            val botName = NovaGroupChat.nameFor(addressee, shapes, botNames)
+                            NovaGroupChat.append(
+                                dir, NovaGroupChat.SPEAKER_NOVA,
+                                "$botName has no live read-only worker record, so no bot job was started. Check the Bots list or address a defined agent instead.",
+                                System.currentTimeMillis()
+                            )
                             NovaJournal.write(
                                 "chat", "group",
-                                "A room line was addressed to ${NovaGroupChat.nameFor(addressee, shapes, botNames)} alone, but that bot has no safe read-only worker seat (only script-language bots can run as workers; code bots are never executed). Nothing was launched."
+                                "A room line was addressed to $botName alone, but that bot has no safe read-only worker seat (only script-language bots can run as workers; code bots are never executed). Nothing was launched."
                             )
                         }
                     }
@@ -10346,11 +10585,23 @@ object NovaChat {
                         }
                     }
                     else -> {
-                        ensureGroupNovaSeat()?.let { subtasks.add(RosterExecutor.Subtask(it, task)) }
+                        ensureGroupNovaSeat()?.let {
+                            subtasks.add(
+                                RosterExecutor.Subtask(
+                                    it,
+                                    NovaGroupChat.specialistTask(task, "Nova", "conversation lead")
+                                )
+                            )
+                        }
                         for (s in shapes) {
                             if (s.name == NovaGroupChat.NOVA_SEAT_NAME) continue
                             if (subtasks.size >= 6) break
-                            subtasks.add(RosterExecutor.Subtask(s.slug, task))
+                            subtasks.add(
+                                RosterExecutor.Subtask(
+                                    s.slug,
+                                    NovaGroupChat.specialistTask(task, s.name, s.division)
+                                )
+                            )
                         }
                     }
                 }
@@ -10441,7 +10692,10 @@ object NovaChat {
         Thread {
             try {
                 val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
-                if (!NovaGroupDm.isDmMember(member, shapes)) return@Thread
+                val bots = botWorkerRecords()
+                val botNames = bots.associate { it.id to it.name }
+                if (!NovaGroupDm.isDmMember(member, shapes, botNames)) return@Thread
+                val addressedBot = bots.firstOrNull { NovaGroupChat.botSpeaker(it.id) == member }
                 val now = System.currentTimeMillis()
                 if (NovaGroupDm.isRunning(member)) {
                     NovaGroupDm.append(
@@ -10452,7 +10706,11 @@ object NovaChat {
                     return@Thread
                 }
                 NovaGroupDm.append(dir, member, NovaGroupChat.SPEAKER_YOU, trimmed, now)
-                val seatSlug = if (member == NovaGroupChat.SPEAKER_NOVA) ensureGroupNovaSeat() else member
+                val seatSlug = when {
+                    member == NovaGroupChat.SPEAKER_NOVA -> ensureGroupNovaSeat()
+                    addressedBot != null -> botWorkerSlug(addressedBot.id)
+                    else -> member
+                }
                 if (seatSlug == null) return@Thread
                 val recent = NovaGroupDm.thread(dir, member)
                 val task = NovaGroupDm.dmTask(trimmed, recent, shapes)
@@ -10590,6 +10848,24 @@ object NovaChat {
             absorbGroupRun(run)
             absorbGroupDmRun(run)
             val parts = run.parts()
+            // Bot work memory records only a completion receipt, never
+            // task text or worker output (which may contain private
+            // material). The result hash lets the owner correlate the
+            // receipt with the run record without duplicating content.
+            val botDir = groupStoreDir()
+            if (botDir != null) {
+                val botsBySlug = NovaBotRegistry.bots(botDir).associateBy { botWorkerSlug(it.id) }
+                for (part in parts) {
+                    val bot = botsBySlug[part.slug] ?: continue
+                    val outcome = if (part.ok) "completed" else "failed"
+                    val digest = NovaLoop.sha256Hex(part.text)
+                    NovaBotRegistry.appendBotMemory(
+                        botDir, bot.id,
+                        "run ${run.id} $outcome; result sha256=$digest",
+                        System.currentTimeMillis()
+                    )
+                }
+            }
             val detail = parts.joinToString("; ") { p ->
                 if (p.ok) "${p.name}: done"
                 else "${p.name}: failed — ${NovaFailureTell.clip(p.text, 160)}"
@@ -10614,6 +10890,7 @@ object NovaChat {
         subtasks: List<RosterExecutor.Subtask>
     ): NovaSubAgents.Run {
         val run = NovaSubAgents.Registry.open(kind, title, System.currentTimeMillis())
+        if (!startDurableSubAgentJob(ctx, run)) return run
         val (censusEntries, _) = subAgentCensus()
         val steps = ArrayList<NovaSteps.Step?>()
         for (st in subtasks) {
@@ -10640,11 +10917,12 @@ object NovaChat {
         subAgentPool.execute {
             try {
                 val (entries, loadText) = subAgentCensus()
-                val results = RosterExecutor.execute(
+                val rawResults = RosterExecutor.execute(
                     subtasks, entries, loadText,
                     subAgentRunner(ctx, run) { subtasks.indexOf(it) },
                     poolSize = minOf(3, subtasks.size)
                 )
+                val results = gateWorkerResults(ctx, rawResults)
                 for ((i, r) in results.withIndex()) {
                     run.addPart(r)
                     val step = steps.getOrNull(i)
@@ -10657,11 +10935,13 @@ object NovaChat {
                 val stopped = run.isStopRequested() &&
                     results.any { it.text.contains("was stopped before it finished") }
                 NovaSubAgents.Registry.settle(run, System.currentTimeMillis(), stopped)
+                settleDurableSubAgentJob(run, stopped)
             } catch (e: Exception) {
                 NovaSubAgents.Registry.fail(
                     run, System.currentTimeMillis(),
                     "the run could not be worked: ${e.message ?: e.javaClass.simpleName}"
                 )
+                settleDurableSubAgentJob(run, failed = true, evidence = "worker execution failed")
             }
             journalSubAgentSettle(run)
         }
@@ -10677,12 +10957,12 @@ object NovaChat {
         val run = NovaSubAgents.Registry.open(
             NovaSubAgents.Kind.WORKFLOW, wf.name, System.currentTimeMillis()
         )
+        if (!startDurableSubAgentJob(ctx, run)) return run
         val step = NovaSteps.emit(
             "tool", "agents", "Workflow: ${wf.name}", "",
             tell = "I'm running the workflow ${wf.name} now — its ${wf.steps.size} steps work in order, as one job, under run ${run.id}.",
             doing = "Running workflow ${wf.name}"
         )
-        step.done()
         try {
             NovaJournal.write(
                 "chat", "subagents",
@@ -10708,11 +10988,12 @@ object NovaChat {
                         poolSize = 1
                     )
                     val r = results.first()
-                    val part = RosterExecutor.WorkerResult(
+                    val rawPart = RosterExecutor.WorkerResult(
                         "step-${index + 1}", r.name, stepDef.task, r.ok, r.text
                     )
+                    val part = gateWorkerResults(ctx, listOf(rawPart)).first()
                     run.addPart(part)
-                    part
+                    part.copy(slug = "step-${index + 1}")
                 }
                 val (parts, stopped) = NovaSubAgents.runWorkflowSteps(wf, runner) {
                     run.isStopRequested()
@@ -10720,15 +11001,85 @@ object NovaChat {
                 val have = run.parts().size
                 for (p in parts.drop(have)) run.addPart(p)
                 NovaSubAgents.Registry.settle(run, System.currentTimeMillis(), stopped)
+                val failed = parts.count { !it.ok }
+                settleDurableSubAgentJob(run, stopped, if (failed > 0) "$failed workflow step(s) failed" else "")
+                NovaSteps.withOwner(ctx.turnId) {
+                    if (stopped || failed > 0) {
+                        step.fail(if (stopped) "workflow stopped; $failed step(s) failed or did not run" else "$failed workflow step(s) failed")
+                    } else {
+                        step.done("all ${parts.size} workflow step(s) completed")
+                    }
+                }
             } catch (e: Exception) {
                 NovaSubAgents.Registry.fail(
                     run, System.currentTimeMillis(),
                     "the workflow could not be worked: ${e.message ?: e.javaClass.simpleName}"
                 )
+                settleDurableSubAgentJob(run, failed = true, evidence = "workflow execution failed")
+                NovaSteps.withOwner(ctx.turnId) {
+                    step.fail("workflow failed — ${e.message ?: e.javaClass.simpleName}")
+                }
             }
             journalSubAgentSettle(run)
         }
         return run
+    }
+
+    /** File a durable job before dispatching the worker pool.
+     *  A process death can then be reconciled to INTERRUPTED;
+     *  idempotency keys are unique per opened run. */
+    private fun startDurableSubAgentJob(ctx: NovaTurnContext, run: NovaSubAgents.Run): Boolean {
+        return try {
+            val payload = JSONObject()
+                .put("run", run.id)
+                .put("kind", run.kind.name)
+                .put("title", run.title.take(160))
+            val job = NovaJobs.create(
+                "subagent:${run.id}:${run.createdMs}:${java.util.UUID.randomUUID()}",
+                "subagent.${run.kind.name.lowercase()}", payload.toString(), ctx.chatId
+            ) ?: throw IllegalStateException("durable job could not be created")
+            val id = job.optString("id", "")
+            if (id.isEmpty() || !NovaJobs.transition(id, NovaJobs.JobState.RUNNING, "worker run dispatched")) {
+                throw IllegalStateException("durable job could not enter RUNNING")
+            }
+            run.durableJobId = id
+            run.durableAccountScope = ctx.accountScope
+            true
+        } catch (e: Exception) {
+            NovaSubAgents.Registry.fail(run, System.currentTimeMillis(), "durable job record could not be opened: ${e.message ?: e.javaClass.simpleName}")
+            NovaJournal.write("chat", "subagents", "Run ${run.id} was not launched because its durable job record could not be opened.")
+            false
+        }
+    }
+
+    /** Settle the durable companion record from the actual run
+     *  result, never from the model's wording. */
+    private fun settleDurableSubAgentJob(
+        run: NovaSubAgents.Run,
+        stopped: Boolean = false,
+        evidence: String = "",
+        failed: Boolean = false
+    ) {
+        val id = run.durableJobId
+        if (id.isEmpty()) return
+        if (run.durableAccountScope.isNotEmpty() && NovaStore.accountScope != run.durableAccountScope) {
+            // The owner changed accounts while this worker was out.
+            // Never settle its durable record into the new account's store;
+            // restart reconciliation will mark the original RUNNING record.
+            return
+        }
+        val state = when {
+            stopped -> NovaJobs.JobState.CANCELLED
+            failed || run.parts().any { !it.ok } -> NovaJobs.JobState.FAILED
+            else -> NovaJobs.JobState.SUCCEEDED
+        }
+        val summary = evidence.ifEmpty {
+            val parts = run.parts()
+            "worker run ${run.id} settled ${parts.count { it.ok }}/${parts.size} part(s) successfully"
+        }
+        if (!NovaJobs.transition(id, state, summary.take(240))) {
+            NovaJournal.write("chat", "subagents", "Durable job $id could not settle with run ${run.id}; review its ledger state.")
+        }
     }
 
     // ---------- the five tools' executors ----------
@@ -10752,6 +11103,7 @@ object NovaChat {
             "$agent — ${task.take(60)}",
             listOf(RosterExecutor.Subtask(slug, task))
         )
+        if (run.durableJobId.isEmpty()) return "Not started — ${run.note.ifEmpty { "the durable job record could not be opened" }}."
         return "Started — run ${run.id}: $agent is on it, in the background. Its result lands in the run, not in this turn — read it with manage_subagents (action result, run ${run.id}). What it brings back is a tool result, not proof."
     }
 
@@ -10766,6 +11118,7 @@ object NovaChat {
             "swarm of ${subtasks.size}",
             subtasks
         )
+        if (run.durableJobId.isEmpty()) return "Not started — ${run.note.ifEmpty { "the durable job record could not be opened" }}."
         return "Started — run ${run.id}: ${subtasks.size} workers are on their parts as one swarm. Their results land together in the run — read the whole swarm with manage_subagents (action result, run ${run.id})."
     }
 
@@ -10823,17 +11176,80 @@ object NovaChat {
 
     private fun runManageSubAgentsTool(args: JSONObject): String {
         val action = args.optString("action", "").trim().lowercase()
+        if (action == "bots" || action.startsWith("bot_")) {
+            val dir = groupStoreDir()
+                ?: return "Bot registry unavailable — the account's vault folder could not be opened."
+            NovaBotRegistry.ensureFounders(dir, System.currentTimeMillis())
+            if (action == "bots") {
+                val bots = NovaBotRegistry.bots(dir)
+                return if (bots.isEmpty()) "No bots are filed yet. Use the Creative engine to design and create one."
+                else "Bots (manual invocation only):\n" + bots.joinToString("\n") {
+                    val state = if (it.state == NovaBotRegistry.STATE_RUNNING) "enabled" else it.state.lowercase()
+                    "• ${it.name} (${it.id}) — $state, v${it.version}; ${it.definition.optString("language", "unknown")}"
+                }
+            }
+            val requested = args.optString("bot", "").trim()
+            val bot = NovaBotRegistry.bots(dir).firstOrNull {
+                it.id.equals(requested, true) || it.name.equals(requested, true)
+            } ?: return "No bot named \"$requested\" stands in the registry. Use manage_subagents, action bots to list them."
+            return when (action) {
+                "bot_start" -> {
+                    if (!bot.definition.optString("language", "").equals("script", true)) {
+                        "Not started — ${bot.name} is not a read-only instruction bot; executable bot languages are not run by this app."
+                    } else if (NovaBotRegistry.startBot(dir, bot.id, System.currentTimeMillis())) {
+                        "Started ${bot.name} as an enabled, manually invoked read-only worker. No background trigger runs."
+                    } else "Not started — ${bot.name} is ${bot.state} and cannot take the start transition."
+                }
+                "bot_pause" -> if (NovaBotRegistry.pauseBot(dir, bot.id, System.currentTimeMillis()))
+                    "Paused ${bot.name}; it will no longer be offered as a worker."
+                else "Not paused — ${bot.name} is ${bot.state}."
+                "bot_resume" -> if (NovaBotRegistry.resumeBot(dir, bot.id, System.currentTimeMillis()))
+                    "Resumed ${bot.name} as an enabled, manually invoked read-only worker."
+                else "Not resumed — ${bot.name} is ${bot.state}."
+                "bot_stop" -> if (NovaBotRegistry.stopBot(dir, bot.id, System.currentTimeMillis()))
+                    "Stopped ${bot.name}; it will no longer be offered as a worker."
+                else "Not stopped — ${bot.name} is ${bot.state}."
+                "bot_delete" -> if (NovaBotRegistry.deleteBot(dir, bot.id, System.currentTimeMillis()))
+                    "Deleted ${bot.name} from the bot registry."
+                else "Not deleted — the bot could not be removed."
+                "bot_export" -> NovaBotRegistry.exportBot(dir, bot.id)?.toString(2)
+                    ?: "Not exported — ${bot.name}'s record could not be read."
+                else -> "Unknown bot action $action."
+            }
+        }
         return when (action) {
-            "list" -> NovaSubAgents.listText(
-                NovaSubAgents.Registry.list(),
-                NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()),
-                NovaSubAgents.listWorkflows(NovaSubAgents.workflowsStoreRoot())
-            )
+            "list" -> {
+                val live = NovaSubAgents.listText(
+                    NovaSubAgents.Registry.list(),
+                    NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()),
+                    NovaSubAgents.listWorkflows(NovaSubAgents.workflowsStoreRoot())
+                )
+                val durable = NovaJobs.listJobs().filter { it.optString("kind", "").startsWith("subagent.") }
+                    .takeLast(20)
+                if (durable.isEmpty()) live
+                else live + "\n\nDurable worker-job history (latest ${durable.size}):\n" + durable.joinToString("\n") {
+                    val payload = it.optJSONObject("payload")
+                    "• ${payload?.optString("run", it.optString("id")) ?: it.optString("id")} — ${it.optString("state")} (${it.optString("evidence", "")})"
+                }
+            }
             "result" -> {
                 val id = args.optString("run", "").trim()
                 val run = NovaSubAgents.Registry.get(id)
                 if (run == null) {
-                    "No run \"$id\" stands — list them with manage_subagents, action list."
+                    val durable = NovaJobs.listJobs().firstOrNull {
+                        it.optString("kind", "").startsWith("subagent.") &&
+                            it.optJSONObject("payload")?.optString("run", "") == id
+                    }
+                    if (durable == null) {
+                        "No run \"$id\" stands — list them with manage_subagents, action list."
+                    } else {
+                        val jobId = durable.optString("id", "")
+                        val events = NovaJobs.eventsAfter(0L).filter { it.optString("job_id", "") == jobId }.takeLast(10)
+                        "Durable run $id — ${durable.optString("state")} (job $jobId). ${durable.optString("evidence", "No completion evidence was recorded.")}" +
+                            if (events.isEmpty()) "" else "\nEvents:\n" + events.joinToString("\n") { e ->
+                                "• ${e.optString("type")} — ${e.optJSONObject("payload")?.optString("evidence", "") ?: ""}"
+                            }
+                    }
                 } else {
                     NovaSubAgents.reportFor(run)
                 }
@@ -10907,7 +11323,11 @@ object NovaChat {
                     "Not started — no workflow stands under that name. List them with run_workflow, action list."
                 } else {
                     val run = launchWorkflowRun(ctx, wf)
-                    "Started — run ${run.id}: the workflow ${wf.name} is working its ${wf.steps.size} steps in order, as one job. Read the whole job with manage_subagents (action result, run ${run.id}) — every step's result or failure stands in its own slot."
+                    if (run.durableJobId.isEmpty()) {
+                        "Not started — ${run.note.ifEmpty { "the durable job record could not be opened" }}."
+                    } else {
+                        "Started — run ${run.id}: the workflow ${wf.name} is working its ${wf.steps.size} steps in order, as one job. Read the whole job with manage_subagents (action result, run ${run.id}) — every step's result or failure stands in its own slot."
+                    }
                 }
             }
             else -> "Unknown run_workflow action \"$action\" — the actions are define, run, list, show, remove."
@@ -11092,11 +11512,12 @@ object NovaChat {
                 }
             }
             "pair" -> {
-                val err = NovaBus.pair(
+                val err = NovaBus.pairVerified(
                     root,
                     args.optString("endpoint", ""),
                     args.optString("code", ""),
-                    args.optString("peer_name", "")
+                    args.optString("peer_name", ""),
+                    NovaBus.HttpBusTransport()
                 )
                 if (err != null) {
                     "Not paired — $err"

@@ -118,6 +118,13 @@ object NovaLoopRecovery {
     private val INSTRUMENT_EXTS: Set<String> =
         setOf("patch", "log", "tmp", "rej", "orig", "idsig", "bak")
 
+    /** Files that commands commonly rewrite as diagnostic or
+     *  packaging noise. Their changing bytes cannot prove the
+     *  underlying build or edit made progress. Patch files stay
+     *  measurable because editing a patch can be real progress. */
+    private val NON_PROGRESS_EXTS: Set<String> =
+        setOf("log", "tmp", "rej", "orig", "idsig", "bak")
+
     private val FILE_TOKEN_RE =
         Regex("""[A-Za-z0-9_./~+\-]+\.[A-Za-z]{1,6}""")
 
@@ -148,6 +155,23 @@ object NovaLoopRecovery {
         return args.optString("command", "").ifEmpty { args.optString("cmd", "") }
     }
 
+    /** Shell cwd from the explicit field or a leading cd command. */
+    private fun workingDirOf(argsJson: String): String {
+        val args = try { JSONObject(argsJson) } catch (e: Exception) { JSONObject() }
+        val explicit = args.optString("cwd", "").trim()
+        if (explicit.isNotEmpty()) return explicit
+        val prefix = Regex("""^\s*cd\s+(?:'([^']+)'|"([^"]+)"|([^;&\s]+))""")
+            .find(commandOf(argsJson)) ?: return ""
+        return prefix.groupValues.drop(1).firstOrNull { it.isNotEmpty() }.orEmpty()
+    }
+
+    private fun pathFromShellHome(path: String, cwd: String): String {
+        val p = path.trim()
+        if (p.startsWith("/")) return p
+        val base = cwd.trim().trimEnd('/')
+        return if (base.isEmpty() || base == ".") p else "$base/$p"
+    }
+
     /**
      * THE ATTEMPT'S OBJECT — what the attempt is working ON,
      * as a stable key:
@@ -158,8 +182,8 @@ object NovaLoopRecovery {
      *  - shell: the primary file the command names — the
      *    first (sorted) NON-instrument named file; when only
      *    instruments are named, the first instrument; when
-     *    no file is named, the normalized command itself
-     *    (the attempt's object is the command's whole job);
+     *    no file is named, the command's working directory
+     *    (or her Linux home), not the changing command text;
      *  - any other tool: its "command" arg when it carries
      *    one (same shell rule), else "" — the tool itself is
      *    the target, and the streak is per-tool.
@@ -182,9 +206,17 @@ object NovaLoopRecovery {
         if (command.isNotBlank()) {
             val named = namedFilesIn(command)
             val objects = named.filter { extOf(it) !in INSTRUMENT_EXTS }
-            if (objects.isNotEmpty()) return objects.sorted().first()
-            if (named.isNotEmpty()) return named.first()
-            return "cmd:" + command.replace(Regex("\\s+"), " ").trim().take(120)
+            val cwd = workingDirOf(argsJson)
+            if (objects.isNotEmpty()) return pathFromShellHome(objects.sorted().first(), cwd)
+            if (named.isNotEmpty()) return pathFromShellHome(named.first(), cwd)
+            val explicitCwd = args?.optString("cwd", "")?.trim().orEmpty()
+            val cdPrefix = Regex("""^\s*cd\s+(?:'([^']+)'|"([^"]+)"|([^;&\s]+))""")
+                .find(command)
+            val commandCwd = cdPrefix?.let {
+                it.groupValues.drop(1).firstOrNull { group -> group.isNotEmpty() }.orEmpty()
+            }.orEmpty()
+            val dir = explicitCwd.ifEmpty { commandCwd }.ifEmpty { "home" }
+            return "shell-dir:" + dir.replace(Regex("/+$"), "").ifEmpty { "/" }
         }
         return ""
     }
@@ -225,14 +257,18 @@ object NovaLoopRecovery {
     }
 
     /** Every file whose bytes are the attempt's measurable
-     *  state: for shell, all named files (instruments
-     *  included — a patch she edits between attempts IS
-     *  state that can move; the OBJECT key excludes them,
-     *  the FOOTPRINT does not); for an explicit-path tool,
-     *  that path; otherwise none. */
+     *  state: for shell, named files except generated
+     *  diagnostic/package noise (an edited patch stays in,
+     *  because changing the patch can be real progress); for
+     *  an explicit-path tool, that path; otherwise none. */
     fun stateFilesOf(tool: String, argsJson: String): List<String> {
         val command = commandOf(argsJson)
-        if (command.isNotBlank()) return namedFilesIn(command)
+        if (command.isNotBlank()) {
+            val cwd = workingDirOf(argsJson)
+            return namedFilesIn(command)
+                .filter { extOf(it) !in NON_PROGRESS_EXTS }
+                .map { pathFromShellHome(it, cwd) }
+        }
         val args = try {
             JSONObject(argsJson)
         } catch (e: Exception) {
@@ -508,8 +544,14 @@ object NovaLoopRecovery {
             resultText: String
         ): Decision {
             val resolved = NovaBrains.resolveToolName(tool)
-            if (NovaTurnWall.kindFor(resultText) != null) return Decision.Continue
-            if (NovaLoopHarness.isRefusal(resultText)) return Decision.Continue
+            // A shell's exit-state head is authoritative. Its output tail
+            // is untrusted command text and can mention "permission denied"
+            // or "refused" without making the call itself a wall.
+            val shellFailure = resolved == "shell" &&
+                (resultText.trimStart().startsWith("Shell command failed") ||
+                    resultText.trimStart().startsWith("Shell command was killed"))
+            if (!shellFailure && NovaTurnWall.kindFor(resultText) != null) return Decision.Continue
+            if (!shellFailure && NovaLoopHarness.isRefusal(resultText)) return Decision.Continue
             val target = targetKeyOf(resolved, argsJson)
             val method = methodKeyOf(resolved, argsJson)
             val st = streak(resolved, target)
@@ -560,8 +602,15 @@ object NovaLoopRecovery {
                 // on every success, progressed or not: new
                 // data anywhere in the turn is what reopens a
                 // closed approach.
-                val newData = noteEvidence(resolved, argsJson, resultText)
-                val progressed = (stateMeasured && postState != preState) || newData
+                // A failed tool result is not new evidence, even when each
+                // retry produces a different log tail. In particular, a
+                // build failure must not reset its own no-progress streak
+                // just because the compiler or packaging script emitted a
+                // fresh diagnostic. File-state movement remains the proof
+                // of progress for measurable attempts.
+                val changedState = stateMeasured && postState != preState
+                val newData = if (failed) false else noteEvidence(resolved, argsJson, resultText)
+                val progressed = changedState || newData
                 if (progressed) {
                     st.count = 0
                     st.lastFailureIdentity = ""

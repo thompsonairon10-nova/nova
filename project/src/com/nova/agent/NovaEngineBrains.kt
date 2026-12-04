@@ -438,7 +438,7 @@ object NovaEngineBrains {
         o.put("lifecycle", JSONArray(d.lifecycle))
         o.put("language", d.language)
         o.put("completionChecks", JSONArray(d.completionChecks))
-        o.put("authoredBy", "NovaCreativeEngine")
+        o.put("authoredBy", "NovaEngineBrains.designBot")
         return o
     }
 }

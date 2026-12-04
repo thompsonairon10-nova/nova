@@ -426,8 +426,8 @@ object NovaSettings {
             parts.joinToString(" · ") to NovaScreens.PillTone.INFO
         }
         "wallet" -> {
-            val n = NovaSettingsWallet.connectedCount()
-            "$n OF 4 CONNECTED" to if (n > 0) NovaScreens.PillTone.ON else NovaScreens.PillTone.OFF
+            val n = NovaSettingsWallet.keySavedCount()
+            "$n OF 4 KEYS SAVED" to if (n > 0) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
         }
         "credentials" -> {
             // A NON-mutating length read — the page's own

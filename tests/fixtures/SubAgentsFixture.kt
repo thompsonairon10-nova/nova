@@ -102,6 +102,25 @@ object SubAgentsFixture {
         check("define: list round-trips", listed.size == 1 && listed[0].instructions.startsWith("You read mail"))
         check("show: shapeFor finds it", NovaSubAgents.shapeFor(shapeRoot, "agent-mail-sleuth")?.name == "Mail Sleuth")
 
+        val vesperRoot = JSONObject()
+        check("Vesper: default GPT-style profile installs", NovaSubAgents.ensureVesper(vesperRoot))
+        val vesper = NovaSubAgents.shapeFor(vesperRoot, NovaSubAgents.VESPER_SLUG)
+        check(
+            "Vesper: named, editable read-only worker profile stands",
+            vesper?.name == "Vesper" && vesper.division == "Personal assistant" &&
+                vesper.instructions.contains("inside Nova") && vesper.instructions.contains("never")
+        )
+        check("Vesper: existing owner profile is preserved", !NovaSubAgents.ensureVesper(vesperRoot))
+        check(
+            "Vesper: resolves through the same worker entry",
+            vesper != null && NovaSubAgents.entryFor(vesper, 100).slug == NovaSubAgents.VESPER_SLUG
+        )
+        check(
+            "Vesper: group mention resolves to her named worker seat",
+            NovaGroupChat.addresseeOf("@Vesper, review this", NovaSubAgents.listShapes(vesperRoot), false) ==
+                NovaSubAgents.VESPER_SLUG
+        )
+
         val (reShape, _) = NovaSubAgents.defineShape(
             shapeRoot, "Mail Sleuth", "Second version of the document."
         )
@@ -476,6 +495,42 @@ object SubAgentsFixture {
             chatSrc.contains("RosterExecutor.execute(") &&
                 chatSrc.contains("runRosterWorker(") &&
                 chatSrc.contains("stopFlag = { run.isStopRequested() }")
+        )
+        check(
+            "needle: sub-agent and workflow outputs pass through the owner-controlled adversarial gate before settling",
+            chatSrc.contains("private fun gateWorkerResults(") &&
+                chatSrc.contains("NovaSwarmGate.verifyParts(chunk, candidates)") &&
+                chatSrc.contains("val results = gateWorkerResults(ctx, rawResults)") &&
+                chatSrc.contains("val part = gateWorkerResults(ctx, listOf(rawPart)).first()")
+        )
+        check(
+            "needle: launched worker and workflow runs have durable job records that settle from actual results",
+            chatSrc.contains("private fun startDurableSubAgentJob(") &&
+                chatSrc.contains("NovaJobs.create(") &&
+                chatSrc.contains("NovaJobs.transition(id, NovaJobs.JobState.RUNNING") &&
+                chatSrc.contains("private fun settleDurableSubAgentJob(") &&
+                chatSrc.contains("NovaJobs.JobState.SUCCEEDED") &&
+                chatSrc.contains("NovaJobs.JobState.FAILED")
+        )
+        check(
+            "needle: bot work memory records a private-data-safe receipt from real settled runs",
+            chatSrc.contains("NovaBotRegistry.appendBotMemory(") &&
+                chatSrc.contains("result sha256=\$digest") &&
+                chatSrc.contains("private fun journalSubAgentSettle(run: NovaSubAgents.Run)")
+        )
+        val workflowSource = chatSrc.substringAfter("private fun launchWorkflowRun(").substringBefore("// ---------- the five tools' executors ----------")
+        check(
+            "needle: workflow progress step settles after the asynchronous run, not at launch",
+            workflowSource.indexOf("subAgentPool.execute") >= 0 &&
+                workflowSource.indexOf("step.done(") > workflowSource.indexOf("subAgentPool.execute") &&
+                workflowSource.indexOf("step.fail(") > workflowSource.indexOf("subAgentPool.execute")
+        )
+        val rosterWorker = chatSrc.substringAfter("private fun runRosterWorker(")
+            .substringBefore("// ---------- the five tools' executors ----------")
+        check(
+            "needle: stop requests abort an in-flight model read and prevent later worker tool calls",
+            rosterWorker.contains("stopRequested = { ctx.stopRequested || stopFlag?.invoke() == true }") &&
+                rosterWorker.contains("if (ctx.stopRequested || stopFlag?.invoke() == true) {\n                journalWorkerPrune()")
         )
         val workerDoor = chatSrc.substringAfter("private fun executeWorkerToolInner")
             .substringBefore("private fun ")

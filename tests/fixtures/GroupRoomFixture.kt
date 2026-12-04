@@ -64,6 +64,10 @@ object GroupRoomFixture {
         check("participants overload carries you/nova/pc + a bot seat per bot + her agents",
             roster.map { it.id } == listOf(
                 "you", "nova", "pc", "bot-chief", "bot-scribe", "agent-researcher"))
+        val liveRoster = NovaGroupChat.participants(shapes, true, botNames)
+        check("live roster carries OpenCode and enabled bot seats",
+            liveRoster.map { it.id } == listOf(
+                "you", "nova", "pc", "opencode", "bot-chief", "bot-scribe", "agent-researcher"))
         check("botSpeaker slugs a bot id",
             NovaGroupChat.botSpeaker("chief") == "bot-chief")
         check("nameFor resolves a bot-<id> speaker to its display name",

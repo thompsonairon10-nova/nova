@@ -21,7 +21,7 @@ import java.io.File
  * the run at the named step; a short turn's unrun steps
  * counted, never dressed; a checkless claim refusing the
  * verdict; the stop gate (job STOPPED, no verdict port
- * exists on that road); the chat door (list / ledger-only start /
+ * exists on that road); the chat door (list / honest start refusal /
  * bounded run / stop /
  * ledger over the one registry); the source seams in
  * NovaChat + NovaBrains.
@@ -155,19 +155,21 @@ object EnginesWiringFixture {
         ok(NovaEngineWiring.operationsFor(NovaEngines.EngineId.SCHEDULER).isEmpty() &&
             NovaEngineWiring.operationsFor(NovaEngines.EngineId.ROUTER).isEmpty(),
             "scheduler and router remain internal services")
-        val started = NovaEngineWiring.toolCore("start", "planning", "", door, 1_100L)
+        val refusedStart = NovaEngineWiring.toolCore("start", "planning", "", door, 1_100L)
+        ok(refusedStart.contains("no engine job was started") && door.jobsFor(NovaEngines.EngineId.PLANNING).isEmpty(), "legacy start refuses without writing a fake RUNNING record")
+        val planJob = door.admit(NovaEngines.EngineId.PLANNING, 1_200L)!!
+        door.transition(planJob.jobId, NovaEngines.JobState.RUNNING, 1_200L, "fixture real task")
         val doorJobs = door.jobsFor(NovaEngines.EngineId.PLANNING)
-        ok(doorJobs.size == 1 && doorJobs[0].state == NovaEngines.JobState.RUNNING && started.contains(doorJobs[0].jobId), "start admits a RUNNING job and names its id")
-        ok(started.contains("ledger record"), "the start answer names what a registry job IS — no fake run")
-        ok(NovaEngineWiring.toolCore("start", "frobnicator", "", door, 1_200L).contains("No engine named"), "an unknown engine is refused, named")
         val ledgerRead = NovaEngineWiring.toolCore("ledger", "", "", door, 1_300L)
         ok(ledgerRead.contains(doorJobs[0].jobId) && ledgerRead.contains("running"), "the ledger reads the job back with its state")
         val stopped = NovaEngineWiring.toolCore("stop", "", doorJobs[0].jobId, door, 1_400L)
         ok(stopped.contains("Stopped") && doorJobs[0].state == NovaEngines.JobState.STOPPED, "stop settles the named job")
         ok(NovaEngineWiring.toolCore("stop", "", doorJobs[0].jobId, door, 1_500L).contains("already stands stopped"), "a settled job cannot be stopped twice — named")
-        NovaEngineWiring.toolCore("start", "browser", "", door, 1_600L)
-        NovaEngineWiring.toolCore("start", "tool-factory", "", door, 1_700L)
-        ok(door.jobsFor(NovaEngines.EngineId.TOOL_FACTORY).size == 1, "engine names resolve in their spoken form (tool-factory)")
+        val browserJob = door.admit(NovaEngines.EngineId.BROWSER, 1_600L)!!
+        door.transition(browserJob.jobId, NovaEngines.JobState.RUNNING, 1_600L, "fixture real task")
+        val factoryJob = door.admit(NovaEngines.EngineId.TOOL_FACTORY, 1_700L)!!
+        door.transition(factoryJob.jobId, NovaEngines.JobState.RUNNING, 1_700L, "fixture real task")
+        ok(NovaEngineWiring.engineByName("tool-factory") == NovaEngines.EngineId.TOOL_FACTORY, "engine names resolve in their spoken form (tool-factory)")
         val stopAll = NovaEngineWiring.toolCore("stop", "", "all", door, 1_800L)
         ok(stopAll.contains("Stopped 2 engine job(s)"), "stop-all stops every live job and counts them")
         val roundTrip = NovaEngines.EngineLedger.fromJson(door.toJson())
@@ -227,17 +229,58 @@ object EnginesWiringFixture {
         val brains = src("NovaBrains.kt")
         val wiring = src("NovaEngineWiring.kt")
         val workshop = src("NovaEngineWorkshopPage.kt")
+        val debugEvidence = src("NovaDebugEvidence.kt")
+        val context = src("NovaContext.kt")
         ok(chat.contains("NovaEngineWiring.onWorkCall(ctx, c.name)"), "NovaChat's work funnel carries the plan-gate seam")
         ok(chat.contains("NovaEngineWiring.onWorkResult(ctx, c.name, resultText)"), "NovaChat's work funnel carries the outcome seam")
         ok(chat.contains("NovaEngineWiring.onTurnSettle(ctx)"), "NovaChat's settle carries the verdict seam")
-        ok(chat.contains("\"engines\" -> if (args.optString(\"action\", \"list\").equals(\"run\", true))") &&
-            chat.contains("runEngineTask(ctx, args)") && chat.contains("else NovaEngineWiring.toolEngines(args)"),
-            "executeTool dispatches task runs and preserves registry actions")
+        ok(chat.contains("\"engines\" -> when (args.optString(\"action\", \"list\").lowercase())") &&
+            chat.contains("equals(\"registry\", true)") &&
+            chat.contains("runRegistryCall(ctx, args)") && chat.contains("runEngineTask(ctx, args)") &&
+            chat.contains("else -> NovaEngineWiring.toolEngines(args)"),
+            "executeTool dispatches task runs and validated registry adapters")
         ok(chat.contains("private fun runEngineTask(ctx: NovaTurnContext, args: JSONObject)") &&
             chat.contains("NovaEngineBrains.planFor(task") && chat.contains("NovaEngineBrains.reasonAbout(task") &&
             chat.contains("NovaEngineBrains.designBot(task") && chat.contains("NovaDiagnose.start(storeDir, symptom)") &&
             chat.contains("executeTool(ctx, child)"),
             "task runs use validated cores or re-enter the ordinary tool funnel")
+        ok(chat.contains("session.rankCauses(listOf(NovaDiagnose.Cause(") &&
+            chat.contains("saved as an untested candidate") &&
+            chat.contains("this is not a confirmed root cause"),
+            "debugger saves its model analysis as an explicitly untested diagnosis candidate")
+        ok(chat.contains("NovaDiagnose.load(storeDir, debuggerSessionId)") &&
+            chat.contains("prior.report()") &&
+            chat.contains("NovaDiagnose.iterate(storeDir, prior, symptom)") &&
+            workshop.contains("session_id reviews a saved diagnosis"),
+            "debugger can review a stored session or append a linked follow-up from the workshop")
+        ok(debugEvidence.contains("NovaLinux.pollTerm(ctx, jobId)") &&
+            debugEvidence.contains("NovaLinux.readTermLogTail(ctx, jobId, 120)") &&
+            debugEvidence.contains("NovaLinux.sourceDir(it)") &&
+            debugEvidence.contains("currentWorkshopDir(ctx)") &&
+            debugEvidence.contains("NovaSourceWorkCore.markerCurrent") &&
+            debugEvidence.contains("work_paths") &&
+            debugEvidence.contains("NovaSecrets.scan(text).redacted") &&
+            chat.contains("NovaDebugEvidence.collect(appCtx, debuggerTask, childArgs)") &&
+            chat.contains("session.recordCheapChecks(listOf(NovaDiagnose.Check("),
+            "debugger gathers real Linux job and source evidence, redacts it, and records observed exit status")
+
+        val debugRoot = File(args[0], "debug-evidence").apply { mkdirs() }
+        File(debugRoot, "Observed.kt").writeText("class Observed")
+        ok(NovaDebugEvidence.resolveSourceFile(debugRoot, "Observed.kt")?.isFile == true,
+            "debug evidence accepts a bounded relative source file")
+        ok(NovaDebugEvidence.resolveSourceFile(debugRoot, "../outside.kt") == null &&
+            NovaDebugEvidence.resolveSourceFile(debugRoot, "Observed.apk") == null &&
+            NovaDebugEvidence.resolveSourceFile(debugRoot, "C:/outside.kt") == null,
+            "debug evidence refuses traversal, binaries, and absolute paths")
+        val evidenceSession = NovaDiagnose.start(
+            debugRoot,
+            NovaDiagnose.Symptom("compile failed", "build", "test", "test", "fixture", "exit=1; error line observed")
+        )
+        val evidenceReload = evidenceSession?.let { NovaDiagnose.load(debugRoot, it.id) }
+        ok(evidenceReload?.symptom?.evidence == "exit=1; error line observed" &&
+            evidenceReload?.report()?.contains("Observed evidence") == true &&
+            evidenceSession?.let { NovaDiagnose.iterate(debugRoot, it, it.symptom.copy(errorText = "follow-up"))?.previousId == it.id } == true,
+            "diagnosis evidence survives save/load and follow-up sessions link to their parent")
         ok(wiring.contains("fun operationsFor(engine: NovaEngines.EngineId)") &&
             wiring.contains("fun toolFor(engine: NovaEngines.EngineId, operation: String)") &&
             wiring.contains("EngineId.SCHEDULER, NovaEngines.EngineId.ROUTER") &&
@@ -249,6 +292,15 @@ object EnginesWiringFixture {
             src("NovaSettings.kt").contains("NovaEngineWorkshopPage.page(act, inner, refresh)"),
             "the Cabinet opens the native engine workshop, with task forms routed through chat")
         ok(brains.contains("\"engines\"") && brains.contains("toolOaEngines()") && brains.contains("toolGEngines()"), "NovaBrains carries the door's name + both provider schemas")
+        ok(brains.contains("source_paths") && brains.contains("work_paths") && brains.contains("job_id") &&
+            brains.contains("session_id") && brains.contains("file my source diff") &&
+            brains.contains("compile check my source workshop"),
+            "engine descriptions advertise bounded evidence and the real source-workshop fix/check handoff")
+        ok(context.contains("Use your real capabilities") && context.contains("browser_job") &&
+            context.contains("phone_batch") && context.contains("self_drive") &&
+            context.contains("never ask him to paste passwords or codes into chat") &&
+            context.contains("do not give you Codex's hosted model"),
+            "Nova's system prompt routes tasks to shipped tools and names their real limits")
         ok(File(root, "project/src/com/nova/agent/NovaEngineWiring.kt").isFile, "the wiring stands as its own production file")
 
         if (failures == 0) {

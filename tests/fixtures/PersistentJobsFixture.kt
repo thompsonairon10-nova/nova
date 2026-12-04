@@ -96,9 +96,15 @@ object PersistentJobsFixture {
             return if (f.isFile) f.readText() else ""
         }
         val jobsSrc = src("NovaJobs.kt")
+        val activitySrc = src("NovaMainActivity.kt")
         check("jobs.src-states", listOf("QUEUED", "RUNNING", "WAITING_APPROVAL", "SUCCEEDED", "FAILED", "CANCELLED", "INTERRUPTED").all { jobsSrc.contains(it) })
         check("jobs.src-no-room", !jobsSrc.contains("androidx.room") && !jobsSrc.contains("RoomDatabase"))
         check("jobs.src-store-backed", jobsSrc.contains("NovaStore.mutate"))
+        check("jobs.src-startup-reconcile-after-account-store-load",
+            activitySrc.contains("NovaStore.initForAccount(filesDir, id)") &&
+                activitySrc.contains("reconcileJobsOnceForProcess(id)") &&
+                activitySrc.contains("NovaJobs.reconcileOnStart()") &&
+                activitySrc.contains("reconciledJobAccounts"))
         val storeSrc = src("NovaStore.kt")
         check("jobs.src-seeded", storeSrc.contains("\"jobs\"") && storeSrc.contains("\"events\"") && storeSrc.contains("\"callRecords\""))
 

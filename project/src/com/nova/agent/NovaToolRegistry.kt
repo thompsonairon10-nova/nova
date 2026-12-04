@@ -1,6 +1,7 @@
 package com.nova.agent
 
 import android.content.Context
+import android.content.pm.PackageManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -12,15 +13,16 @@ import java.util.concurrent.TimeoutException
  * vc225 (build 34) — LEG 3 TOOL DISPATCH (bundle
  * nova-setup/RUNTIME.md §Agent and tool execution).
  *
- * NovaToolRegistry: the ONE registry for structured tool
- * calls. Every tool records its name, input/output schema,
+ * NovaToolRegistry: the validated registry for the small
+ * set of structured adapters that have a safe, real runtime
+ * route. The ordinary Nova tools retain their established
+ * per-file dispatch until they are migrated deliberately.
+ * Each registered tool records its name, input/output schema,
  * required permission, timeout, side effects, execution
  * location and cancellation support — exactly the fields
- * the contract names. The existing per-file oaTool/gTool
- * delegates (built on NovaToolSchema) keep their shape;
- * this registry is where they are RECORDED with their
- * execution facts, so a dispatch can be validated,
- * approved and judged outside the model.
+ * the contract names. Existing per-file oaTool/gTool
+ * declarations keep their shape; this registry currently
+ * records only the four safe adapters registered below.
  *
  * Rules the registry keeps, from the bundle:
  *  - Arguments + identity are validated OUTSIDE the
@@ -198,6 +200,12 @@ object NovaToolRegistry {
         validateArgs(reg.inputSchema, args)?.let { problem ->
             return ToolResult(false, 3, "", error = "invalid arguments for $name: $problem")
         }
+        reg.permission?.let { permission ->
+            val app = ctx.ctx ?: return ToolResult(false, 1, "", error = "$name needs Android permission $permission, but no app context was supplied")
+            if (app.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                return ToolResult(false, 2, "", error = "$name refused: Android permission $permission has not been granted; no handler ran")
+            }
+        }
         if (reg.sideEffects.any { it in NEEDS_APPROVAL }) {
             val label = "$name ${args.toString().take(200)}"
             val verdict = try {
@@ -241,15 +249,13 @@ object NovaToolRegistry {
      * names, each reusing the adapter that already exists:
      *  - files.list: the in-hand held files (NovaInHandFiles)
      *  - memory.search: the vault's notes by kind (NovaMemoryVault)
-     *  - linux.submit: a remote job on her Linux (NovaLinux,
-     *    argument array, no shell interpolation)
-     *  - jobs.create: a durable job (NovaJobs)
-     *  - calls.list: the handled-call records (NovaCallRecords)
+     *  - calls.list: stored handled-call history only; no call is made or recorded here
      *  - live.capture: a consent-gated camera/screen capture
      *    (NovaLiveCapture)
-     * Handlers that need a Context refuse honestly without
-     * one. Call once at boot (and once in fixtures after
-     * [clearForTests]).
+     * The old linux.submit and jobs.create records are not
+     * registered: they bypass the shell funnel or create a job
+     * with no executor. Call once at boot (and once in fixtures
+     * after [clearForTests]).
      */
     fun registerBuiltins() {
         register(
@@ -314,83 +320,9 @@ object NovaToolRegistry {
         )
         register(
             Registration(
-                name = "linux.submit",
-                description = "Submit a command to Nova's Linux as a job (argument array — never shell interpolation).",
-                inputSchema = schema(
-                    "linux.submit", "Submit a Linux job.",
-                    JSONObject()
-                        .put("args", NovaToolSchema.arrOa("The command as an argument array."))
-                        .put("cwd", strProp("Working directory on the Linux side."))
-                        .put("jobId", strProp("The job id to track it under.")),
-                    listOf("args", "jobId")
-                ),
-                outputSchema = null,
-                permission = null,
-                timeoutMs = 30_000,
-                sideEffects = setOf(SideEffect.WRITE, SideEffect.EXTERNAL),
-                location = Location.LINUX_BRIDGE,
-                cancellable = true,
-                handler = { args, ctx ->
-                    val appCtx = ctx.ctx ?: return@Registration ToolResult(
-                        false, 1, "", error = "linux.submit needs an app context"
-                    )
-                    val arr = args.optJSONArray("args") ?: JSONArray()
-                    val argv = ArrayList<String>()
-                    for (i in 0 until arr.length()) argv.add(arr.optString(i))
-                    if (argv.isEmpty()) {
-                        return@Registration ToolResult(false, 3, "", error = "linux.submit needs at least one argument")
-                    }
-                    val jobId = args.optString("jobId")
-                    val cwd = args.optString("cwd", "")
-                    val line = joinArgs(argv)
-                    val execId = try {
-                        NovaLinux.submitTermCommand(appCtx, line, cwd, jobId)
-                    } catch (e: Exception) {
-                        return@Registration ToolResult(false, 1, "", error = "Linux submit failed: ${e.message}")
-                    }
-                    if (execId < 0) {
-                        return@Registration ToolResult(
-                            false, 1, "",
-                            error = "Linux would not start the job: ${NovaLinux.lastSendRefusal}"
-                        )
-                    }
-                    ToolResult(true, 0, "Linux job started (execution $execId, job $jobId) — completion is tracked under the job id, not assumed")
-                }
-            )
-        )
-        register(
-            Registration(
-                name = "jobs.create",
-                description = "Create a durable job (idempotent by key).",
-                inputSchema = schema(
-                    "jobs.create", "Create a durable job.",
-                    JSONObject()
-                        .put("key", strProp("Idempotency key — the same key returns the same job, never a duplicate."))
-                        .put("kind", strProp("What the job does."))
-                        .put("payload", strProp("The job's payload as JSON text.")),
-                    listOf("key", "kind")
-                ),
-                outputSchema = null,
-                permission = null,
-                timeoutMs = 10_000,
-                sideEffects = setOf(SideEffect.WRITE),
-                location = Location.ON_DEVICE,
-                cancellable = true,
-                handler = { args, _ ->
-                    val job = NovaJobs.create(
-                        args.optString("key"),
-                        args.optString("kind"),
-                        args.optString("payload", "{}")
-                    ) ?: return@Registration ToolResult(false, 1, "", error = "the job could not be created")
-                    ToolResult(true, 0, "job ${job.optString("id")} ${job.optString("state")} (key ${args.optString("key")})")
-                }
-            )
-        )
-        register(
-            Registration(
                 name = "calls.list",
-                description = "List the handled-call records (recording + transcript together).",
-                inputSchema = schema("calls.list", "List call records.", JSONObject(), null),
+                description = "Read stored handled-call history only. This operation does not place, handle, or record calls.",
+                inputSchema = schema("calls.list", "Read stored call history; this does not place or record calls.", JSONObject(), null),
                 outputSchema = null,
                 permission = null,
                 timeoutMs = 10_000,
@@ -399,7 +331,13 @@ object NovaToolRegistry {
                 cancellable = false,
                 handler = { _, _ ->
                     val records = NovaCallRecords.listRecords()
-                    ToolResult(true, 0, "call records: ${records.size} — " + records.take(5).joinToString("; ") { it.optString("sid", "?") })
+                    val summary = if (records.isEmpty()) {
+                        "No handled-call records are stored. This history reader does not place, handle, or record calls."
+                    } else {
+                        "Stored handled-call records: ${records.size} — " + records.take(5).joinToString("; ") { it.optString("sid", "?") } +
+                            ". This history reader does not place, handle, or record calls."
+                    }
+                    ToolResult(true, 0, summary)
                 }
             )
         )
@@ -425,10 +363,14 @@ object NovaToolRegistry {
                     if (!ok) {
                         return@Registration ToolResult(
                             false, 2, "",
-                            error = "capture refused: no consented live session is running for $kind"
+                            error = if (kind == "screen") {
+                                "screen capture refused: this build has no MediaProjection consent flow; no capture was requested"
+                            } else {
+                                "capture refused: no consented live camera session is running"
+                            }
                         )
                     }
-                    ToolResult(true, 0, "capture requested for $kind inside the consented live session — the capture itself completes through the session's consent flow")
+                    ToolResult(true, 0, "camera capture requested inside the consented live session")
                 }
             )
         )

@@ -20,7 +20,7 @@ import org.json.JSONObject
  * generates it with gates/gen_source_bundle.py).
  *
  * L1  The ingest files the whole library: counts per wing
- *     meet the shipped facts (documents, skills = 130,
+ *     meet the shipped facts (documents, skills = 131,
  *     tools = 681, languages = 11, layouts), and the report
  *     agrees with the notes on disk.
  * L2  Lookups resolve FROM THE INDEX: for a named tool, a
@@ -153,7 +153,7 @@ object VaultCompletenessFixture {
         check("L1 report agrees with disk", report.notes == notes.size, "report=${report.notes} disk=${notes.size}")
         check("L1 documents filed", notes.count { it.id.startsWith("lib-doc-") && !it.id.startsWith("lib-docindex-") } >= 61,
             "docs=${notes.count { it.id.startsWith("lib-doc-") }}")
-        check("L1 skills filed", notes.count { it.id.startsWith("lib-skill-") && !it.id.startsWith("lib-skillindex-") } == 130,
+        check("L1 skills filed", notes.count { it.id.startsWith("lib-skill-") && !it.id.startsWith("lib-skillindex-") } == 131,
             "skills=${notes.count { it.id.startsWith("lib-skill-") }}")
         check("L1 tools filed", notes.count { it.id.startsWith("lib-tool-") && !it.id.startsWith("lib-toolindex-") } == 681,
             "tools=${notes.count { it.id.startsWith("lib-tool-") }}")

@@ -127,12 +127,10 @@ object NovaBus {
      *  his hand, and his switch on. */
     fun roadOpen(root: JSONObject): Boolean = isPaired(root) && switchOn(root)
 
-    /** Pair with a PC endpoint. [endpoint] is the full
-     *  URL he gives her (the PC's bus address); [code] is
-     *  the pairing code the PC showed him — only its hash
-     *  is kept. Pairing does NOT open the road: the
-     *  switch stays as it stands (off, on a fresh pair).
-     *  Returns null on success, or the named refusal. */
+    /** Pure pairing-state proposal used by fixtures and
+     *  [pairVerified]. Production chat must use that verified
+     *  transport path; this helper alone does not prove a PC
+     *  answered. */
     fun pair(root: JSONObject, endpoint: String, code: String, peerName: String): String? {
         val ep = endpoint.trim()
         if (ep.isEmpty()) return "pairing needs the PC's bus address — the endpoint the PC shows. Nothing was paired."
@@ -148,6 +146,43 @@ object NovaBus {
         root.put("peerName", peerName.trim().take(60))
         root.put("peerManifest", JSONObject())
         root.put("lastSyncMs", 0L)
+        return null
+    }
+
+    /** Pair only after the named PC endpoint proves that it
+     *  speaks this protocol and accepts the code hash. State is
+     *  prepared off to the side, so a failed probe leaves the
+     *  current pairing untouched. */
+    fun pairVerified(
+        root: JSONObject,
+        endpoint: String,
+        code: String,
+        peerName: String,
+        transport: BusTransport
+    ): String? {
+        val proposed = try { JSONObject(root.toString()) } catch (e: Exception) { JSONObject() }
+        pair(proposed, endpoint, code, peerName)?.let { return it }
+        val ep = proposed.optString("endpoint", "")
+        val body = buildRequest(proposed, emptyList()).toString()
+        val peer = try {
+            JSONObject(transport.post(ep, body))
+        } catch (e: Exception) {
+            val why = (e.message ?: e.javaClass.simpleName).replace(code.trim(), "[redacted]").take(240)
+            return "the PC at $ep did not complete the pairing check: $why — nothing was paired."
+        }
+        if (peer.optString("protocol", "") != PROTOCOL || peer.optJSONObject("manifest") == null) {
+            return "the PC at $ep did not return a valid $PROTOCOL pairing response — nothing was paired."
+        }
+        proposed.put("peerManifest", peer.optJSONObject("manifest"))
+        val keys = root.keys()
+        val oldKeys = ArrayList<String>()
+        while (keys.hasNext()) oldKeys.add(keys.next())
+        oldKeys.forEach { root.remove(it) }
+        val proposedKeys = proposed.keys()
+        while (proposedKeys.hasNext()) {
+            val key = proposedKeys.next()
+            root.put(key, proposed.opt(key))
+        }
         return null
     }
 
@@ -224,9 +259,8 @@ object NovaBus {
      *  sends us). Returns null + the named reason on a
      *  bundle that does not read as this protocol. */
     fun parseBundle(json: JSONObject): Pair<JSONObject, List<BusNote>>? {
-        val proto = json.optString("protocol", "")
-        if (proto.isNotEmpty() && proto != PROTOCOL) return null
-        val manifest = json.optJSONObject("manifest") ?: JSONObject()
+        if (json.optString("protocol", "") != PROTOCOL) return null
+        val manifest = json.optJSONObject("manifest") ?: return null
         val arr = json.optJSONArray("notes") ?: JSONArray()
         val notes = ArrayList<BusNote>()
         for (i in 0 until arr.length()) {

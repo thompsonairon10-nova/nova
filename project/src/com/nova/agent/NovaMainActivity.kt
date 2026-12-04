@@ -209,6 +209,22 @@ class NovaMainActivity : Activity() {
 
         /** The live activity, for chat doors that must touch the UI (panel, pickers). */
         @Volatile var current: NovaMainActivity? = null
+
+        /** Durable jobs are reconciled once after this process loads
+         *  each account's store. Activity recreation must not mark jobs
+         *  interrupted while their background workers are still alive. */
+        private val reconciledJobAccounts = HashSet<String>()
+
+        @Synchronized
+        fun reconcileJobsOnceForProcess(accountId: String) {
+            if (accountId.isEmpty() || !reconciledJobAccounts.add(accountId)) return
+            try {
+                NovaJobs.reconcileOnStart()
+            } catch (e: Exception) {
+                reconciledJobAccounts.remove(accountId)
+                NovaLog.w("NovaJobs:startup", e)
+            }
+        }
     }
 
     lateinit var theme: NovaTheme.Tokens
@@ -1059,7 +1075,10 @@ class NovaMainActivity : Activity() {
         } catch (e: Exception) {
             emptyList()
         }
-        val members = NovaGroupChat.dmMembers(shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()))
+        val botNames = NovaChat.groupBotNames()
+        val members = NovaGroupChat.dmMembers(
+            shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()), botNames
+        )
         val dmByMember = HashMap<String, List<NovaGroupChat.Msg>>()
         for (p in members) {
             if (p.id == NovaGroupChat.SPEAKER_OPENCODE) continue
@@ -1099,7 +1118,10 @@ class NovaMainActivity : Activity() {
         } catch (e: Exception) {
             emptyList()
         }
-        val members = NovaGroupChat.dmMembers(shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()))
+        val botNames = NovaChat.groupBotNames()
+        val members = NovaGroupChat.dmMembers(
+            shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()), botNames
+        )
         val tabs = ArrayList<Pair<String?, String>>()
         tabs.add(null to "Group")
         for (p in members) tabs.add(p.id to p.name)
@@ -1143,7 +1165,8 @@ class NovaMainActivity : Activity() {
         groupInput?.hint = "Message the group…"
         groupSendBtn?.text = "Send"
         val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (e: Exception) { emptyList() }
-        val participants = NovaGroupChat.participants(shapes, NovaOpenCodeLink.seatLive())
+        val botNames = NovaChat.groupBotNames()
+        val participants = NovaGroupChat.participants(shapes, NovaOpenCodeLink.seatLive(), botNames)
         val msgs = try { NovaGroupChat.thread(dir) } catch (e: Exception) { emptyList() }
         body.removeAllViews()
         // BUILD 33 §GROUP-BUBBLE: the tab row stands at
@@ -1178,7 +1201,7 @@ class NovaMainActivity : Activity() {
                 )
                 val card = NovaUi.text(
                     this,
-                    NovaGroupChat.nameFor(job.member, shapes) + " — " + job.title + " · working",
+                    NovaGroupChat.nameFor(job.member, shapes, botNames) + " — " + job.title + " · working",
                     13f, jColor, bold = true
                 )
                 card.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 4), 0, NovaUi.dp(this, 4))
@@ -1194,7 +1217,7 @@ class NovaMainActivity : Activity() {
         // BUILD 31 §GROUP-DM: the DM roster — the members
         // he can open a direct thread with, each a tappable
         // name in the member's own colour: Nova, her
-        // agents, and OpenCode while a pairing stands (its
+        // agents, enabled read-only bots, and OpenCode while a pairing stands (its
         // DM is pairing-gated — the seat switch does not
         // govern the DM road; the DM view's state line
         // names the link's standing from the probe). "You"
@@ -1205,7 +1228,7 @@ class NovaMainActivity : Activity() {
         // thread belongs to this room and lives nowhere
         // else (no menu door, no separate list).
         val dmRoster = NovaGroupChat.dmMembers(
-            shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot())
+            shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()), botNames
         )
         val dmRow = LinearLayout(this)
         dmRow.orientation = LinearLayout.HORIZONTAL
@@ -1277,7 +1300,7 @@ class NovaMainActivity : Activity() {
             body.addView(NovaUi.text(this, "No group conversation yet — say the first word below and Nova and her agents answer here, each under their own name.", 13f, theme.muted))
         }
         for (m in msgs) {
-            val name = NovaGroupChat.nameFor(m.speaker, shapes)
+            val name = NovaGroupChat.nameFor(m.speaker, shapes, botNames)
             val color = android.graphics.Color.rgb(
                 (NovaGroupChat.colorFor(m.speaker) shr 16) and 0xFF,
                 (NovaGroupChat.colorFor(m.speaker) shr 8) and 0xFF,
@@ -1444,15 +1467,17 @@ class NovaMainActivity : Activity() {
      *  OpenCode member's thread is NovaOpenCodeDirect's
      *  (its session machinery; its state line names the
      *  link from the probe — dead named, never dressed);
-     *  Nova's and the agents' threads are NovaGroupDm's,
-     *  their lines landed from their own 1:1 runs. The
+     *  Nova's, agents', and enabled bots' threads are
+     *  NovaGroupDm's, their lines landed from their own
+     *  bounded read-only runs. The
      *  composer below routes to the open member's direct
      *  line while this view stands, and reads Stop while
      *  the OpenCode member's turn runs. */
     private fun refreshDmPanel(body: LinearLayout, scroll: android.widget.ScrollView, dir: java.io.File) {
         val member = groupPanelDm ?: return
         val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (e: Exception) { emptyList() }
-        val memberName = NovaGroupChat.nameFor(member, shapes)
+        val botNames = NovaChat.groupBotNames()
+        val memberName = NovaGroupChat.nameFor(member, shapes, botNames)
         body.removeAllViews()
         // BUILD 33 §GROUP-BUBBLE: the tab row stands at
         // the head of the panel body in the DM view too.
@@ -1483,7 +1508,7 @@ class NovaMainActivity : Activity() {
             body.addView(NovaUi.text(this, "No direct conversation yet — your lines go to $memberName alone here, and its answers land under its own name.", 13f, theme.muted))
         }
         for (m in msgs) {
-            val name = NovaGroupChat.nameFor(m.speaker, shapes)
+            val name = NovaGroupChat.nameFor(m.speaker, shapes, botNames)
             val color = android.graphics.Color.rgb(
                 (NovaGroupChat.colorFor(m.speaker) shr 16) and 0xFF,
                 (NovaGroupChat.colorFor(m.speaker) shr 8) and 0xFF,
@@ -1943,6 +1968,11 @@ class NovaMainActivity : Activity() {
         // NovaMigration's header.)
         NovaMigration.runForAccountIfNeeded(this, id) {
             NovaStore.initForAccount(filesDir, id)
+            // Durable-job recovery: after the account's store is
+            // loaded, reconcile jobs left RUNNING by process death.
+            // This marks them INTERRUPTED for review; it never replays
+            // uncertain side effects.
+            reconcileJobsOnceForProcess(id)
             // vc118-A (Track C §7.2): seed userName from the
             // account registry's name — the login captured it
             // and, until now, nothing copied it. The seam
@@ -2030,8 +2060,8 @@ class NovaMainActivity : Activity() {
             NovaReseal.onAccountChanged(id, filesDir)
             // vc225 (build 34, LEG 3): the tool registry's
             // builtins register once the account store is
-            // loaded — one registry for every structured tool
-            // call (files/memory/Linux/jobs/calls/capture).
+            // loaded — the validated read/capture adapters
+            // exposed through the engines registry action.
             // Registration only records the tools; nothing
             // runs until a dispatch asks.
             NovaToolRegistry.registerBuiltins()
@@ -4417,18 +4447,13 @@ class NovaMainActivity : Activity() {
         // refused), it closes; it can never pose as live.
         // The same tick consumes a pending consented capture
         // request (Leg 5): a camera request fires the
-        // existing camera road; a screen request is named in
-        // the thread (the MediaProjection flow completes it
-        // on device) and the record is spent either way.
+        // existing camera road. Screen capture refuses until
+        // a MediaProjection consent flow exists.
         try {
             if (callPillOpen && (screen != "chat" || !NovaLiveService.isLive())) closeCallPill()
             val pendingCapture = NovaLiveCapture.takePending()
             if (pendingCapture != null) {
-                if (pendingCapture.optString("kind", "") == "camera") {
-                    startCameraCapture()
-                } else {
-                    NovaChat.surfaceNote("Screen capture was requested inside the live session — the screen-share flow completes it on your phone.")
-                }
+                if (pendingCapture.optString("kind", "") == "camera") startCameraCapture()
             }
         } catch (e: Exception) { }
         // The under-logo step line rides the same tick (lane
@@ -8613,10 +8638,13 @@ class NovaMainActivity : Activity() {
      *  Failure (unreachable, non-image, oversize) = the
      *  picture slot simply does not stand — never a
      *  placeholder, never a broken-image glyph. */
-    fun warmThreadImageUrl(url: String) {
+    fun warmThreadImageUrl(url: String, onReady: (() -> Unit)? = null) {
         if (!url.startsWith("https://")) return
         val key = "url:" + url
-        if (threadImageCache.get(key) != null) return
+        if (threadImageCache.get(key) != null) {
+            onReady?.let { runOnUiThread(it) }
+            return
+        }
         if (!threadImageWarming.add(key)) return
         Thread {
             try {
@@ -8658,6 +8686,7 @@ class NovaMainActivity : Activity() {
                                 if (bmp != null) {
                                     threadImageCache.put(key, bmp)
                                     if (screen == "chat") scheduleChatRender()
+                                    onReady?.let { runOnUiThread(it) }
                                 }
                             }
                         }
@@ -9269,7 +9298,7 @@ class NovaMainActivity : Activity() {
                 // record as her internal record — it no longer
                 // RENDERS under the note; the chat holds his
                 // words and her answers, nothing else.
-                addOptionsRow(wrap, m)
+                if (!NovaCardRegistry.ownsDecisionRider(m)) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card rides a note
                 // message (NovaCalendarDoor.postCard) — the
                 // card renders under the note's words.
@@ -9623,7 +9652,7 @@ class NovaMainActivity : Activity() {
                         }
                     }
                 }
-                addOptionsRow(wrap, m)
+                if (!NovaCardRegistry.ownsDecisionRider(m)) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card can also ride
                 // one of her own messages (the nova_calendar
                 // tool's "show" action) — same rider, same

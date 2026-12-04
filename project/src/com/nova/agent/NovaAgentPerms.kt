@@ -406,7 +406,7 @@ object NovaAgentPerms {
         // and reading a run's report change nothing; defining,
         // invoking, swarming, running and stopping are work.
         "define_subagent" to setOf("list", "show"),
-        "manage_subagents" to setOf("list", "result"),
+        "manage_subagents" to setOf("list", "result", "bots", "bot_export"),
         "run_workflow" to setOf("list", "show"),
         "self_evolve" to setOf("crossings", "status"),
         "self_view" to setOf("look", "shot"),
@@ -442,6 +442,16 @@ object NovaAgentPerms {
      *  front of this layer at the funnel. */
     fun requiredState(tool: String, argsJson: String): String {
         if (tool in READ_TOOLS) return STATE_READONLY
+        if (tool == "engines") {
+            val outer = try { JSONObject(argsJson) } catch (e: Exception) { JSONObject() }
+            val name = outer.optString("operation", "")
+            // The wrapper's exposed read handlers are read-only. Camera
+            // capture remains Edit because it crosses an external-device
+            // boundary and then goes through the registry's owner gate.
+            if (outer.optString("action", "").equals("run", true) &&
+                outer.optString("engine", "").equals("registry", true) &&
+                name in setOf("files.list", "memory.search", "calls.list")) return STATE_READONLY
+        }
         val action = actionOf(argsJson)
         when (tool) {
             "github" -> return if (action in NovaToolGithub.READ_OPS) STATE_READONLY else STATE_EDIT

@@ -42,7 +42,7 @@ object Vc92SkillsFixture {
 
         // ---- the tree on disk ----
         val skillFiles = skillsRoot.walkTopDown().filter { it.isFile && it.name == "SKILL.md" }.toList()
-        check("vc92: final library count is 130 (vc94 Order 12: the google-workspace skill left with its connector)", skillFiles.size == 130, "${skillFiles.size}")
+        check("vc92: final library count is 131 (vc94 Order 12: the google-workspace skill left with its connector; app-building added)", skillFiles.size == 131, "${skillFiles.size}")
         check("vc92: optional-skills root is gone (one library)", !File(assets, "optional-skills").exists())
         check("vc92: hermes-skills-index.json is gone", !File(assets, "hermes-skills-index.json").exists())
         val indexFile = File(assets, "nova-skills-index.json")

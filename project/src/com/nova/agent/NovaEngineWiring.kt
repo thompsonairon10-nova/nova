@@ -28,11 +28,9 @@ import org.json.JSONObject
  * and record; they never drive.
  *
  * F1 — THE CHAT TOOL DOOR. The `engines` tool addresses the
- * registry from chat: list the 18 engines, reserve a registry
- * seat, run an allowlisted task, stop a job (or all), read the ledger.
- * The door works the registry + ledger exactly as they stand;
- * a started job is a ledger record holding the engine's seat —
- * the reply names that plainly, never a fake run.
+ * registry from chat: list the 18 engines, run an allowlisted
+ * task, stop a real task job (or all), read the ledger. The
+ * legacy `start` action refuses without creating a fake record.
  *
  * STOP: a stopped turn settles its plan job STOPPED and makes
  * NO verdict call. The wiring never breaks a round: every shell
@@ -377,7 +375,7 @@ object NovaEngineWiring {
     }
 
     /** The `engines` tool's registry logic, pure over the ledger:
-     *  list / start / stop / ledger. Task execution is bound at
+     *  list / legacy start refusal / stop / ledger. Task execution is bound at
      *  NovaChat because it needs the live router and tool doors. */
     fun toolCore(action: String, engineName: String, jobId: String, ledger: NovaEngines.EngineLedger, nowMs: Long): String {
         return when (action.trim().lowercase()) {
@@ -391,16 +389,11 @@ object NovaEngineWiring {
                     if (live > 0) sb.append(" — ").append(live).append(" job(s) live")
                     sb.append('\n')
                 }
-                sb.append("Run a task with action=run, engine=<name>, operation=<supported operation>, task=<goal or problem>, and optional arguments=<JSON object>; start only records a seat. Stop with action=stop and job=<id> (or engine=<name>, or job=all).")
+                sb.append("Run a task with action=run, engine=<name>, operation=<supported operation>, task=<goal or problem>, and optional arguments=<JSON object>. Stop with action=stop and job=<id> (or engine=<name>, or job=all).")
                 sb.toString().trim()
             }
             "start" -> {
-                val engine = engineByName(engineName)
-                    ?: return "No engine named \"$engineName\" stands in the registry — action=list names all 18."
-                val job = ledger.admit(engine, nowMs)
-                    ?: return "The ${engine.name.lowercase()} engine is at its job cap (${NovaEngines.budgetFor(engine).maxConcurrent}) — its standing jobs finish or stop first."
-                ledger.transition(job.jobId, NovaEngines.JobState.RUNNING, nowMs, "started from chat")
-                "Started a registry job for the ${engine.name.lowercase()} engine: ${job.jobId}. It is a ledger record holding the engine's seat — the engine's machinery runs when her loop addresses it; stop it with action=stop, job=${job.jobId}."
+                "No engine job was started or recorded: starting needs a task to execute. Use action=run with engine=<name>, operation=<name>, and task=<goal> so the engine's real route runs."
             }
             "stop" -> {
                 if (jobId.trim().equals("all", ignoreCase = true)) {
@@ -438,7 +431,7 @@ object NovaEngineWiring {
                 }
                 sb.toString().trim()
             }
-            else -> "The engines door takes action=list, action=start (ledger only), action=run (engine=<name>, operation=<name>, task=<text>, optional arguments=<JSON object>), action=stop (job=<id>, engine=<name>, or job=all), or action=ledger."
+            else -> "The engines door takes action=list, action=run (engine=<name>, operation=<name>, task=<text>, optional arguments=<JSON object>), action=stop (job=<id>, engine=<name>, or job=all), or action=ledger. Legacy action=start is refused and creates no record."
         }
     }
 

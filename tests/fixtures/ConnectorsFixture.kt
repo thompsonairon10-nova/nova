@@ -57,7 +57,12 @@ object ConnectorsFixture {
         ok(NovaConnectors.TILES.first { it.id == "tiktok" }.disconnect == null && NovaConnectors.TILES.first { it.id == "whatsapp" }.disconnect == null, "the driving doors hold no credential (disconnect null)")
         ok(newIds.all { NovaConnectors.DESCRIPTIONS[it]?.isNotEmpty() == true }, "every new tile has its plain-words description")
         ok(newIds.all { NovaConnectors.TILE_COLORS.containsKey(it) }, "every new tile has its brand colour")
-        ok(NovaConnectors.DESCRIPTIONS["tiktok"]!!.contains("driven in its own app") && NovaConnectors.DESCRIPTIONS["whatsapp"]!!.contains("driven in its own app"), "the driving doors say driven-in-its-app plainly")
+        ok(NovaConnectors.DESCRIPTIONS["tiktok"]!!.contains("driver is not shipped") && NovaConnectors.DESCRIPTIONS["whatsapp"]!!.contains("driver is not shipped"), "TikTok and WhatsApp are not presented as connected without shipped drivers")
+        val tiktokSrc = src("NovaSettingsTikTok.kt")
+        val whatsappSrc = src("NovaSettingsWhatsApp.kt")
+        ok(tiktokSrc.contains("fun doorState(appInstalled: Boolean, accessibilityOn: Boolean): String = \"NOT_CONNECTED\"") &&
+            whatsappSrc.contains("fun doorState(appInstalled: Boolean, accessibilityOn: Boolean): String = \"NOT_CONNECTED\""), "both app-driving doors remain disconnected until their drivers ship")
+        ok(whatsappSrc.contains("connectorId = \"whatsapp\""), "WhatsApp card resolves its own connector tile")
         ok(googleIds.none { NovaConnectors.DESCRIPTIONS.containsKey(it) || NovaConnectors.TILE_COLORS.containsKey(it) }, "no Google description or brand colour remains (vc210 amendment)")
 
         println("== door verify parsers (truth tables) ==")

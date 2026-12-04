@@ -23,7 +23,8 @@ import java.nio.file.Files
  *    core's append (their lines arrive by their own
  *    roads); the member matrix (Nova and the shapes are
  *    DM members; you/pc/opencode are not, here); the
- *    per-member running set (one member running never
+ *    enabled bot workers can also take direct threads;
+ *    the per-member running set (one member running never
  *    marks another).
  *  - THE OPENCODE DM TURN (NovaOpenCodeDirect.turnCore
  *    over a fake transport): the prompt crosses to the
@@ -173,8 +174,11 @@ object GroupDmFixture {
         val shapes = listOf(
             NovaSubAgents.Shape("agent-researcher", "Researcher", "research", "dig")
         )
+        val bots = mapOf("checks-bot" to "Checks Bot")
         ok(NovaGroupDm.isDmMember("nova", shapes), "Nova is a DM member")
         ok(NovaGroupDm.isDmMember("agent-researcher", shapes), "an agent shape is a DM member")
+        ok(NovaGroupDm.isDmMember("bot-checks-bot", shapes, bots), "an enabled bot is a DM member")
+        ok(!NovaGroupDm.isDmMember("bot-paused-bot", shapes, bots), "a paused bot is not offered as a DM member")
         ok(!NovaGroupDm.isDmMember("opencode", shapes), "OpenCode is not this core's member (its own core carries it)")
         ok(!NovaGroupDm.isDmMember("pc", shapes), "the PC is not a DM member")
         ok(!NovaGroupDm.isDmMember("you", shapes), "he is not a DM member")
@@ -282,7 +286,9 @@ object GroupDmFixture {
         ok(act.contains("openDmView("), "the member tap opens the DM view")
         ok(act.contains("NovaOpenCodeDirect.sendFromPanel"), "the DM composer sends the OpenCode member down its own core")
         val chat = src("NovaChat.kt")
-        ok(chat.contains("fun postGroupDmMessage("), "NovaChat carries the DM road for Nova and the agents")
+        ok(chat.contains("fun postGroupDmMessage("), "NovaChat carries the DM road")
+        ok(chat.contains("addressedBot != null -> botWorkerSlug(addressedBot.id)"), "bot DMs route through their read-only worker seat")
+        ok(chat.contains("fun groupBotNames()"), "enabled bot identities are available to the room roster")
         ok(chat.contains("NovaGroupChat.addresseeOf("), "the room's fan-out reads the line's addressee")
     }
 }

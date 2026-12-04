@@ -204,6 +204,10 @@ object SelfMaintainFixture {
             check("M4 daemon off", s.contains("-Dkotlin.daemon.enabled=false"))
             check("M4 list input", s.contains("compile-list.txt"))
             check("M4 DONE grammar", s.contains("DONE exit=0") && s.contains("DONE exit=1"))
+            val doorSource = try { File(tree, "project/src/com/nova/agent/NovaSelfMaintainDoor.kt").readText() } catch (e: Exception) { "" }
+            check("M4 runtime stages closure sources and both compiler file lists before submit",
+                doorSource.contains("stageCompileInputs(lib, work, rec.compileFiles)") &&
+                    doorSource.contains("compile-list.txt") && doorSource.contains("compile-list-abs.txt"))
         }
 
         // ---- M5: harness scaffold ----

@@ -131,7 +131,7 @@ object NovaSlashRegistry {
         // vc218 §ENGINE-WIRING (F1): the engines door's
         // curation, added with the tool like every door
         // before it — it never stands raw in "More".
-        "engines" to Meta("engines", "Linux & building", "Her engines — the registry and its jobs", "Engines: {args}", "list, run, start, stop or ledger"),
+        "engines" to Meta("engines", "Linux & building", "Her engines — the registry and its jobs", "Engines: {args}", "list, run, stop or ledger"),
         // vc211 §J + §F-REVISED (RP-211-8/9): the marketing
         // + diff curation entries are OUT with their tools.
     )

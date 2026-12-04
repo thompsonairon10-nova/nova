@@ -172,12 +172,27 @@ object VcGatePromotionFixture {
             decisionWriters.joinToString(","))
         val gateFace = File(srcDir, "NovaPromotionGate.kt").readText(Charsets.UTF_8)
         check("l5.checker-never-writes-ledger", !gateFace.contains("appendEntry") && !gateFace.contains("answerPending"))
+        check(
+            "l5.report-command-matches-cli",
+            gateFace.contains("--json-out ${'$'}{q(reportJsonRelPath)}") &&
+                !gateFace.contains("--manifest ${'$'}{q(manifestRelPath)}") &&
+                gateFace.contains("reportMarkdownRelPath")
+        )
         val screens = File(srcDir, "NovaScreens.kt").readText(Charsets.UTF_8)
         check("l5.settings-read-only", screens.contains("\"Device proofs\"") && !screens.contains("answerPending"))
+        check("l5.no-fake-case-producer", screens.contains("does not create verification cases") && screens.contains("no shipped producer for these cases"))
+        check("l5.report-reader-matches-cli-schema", screens.contains("optJSONObject(\"gate_result\")") &&
+            screens.contains("report.optString(\"decision\", \"HOLD_DO_NOT_PROMOTE\")") && !screens.contains("checker_result"))
         val linux = File(srcDir, "NovaLinux.kt").readText(Charsets.UTF_8)
         check("l5.tool-leg-stands", linux.contains("ensureGateToolInstalled") && linux.contains("GATE_TOOL_UNAVAILABLE"))
         val proofs = File(srcDir, "NovaDeviceProofs.kt").readText(Charsets.UTF_8)
         check("l5.hold-wins-shape", proofs.contains("approval_actor_not_owner") && proofs.contains("SMOKE_PROVEN") && proofs.contains("chain_link_broken"))
+        val caseInput = JSONObject().put("case_id", "case-1")
+        val boundCase = NovaDeviceProofs.caseInputForStoredManifest(caseInput, JSONObject().put("legs", JSONArray()))
+        check("l5.stored-manifest-is-referenced", boundCase.optString("leg_manifest_path") == "leg-manifest.json")
+        val inlineCase = JSONObject(caseInput.toString()).put("leg_manifest", JSONObject().put("legs", JSONArray()))
+        check("l5.inline-manifest-is-preserved", NovaDeviceProofs.caseInputForStoredManifest(inlineCase, JSONObject()).has("leg_manifest") &&
+            !NovaDeviceProofs.caseInputForStoredManifest(inlineCase, JSONObject()).has("leg_manifest_path"))
 
         // ---- Leg 6: this build's leg manifest ----
         val manifestFile = File(laneRoot, "LEG-MANIFEST.json")

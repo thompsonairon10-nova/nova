@@ -441,6 +441,13 @@ public class NovaNotificationListener extends NotificationListenerService {
                     if (line.length() > 160) line = line.substring(0, 160);
                     NovaJournal.INSTANCE.write("notify-in", "captured", line);
                 } catch (Exception ignored) { }
+                // Universal bot trigger path: newly created bots
+                // bind to this typed notification event through
+                // their stored triggerRoute. The router receives
+                // metadata only and never reads/replies to content.
+                try {
+                    NovaBotRegistry.INSTANCE.onNotification(getApplicationContext(), rec);
+                } catch (Exception ignored) { }
             } else if ("updated".equals(outcome)) {
                 NovaStore.INSTANCE.saveSoon();
             }

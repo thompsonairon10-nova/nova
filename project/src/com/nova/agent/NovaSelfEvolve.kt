@@ -203,7 +203,7 @@ object NovaSelfEvolve {
      *  is her change-coherence census. */
     fun legsFor(rec: NovaSelfMaintain.Record): Legs {
         val compileLeg = when (rec.compileVerdict) {
-            "CLOSED_SET" -> "PASS"
+            "CLOSED_SET", "CLOSED_PASS" -> "PASS"
             "OPEN_WALL" -> "OPEN_WALL"
             else -> rec.compileVerdict
         }

@@ -258,6 +258,7 @@ class NovaHelper {
         run {
             val legs = NovaSelfEvolve.legsFor(record())
             checkEq("X3.closed.compile", "PASS", legs.compileLeg)
+            checkEq("X3.closed-pass.compile", "PASS", NovaSelfEvolve.legsFor(record(compileVerdict = "CLOSED_PASS")).compileLeg)
             checkEq("X3.closed.gates", "PASS", legs.gatesLeg)
             checkEq("X3.closed.coherence", "PASS", legs.coherenceLeg)
             val open = NovaSelfEvolve.legsFor(

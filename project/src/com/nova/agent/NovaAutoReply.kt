@@ -845,6 +845,10 @@ object NovaAutoReply {
             }
         }
         if (!journal(ctx, "sent", n, incoming, sent)) journalFailedNote(ctx)
+        // A confirmed send may reveal a capability gap or repeat
+        // use case. Reflect privately into Nova's tabs; never copy
+        // the sender, incoming text, or sent reply into that record.
+        try { NovaGrowthNotes.considerAutoReply(ctx, n.app, incoming, sent) } catch (_: Exception) { }
         try {
             NovaChat.surfaceNote("I replied on my own in ${n.app} to ${n.sender}: “$sent” — journaled verbatim.")
         } catch (e: Exception) {

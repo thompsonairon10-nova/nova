@@ -197,6 +197,10 @@ object AppBuildFixture {
             NovaChatDoors.toolOaBuildProject().getJSONObject("function").getString("name") == "build_project")
         check("I3 the Google declaration names build_project",
             NovaChatDoors.toolGBuildProject().getString("name") == "build_project")
+        check("I4 build_project guides app creation before packaging",
+            NovaChatDoors.BUILD_PROJECT_DESC.contains("APP-CREATION WORKFLOW") &&
+                NovaChatDoors.BUILD_PROJECT_DESC.contains("write the real app source") &&
+                NovaChatDoors.BUILD_PROJECT_DESC.contains("retry at most once"))
 
         println("AppBuildFixture: $pass PASS, $fail FAIL")
         if (fail > 0) kotlin.system.exitProcess(1)

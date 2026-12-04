@@ -91,6 +91,9 @@ object GroupChatFixture {
         val task = NovaGroupChat.fanOutTask("what should we build next?", thread, shapes)
         ok(task.contains("what should we build next?"), "the fan-out task carries his ask")
         ok(task.contains("first word") && task.contains("agent line"), "the fan-out task carries the thread's latest lines (agent-to-agent context)")
+        val researchTask = NovaGroupChat.specialistTask(task, "Researcher", "research")
+        val groupTask = NovaGroupChat.specialistTask(task, "Nova", "conversation lead")
+        ok(researchTask != groupTask && researchTask.contains("research specialty"), "each room seat receives a distinct specialty assignment")
 
         println("== the face (source) ==")
         val main = src("NovaMainActivity.kt")
@@ -111,6 +114,7 @@ object GroupChatFixture {
         ok(chat.contains("fun postGroupMessage(text: String)"), "the fan-out road stands in NovaChat")
         ok(chat.contains("absorbGroupRun(run)"), "settled answers absorb into the group thread")
         ok(chat.contains("ensureGroupNovaSeat()"), "Nova's own seat is ensured through the standing shape road")
+        ok(chat.contains("NovaGroupChat.specialistTask(task, s.name, s.division)"), "unaddressed room fan-out assigns each agent its own specialty")
 
         println("GROUPCHAT: $checks checks, $failures failures")
         if (failures > 0) kotlin.system.exitProcess(1)
