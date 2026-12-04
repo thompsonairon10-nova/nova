@@ -9740,7 +9740,7 @@ object NovaChat {
                 path.startsWith("~/") -> java.io.File(home, path.substring(2)).path
                 else -> path
             }
-            val raw = java.io.File(expanded)
+            val raw = File(expanded)
             val candidates = if (raw.isAbsolute) {
                 listOf(raw)
             } else {

@@ -121,6 +121,7 @@ Each entry must include scope: "nova" or "user" and a links array of relevant re
                 .put("origin", "self-awareness")
                 .put("basis", basis)
                 .put("links", links)
+            )
         }
         if (accepted.isEmpty() || !eligible(scope)) return
         NovaStore.mutate {

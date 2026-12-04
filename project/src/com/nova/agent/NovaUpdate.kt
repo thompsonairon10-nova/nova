@@ -645,7 +645,7 @@ object NovaUpdate {
         try {
             val l = loadLedger(ctx)
             if (l.staged == null) return
-            val installed = installedVersionCode(ctx)
+            val installed = installedIdentity(ctx)?.versionCode ?: -1
             val (acts, next) = NovaUpdateCore.reconcile(installed, l, System.currentTimeMillis())
             for (a in acts) {
                 when (a) {
