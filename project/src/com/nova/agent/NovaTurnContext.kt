@@ -422,6 +422,13 @@ class NovaTurnContext(
     /** The steer inbox (contract §2.3): a synchronized FIFO
      *  list; only the registry/sorter appends, only the owning
      *  turn's loop drains it. */
+    @Volatile var heldToolNames: Set<String> = emptySet()
+        private set
+
+    @Synchronized fun setToolHeld(name: String, held: Boolean) {
+        heldToolNames = if (held) heldToolNames + name else heldToolNames - name
+    }
+
     val steerInbox: MutableList<SteerEntry> =
         Collections.synchronizedList(ArrayList<SteerEntry>())
 

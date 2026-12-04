@@ -1038,7 +1038,7 @@ object NovaChat {
         ctx.servingRound = round
         if (withTools) {
             ctx.noteSentToolNames(
-                NovaBrains.toolNamesForSeat(NovaBrains.toolSeatFor(callShape), ctx.toolValveOpen),
+                NovaBrains.toolNamesForSeat(NovaBrains.toolSeatFor(callShape), ctx.toolValveOpen) - ctx.heldToolNames,
                 callShape
             )
         }
@@ -1052,14 +1052,14 @@ object NovaChat {
             NovaBrains.withPick(pick) {
                 NovaBrains.withCallShape(callShape) {
                     NovaBrains.withToolValve(ctx.toolValveOpen) {
-                        requestBrainReplyRouted(ctx, system, msgs, withTools)
+                        NovaBrains.withHeldTools(ctx.heldToolNames) { requestBrainReplyRouted(ctx, system, msgs, withTools) }
                     }
                 }
             }
         } else {
             NovaBrains.withCallShape(callShape) {
                 NovaBrains.withToolValve(ctx.toolValveOpen) {
-                    requestBrainReplyRouted(ctx, system, msgs, withTools)
+                    NovaBrains.withHeldTools(ctx.heldToolNames) { requestBrainReplyRouted(ctx, system, msgs, withTools) }
                 }
             }
         }
@@ -4624,6 +4624,29 @@ object NovaChat {
         // neutral evidence, per the amended voice boundary.)
         val turnVoice = voiceDraftArmed
         voiceDraftArmed = false
+        if (!machine && attachment == null && text.trim().startsWith("/job ")) {
+            val parts = text.trim().split(Regex("\\s+"), limit = 3)
+            val action = parts.getOrNull(1)
+            val value = parts.getOrNull(2).orEmpty()
+            val turns = NovaTurnRegistry.runningTurnsFor(activeChat().optString("id"))
+            val note = when {
+                turns.size != 1 -> "Job controls need exactly one running job in this chat."
+                action == "steer" && value.isNotBlank() -> {
+                    val turn = turns.single()
+                    synchronized(turn.steerInbox) {
+                        turn.steerInbox.add(SteerEntry(value, System.currentTimeMillis()))
+                    }
+                    "Instruction queued for this job: $value"
+                }
+                action in listOf("hold", "resume") && value in NovaBrains.ALL_TOOL_NAMES -> {
+                    turns.single().setToolHeld(value, action == "hold")
+                    if (action == "hold") "Held tool $value for this job." else "Released the hold on $value."
+                }
+                else -> "Use /job steer <instruction>, /job hold <tool name>, or /job resume <tool name>."
+            }
+            appendMessage("note", note)
+            return
+        }
         // vc88 Change 26: a new turn settles any reveal
         // instantly — the previous answer renders whole the
         // moment he speaks again.
@@ -8049,6 +8072,7 @@ object NovaChat {
         // of the turn. Both refusals return as the call's result
         // and the brain narrates them; in an ordinary work turn
         // both return null and dispatch is exactly as before.
+        if (call.name in ctx.heldToolNames) return "Tool held by the owner for this job: ${call.name}."
         NovaLoop.sendRefusalFor(ctx.sendClass, call.name)?.let { return it }
         NovaLoop.doorRefusalFor(ctx.loopDoorClosed, call.name)?.let { return it }
         // §LOOP-RECOVERY (vc216 amendment 2): the recovery

@@ -1834,10 +1834,23 @@ object NovaBrains {
         .put(toolGEngines())
 
     /** The OpenAI-form tools array a seat sends: the seat's set, or all 35 with the valve latch open. */
+    private val heldTools = ThreadLocal<Set<String>>()
+
+    fun <T> withHeldTools(names: Set<String>, request: () -> T): T {
+        val previous = heldTools.get()
+        heldTools.set(names)
+        try {
+            return request()
+        } finally {
+            if (previous == null) heldTools.remove() else heldTools.set(previous)
+        }
+    }
+
     fun oaToolsForSeat(seat: ToolSeat, fullSet: Boolean): JSONArray {
-        if (fullSet) return allOaTools()
+        if (fullSet && heldTools.get().isNullOrEmpty()) return allOaTools()
         val out = JSONArray()
-        for (name in orderedToolNamesForSeat(seat, false)) {
+        for (name in orderedToolNamesForSeat(seat, fullSet)) {
+            if (heldTools.get()?.contains(name) == true) continue
             oaToolFor(name)?.let { out.put(it) }
         }
         return out
@@ -1845,9 +1858,10 @@ object NovaBrains {
 
     /** The Gemini-form declarations array a seat sends: the seat's set, or all 34 with the valve latch open. */
     fun gToolsForSeat(seat: ToolSeat, fullSet: Boolean): JSONArray {
-        if (fullSet) return allGTools()
+        if (fullSet && heldTools.get().isNullOrEmpty()) return allGTools()
         val out = JSONArray()
-        for (name in orderedToolNamesForSeat(seat, false)) {
+        for (name in orderedToolNamesForSeat(seat, fullSet)) {
+            if (heldTools.get()?.contains(name) == true) continue
             gToolFor(name)?.let { out.put(it) }
         }
         return out
