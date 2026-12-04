@@ -79,15 +79,6 @@ object NovaSubAgents {
      *  shape can never shadow a shipped roster slug. */
     const val SHAPE_PREFIX = "agent-"
 
-    /** The owner's GPT-style named assistant inside Nova. Vesper
-     *  is a reusable specialist profile, not a separate model or
-     *  an unrestricted script process. */
-    const val VESPER_SLUG = "agent-vesper"
-    const val VESPER_NAME = "Vesper"
-    private val VESPER_INSTRUCTIONS = """
-You are Vesper, the owner's named assistant profile inside Nova. Work on the bounded task Nova or the owner gives you. Use the available evidence and read-only worker capabilities; never claim an action, test, or source you did not actually access. Report what you found, the sources or evidence, uncertainty, and a practical next step to Nova. You do not act in the owner's name, change files, send messages, spend money, change settings, or approve anything. If the task requires an action or permission you do not have, explain the exact handoff needed. Keep your answer direct and useful. Your profile can be edited by the owner.
-""".trim()
-
     /** The division a defined shape files under unless its
      *  definition names another. */
     const val SHAPE_DIVISION = "Sub-agents"
@@ -185,17 +176,6 @@ You are Vesper, the owner's named assistant profile inside Nova. Work on the bou
                 .put("instructions", shape.instructions)
         )
         return shape to null
-    }
-
-    /** Install Vesper's default GPT-style instructions only when
-     *  absent. Existing owner edits are preserved. Pure for the
-     *  fixture; the store seam below persists the first install. */
-    fun ensureVesper(root: JSONObject): Boolean {
-        if (root.has(VESPER_SLUG)) return false
-        val (shape, error) = defineShape(
-            root, VESPER_NAME, VESPER_INSTRUCTIONS, "Personal assistant"
-        )
-        return shape != null && error == null
     }
 
     fun removeShape(root: JSONObject, slug: String): Boolean {
@@ -618,7 +598,6 @@ You are Vesper, the owner's named assistant profile inside Nova. Work on the bou
     fun shapesStoreRoot(): JSONObject {
         val root = NovaStore.settings().optJSONObject(SHAPES_KEY)
         val out = root ?: JSONObject().also { NovaStore.settings().put(SHAPES_KEY, it) }
-        if (ensureVesper(out)) saveDefinitions()
         return out
     }
 

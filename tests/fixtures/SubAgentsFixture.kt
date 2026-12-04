@@ -102,24 +102,8 @@ object SubAgentsFixture {
         check("define: list round-trips", listed.size == 1 && listed[0].instructions.startsWith("You read mail"))
         check("show: shapeFor finds it", NovaSubAgents.shapeFor(shapeRoot, "agent-mail-sleuth")?.name == "Mail Sleuth")
 
-        val vesperRoot = JSONObject()
-        check("Vesper: default GPT-style profile installs", NovaSubAgents.ensureVesper(vesperRoot))
-        val vesper = NovaSubAgents.shapeFor(vesperRoot, NovaSubAgents.VESPER_SLUG)
-        check(
-            "Vesper: named, editable read-only worker profile stands",
-            vesper?.name == "Vesper" && vesper.division == "Personal assistant" &&
-                vesper.instructions.contains("inside Nova") && vesper.instructions.contains("never")
-        )
-        check("Vesper: existing owner profile is preserved", !NovaSubAgents.ensureVesper(vesperRoot))
-        check(
-            "Vesper: resolves through the same worker entry",
-            vesper != null && NovaSubAgents.entryFor(vesper, 100).slug == NovaSubAgents.VESPER_SLUG
-        )
-        check(
-            "Vesper: group mention resolves to her named worker seat",
-            NovaGroupChat.addresseeOf("@Vesper, review this", NovaSubAgents.listShapes(vesperRoot), false) ==
-                NovaSubAgents.VESPER_SLUG
-        )
+        check("no profile is auto-installed in a fresh shape root",
+            NovaSubAgents.listShapes(JSONObject()).isEmpty())
 
         val (reShape, _) = NovaSubAgents.defineShape(
             shapeRoot, "Mail Sleuth", "Second version of the document."
