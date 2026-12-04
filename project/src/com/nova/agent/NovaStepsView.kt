@@ -1944,29 +1944,109 @@ object NovaStepsView {
          *  ("Running…" / "Completed · 4s" /
          *  "Completed · 1 file edited · +10 −3" /
          *  "Failed · 6658 ms") — [codexFooterOf]. */
-        val footer: String = ""
+        val footer: String = "",
+        /** vc232 §STEPS-FORM-RESTORE (owner's correction,
+         *  2026-12-03 13:15 EST — EACH STEP HAS ITS OWN
+         *  ICON FOR WHAT IT DOES): the step's kind word
+         *  ([codexKindFor] — thinking, planning, reading,
+         *  searching, fetching, command, edit, download,
+         *  verify, verdict, speaking, …), resolved from its
+         *  own record at formation; [codexIconKind] wears
+         *  it. "" on lines that carry no kind (prose). */
+        val iconKind: String = ""
     )
 
-    /** vc223 §CODEX-STEPS: the ONE kind icon a formed line
-     *  wears, Codex's three by nature: the thought cloud
-     *  for thinking and for information work (reads,
-     *  searches, fetches, waits — her mind at work), the
-     *  pencil for edits, the terminal for command
-     *  execution. Prose wears none — it is a paragraph,
-     *  not a step. */
+    /** vc232 §STEPS-FORM-RESTORE (owner's correction,
+     *  2026-12-03 13:15 EST — EACH STEP HAS ITS OWN ICON
+     *  FOR WHAT IT DOES): the ONE kind icon a formed line
+     *  wears — one DISTINCT icon per step kind (thinking,
+     *  planning, reading, searching, fetching, command,
+     *  edit, download, verify, verdict, speaking, and the
+     *  listening / list / wait / other kinds the record
+     *  can carry), never one glyph repeated down the list.
+     *  This supersedes the vc223 "Codex's three" reading
+     *  (thought cloud / pencil / terminal for everything),
+     *  under which every information step wore the same
+     *  cloud — the old rail's same-glyph-on-every-line
+     *  defect in a new shape. Prose wears none — it is a
+     *  paragraph, not a step. A step line's kind rides its
+     *  [RailLine.iconKind] ([codexKindFor], resolved from
+     *  its own record at formation); the family fallback
+     *  below stands only for lines formed without one. */
     fun codexIconKind(line: RailLine): String = when {
         line.kind == "thought" -> "think"
         line.kind == "prose" -> ""
+        line.iconKind.isNotEmpty() -> line.iconKind
         line.family == "EDIT" -> "edit"
         line.family == "TERMINAL" -> "terminal"
-        else -> "think"
+        line.family == "READ" -> "read"
+        line.family == "SEARCH" -> "search"
+        line.family == "FETCH" -> "fetch"
+        line.family == "LIST" -> "list"
+        line.family == "WAIT" -> "wait"
+        else -> "other"
     }
 
-    /** The shipped drawable a Codex kind icon names. */
+    /** vc232 §STEPS-FORM-RESTORE: a step record's own kind
+     *  word, from its own fields — its type/icon first
+     *  (the step's own declaration of what it does), then
+     *  its family ([railFamilyOf]), then the doing-word /
+     *  title prefix a planning, verifying or speaking step
+     *  names itself by. Never invented: an unmapped record
+     *  reads "other" and wears the generic tool mark. */
+    fun codexKindFor(e: JSONObject): String {
+        val type = e.optString("type").lowercase()
+        val icon = e.optString("icon").lowercase()
+        fun has(vararg keys: String): Boolean = keys.any { it == type || it == icon }
+        if (has("plan", "planning")) return "plan"
+        if (has("download")) return "download"
+        if (has("verify", "check", "shield", "gate", "lock")) return "verify"
+        if (has("verdict", "decide", "decision")) return "verdict"
+        if (has("speak", "speaker", "voice", "talk")) return "speak"
+        if (has("voicenote")) return "listen"
+        if (has("think", "thinking", "brain", "model")) return "think"
+        return when (railFamilyOf(e)) {
+            "EDIT" -> "edit"
+            "TERMINAL" -> "terminal"
+            "SEARCH" -> "search"
+            "FETCH" -> "fetch"
+            "READ" -> "read"
+            "LIST" -> "list"
+            "WAIT" -> "wait"
+            else -> {
+                val doing = NovaSteps.cleanStepText(e.optString("doing")).lowercase()
+                val title = stepDisplayTitle(e.optString("title")).lowercase()
+                when {
+                    doing.startsWith("planning") || title.startsWith("planning") -> "plan"
+                    doing.startsWith("verifying") || doing.startsWith("checking") ||
+                        title.startsWith("verifying") || title.startsWith("checking") -> "verify"
+                    doing.startsWith("speaking") || title.startsWith("speaking") -> "speak"
+                    else -> "other"
+                }
+            }
+        }
+    }
+
+    /** The shipped drawable a Codex kind icon names — one
+     *  DISTINCT drawable per kind (see [codexIconKind]):
+     *  no two kinds share a glyph. Every drawable named
+     *  here already ships in res/drawable. */
     fun codexIconRes(kind: String): String? = when (kind) {
         "think" -> "ic_step_think"
-        "edit" -> "ic_line_pencil"
+        "plan" -> "ic_step_calendar"
+        "read" -> "ic_step_book"
+        "search" -> "ic_step_search"
+        "fetch" -> "ic_step_link"
         "terminal" -> "ic_step_terminal"
+        "edit" -> "ic_line_pencil"
+        "download" -> "ic_step_download"
+        "verify" -> "ic_step_shield"
+        "verdict" -> "ic_line_goals_check"
+        "speak" -> "ic_line_speaker"
+        "listen" -> "ic_line_mic"
+        "list" -> "ic_step_folder"
+        "wait" -> "ic_step_clock"
+        "other" -> "ic_step_wrench"
         else -> null
     }
 
@@ -2447,7 +2527,8 @@ object NovaStepsView {
             pics = railStepPics(e),
             path = if (family == "EDIT") codexStepPathOf(e) else "",
             sheetTitle = title,
-            footer = codexFooterOf(e)
+            footer = codexFooterOf(e),
+            iconKind = codexKindFor(e)
         )
     }
 
@@ -2713,12 +2794,14 @@ object NovaStepsView {
      *    in the flow (formation's prose lines, no icon, no
      *    box);
      *  - each step is ONE flat line: a small kind icon at
-     *    the left ([codexIconKind] — thought cloud /
-     *    pencil / terminal), then its title (her doing
-     *    phrase; no status-word prefix); the RUNNING line
-     *    is lit with its icon pulsing, finished lines
-     *    settle dimmer, a FAILED step's icon tints danger
-     *    and its line names the failure;
+     *    the left ([codexIconKind] — one DISTINCT icon per
+     *    step kind, vc232 §STEPS-FORM-RESTORE), then its
+     *    title (her doing phrase; no status-word prefix);
+     *    the RUNNING line wears her braille spinner beside
+     *    it (vc232 §STEPS-FORM-RESTORE) and is lit, finished
+     *    lines settle dimmer, a FAILED step's icon tints
+     *    danger and its line names the failure (its title
+     *    text never turns red);
      *  - an EDIT step's full path rides under its title in
      *    small dim mono;
      *  - NO arrows anywhere: a step's tap pulls its
@@ -2801,13 +2884,16 @@ object NovaStepsView {
             }
             val texts = LinearLayout(act)
             texts.orientation = LinearLayout.VERTICAL
+            // vc232 §STEPS-FORM-RESTORE (owner's correction,
+            // 2026-12-03 13:15 EST): a failed step's ICON
+            // tints red (the glyph's tint above), its title
+            // text NEVER turns red — a failed line settles
+            // dimmer like any finished line; the failure
+            // stands in the line's own words, its icon's
+            // tint, and its sheet's footer.
             val titleTv = NovaUi.text(
                 act, line.text, 14.5f,
-                when {
-                    line.state == "fail" -> t.danger
-                    line.state == "running" -> t.text
-                    else -> t.muted
-                },
+                if (line.state == "running") t.text else t.muted,
                 bold = line.state == "running"
             )
             titleTv.setSingleLine(false)
@@ -2827,6 +2913,19 @@ object NovaStepsView {
                 texts,
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             )
+            if (line.state == "running") {
+                // vc232 §STEPS-FORM-RESTORE (owner's
+                // correction, 2026-12-03 13:15 EST): HIS
+                // SPINNER RIDES THE RUNNING STEP — the braille
+                // spinner (⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏ cycle) in her
+                // logo's colours beside the running step, only
+                // while that step runs; finished steps stand
+                // still (no spinner view at all).
+                val spinLp = LinearLayout.LayoutParams(NovaUi.dp(act, 13), NovaUi.dp(act, 13))
+                spinLp.topMargin = NovaUi.dp(act, 2)
+                spinLp.leftMargin = NovaUi.dp(act, 8)
+                row.addView(BrailleSpinnerView(act), spinLp)
+            }
             if (line.breakdown.isNotEmpty() || line.substance.isNotEmpty() || line.footer.isNotEmpty()) {
                 row.setOnClickListener { showCodexSheet(act, line) }
             }

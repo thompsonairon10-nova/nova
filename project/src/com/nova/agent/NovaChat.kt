@@ -7900,6 +7900,46 @@ object NovaChat {
         }
         val steps = NovaSteps.snapshotJson(ctx.turnId)
         val episodes = NovaSteps.snapshotEpisodes(ctx.turnId)
+        // vc232 §STEPS-STAY-REAL (owner's phone report on
+        // build 33, 2026-12-03 13:25 EST — when her message
+        // finishes, the steps and the files-changed pill
+        // disappear): the record above is the JOB'S record —
+        // the strict owner snapshot can miss an episode the
+        // turn produced outside its withOwner scope (a door,
+        // a background leg), which stood in the live feed and
+        // never reached the message, so the settled rail
+        // formed thinner than the live rail — or not at all.
+        // The face read's extras ([NovaSteps.settleExtras])
+        // join the record here, merged in ledger order, so
+        // the persisted record IS what stood live. Only when
+        // this turn ran on the visible chat (the face read is
+        // that chat's read — another chat's turn keeps the
+        // shipped snapshot alone). Wire steps are never taken
+        // here; their result road owns them. [extraIds] rides
+        // to the drain below, so the record's episodes leave
+        // the live list exactly once.
+        val extraIds = HashSet<String>()
+        try {
+            val visibleId = try { activeChat().optString("id", "") } catch (e: Exception) { "" }
+            if (ctx.chatId == visibleId) {
+                val snapshotIds = HashSet<String>()
+                for (i in 0 until episodes.length()) {
+                    snapshotIds.add(episodes.optJSONObject(i)?.optString("id") ?: "")
+                }
+                val others = try {
+                    NovaTurnRegistry.runningTurnsFor(ctx.chatId).map { it.turnId }.toSet()
+                } catch (e: Exception) { emptySet() } - ctx.turnId
+                val extras = NovaSteps.settleExtras(ctx.turnId, snapshotIds, ctx.createdAtMs, others)
+                if (extras.length() > 0) {
+                    for (i in 0 until extras.length()) {
+                        extras.optJSONObject(i)?.optString("id")?.takeIf { it.isNotEmpty() }?.let { extraIds.add(it) }
+                    }
+                    val merged = NovaSteps.mergeSettleRecord(episodes, extras)
+                    while (episodes.length() > 0) episodes.remove(0)
+                    for (i in 0 until merged.length()) episodes.put(merged.optJSONObject(i))
+                }
+            }
+        } catch (e: Exception) { }
         // vc92 Fix 11 hook H1 (Lane D §3): self-watch content pass.
         try { NovaSelfWatch.runContentPass(NovaSelfWatch.episodesFromJson(episodes)) } catch (e: Exception) { }
         // BUILD 67: the wall-narration pass — the settled
@@ -7927,6 +7967,11 @@ object NovaChat {
         // are taken BEFORE the drain, so their content is
         // unchanged.
         NovaSteps.drainSettledEpisodes(ctx.turnId)
+        // vc232 §STEPS-STAY-REAL: the record's extras leave
+        // the live list with the turn's own episodes (see the
+        // merge above) — a taken episode never paints twice
+        // and never lingers into the next turn's feed.
+        if (extraIds.isNotEmpty()) NovaSteps.drainEpisodesByIds(extraIds)
         val extra = JSONObject()
         if (stopped) extra.put("state", "stopped")
         // Memory build 52 (INVESTIG-MEMORYLAW §3.2): the
