@@ -255,8 +255,10 @@ object SourceWorkFixture {
             doorsSrc.contains("NovaSourceWorkCore.parseChatCommand") &&
                 doorsSrc.contains("NovaSourceWork.applyChatCommand"))
         val ctxSrc = File(root, "project/src/com/nova/agent/NovaContext.kt").readText(Charsets.UTF_8)
-        check("D8 the standing line rides the prompt",
-            ctxSrc.contains("Your source workshop (debugging only)"))
+        check("D8 the prompt separates source edits, limited self-build, and the full Nova workshop road",
+            ctxSrc.contains("Your source and self-build roads (never confuse them)") &&
+                ctxSrc.contains("cannot currently build the complete Nova module") &&
+                ctxSrc.contains("lineage key never enters your app or Linux"))
 
         println("SOURCE-WORK: $passes passed, $failures failed")
         if (failures > 0) kotlin.system.exitProcess(1)

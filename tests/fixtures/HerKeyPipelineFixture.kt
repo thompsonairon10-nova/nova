@@ -5,7 +5,8 @@ import java.io.File
 // VC209 — HER KEY / FULL PIPELINE FOR APPS fixture (owner
 // order 2026-11-30: "put her key inside her workshop so it
 // can sign stamps her apps, not u... she have be able to
-// do full pipline apps" — no self-evolving).
+// do full pipline apps" — per-app signing stays distinct from
+// Nova's self-evolve update road and its lineage-signing boundary).
 //
 // What stands proven here:
 //   - the stamp word's road: "hers" selects the pipeline's

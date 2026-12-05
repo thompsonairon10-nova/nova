@@ -206,7 +206,9 @@ fun main(args: Array<String>) {
     check("diagnosis: names the owning file", stagedBreak.contains("NovaLinux.kt"), stagedBreak)
     check("diagnosis: names its connections", stagedBreak.contains("NovaSelfHeal.kt"), stagedBreak)
     check("diagnosis: names a fix", stagedBreak.contains("The fix:"), stagedBreak)
-    check("diagnosis: states the line", stagedBreak.contains("I cannot rebuild myself"), stagedBreak)
+    check("diagnosis: distinguishes limited self-build from a complete Nova rebuild",
+        stagedBreak.contains("cannot currently build the complete Nova module") &&
+            stagedBreak.contains("trusted workshop build and lineage-signing road"), stagedBreak)
     val componentBreak = NovaSelfKnowledge.diagnosisAppendix(
         "",
         "com.nova.agent.NovaWorkService stopped and her scheduled work did not run.",
