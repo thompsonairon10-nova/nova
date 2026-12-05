@@ -416,14 +416,14 @@ object VcLoopFixture {
             // by his standing order — the loop documents
             // stand in the workshop's records
             // (~/workspace/nova-unified-loop/), not in the
-            // app. The leg now pins the shipped truth: no
-            // loop documents ship, and docs/ carries only
-            // the Soul.
-            "8.5 the loop documents (strip form, RP-105S-1): no loop documents ship — they stand in the workshop's records; docs/ carries only the Soul",
+            // app. The bundled Master Record and Soul prompt
+            // have since been removed too.
+            "8.5 no bundled loop, master, or soul prompt documents ship",
             !File(docs, "quality/unified-loop.md").exists() &&
                 !File(docs, "quality/debugging.md").exists() &&
                 !File(docs, "quality/coding-loop.md").exists() &&
-                File(docs, "prompts/soul.md").isFile
+                !File(docs, "prompts/soul.md").exists() &&
+                !File(docs, "master-record.md").exists()
         )
         val docCount = docs.walkTopDown().count { it.isFile && it.name.endsWith(".md") }
         val mapFile = File(docs, "documentation-map.md")
@@ -454,17 +454,13 @@ object VcLoopFixture {
             // freeze): the census is 72 — product/html-engine.md
             // lands as a maintained document, and the map's set
             // statement reads "(70 maintained documents".
-            // RP-105S-1 (build 105 freeze, strip-forced):
-            // the maintained-documents census and its map
-            // were the stripped library's own record; the
-            // library does not ship, so the shipped census
-            // is exactly one document — her Soul — and no
-            // map ships. The historical census re-pins
-            // above stand as the library's history.
-            "8.6 the census (strip form, RP-105S-1): exactly one document ships — the Soul — and no documentation map ships",
-            docCount == 1 &&
+            // No bundled markdown documents remain. The
+            // editable SOUL.md is a runtime user document.
+            "8.6 no bundled markdown documents or documentation map ship",
+            docCount == 0 &&
                 !mapFile.exists() &&
-                File(docs, "prompts/soul.md").isFile,
+                !File(docs, "prompts/soul.md").exists() &&
+                !File(docs, "master-record.md").exists(),
             "count=$docCount"
         )
 

@@ -497,12 +497,9 @@ object Vc108PermanentBudgetFixture {
         }
         val core = File(root, "project/assets/phone-core.txt").readText(Charsets.UTF_8).length
         val contract = File(root, "project/assets/nova-contract.txt").readText(Charsets.UTF_8).length
-        // VC210 §A (RP-210-1): the Master Record rides the
-        // fixed pool as the prompt's first block — its asset
-        // chars + the 2-char separator of NovaContext's
-        // promptHead ride.
-        val master = File(root, "project/assets/docs/master-record.md").readText(Charsets.UTF_8).length + 2
-        val fixedPool = core + contract + master + NovaPersona.PERSONA_TEXT.length + NovaChat.REACTION_PROMPT.length
+        // The bundled Master Record prompt has been removed;
+        // the fixed pool is core + contract + persona + reaction.
+        val fixedPool = core + contract + NovaPersona.PERSONA_TEXT.length + NovaChat.REACTION_PROMPT.length
         check("fa6.fixed-pool-alone-under-budget", fixedPool < NovaPermanentBudget.BUDGET_CHARS,
             "fixedPool=$fixedPool (core=$core contract=$contract)")
         // All-caps proxy (REVERIFY-VC108 §1 method): fixed pool

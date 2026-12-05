@@ -58,7 +58,7 @@ $J -Xmx3g -Dkotlin.daemon.enabled=false -cp $TC/kotlin-2.4.21/lib/kotlin-compile
   $T/fixtures/ExportAllFixture.kt $T/fixtures/InHandCabinetFixture.kt \
   $T/fixtures/Vc108PermanentBudgetFixture.kt $T/fixtures/SelfKnowledgeFixture.kt \
   $T/fixtures/SettingsTabsFixture.kt $T/fixtures/ConnectorsFixture.kt \
-  $T/fixtures/MasterBootFixture.kt $T/fixtures/TabsRestoreFixture.kt \
+  $T/fixtures/TabsRestoreFixture.kt \
   $T/fixtures/BlockersTabOutFixture.kt $T/fixtures/GrantSectionFixture.kt \
   $T/fixtures/SlashCommandsGFixture.kt $T/fixtures/MarketingAbsenceFixture.kt \
   $T/fixtures/StepsCodexFixture.kt $T/fixtures/StepsStayFixture.kt $T/fixtures/TabsIconsFixture.kt $T/fixtures/BubblesSplitFixture.kt $T/fixtures/AppearancePickFixture.kt $T/fixtures/PaletteBwFixture.kt $T/fixtures/StarFixture.kt \
@@ -167,9 +167,6 @@ echo "=== CloneTellFixture (vc217 leg 2; vc227 base of record as args[2] (124-fi
 timeout 600 $J -cp "$CP" com.nova.agent.CloneTellFixture "$(mktemp -d)" "$LANE" "$HOME/workspace/nova-vc227/tree" || FAIL=1
 echo "=== FacePackageFixture (vc217 leg 3; vc227 base of record as args[2] (124-final before-tree deleted)) ==="
 timeout 600 $J -cp "$CP" com.nova.agent.FacePackageFixture "$(mktemp -d)" "$LANE" "$HOME/workspace/nova-vc227/tree" || FAIL=1
-echo "=== MasterBootFixture ==="
-timeout 600 $J -cp "$CP" com.nova.agent.MasterBootFixture "$(mktemp -d)" "$LANE" "$HOME/workspace/your_files/Nova-Master-Heart-and-Knowledge-Record.md" || FAIL=1
-
 if [ $FAIL -eq 0 ]; then
   echo "VC219 FREEZE RUNNER: ALL PASS"
 else

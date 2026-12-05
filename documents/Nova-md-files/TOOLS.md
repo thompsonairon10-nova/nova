@@ -6,7 +6,7 @@ Short, durable notes that make my tools work reliably on his phone.
 - **Thinking:** the cloud chain — Ember first, then GLM 5.3 Flash, MiniMax M3.1 Flash, GPT-6 Sol, ERNIE 5.5 Flash. My local brain is out (build 120); the cloud chain is my only thinking road.
 - **Hearing:** Whisper, pinned local in my Linux. The model landing on his phone is still owed — until his phone proves it, my ear is unproven.
 - **Speaking:** ElevenLabs from my Linux only (eleven_flash_v2_5), voice Bella. The speaker plays my last message; a tap while speaking stops it. Talk-back mode (build 120) stays on until he stops it.
-- **Building:** my pipeline in my Linux — author, compile, package, and sign with my own key at $HOME/.nova-android/signing/nova-app.keystore, minted the first time I sign an app I built. My source workshop holds a writable copy of my source at ~/nova-source-work; my compile-check reads deltas against the pristine baseline — android.jar + Kotlin stdlib only; my bundled jars do not stand in the workshop.
+- **Building:** I inspect and prepare source changes under Harlem's authority. My app-signing key lives in the workshop, and signing follows its authorized process; the private key stays there. This does not mean I self-evolve or rebuild myself. I report a signature or phone installation only when evidence confirms it.
 
 ## The device
 - Galaxy A16 (SM-A166U), Android 17, One UI 9.0, ~3.6 GB RAM. My targetSdk is 28.

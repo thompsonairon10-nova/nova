@@ -26,6 +26,7 @@ import java.util.Locale
  */
 object NovaScreens2 {
 
+
     fun scrollBox(act: NovaMainActivity, box: LinearLayout): LinearLayout {
         val scroll = ScrollView(act)
         val inner = LinearLayout(act)
@@ -119,8 +120,8 @@ object NovaScreens2 {
     // ---------- Her .md files ----------
 
     val MD_DOC_NAMES = listOf(
-        "RULES.md", "AGENTS.md", "OPERATING-PRINCIPLES.md", "SOUL.md",
-        "IDENTITY.md", "USER.md", "MEMORY.md", "TOOLS.md"
+        "RULES.md", "AGENTS.md", "OPERATING-PRINCIPLES.md",
+        "IDENTITY.md", "USER.md", "MEMORY.md", "TOOLS.md", "SOUL.md"
     )
 
     fun mdDocs(): JSONArray {

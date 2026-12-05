@@ -27,7 +27,6 @@ echo "--- shipped asset entries: $TOTAL ---"
 # 1. The kept strip-era set (vc206's 19) still ships.
 KEPT=$(cat <<'EOF'
 assets/device-survival.json
-assets/docs/prompts/soul.md
 assets/linux-payload.zip
 assets/nova-clihub.zip
 assets/nova-contract.txt
@@ -49,7 +48,7 @@ EOF
 )
 MISSING=0
 for e in $KEPT; do echo "$LIST" | grep -qx "$e" || { echo "missing kept entry: $e"; MISSING=1; }; done
-[ $MISSING -eq 0 ]; chk "kept strip-era set (19 entries) all present" $?
+[ $MISSING -eq 0 ]; chk "kept strip-era set (18 entries) all present" $?
 
 # 2. Restored set: every vc227-base file present, byte-identical.
 MISS=0; DIFF=0; N=0
@@ -62,26 +61,17 @@ done
 [ $MISS -eq 0 ]; chk "restored set complete in APK ($N files)" $?
 [ $DIFF -eq 0 ]; chk "restored set byte-identical to the vc227 base tree" $?
 
-# 3. Asset total unchanged (no new asset rides this lane).
-echo "$LIST" | grep -qx 'assets/docs/master-record.md'; chk "master record present (assets/docs/master-record.md)" $?
-[ "$TOTAL" -eq 254 ]; chk "asset entry total is exactly 254 (unchanged — this build adds no asset)" $?
+# 3. The owner removed the packaged Master Record and Soul prompt.
+DOCS_COUNT=$(echo "$LIST" | grep -c '^assets/docs/' || true)
+[ "$DOCS_COUNT" -eq 0 ]; chk "no master or soul prompt assets ship under assets/docs/" $?
+[ "$TOTAL" -eq 252 ]; chk "asset entry total is 252 after removing the two prompt assets" $?
 echo "$LIST" | grep -qx 'assets/nova-direct-payload.jar'; [ $? -ne 0 ]; chk "direct-payload jar absent" $?
 
 # 4. Absence: documents library, knowledge bundle, law book.
-DOCS_EXTRA=$(echo "$LIST" | grep '^assets/docs/' | grep -vx 'assets/docs/prompts/soul.md' | grep -vx 'assets/docs/master-record.md' | grep -c .)
-[ "$DOCS_EXTRA" -eq 0 ]; chk "documents library absent (docs/ carries only prompts/soul.md + master-record.md)" $?
 echo "$LIST" | grep -qi 'sister'; [ $? -ne 0 ]; chk "knowledge bundle absent (no sister entry)" $?
 echo "$LIST" | grep -qi 'master-law-book\|lawbook'; [ $? -ne 0 ]; chk "law book absent (no master-law-book / lawbook entry)" $?
 
-# 5. Soul + master byte-identical to the owner's files.
-SOUL_SHA=$(unzip -p "$APK" assets/docs/prompts/soul.md | sha256sum | cut -d' ' -f1)
-[ "$SOUL_SHA" = "5f8372a2d978bcf40c98506a6c2c503efb9934318d612e654e702e551e8b2df0" ]
-chk "soul.md byte-identical (sha256 5f8372a2...)" $?
-MASTER_SHA=$(unzip -p "$APK" assets/docs/master-record.md | sha256sum | cut -d' ' -f1)
-[ "$MASTER_SHA" = "1d8caecc27701e18602e6a1bf8bf02fc5c769c308015c91ebfbe9961325fe8a2" ]
-chk "master-record.md byte-identical to the owner's file (sha256 1d8caecc...)" $?
-
-# 6. Core + contract + Linux present; payload at its pin.
+# 5. Core + contract + Linux present; payload at its pin.
 for a in phone-core.txt nova-contract.txt linux-payload.zip; do
   SZ=$(unzip -l "$APK" "assets/$a" | awk 'NR==4{print $1}')
   [ -n "$SZ" ] && [ "$SZ" -gt 1000 ]; chk "present, >1KB: assets/$a ($SZ B)" $?
