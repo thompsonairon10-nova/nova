@@ -9368,6 +9368,21 @@ object NovaChat {
                 // exact status / host / reason), and the step
                 // settle carries it, clipped, per fix 10.
                 val query = args.optString("query", "")
+                when (ctx.searchQueryGuard.claim(query)) {
+                    NovaLoop.SearchQueryGuard.Decision.REPEAT_FIRST_NOTICE -> {
+                        val skipped = "${NovaLoop.REPEATED_SEARCH_REFUSAL_PREFIX}; use the earlier results or make a materially different query."
+                        val skippedStep = NovaSteps.emit(
+                            "tool", "search", "Repeated search skipped", query,
+                            tell = "I already ran this exact search in this turn, so I’m using its existing results instead of sending it again.",
+                            doing = "Using the earlier search"
+                        )
+                        skippedStep.fail(NovaFailureTell.clip(skipped, 240))
+                        return skipped
+                    }
+                    NovaLoop.SearchQueryGuard.Decision.REPEAT_SILENT ->
+                        return "${NovaLoop.REPEATED_SEARCH_REFUSAL_PREFIX}; use the earlier results or make a materially different query."
+                    NovaLoop.SearchQueryGuard.Decision.NEW_QUERY -> Unit
+                }
                 val step = NovaSteps.emit(
                     "tool", "search", "Search the web", query,
                     tell = "I'm searching the web for \u201c$query\u201d now, to find the pages worth reading.",

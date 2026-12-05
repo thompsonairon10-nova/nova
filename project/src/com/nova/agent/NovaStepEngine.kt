@@ -69,6 +69,13 @@ object NovaStepEngine {
      */
     fun closeCall(ctx: NovaTurnContext, call: NovaBrains.ToolCall, threw: Boolean, out: String = ""): String {
         return try {
+            // A repeated web query was refused before any request
+            // ran. Its first refusal already authored one explicit
+            // step; later identical retries stay invisible rather
+            // than becoming duplicate synthetic work rows.
+            if (NovaLoop.isRepeatedSearchRefusal(out) &&
+                NovaSteps.steps(ctx.turnId).none { it.toolCallId == call.id }
+            ) return "repeated-search-skipped"
             val mine = NovaSteps.steps(ctx.turnId).filter { it.toolCallId == call.id }
             val failed = threw ||
                 NovaLoop.sendRefusalFor(ctx.sendClass, call.name) != null ||

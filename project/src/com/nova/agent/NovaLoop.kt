@@ -76,6 +76,32 @@ import java.security.MessageDigest
  */
 object NovaLoop {
 
+    /** One turn's exact-query search guard. A repeated query is
+     *  refused before network dispatch; only its first refusal
+     *  gets a visible step, so a model that keeps asking the same
+     *  question cannot flood the work feed. Different queries
+     *  remain available. */
+    class SearchQueryGuard {
+        enum class Decision { NEW_QUERY, REPEAT_FIRST_NOTICE, REPEAT_SILENT }
+
+        private val attempted = HashSet<String>()
+        private val noticed = HashSet<String>()
+
+        @Synchronized
+        fun claim(query: String): Decision {
+            val key = query.trim().lowercase().replace(Regex("\\s+"), " ")
+            if (key.isEmpty() || attempted.add(key)) return Decision.NEW_QUERY
+            return if (noticed.add(key)) Decision.REPEAT_FIRST_NOTICE else Decision.REPEAT_SILENT
+        }
+    }
+
+    /** Marker kept at the tool boundary so the step engine does
+     *  not invent a second row for a search that never ran. */
+    const val REPEATED_SEARCH_REFUSAL_PREFIX = "web_search refused: this query was already searched"
+
+    fun isRepeatedSearchRefusal(result: String): Boolean =
+        result.startsWith(REPEATED_SEARCH_REFUSAL_PREFIX)
+
     // ---------- (a) send classification ----------
 
     /** What a turn began as: an ordinary WORK turn, or a SEND

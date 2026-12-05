@@ -360,6 +360,13 @@ class NovaTurnContext(
     val loopDoorClosed: MutableSet<String> =
         Collections.synchronizedSet(LinkedHashSet<String>())
 
+    /** Exact web-search queries already run in this turn. A
+     *  repeat is refused before another request is sent; its
+     *  first refusal is shown once, later identical retries are
+     *  kept out of the steps feed while the loop guard handles
+     *  continued circling. */
+    val searchQueryGuard: NovaLoop.SearchQueryGuard = NovaLoop.SearchQueryGuard()
+
     /** The turn's executed-call outcomes (beat (g)): every
      *  call the main loop executed, in order, with the success
      *  read of its result — the record the code-side claim

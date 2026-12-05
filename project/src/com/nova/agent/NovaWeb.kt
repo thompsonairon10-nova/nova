@@ -514,7 +514,7 @@ object NovaWeb {
         "Fetch a web page from a URL and read it as text. Use web_search first to find pages, then web_fetch to read one — never present a search snippet as a read page. A direct HTTP(S) GET from this phone, redirects followed; HTML returns as readable text (capped at 12,000 characters, the cut named), plain text passes through, any other content type is named and refused. No JavaScript rendering, no sign-in: a page needing either says so in the result, as does one that cannot be fetched (its HTTP status or the connection failure) — never invent a page's contents."
 
     const val WEB_SEARCH_DESC =
-        "Search the web and get back numbered results — title, URL and snippet — from keyless DuckDuckGo search fetched directly from this phone. Results are leads, not answers: read the promising pages with web_fetch before relying on them. An empty result set or a failed search says so exactly in the result."
+        "Search the web and get back numbered results — title, URL and snippet — from keyless DuckDuckGo search fetched directly from this phone. Results are leads, not answers: read the promising page with web_fetch before relying on it. Check earlier results before searching again; do not repeat a query with only minor wording changes or keep searching when the same source is already in hand. If a page needs JavaScript, fetch it once and report that limit instead of searching that source repeatedly. An empty result set or a failed search says so exactly in the result."
 
     fun toolOaWebFetch(): JSONObject = JSONObject()
         .put("type", "function")
