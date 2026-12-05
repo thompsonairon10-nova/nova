@@ -80,9 +80,9 @@ object NovaHtmlEngine {
      *    block (lang html/htm, or an untagged fence opening
      *    with a doctype/html tag) — ANY number of blocks may
      *    ride the reply; the first page is the shown one; or
-     *  - the whole reply, when the reply itself is one raw
-     *    HTML document (trimmed text opening with a doctype
-     *    or <html and closing with </html>).
+     *  - an unfenced raw HTML document opening with a doctype
+     *    or <html and closing with </html>, with a short prose
+     *    lead-in/outro allowed.
      * Anything else is not a page and derives no card.
      * Pure.
      */
@@ -90,14 +90,8 @@ object NovaHtmlEngine {
         if (text.isBlank()) return null
         val blocks = NovaMark.codeBlocks(text).filter { NovaDeliver.isHtmlBlock(it) }
         if (blocks.isNotEmpty()) return Page(blocks[0].text)
-        val trimmed = text.trim()
-        val lower = trimmed.lowercase()
-        if ((lower.startsWith("<!doctype") || lower.startsWith("<html")) &&
-            lower.contains("</html>")
-        ) {
-            return Page(trimmed)
-        }
-        return null
+        val range = rawDocumentRange(text) ?: return null
+        return Page(text.substring(range.first, range.last + 1).trim())
     }
 
     /** True when [text] carries a page the engine renders. */
@@ -109,8 +103,51 @@ object NovaHtmlEngine {
      * their standing treatment). The raw HTML never stands
      * on the chat face. Pure.
      */
-    fun visibleText(text: String): String =
-        NovaMark.visibleTextExcluding(text) { NovaDeliver.isHtmlBlock(it) }
+    fun visibleText(text: String): String {
+        val fenced = NovaMark.visibleTextExcluding(text) { NovaDeliver.isHtmlBlock(it) }
+        if (fenced != text) return fenced
+        // A whole-document page is also a preview, even when
+        // the model omitted Markdown fences. Keep its source
+        // out of the settled chat bubble; NovaHtmlCard renders
+        // the extracted page below it.
+        val raw = rawDocumentRange(text) ?: return text
+        val before = text.substring(0, raw.first).trimEnd()
+        val after = text.substring(raw.last + 1).trimStart()
+        return listOf(before, after).filter { it.isNotEmpty() }.joinToString("\n\n")
+    }
+
+    /** The live chat text while a page is still arriving.
+     *  HTML source is replaced with a short status so an
+     *  unfenced document cannot spill into the conversation
+     *  before the settled message's preview card is built. */
+    fun streamingDisplayText(text: String): String {
+        if (text.isBlank()) return text
+        val blocks = NovaMark.codeBlocks(text).filter { NovaDeliver.isHtmlBlock(it) }
+        if (blocks.isNotEmpty()) {
+            val prefix = NovaMark.visibleTextExcluding(text) { NovaDeliver.isHtmlBlock(it) }.trim()
+            return if (prefix.isEmpty()) "Building your preview…" else "$prefix\n\nBuilding your preview…"
+        }
+        // Recognize the opening of common raw HTML documents
+        // as soon as enough of the tag has streamed to identify
+        // it. A small natural-language lead-in is preserved.
+        val marker = Regex("(?i)<!doctype\\s+html\\b|<(?:html|head|body|div|main|section|article)\\b")
+            .find(text) ?: return text
+        val prefix = text.substring(0, marker.range.first)
+        if (prefix.length > 240 || prefix.count { it == '\n' } > 3) return text
+        val lead = prefix.trim()
+        return if (lead.isEmpty()) "Building your preview…" else "$lead\n\nBuilding your preview…"
+    }
+
+    /** A bounded whole-document source range, allowing a short
+     *  natural-language lead-in/outro around an unfenced page. */
+    private fun rawDocumentRange(text: String): IntRange? {
+        val start = Regex("(?i)<!doctype\\s+html\\b|<html\\b").find(text)?.range?.first ?: return null
+        val lead = text.substring(0, start)
+        if (lead.length > 240 || lead.count { it == '\n' } > 3) return null
+        val closeStart = text.indexOf("</html>", start, ignoreCase = true)
+        if (closeStart < 0) return null
+        return start until (closeStart + "</html>".length)
+    }
 
     /** The one plain line a failed page degrades to. */
     fun fallbackLine(): String =
