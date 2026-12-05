@@ -262,8 +262,9 @@ object NovaBus {
     /** Parse a peer's bundle (its manifest + the notes it
      *  sends us). Returns null + the named reason on a
      *  bundle that does not read as this protocol. */
-    fun parseBundle(json: JSONObject): Pair<JSONObject, List<BusNote>>? {
+    fun parseBundle(json: JSONObject, expectedTokenHash: String? = null): Pair<JSONObject, List<BusNote>>? {
         if (json.optString("protocol", "") != PROTOCOL) return null
+        if (expectedTokenHash != null && json.optString("token", "") != expectedTokenHash) return null
         val manifest = json.optJSONObject("manifest") ?: return null
         val arr = json.optJSONArray("notes") ?: JSONArray()
         val notes = ArrayList<BusNote>()

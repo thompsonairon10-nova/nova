@@ -58,7 +58,7 @@ object NovaEngines {
         val title: String,
         val backing: String,
         val standaloneCore: Boolean,
-        val route: String
+        val route: String = backing
     )
 
     val DESCRIPTORS: List<EngineDescriptor> = listOf(

@@ -431,9 +431,10 @@ object NovaUpdate {
         val flags = if (android.os.Build.VERSION.SDK_INT >= 28)
             android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
         else android.content.pm.PackageManager.GET_SIGNATURES
-        val pi = ctx.packageManager.getPackageArchiveInfo(f.absolutePath, flags) ?: return null
-        @Suppress("DEPRECATION")
-        PackageIdentity(pi.packageName, pi.versionCode, signerSha256(pi))
+        ctx.packageManager.getPackageArchiveInfo(f.absolutePath, flags)?.let { pi ->
+            @Suppress("DEPRECATION")
+            PackageIdentity(pi.packageName, pi.versionCode, signerSha256(pi))
+        }
     } catch (e: Exception) { null }
 
     private fun archiveSignerSha256(ctx: Context, f: File): String? {
@@ -644,13 +645,13 @@ object NovaUpdate {
             saveLedger(ctx, NovaUpdateCore.onFetchFailed(l, "the staged file ${s.fileName} is no longer in staging"))
             return "The staged file ${s.fileName} is no longer in my staging folder, so there is nothing to install — the record is cleared."
         }
-        val (pkg, vc) = archiveInfo(ctx, stagedFile)
+        val identity = archiveIdentity(ctx, stagedFile)
         val actualSha = try { sha256Of(stagedFile) } catch (e: Exception) { "" }
         val signer = archiveSignerSha256(ctx, stagedFile)
         val (verifiedSigner, signatureFailure) =
             NovaSelfEvolveDoor.verifyApkWithApksigner(ctx, stagedFile)
         val intact = stagedFile.length() == s.bytes && actualSha.equals(s.sha256, ignoreCase = true)
-        val valid = intact && pkg == NovaUpdateCore.OWN_PACKAGE && vc == s.versionCode &&
+        val valid = intact && identity != null && identity.packageName == NovaUpdateCore.OWN_PACKAGE && identity.versionCode == s.versionCode &&
             NovaRecovery.normaliseHash(signer) == NovaRecovery.LINEAGE_CERT_SHA256 &&
             signatureFailure == null &&
             NovaRecovery.normaliseHash(verifiedSigner) == NovaRecovery.LINEAGE_CERT_SHA256

@@ -482,7 +482,7 @@ object NovaAgentPerms {
                 name in setOf("files.list", "memory.search", "calls.list")) return STATE_READONLY
         }
         val action = actionOf(argsJson)
-        when (canonicalTool) {
+        when (tool) {
             "github" -> return if (action in NovaToolGithub.READ_OPS) STATE_READONLY else STATE_EDIT
             "spotify" -> {
                 val op = NovaToolSpotify.opNamed(action)
@@ -490,7 +490,7 @@ object NovaAgentPerms {
             }
             "plaid" -> return if (action in NovaToolPlaid.READ_OPS) STATE_READONLY else STATE_EDIT
         }
-        val reads = READ_ACTIONS[canonicalTool]
+        val reads = READ_ACTIONS[tool]
         if (reads != null && action in reads) return STATE_READONLY
         return STATE_EDIT
     }

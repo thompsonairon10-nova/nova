@@ -566,13 +566,12 @@ object NovaAudit {
         val dir = NovaArchive.auditDir(storeDir)
         val segments = JSONArray()
         val runs = JSONObject()
+        var firstSegmentNumber = 1
         if (dir.isDirectory) {
             val files = dir.listFiles { f -> f.name.matches(Regex("audit-\\d{4}\\.jsonl")) }
                 ?.sortedBy { it.name } ?: emptyList()
-            val firstSegmentNumber = files.firstOrNull()?.name
+            firstSegmentNumber = files.firstOrNull()?.name
                 ?.removePrefix("audit-")?.removeSuffix(".jsonl")?.toIntOrNull() ?: 1
-            out.put("retained_segment_cap", SEGMENT_CAP_COUNT)
-            out.put("history_truncated", firstSegmentNumber > 1)
             for (f in files) {
                 var lines = 0
                 try {
@@ -620,6 +619,8 @@ object NovaAudit {
         val out = JSONObject()
             .put("schema_version", SCHEMA_VERSION)
             .put("exported_at", isoTs(System.currentTimeMillis()))
+            .put("retained_segment_cap", SEGMENT_CAP_COUNT)
+            .put("history_truncated", firstSegmentNumber > 1)
             .put("segments", segments)
             .put("runs", runs)
         try {
