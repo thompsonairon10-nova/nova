@@ -1614,9 +1614,9 @@ object NovaAutoRun {
         approveUse: (scopeLabel: String) -> Boolean
     ): Boolean {
         if (run.origin != "browser_job") return false
-        val password = fields.firstOrNull { it.editable && it.reserved == "password" }
+        val loginField = fields.firstOrNull { it.editable && it.reserved == "password" }
         val username = usernameField(fields)
-        if (password == null && (username == null ||
+        if (loginField == null && (username == null ||
                 !(flat.contains("sign in", ignoreCase = true) || flat.contains("log in", ignoreCase = true)))) return false
         if (exactHost.isBlank()) return false
         val matches = NovaCredStore.browserLoginEntries().filter {
@@ -1627,15 +1627,15 @@ object NovaAutoRun {
         if (matches.size != 1) return false
         val entry = matches.single()
         if (!approveUse(entry.scopeLabel)) return false
-        if (password != null) {
-            val filled = hands.fillCredential(password.label.ifBlank { password.hint }, entry.secret)
+        if (loginField != null) {
+            val filled = hands.fillCredential(loginField.label.ifBlank { loginField.hint }, entry.secret)
             if (!filled.startsWith("OK-SCOPED") && !filled.startsWith("OK:")) return false
         }
         if (entry.username.isNotEmpty() && username != null) {
             val usernameFilled = hands.fillCredential(username.label.ifBlank { username.hint }, entry.username)
             if (!usernameFilled.startsWith("OK-SCOPED") && !usernameFilled.startsWith("OK:")) {
                 NovaJournal.write("automation", "credential-fill", "Browser job ${run.id}: saved username for ${entry.scopeLabel} could not be confirmed; the username field was left for the owner")
-                if (password == null) return false
+                if (loginField == null) return false
             }
         }
         NovaJournal.write("automation", "credential-fill", "Browser job ${run.id}: saved login used for ${entry.scopeLabel}")
