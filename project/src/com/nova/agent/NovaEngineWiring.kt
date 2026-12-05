@@ -12,11 +12,10 @@ import org.json.JSONObject
  * first work call, the wiring asks the PLANNING engine
  * (NovaEngineBrains.planFor, over her router) for a plan of the
  * turn's goal: every step carrying its acceptance check, or the
- * plan is REFUSED by the engine and the turn says so in its own
- * step record — a turn that cannot be planned with checks works
- * WITHOUT an engine-held plan and names that, never dresses a
- * plan up. A held plan is admitted to the registry ledger as a
- * PLANNING job and stands as a step record in the turn. At the
+ * plan is REFUSED by the engine and the reason is journalled —
+ * it is not shown as a work step because no plan is being used.
+ * A held plan is admitted to the registry ledger as a PLANNING
+ * job and stands as a step record in the turn. At the
  * turn's settle, the REASONING engine (reasonAbout) judges the
  * work against the plan's checks from the turn's own record —
  * claims each carrying a check, schema-verified, or a named
@@ -147,7 +146,8 @@ object NovaEngineWiring {
     // ---------- F2 cores: the plan gate ----------
 
     /** What the plan gate settled for one turn. [lines] are
-     *  the record lines the shell journals + shows. */
+     *  journalled in every outcome; only Held lines are shown
+     *  in the chat's work steps. */
     sealed class PlanGate {
         data class Held(
             val run: NovaEngineBrains.PlanRun,
@@ -615,16 +615,17 @@ object NovaEngineWiring {
                         is PlanGate.Refused -> gate.lines
                     }
                     for (line in lines) journal(line)
-                    val step = NovaSteps.emit(
-                        "tool", "plan",
-                        if (gate is PlanGate.Held) "Plan held by the planning engine" else "No engine-held plan for this turn",
-                        lines.firstOrNull()?.take(300) ?: "",
-                        tell = lines.drop(1).joinToString("\n").take(1200)
-                    )
-                    // §SHOW-USAGE: a held plan's step names the
-                    // engine + serving model from their records.
-                    if (gate is PlanGate.Held && gate.via.isNotEmpty()) step.via = gate.via
-                    step.done()
+                    if (gate is PlanGate.Held) {
+                        val step = NovaSteps.emit(
+                            "tool", "plan", "Plan held by the planning engine",
+                            lines.firstOrNull()?.take(300) ?: "",
+                            tell = lines.drop(1).joinToString("\n").take(1200)
+                        )
+                        // §SHOW-USAGE: a held plan's step names the
+                        // engine + serving model from their records.
+                        if (gate.via.isNotEmpty()) step.via = gate.via
+                        step.done()
+                    }
                 }
             } catch (e: Exception) { }
             wire.planning = false
