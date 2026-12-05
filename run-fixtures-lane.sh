@@ -56,7 +56,7 @@ $J -Xmx3g -Dkotlin.daemon.enabled=false -cp $TC/kotlin-2.4.21/lib/kotlin-compile
   $T/fixtures/MasterBootFixture.kt $T/fixtures/TabsRestoreFixture.kt \
   $T/fixtures/BlockersTabOutFixture.kt $T/fixtures/GrantSectionFixture.kt \
   $T/fixtures/SlashCommandsGFixture.kt $T/fixtures/MarketingAbsenceFixture.kt \
-  $T/fixtures/StepsCodexFixture.kt $T/fixtures/StepsStayFixture.kt $T/fixtures/TabsIconsFixture.kt $T/fixtures/BubblesSplitFixture.kt $T/fixtures/AppearancePickFixture.kt $T/fixtures/PaletteBwFixture.kt $T/fixtures/StarFixture.kt \
+  $T/fixtures/StepsCodexFixture.kt $T/fixtures/StepsStayFixture.kt $T/fixtures/StepsStayRealFixture.kt $T/fixtures/TabsIconsFixture.kt $T/fixtures/BubblesSplitFixture.kt $T/fixtures/AppearancePickFixture.kt $T/fixtures/PaletteBwFixture.kt $T/fixtures/StarFixture.kt \
   $T/fixtures/Vc93UiFixture.kt $T/fixtures/StopFixFixture.kt \
   $T/fixtures/HomeGateFixture.kt $T/fixtures/OverlayFixture.kt \
   $T/fixtures/LoopRecoveryFixture.kt \
@@ -104,6 +104,8 @@ run StarFixture
 run Vc93UiFixture
 echo "=== StepsStayFixture (vc224 §STEPS-STAY; this tree) ==="
 timeout 600 $J -cp "$CP" com.nova.agent.StepsStayFixture "$(mktemp -d)" "$LANE" || FAIL=1
+echo "=== StepsStayRealFixture (vc232 STEPS-STAY-REAL; this tree) ==="
+timeout 600 $J -cp "$CP" com.nova.agent.StepsStayRealFixture "$(mktemp -d)" "$LANE" || FAIL=1
 echo "=== TabsIconsFixture (vc224 §TABS-ICONS; this tree) ==="
 timeout 600 $J -cp "$CP" com.nova.agent.TabsIconsFixture "$(mktemp -d)" "$LANE" || FAIL=1
 echo "=== StepsCodexFixture (vc223 §CODEX-STEPS; this tree) ==="
