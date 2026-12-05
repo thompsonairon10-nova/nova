@@ -1953,7 +1953,35 @@ object NovaStepsView {
          *  verify, verdict, speaking, …), resolved from its
          *  own record at formation; [codexIconKind] wears
          *  it. "" on lines that carry no kind (prose). */
-        val iconKind: String = ""
+        val iconKind: String = "",
+        /** vc235 §STEPS-UPTOP-DEEP, ported onto this branch
+         *  on the owner's word (2026-12-05): the step's
+         *  SPECIFIC DEEP-DETAIL wording — the real target
+         *  its own record carries (the site and the query,
+         *  the full path, the real page, the whole command,
+         *  the part being edited and its file), formed by
+         *  [deepStepText]. This is the up-top live line's
+         *  text and no other surface's: NO generic phrase
+         *  ever stands alone up top, and a record carrying
+         *  no specific target forms "" here — the zone then
+         *  shows nothing for that step rather than a
+         *  category word. "" on non-step lines. */
+        val deepText: String = "",
+        /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the
+         *  SHORT specific the in-chat line joins to its
+         *  generic wording ("Searching the web ·
+         *  github.com") — [specificStepName]. "" when the
+         *  record names no short specific. */
+        val specific: String = "",
+        /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the
+         *  step's SOURCE DETAIL — the query, the full path
+         *  and range, the real page's address — formed by
+         *  [stepSourceDetail] from the same record. On this
+         *  branch it stands ONLY inside the line's folded
+         *  dropdown ([stepDetailLines]) — never printed
+         *  under the line (owner, 2026-12-05: the second
+         *  line is the dropdown, one not double). */
+        val sourceDetail: String = ""
     )
 
     /** vc232 §STEPS-FORM-RESTORE (owner's correction,
@@ -2184,6 +2212,289 @@ object NovaStepsView {
         if (sites != null && sites.length() > 0) return sites.optString(0)
         val detail = NovaSteps.cleanStepText(e.optString("detail"))
         return if (detail.contains("://")) detail else ""
+    }
+
+    /** vc235 §STEPS-UPTOP-DEEP, ported onto this branch on
+     *  the owner's word (2026-12-05): the host of an address
+     *  — scheme, path and query stripped ("https://
+     *  github.com/a/b" → "github.com"); a bare host passes
+     *  through. "" for an empty address. */
+    fun hostOf(raw: String): String {
+        val s = raw.trim()
+        if (s.isEmpty()) return ""
+        return s.substringAfter("://", s)
+            .substringBefore("/").substringBefore("?").trim()
+    }
+
+    /** True when a step's own words name the web as its
+     *  ground (the web_search step's title / doing carry
+     *  "web"; a contacts or files search's do not) — the
+     *  search formation's web test, beside the record's
+     *  sites / site evidence. */
+    private fun searchIsWebShaped(e: JSONObject): Boolean {
+        val sites = e.optJSONArray("sites")
+        if (sites != null && sites.length() > 0) return true
+        if (NovaSteps.cleanStepText(e.optString("site")).isNotEmpty()) return true
+        val words = (e.optString("doing") + " " + e.optString("title")).lowercase()
+        return words.contains("web")
+    }
+
+    /** The host a web search step names: the host of the
+     *  first site it actually touched (its result payload's
+     *  real addresses), else its named site's display name
+     *  (the wire road's `site` field, through the shipped
+     *  [siteDisplayName] seam) — "" while neither stands
+     *  (a running search has not touched a site yet). */
+    private fun searchHostOf(e: JSONObject): String {
+        val sites = e.optJSONArray("sites")
+        if (sites != null && sites.length() > 0) return hostOf(sites.optString(0))
+        val site = NovaSteps.cleanStepText(e.optString("site")).trim()
+        return if (site.isNotEmpty()) siteDisplayName(site) else ""
+    }
+
+    /** vc235 §STEPS-UPTOP-DEEP (owner, 2026-12-05: "It
+     *  steps are deep detail not just generic. It's
+     *  detailed no more generic phrases"): ONE step's
+     *  SPECIFIC DEEP-DETAIL wording — the real target the
+     *  step's own record carries, in the owner's table:
+     *  a web search reads the site and the query
+     *  ("Searching github.com for '<query>'"); a file
+     *  search reads the path; a read reads the real file
+     *  (its full path); a fetch reads the real page; a
+     *  terminal step reads the command (its record's
+     *  detail — the command's first line, as the shipped
+     *  emit stamps it); an edit reads the part in its
+     *  plain name and the file ("Editing display ·
+     *  <file>"), the part from the step's own authored
+     *  doing phrase. Every word comes from the record —
+     *  a record carrying NO specific target forms "" (the
+     *  up-top zone then shows nothing for that step).
+     *  A failed step's deep wording is its shipped failure
+     *  form — the failure is the deed's honest name. */
+    fun deepStepText(e: JSONObject): String {
+        val state = e.optString("state", "done")
+        if (state == "fail") return railStepText(e)
+        val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
+        val target = NovaSteps.cleanStepText(e.optString("target")).trim()
+        return when (railFamilyOf(e)) {
+            "SEARCH" -> deepSearchText(e, detail, target)
+            "FETCH" -> {
+                val url = railUrlOf(e)
+                if (url.isNotEmpty()) "Fetching $url" else ""
+            }
+            "READ" -> {
+                val path = codexStepPathOf(e).ifEmpty {
+                    if (looksLikePath(detail)) detail else ""
+                }
+                when {
+                    path.isEmpty() -> ""
+                    searchNamedStep(e) -> "Searching $path"
+                    else -> "Reading $path"
+                }
+            }
+            "LIST" -> {
+                val path = target.ifEmpty { detail }
+                if (path.isNotEmpty()) "Listing $path" else ""
+            }
+            "TERMINAL" -> {
+                val cmd = detail.lineSequence()
+                    .firstOrNull { it.isNotBlank() }?.trim() ?: ""
+                if (cmd.isNotEmpty()) "Running $cmd" else ""
+            }
+            "EDIT" -> deepEditText(e)
+            else -> deepOtherText(e, detail)
+        }
+    }
+
+    /** True when [s] is shaped like a path (it carries a
+     *  separator) — the read formation's guard against
+     *  wearing a prose detail as a file's address. */
+    private fun looksLikePath(s: String): Boolean =
+        s.contains('/') || s.contains('\\')
+
+    /** True when the step's own words name searching (a
+     *  device_files search step's title is "Files:
+     *  search") — its deed is the search, whatever family
+     *  its icon keys it to. */
+    private fun searchNamedStep(e: JSONObject): Boolean {
+        val words = (e.optString("doing") + " " + e.optString("title")).lowercase()
+        return words.contains("search")
+    }
+
+    /** The SEARCH family's deep wording (see
+     *  [deepStepText]): the web form when the record is
+     *  web-shaped (its sites / named site / its own words
+     *  name the web), else the object the record names —
+     *  the path it searched, or the phrase it searched
+     *  for, as recorded. */
+    private fun deepSearchText(e: JSONObject, detail: String, target: String): String {
+        if (searchIsWebShaped(e)) {
+            val host = searchHostOf(e)
+            return when {
+                host.isNotEmpty() && detail.isNotEmpty() ->
+                    "Searching $host for '$detail'"
+                host.isNotEmpty() -> "Searching $host"
+                detail.isNotEmpty() -> "Searching for '$detail'"
+                else -> ""
+            }
+        }
+        val obj = target.ifEmpty { detail }
+        return if (obj.isNotEmpty()) "Searching $obj" else ""
+    }
+
+    /** The EDIT family's deep wording: the part in its
+     *  plain name from the step's own authored doing
+     *  phrase ("Editing display" → the part "display";
+     *  "Editing that message" → "that message") and the
+     *  file from its record — "Editing <part> · <file>".
+     *  A doing phrase that does not open with "Editing"
+     *  names no part (nothing is invented for show); the
+     *  file alone then carries the line. */
+    private fun deepEditText(e: JSONObject): String {
+        val doing = NovaSteps.cleanStepText(e.optString("doing")).trim()
+        val part = if (doing.startsWith("Editing "))
+            doing.removePrefix("Editing ").trim() else ""
+        val name = railFileNameOf(e)
+        return when {
+            part.isNotEmpty() && name.isNotEmpty() -> "Editing $part · $name"
+            part.isNotEmpty() -> "Editing $part"
+            name.isNotEmpty() -> "Editing $name"
+            else -> ""
+        }
+    }
+
+    /** The deep wording for a step outside the table's
+     *  families: its own authored doing phrase (through
+     *  the under-logo chain, as the rail's fallback reads
+     *  it) with the record's object joined when the record
+     *  carries one the phrase does not already name. The
+     *  phrase alone when the record carries no object; ""
+     *  only when the record names nothing at all. */
+    private fun deepOtherText(e: JSONObject, detail: String): String {
+        val phrase = railFallbackText(e)
+        if (phrase.isEmpty()) return ""
+        if (detail.isEmpty() || detail == phrase || phrase.contains(detail)) return phrase
+        return "$phrase · $detail"
+    }
+
+    /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the SHORT
+     *  specific the in-chat line joins to its generic
+     *  wording — the host a search touched, a file's name,
+     *  a page's host, the command a terminal step runs, the
+     *  path a file search reads. "" when the record names
+     *  none (a running web search has touched no site yet —
+     *  its host joins the line when its result lands). */
+    fun specificStepName(e: JSONObject): String {
+        if (e.optString("state", "done") == "fail") return ""
+        val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
+        val target = NovaSteps.cleanStepText(e.optString("target")).trim()
+        return when (railFamilyOf(e)) {
+            "SEARCH" ->
+                if (searchIsWebShaped(e)) searchHostOf(e)
+                else target.ifEmpty { detail }
+            "FETCH" -> hostOf(railUrlOf(e))
+            "READ", "LIST" -> railFileNameOf(e).ifEmpty {
+                if (looksLikePath(detail)) detail else ""
+            }
+            "EDIT" -> railFileNameOf(e)
+            "TERMINAL" -> detail.lineSequence()
+                .firstOrNull { it.isNotBlank() }?.trim() ?: ""
+            else -> ""
+        }
+    }
+
+    /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the
+     *  step's SOURCE DETAIL — the search's query, the
+     *  read's full path and line range, the fetched page's
+     *  whole address. "" when the specific on the line
+     *  already carries the detail (a terminal step's
+     *  command stands on the line itself; an edit's full
+     *  path stands under its title in the shipped form,
+     *  on [RailLine.path]). On this branch the source
+     *  detail is rendered ONLY inside the line's folded
+     *  dropdown ([stepDetailLines]) — it is never printed
+     *  under the line (owner, 2026-12-05: one dropdown,
+     *  not double). */
+    fun stepSourceDetail(e: JSONObject): String {
+        if (e.optString("state", "done") == "fail") return ""
+        val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
+        return when (railFamilyOf(e)) {
+            "SEARCH" -> if (searchIsWebShaped(e)) detail else ""
+            "FETCH" -> railUrlOf(e)
+            "READ" -> {
+                val full = codexStepPathOf(e).ifEmpty {
+                    if (looksLikePath(detail)) detail else ""
+                }
+                val base = if (full.isNotEmpty() && full != specificStepName(e)) full else ""
+                val range = railRangeOf(e)
+                when {
+                    base.isNotEmpty() && range.isNotEmpty() -> "$base, $range"
+                    base.isNotEmpty() -> base
+                    else -> range
+                }
+            }
+            "LIST" -> {
+                val path = NovaSteps.cleanStepText(e.optString("target")).trim()
+                    .ifEmpty { detail }
+                if (path.isNotEmpty() && path != railFileNameOf(e)) path else ""
+            }
+            else -> ""
+        }
+    }
+
+    /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the
+     *  in-chat line's whole text — BOTH wordings, the
+     *  generic and the specific joined ("Searching the
+     *  web · github.com"); the generic alone when the
+     *  record names no specific or already names it. */
+    fun chatLineText(line: RailLine): String =
+        if (line.specific.isEmpty() || line.text.contains(line.specific)) line.text
+        else "${line.text} · ${line.specific}"
+
+    /** The folded dropdown's content for one step line —
+     *  the ONLY place the step's detail stands in the
+     *  chat (owner, 2026-12-05, the sealed bottom form:
+     *  the second line is ONE dropdown row carrying no
+     *  preview copy; the full detail lives only inside
+     *  it). The lines, in standing order: the source
+     *  detail, the step's findings ([RailLine.substance]),
+     *  then its breakdown (what it read / found /
+     *  changed). Each stands ONCE — a line equal to the
+     *  title, to the joined chat text, to the edit path
+     *  under the title, or to a line already standing is
+     *  not repeated. Empty when the step carries no
+     *  detail at all — its row then wears no dropdown. */
+    fun stepDetailLines(line: RailLine): List<String> {
+        val out = ArrayList<String>()
+        fun add(s: String) {
+            val v = s.trim()
+            if (v.isNotEmpty() && v != line.text &&
+                v != chatLineText(line) && v != line.path &&
+                !out.contains(v)
+            ) out.add(v)
+        }
+        add(line.sourceDetail)
+        add(line.substance)
+        for (b in line.breakdown) add(b)
+        return out
+    }
+
+    /** The ONE step line standing in the chat while a job
+     *  runs (owner, 2026-12-05: one by one, no stacking):
+     *  the LAST step line the pace has revealed at
+     *  [nowMs] — the current step. Every earlier step
+     *  waits out of the live rail; each stands once in
+     *  the settled record when the job finishes. Null
+     *  when no step has revealed yet. Prose lines are
+     *  not steps and never stand here. */
+    fun liveStepLine(episodes: JSONArray, nowMs: Long): RailLine? {
+        val records = railLineRecords(episodes)
+        val reveals = railRevealTimes(episodes)
+        var found: RailLine? = null
+        for ((idx, rec) in records.withIndex()) {
+            if (reveals[idx] <= nowMs && rec.line.kind == "step") found = rec.line
+        }
+        return found
     }
 
     /** A step's whole seconds on the wall (settle stamp less
@@ -2507,7 +2818,17 @@ object NovaStepsView {
             path = if (family == "EDIT") codexStepPathOf(e) else "",
             sheetTitle = title,
             footer = codexFooterOf(e),
-            iconKind = codexKindFor(e)
+            iconKind = codexKindFor(e),
+            // vc235 legs 1+3, ported onto this branch: the
+            // deep wording (the up-top line's text), the
+            // short specific and the source detail (the
+            // in-chat line's second wording and its folded
+            // dropdown's head) — all formed from this same
+            // record, at this same seam, so no surface ever
+            // invents its own.
+            deepText = deepStepText(e),
+            specific = specificStepName(e),
+            sourceDetail = stepSourceDetail(e)
         )
     }
 
@@ -2736,6 +3057,136 @@ object NovaStepsView {
     }
 
     /**
+     * One step's row in the chat rail — the sealed form
+     * (owner, 2026-12-05), rebuilt on this branch's
+     * current form: a flat line — HIS SPINNER ON THE
+     * LEFT while the step runs (the braille spinner in
+     * her logo's colours, beside the step and nothing
+     * else; no spinner view at all once it finishes) —
+     * then the step's own kind icon ([codexIconKind];
+     * a failed step's icon tints danger, its title text
+     * never turns red), then the title in BOTH wordings
+     * ([chatLineText]: the generic and the specific
+     * joined), with an EDIT step's full path under its
+     * title in small dim mono, as shipped. Under the
+     * line stands ONE dropdown row — the word "Details"
+     * and its chevron, carrying NO preview copy of the
+     * detail (owner: one, not double). A tap on the line
+     * or on the dropdown row calls [onToggle] with the
+     * line's id; while the id stands in [expandedKeys],
+     * the detail itself ([stepDetailLines]) stands
+     * inline beneath the dropdown row, each of its
+     * lines once. A step carrying no detail wears no
+     * dropdown row and takes no tap.
+     */
+    private fun stepRowView(
+        act: NovaMainActivity,
+        line: RailLine,
+        expandedKeys: Set<String>,
+        onToggle: (String) -> Unit
+    ): View {
+        val t = act.theme
+        val root = LinearLayout(act)
+        root.orientation = LinearLayout.VERTICAL
+        root.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
+        val row = LinearLayout(act)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.TOP
+        if (line.state == "running") {
+            // The spinner rides the LEFT of the running
+            // step (owner's standing correction) — the
+            // braille spinner in her logo's colours, only
+            // while that step runs.
+            val spinLp = LinearLayout.LayoutParams(NovaUi.dp(act, 13), NovaUi.dp(act, 13))
+            spinLp.topMargin = NovaUi.dp(act, 2)
+            spinLp.rightMargin = NovaUi.dp(act, 8)
+            row.addView(BrailleSpinnerView(act), spinLp)
+        }
+        val iconRes = codexIconRes(codexIconKind(line))
+        val glyph = iconRes?.let {
+            NovaUi.lineIcon(
+                act, it, 14,
+                when {
+                    line.state == "fail" -> t.danger
+                    line.state == "running" -> t.text
+                    else -> t.faint
+                }
+            )
+        }
+        if (glyph != null) {
+            val gLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
+            gLp.topMargin = NovaUi.dp(act, 2)
+            gLp.rightMargin = NovaUi.dp(act, 8)
+            row.addView(glyph, gLp)
+            if (line.state == "running") {
+                // The running line's pulse — the icon
+                // breathes while its step works, as shipped.
+                glyph.animate().alpha(0.35f).setDuration(550)
+                    .withEndAction {
+                        glyph.animate().alpha(1f).setDuration(550).start()
+                    }.start()
+            }
+        }
+        val texts = LinearLayout(act)
+        texts.orientation = LinearLayout.VERTICAL
+        val titleTv = NovaUi.text(
+            act, chatLineText(line), 14.5f,
+            if (line.state == "running") t.text else t.muted,
+            bold = line.state == "running"
+        )
+        titleTv.setSingleLine(false)
+        texts.addView(titleTv)
+        if (line.path.isNotEmpty()) {
+            val pathTv = NovaUi.text(act, line.path, 11.5f, t.faint)
+            pathTv.typeface = Typeface.MONOSPACE
+            pathTv.setSingleLine(false)
+            val pLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            pLp.topMargin = NovaUi.dp(act, 1)
+            texts.addView(pathTv, pLp)
+        }
+        row.addView(
+            texts,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        root.addView(row)
+        val detail = stepDetailLines(line)
+        if (detail.isNotEmpty()) {
+            val open = expandedKeys.contains(line.id)
+            val dropRow = LinearLayout(act)
+            dropRow.orientation = LinearLayout.HORIZONTAL
+            dropRow.gravity = Gravity.CENTER_VERTICAL
+            dropRow.setPadding(NovaUi.dp(act, 22), 0, 0, 0)
+            dropRow.addView(NovaUi.text(act, "Details", 12f, t.faint))
+            val chev = NovaUi.text(act, if (open) "▴" else "▾", 12f, t.faint)
+            val chevLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            chevLp.leftMargin = NovaUi.dp(act, 6)
+            dropRow.addView(chev, chevLp)
+            val dropLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            dropLp.topMargin = NovaUi.dp(act, 2)
+            root.addView(dropRow, dropLp)
+            if (open) {
+                for (d in detail) {
+                    val dv = NovaUi.text(act, d, 12.5f, t.muted)
+                    dv.setSingleLine(false)
+                    dv.setPadding(NovaUi.dp(act, 22), NovaUi.dp(act, 1), 0, 0)
+                    root.addView(dv)
+                }
+            }
+            root.setOnClickListener { onToggle(line.id) }
+        }
+        return root
+    }
+
+    /**
      * vc223 §CODEX-STEPS: the steps rail, in the owner's
      * settled Codex form — this renderer REPLACES the
      * vc215 §STEPS-VSCODE rail root-and-branch (its
@@ -2772,10 +3223,19 @@ object NovaStepsView {
      *    pace ([railRevealTimes]); the chat's follow +
      *    jump-arrow machinery (the activity's) rides the
      *    list this rail stands in, unchanged.
-     * [expandedKeys] / [onToggle] stand in the signature
-     * for the standing callers; the Codex form has no
-     * inline expansion for them to govern — the sheet is
-     * the one detail door now.
+     * vc235 port (owner, 2026-12-05 — the sealed steps
+     * form, rebuilt on this branch's current form): the
+     * LIVE rail (a real clock) shows ONE step line at a
+     * time — the current step ([liveStepLine]), spinner
+     * on its LEFT, both wordings on the line — with its
+     * detail folded in ONE dropdown row under it
+     * ([stepRowView]); the SETTLED rail (the end of time)
+     * stands every step exactly ONCE as the job's saved
+     * record, each with the same folded dropdown.
+     * [expandedKeys] / [onToggle] govern the dropdowns:
+     * a line whose id stands in the set shows its detail
+     * inline beneath it; a tap on the line or its
+     * dropdown row calls [onToggle] with its id.
      */
     fun railView(
         act: NovaMainActivity,
@@ -2792,6 +3252,11 @@ object NovaStepsView {
         col.layoutParams = LinearLayout.LayoutParams(
             episodesColumnWidthSpec(), LinearLayout.LayoutParams.WRAP_CONTENT
         )
+        // The live rail's one standing step: the last
+        // step line the pace has revealed (the current
+        // step). Settled, there is no live line — every
+        // step stands once in the record.
+        val liveLine = if (nowMs != Long.MAX_VALUE) liveStepLine(episodes, nowMs) else null
         for ((idx, rec) in records.withIndex()) {
             if (reveals[idx] > nowMs) continue
             val line = rec.line
@@ -2806,86 +3271,16 @@ object NovaStepsView {
                 col.addView(pv)
                 continue
             }
-            val row = LinearLayout(act)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.TOP
-            row.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
-            val iconRes = codexIconRes(codexIconKind(line))
-            val glyph = iconRes?.let {
-                NovaUi.lineIcon(
-                    act, it, 14,
-                    when {
-                        line.state == "fail" -> t.danger
-                        line.state == "running" -> t.text
-                        else -> t.faint
-                    }
-                )
+            if (line.kind != "step") continue
+            if (liveLine != null && line.id != liveLine.id) {
+                // LIVE: one step line at a time — every
+                // step but the current one waits out of
+                // the chat (no stacking). It stands once
+                // in the settled record when the job
+                // finishes.
+                continue
             }
-            if (glyph != null) {
-                val gLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
-                gLp.topMargin = NovaUi.dp(act, 2)
-                gLp.rightMargin = NovaUi.dp(act, 8)
-                row.addView(glyph, gLp)
-                if (line.state == "running") {
-                    // The running line's pulse — the icon
-                    // breathes while its step works (the
-                    // Codex form's live signal; the in-step
-                    // braille spinner of the retired form
-                    // does not ride here).
-                    glyph.animate().alpha(0.35f).setDuration(550)
-                        .withEndAction {
-                            glyph.animate().alpha(1f).setDuration(550).start()
-                        }.start()
-                }
-            }
-            val texts = LinearLayout(act)
-            texts.orientation = LinearLayout.VERTICAL
-            // vc232 §STEPS-FORM-RESTORE (owner's correction,
-            // 2026-12-03 13:15 EST): a failed step's ICON
-            // tints red (the glyph's tint above), its title
-            // text NEVER turns red — a failed line settles
-            // dimmer like any finished line; the failure
-            // stands in the line's own words, its icon's
-            // tint, and its sheet's footer.
-            val titleTv = NovaUi.text(
-                act, line.text, 14.5f,
-                if (line.state == "running") t.text else t.muted,
-                bold = line.state == "running"
-            )
-            titleTv.setSingleLine(false)
-            texts.addView(titleTv)
-            if (line.path.isNotEmpty()) {
-                val pathTv = NovaUi.text(act, line.path, 11.5f, t.faint)
-                pathTv.typeface = Typeface.MONOSPACE
-                pathTv.setSingleLine(false)
-                val pLp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                pLp.topMargin = NovaUi.dp(act, 1)
-                texts.addView(pathTv, pLp)
-            }
-            row.addView(
-                texts,
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            )
-            if (line.state == "running") {
-                // vc232 §STEPS-FORM-RESTORE (owner's
-                // correction, 2026-12-03 13:15 EST): HIS
-                // SPINNER RIDES THE RUNNING STEP — the braille
-                // spinner (⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏ cycle) in her
-                // logo's colours beside the running step, only
-                // while that step runs; finished steps stand
-                // still (no spinner view at all).
-                val spinLp = LinearLayout.LayoutParams(NovaUi.dp(act, 13), NovaUi.dp(act, 13))
-                spinLp.topMargin = NovaUi.dp(act, 2)
-                spinLp.leftMargin = NovaUi.dp(act, 8)
-                row.addView(BrailleSpinnerView(act), spinLp)
-            }
-            if (line.breakdown.isNotEmpty() || line.substance.isNotEmpty() || line.footer.isNotEmpty()) {
-                row.setOnClickListener { showCodexSheet(act, line) }
-            }
-            col.addView(row)
+            col.addView(stepRowView(act, line, expandedKeys, onToggle))
         }
         // The floating pill: the run's file tally, at the
         // rail's foot — the same accounting the retired

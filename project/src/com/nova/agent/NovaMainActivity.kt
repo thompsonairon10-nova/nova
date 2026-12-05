@@ -4524,7 +4524,24 @@ class NovaMainActivity : Activity() {
                     }
                     ?: NovaChat.zoneThinkingStepFor(zoneChatId)
                 if (running != null) {
-                    runningLine = NovaUnderLogo.lineFor(running.doing, running.title, running.type, running.icon)
+                    // vc235 §STEPS-UPTOP-DEEP, ported onto this
+                    // branch on the owner's word (2026-12-05):
+                    // the zone is the steps' up-top home in
+                    // this drive — a thread-rendering step's
+                    // line is its DEEP wording (the specific
+                    // target its record carries), and a step
+                    // whose record carries none clears the
+                    // zone (the zoneLine discipline below)
+                    // rather than stand a generic phrase up
+                    // top. The thinking feeder's steps (brain
+                    // / model — they never render in the thread)
+                    // keep the shipped lineFor road: their line
+                    // is the phase word, not a deed.
+                    runningLine = if (NovaStepsView.stepRendersInThread(running.type)) {
+                        NovaStepsView.deepStepText(running.toJson())
+                    } else {
+                        NovaUnderLogo.lineFor(running.doing, running.title, running.type, running.icon)
+                    }
                     if (runningLine.isNotEmpty()) {
                         runningIcon = NovaStepsView.stepIconResFor(running.type, running.icon) ?: ""
                     }
