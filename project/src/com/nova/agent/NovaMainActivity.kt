@@ -5253,7 +5253,7 @@ class NovaMainActivity : Activity() {
         var did = false
         val tv = streamingTailView
         if (tv != null && tv.isAttachedToWindow && NovaChat.busy && NovaChat.streamingText.isNotEmpty()) {
-            val spanned = NovaMark.apply(NovaChat.streamingText)
+            val spanned = NovaMark.apply(NovaHtmlEngine.streamingDisplayText(NovaChat.streamingText))
             tv.text = spanned
             if (spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
                 tv.setLinkTextColor(NovaTheme.linkInk())
@@ -7794,7 +7794,7 @@ class NovaMainActivity : Activity() {
                 // (updateLiveTailInPlace) instead of
                 // re-rendering the thread.
                 streamingTailView = streamTv
-                val streamSpanned = NovaMark.apply(NovaChat.streamingText)
+                val streamSpanned = NovaMark.apply(NovaHtmlEngine.streamingDisplayText(NovaChat.streamingText))
                 streamTv.text = streamSpanned
                 if (streamSpanned.getSpans(0, streamSpanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
                     streamTv.setLinkTextColor(NovaTheme.linkInk())
@@ -9419,10 +9419,11 @@ class NovaMainActivity : Activity() {
                 val isRevealMsg = NovaChat.isRevealTarget(m.optString("id"))
                 val herBlocks = if (isRevealMsg) emptyList() else NovaMark.codeBlocks(herFullText)
                 val herHtmlRider = m.optJSONObject("htmlCard")
-                val herText = if (herBlocks.isNotEmpty()) {
-                    NovaMark.visibleTextExcluding(herFullText) { true }
-                } else {
-                    NovaChat.revealDisplayText(m.optString("id"), herFullText)
+                val herText = when {
+                    herBlocks.isNotEmpty() -> NovaMark.visibleTextExcluding(herFullText) { true }
+                    isRevealMsg -> NovaChat.revealDisplayText(m.optString("id"), herFullText)
+                    NovaHtmlEngine.hasPage(herFullText) -> NovaHtmlEngine.visibleText(herFullText)
+                    else -> NovaChat.revealDisplayText(m.optString("id"), herFullText)
                 }
                 // Message colours (owner orders 2026-11-26
                 // 06:43–06:44 EST): her bubble wears HIS pick
@@ -9542,7 +9543,9 @@ class NovaMainActivity : Activity() {
                         railLp
                     )
                 }
-                if (herText.isNotBlank() || herBlocks.isEmpty()) {
+                if (herText.isNotBlank() ||
+                    (herBlocks.isEmpty() && !NovaHtmlEngine.hasPage(herFullText))
+                ) {
                     // vc217 §FACE-PACKAGE (items 1 + 4): the
                     // width cap rides in both forms; bubbles
                     // OFF takes the background and the padding
