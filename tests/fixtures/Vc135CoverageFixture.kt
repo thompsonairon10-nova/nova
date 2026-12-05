@@ -352,18 +352,13 @@ object Vc135CoverageFixture {
             // the docs root holds no .md at all, no map
             // ships, and the one document under docs/ is
             // the Soul.
-            // VC210 §A RE-PIN (RP-210-7, 2026-11-30): the
-            // owner's Master Record takes its ordered Docs
-            // seat at the docs root (master-record.md) — it
-            // is not the stripped library (no map, no library
-            // tree returns); the census moves with it: the
-            // root holds exactly that one .md, and docs/
-            // holds two documents in all, the Soul and the
-            // master.
-            "vc135 docs (strip form, RP-105S-2; vc210 §A form, RP-210-7): the documents library does not ship — docs root holds only the Master Record, no map, the Soul under docs/prompts/",
-            docCount == 1 && File(docsDir, "master-record.md").isFile && !File(docsDir, "documentation-map.md").exists() &&
-                docsDir.walkTopDown().count { it.isFile && it.extension == "md" } == 2 &&
-                File(docsDir, "prompts/soul.md").isFile
+            // The bundled Master Record and Soul prompt have
+            // been removed. The editable SOUL.md user document
+            // lives in the runtime store, not assets/docs.
+            "vc135 docs: no bundled master or soul prompt remains under assets/docs",
+            docCount == 0 && !File(docsDir, "master-record.md").exists() &&
+                !File(docsDir, "documentation-map.md").exists() &&
+                docsDir.walkTopDown().none { it.isFile && it.extension == "md" }
         )
         check(
             // RP-105S-2: chat.md / updates.md do not ship;

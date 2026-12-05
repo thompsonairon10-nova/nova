@@ -113,8 +113,8 @@ object NovaMemoryVault {
      *  purity discipline); the vault fixture pins the two
      *  lists equal, and single-sourcing them is freeze-owed. */
     val DOC_NAMES = listOf(
-        "RULES.md", "AGENTS.md", "OPERATING-PRINCIPLES.md", "SOUL.md",
-        "IDENTITY.md", "USER.md", "MEMORY.md", "TOOLS.md"
+        "RULES.md", "AGENTS.md", "OPERATING-PRINCIPLES.md",
+        "IDENTITY.md", "USER.md", "MEMORY.md", "TOOLS.md", "SOUL.md"
     )
 
     /** The frontmatter keys she writes, per kind — the V7

@@ -53,7 +53,7 @@ $J -Xmx3g -Dkotlin.daemon.enabled=false -cp $TC/kotlin-2.4.21/lib/kotlin-compile
   $T/fixtures/ExportAllFixture.kt $T/fixtures/InHandCabinetFixture.kt \
   $T/fixtures/Vc108PermanentBudgetFixture.kt $T/fixtures/SelfKnowledgeFixture.kt \
   $T/fixtures/SettingsTabsFixture.kt $T/fixtures/ConnectorsFixture.kt \
-  $T/fixtures/MasterBootFixture.kt $T/fixtures/TabsRestoreFixture.kt \
+  $T/fixtures/TabsRestoreFixture.kt \
   $T/fixtures/BlockersTabOutFixture.kt $T/fixtures/GrantSectionFixture.kt \
   $T/fixtures/SlashCommandsGFixture.kt $T/fixtures/MarketingAbsenceFixture.kt \
   $T/fixtures/StepsCodexFixture.kt $T/fixtures/StepsStayFixture.kt $T/fixtures/StepsStayRealFixture.kt $T/fixtures/TabsIconsFixture.kt $T/fixtures/BubblesSplitFixture.kt $T/fixtures/AppearancePickFixture.kt $T/fixtures/PaletteBwFixture.kt $T/fixtures/StarFixture.kt \
@@ -193,9 +193,6 @@ echo "=== CallBothWaysFixture (build 34 leg 7 CALL RECORDS BOTH WAYS; this tree)
 timeout 600 $J -cp "$CP" com.nova.agent.CallBothWaysFixture "$(mktemp -d)" "$LANE" || FAIL=1
 echo "=== CallSettingsFixture (build 34 leg 6 call settings modes; this tree) ==="
 timeout 600 $J -cp "$CP" com.nova.agent.CallSettingsFixture "$(mktemp -d)" "$LANE" || FAIL=1
-echo "=== MasterBootFixture ==="
-timeout 600 $J -cp "$CP" com.nova.agent.MasterBootFixture "$(mktemp -d)" "$LANE" "$HOME/workspace/your_files/Nova-Master-Heart-and-Knowledge-Record.md" || FAIL=1
-
 if [ $FAIL -eq 0 ]; then
   echo "VC215 LANE RUNNER: ALL PASS"
 else

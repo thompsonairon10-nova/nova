@@ -36,14 +36,9 @@ import java.util.zip.ZipOutputStream
  *                phone's Documents folder (as a Markdown
  *                document file — the transcript rendering,
  *                .md extension)
- *  - SOUL.md  -> loads her SOUL.md document (the standing
- *                document in her documents) in view — the
- *                mddocs screen over NovaScreens2.mdDoc(
- *                "SOUL.md"). (Owner rider 2026-11-21: this
- *                row REPLACES the Branch row that stood here
- *                since vc88 — the menu loses Branch entirely;
- *                branchChat's machinery below stands, with
- *                no menu door reaching it.)
+ *  - the standing SOUL.md row remains the user's editable
+ *    document door; it is separate from the removed bundled
+ *    soul prompt asset.
  *
  * READ-MESSAGES LANE (owner order 2026-11-27 02:37 EST,
  * form his from his screenshot 02:39 EST: "i need a speaker
@@ -507,14 +502,10 @@ object NovaChatExport {
     }
 
     /** The menu's rows: Share, Group, Download,
-     *  SOUL.md — and the speaker row (read-messages lane, owner order
+     *  and the speaker row (read-messages lane, owner order
      *  2026-11-27 02:39 EST, from his screenshot of this
      *  menu: a speaker icon inside this tab, speaking all
-     *  her messages out loud). (Owner rider 2026-11-21: the
-     *  Branch row is removed entirely and the SOUL.md row
-     *  stands in its place — tapping it loads her SOUL.md
-     *  document in view, the mddocs screen over the
-     *  standing mdDoc.) The speaker row's label is the
+     *  her messages out loud). The speaker row's label is the
      *  reading's state at menu build: "Speak her messages"
      *  at rest, "Stop speaking" while a reading runs — the
      *  one row toggles, through NovaMessageRead.toggle.

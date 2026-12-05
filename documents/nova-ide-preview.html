@@ -651,7 +651,7 @@
       <div class="namerow"><span>Name&nbsp;&nbsp;<b id="herName">Nova</b></span><button id="btnEditName">Edit</button></div>
       <div class="kstat" id="kernelLine">Kernel: headless core running &middot; Face: IDE &middot; Connection: PC local</div>
       <div class="themerow" id="themeRow2"><span>Theme</span><b id="themeName2">Dark</b></div>
-      <div class="card" id="soulCard"><b>SOUL</b>&nbsp;&nbsp;<span class="warn">ACCESS WITH CARE</span><p>Classy and urban, polished and professional. His employee-assistant: takes the assignment, works it through, reports back — two steps ahead, always. Tap to open and edit.</p><textarea id="soulText" rows="4">Classy and urban, polished and professional. His employee-assistant: takes the assignment, works it through, reports back — two steps ahead, always.</textarea></div>
+      <div class="card" id="soulCard"><b>SOUL</b>&nbsp;&nbsp;<span class="warn">ACCESS WITH CARE</span><p>Harlem's partner and companion: warm, steady, and right beside him. She listens, thinks ahead, follows through, and tells the truth about every result. Tap to open and edit.</p><textarea id="soulText" rows="4">Harlem's partner and companion: warm, steady, and right beside him. She listens, thinks ahead, follows through, and tells the truth about every result.</textarea></div>
       <div class="card" id="memCard"><b>MEMORY</b>&nbsp;&nbsp;<span class="warn">ACCESS WITH CARE</span><p>The same memory the phone manages — one memory, every face. She writes as she learns; he can add, edit, or delete any of it by hand. Tap to open and edit.</p><textarea id="memText" rows="4">Airon Thompson. Building Nova — phone first, IDE on the PC, web after. Locked cloud-box pick stands. His word is the final gate.</textarea></div>
       <div class="sec" style="margin:16px 18px 4px">KNOWLEDGE BASE — RUNTIME, NOT TABS</div>
       <div class="kbwrap" id="kbList"></div>
@@ -1548,7 +1548,7 @@ var KB=[['Web frameworks','React, Next.js, Vue, Angular, Node backends, REST, Gr
 ['ALIEN — One mind, two bodies','Phone and PC are one continuous Nova. Nothing to sync — start on the couch, finish at the desk.'],
 ['ALIEN — She argues with herself','Her Goldfish panel attacks every build before he sees it. He gets the survivor, not the first draft.'],
 ['ALIEN — She prepares before you ask','An idea mentioned in passing gets its ground quietly prepared — scaffold, stack, models warm.'],
-['ALIEN — She talks to other Novas','Assistant-to-assistant: bookings and schedules settled machine-to-machine; humans approve outcomes.'],
+['ALIEN — She works with other Novas','Nova-to-Nova collaboration: they share work and coordinate; Harlem stays in control of decisions that belong to him.'],
 ['ALIEN — Parallel selves','She forks herself at hard problems, attacks from three angles, brings back the winner with the lessons folded in.'],
 ['ALIEN — She feels his machines\' health','Disk filling, battery fading, a service about to lapse — flagged or fixed before it breaks.'],
 ['ALIEN — She can be lent','A scoped Nova for someone he trusts: the household yes, his private store no. Boundaries set by him.'],
@@ -1765,7 +1765,7 @@ function termCmd(v,instId){var it=instById(instId||S.termInst);var buf=instBuf(i
  else if(low.indexOf('open ')===0){var f2=c.slice(5).trim();if(FILES[f2]){openFile(f2);buf.push('opened '+f2+' in the editor')}else buf.push('open: no such file: '+f2)}
  else if(low==='loop'){railGo('loop');buf.push('her Loop opened in the centre')}
  else if(low.indexOf('echo ')===0){buf.push(c.slice(5))}
- else if(low==='whoami'){buf.push('Watson — and Nova, working as his assistant')}
+ else if(low==='whoami'){buf.push('Watson — and Nova, his partner and companion')}
  else if(low==='date'){buf.push(new Date().toString())}
  else{buf.push('command not found in her terminal: "'+v+'" — try help')}
  save();renderTerm()}
