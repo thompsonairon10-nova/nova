@@ -29,8 +29,9 @@ import java.util.UUID
  *
  * The stream lives in `archive/audit/` as sealed segments
  * (`audit-%04d.jsonl`). It is NOT the error journal: it is
- * never folded into the journal's 300-key / 768 KB discipline,
- * never summarised, never silently truncated. A segment seals
+ * never folded into the error journal, never summarised, and
+ * retained as the newest 20 sealed segments. Older segments
+ * are pruned oldest-first and the event is journalled. A segment seals
  * at [SEGMENT_CAP_BYTES] or [SEGMENT_CAP_LINES] (policy values;
  * no data-side record can raise them) and the writer opens the
  * next.
@@ -58,6 +59,7 @@ object NovaAudit {
     const val SCHEMA_VERSION = "nova-audit-1"
     const val SEGMENT_CAP_BYTES = 4L * 1024 * 1024
     const val SEGMENT_CAP_LINES = 10_000
+    const val SEGMENT_CAP_COUNT = 20
 
     /** Working-file manifest bound (policy value, stated in
      *  every affected payload when it bites). */
@@ -257,6 +259,34 @@ object NovaAudit {
 
     private fun segmentFile(dir: File, n: Int): File = File(dir, "audit-%04d.jsonl".format(n))
 
+    /** Keep the newest [SEGMENT_CAP_COUNT] audit segments in
+     *  one account. Pruning is oldest-first and journalled so
+     *  a retained export never implies unlimited history. */
+    @Synchronized
+    fun pruneSegments(storeDir: File): Int {
+        val dir = NovaArchive.auditDir(storeDir)
+        val files = dir.listFiles { f -> f.isFile && f.name.matches(Regex("audit-\\d{4}\\.jsonl")) }
+            ?.sortedBy { it.name }?.toMutableList() ?: return 0
+        var removed = 0
+        while (files.size > SEGMENT_CAP_COUNT) {
+            val oldest = files.first()
+            if (!oldest.delete()) {
+                try {
+                    NovaJournal.write("audit", "prune-failed", "Could not remove excess audit segment ${oldest.name}; cleanup stopped.")
+                } catch (ignored: Exception) { }
+                break
+            }
+            files.removeAt(0)
+            removed++
+        }
+        if (removed > 0) {
+            try {
+                NovaJournal.write("audit", "prune", "Removed $removed oldest audit segment(s); kept the newest $SEGMENT_CAP_COUNT segments (up to ${SEGMENT_CAP_COUNT * SEGMENT_CAP_BYTES / (1024L * 1024L)} MB).")
+            } catch (ignored: Exception) { }
+        }
+        return removed
+    }
+
     @Synchronized
     private fun currentSegment(storeDir: File): SegmentState {
         val key = storeDir.canonicalPath
@@ -332,6 +362,7 @@ object NovaAudit {
             }
             st.lines += 1
             st.bytes += line.length + 1
+            if (st.lines == 1) pruneSegments(run.storeDir)
             true
         } catch (e: Exception) {
             run.gateIncomplete = true
@@ -529,8 +560,8 @@ object NovaAudit {
     /** The export manifest over the audit home: per segment —
      *  name, SHA-256, bytes, lines; per run — first/last
      *  sequence; plus the schema version and export time. This
-     *  is how a clean cut at a line boundary is distinguished
-     *  from a complete log. */
+     *  is how a clean cut at a line boundary is distinguished;
+     *  history_truncated says whether older segments were pruned. */
     fun exportManifest(storeDir: File): JSONObject {
         val dir = NovaArchive.auditDir(storeDir)
         val segments = JSONArray()
@@ -538,6 +569,10 @@ object NovaAudit {
         if (dir.isDirectory) {
             val files = dir.listFiles { f -> f.name.matches(Regex("audit-\\d{4}\\.jsonl")) }
                 ?.sortedBy { it.name } ?: emptyList()
+            val firstSegmentNumber = files.firstOrNull()?.name
+                ?.removePrefix("audit-")?.removeSuffix(".jsonl")?.toIntOrNull() ?: 1
+            out.put("retained_segment_cap", SEGMENT_CAP_COUNT)
+            out.put("history_truncated", firstSegmentNumber > 1)
             for (f in files) {
                 var lines = 0
                 try {

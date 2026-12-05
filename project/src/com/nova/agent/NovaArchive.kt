@@ -32,7 +32,7 @@ import java.util.zip.ZipOutputStream
  * Caps of record (DESIGN-VC97, Item 3): snapshots max 24 entries
  * AND 64 MB total; journal raw segment 256 KB with at most 2
  * rolled archives (so the raw store's byte cap is 3 x 256 KB)
- * and 300 summary keys (W1's caps — this file only MEASURES
+ * and 20 summary keys (W1's cap — this file only MEASURES
  * the journal against them; W1 rolls and evicts). Near-cap is
  * 80% of either leg (count or bytes), per store.
  *
@@ -69,7 +69,7 @@ object NovaArchive {
 
     const val SNAPSHOT_CAP_COUNT = 24
     const val SNAPSHOT_CAP_BYTES = 64L * 1024 * 1024
-    const val JOURNAL_CAP_COUNT = 300 // summary keys (W1)
+    const val JOURNAL_CAP_COUNT = 20 // summary keys (W1)
     const val JOURNAL_RAW_SEGMENT_BYTES = 256L * 1024
     const val JOURNAL_RAW_ARCHIVES = 2
     const val JOURNAL_CAP_BYTES = JOURNAL_RAW_SEGMENT_BYTES * (1 + JOURNAL_RAW_ARCHIVES)

@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "clauses": {
+    "definitions": {
+      "heading": "1. Definitions",
+      "body": "Capitalized terms apply across all Statements of Work between {{party_a_legal_name}} and {{party_b_legal_name}}."
+    },
+    "payment_terms": {
+      "heading": "2. Fees and Payment Terms",
+      "body": "Fees are billed at {{total_amount_or_rate}} on a {{payment_schedule}} schedule starting {{effective_date}}."
+    },
+    "confidentiality": {
+      "heading": "2. Confidentiality Obligations",
+      "body": "Each party agrees to protect Confidential Information disclosed on or after {{effective_date}}."
+    },
+    "governing_law": {
+      "heading": "3. Governing Law",
+      "body": "This Agreement is governed by the laws of {{governing_state_country}}."
+    }
+  }
+}

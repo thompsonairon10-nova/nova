@@ -164,7 +164,8 @@ object NovaChatListModel {
         // a different surface, fed by NovaChat
         // .zoneThinkingStepFor — is untouched.
         if (input.streamVersion != 0L) out.add(Item(Kind.STREAM, fixedId(Kind.STREAM), input.streamVersion))
-        if (input.diffsVersion != 0L) out.add(Item(Kind.DIFFS, fixedId(Kind.DIFFS), input.diffsVersion))
+        // Live code diffs remain in the turn record, but are
+        // not rendered as transcript items.
         return out
     }
 

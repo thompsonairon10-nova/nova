@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chatti"
+version = "0.4.0"
+description = "Standalone universal deliverable runtime with two-way handoffs and host-delegated model execution"
+requires-python = ">=3.10"
+dependencies = [
+  "python-docx>=1.1.0",
+  "python-pptx>=0.6.23",
+  "fpdf2>=2.7.0",
+  "matplotlib>=3.8.0",
+  "Pillow>=10.0.0",
+]
+
+[project.scripts]
+chatti = "chatti.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

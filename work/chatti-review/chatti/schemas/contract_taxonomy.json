@@ -1,0 +1,39 @@
+{
+  "version": "1.0.0",
+  "domains": {
+    "business_corporate": {
+      "label": "Business & Corporate",
+      "contracts": {
+        "msa": {
+          "title": "Master Services Agreement",
+          "required_inputs": [
+            "party_a_legal_name",
+            "party_b_legal_name",
+            "effective_date",
+            "governing_state_country",
+            "total_amount_or_rate"
+          ],
+          "clauses": [
+            "definitions",
+            "payment_terms",
+            "governing_law"
+          ]
+        },
+        "nda": {
+          "title": "Mutual Non-Disclosure Agreement",
+          "required_inputs": [
+            "party_a_legal_name",
+            "party_b_legal_name",
+            "effective_date",
+            "governing_state_country"
+          ],
+          "clauses": [
+            "definitions",
+            "confidentiality",
+            "governing_law"
+          ]
+        }
+      }
+    }
+  }
+}

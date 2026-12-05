@@ -136,88 +136,6 @@ object NovaPanelLogic {
         else -> null
     }
 
-    // ---------- vc233 §PANEL-LABELS (owner, 2026-12-04
-    // 15:56 EST: the panel ships exactly like the
-    // nova-panel-new-style preview — "I want it just like
-    // that with the number count") ----------
-
-    /** One-line description under each tab's label, the
-     *  preview's form. Plain words, hers. */
-    fun tabDescription(id: String): String = when (id) {
-        "chat" -> "Her main conversation"
-        "ideas" -> "Ideas she keeps for you"
-        "goals" -> "What you are working toward"
-        "feeds" -> "Stories from your sources"
-        "book" -> "Customers, notes and money"
-        "video" -> "Videos she makes for you"
-        else -> ""
-    }
-
-    /** The Live row's description (the phone row — it is
-     *  not a tab and takes no tab id). */
-    const val LIVE_DESCRIPTION = "Talk with her, live"
-
-    /** Each tab tile's colour (hex) — the preview's
-     *  coloured icon tiles. Null for an unknown id: no
-     *  tile colour, no tile. */
-    fun tabTileHex(id: String): String? = when (id) {
-        "chat" -> "#22D3EE"
-        "ideas" -> "#A78BFA"
-        "goals" -> "#22C55E"
-        "feeds" -> "#F59E0B"
-        "book" -> "#2DD4BF"
-        "video" -> "#818CF8"
-        else -> null
-    }
-
-    /** The Live tile's colour. */
-    const val LIVE_TILE_HEX = "#38BDF8"
-
-    /** A row's count: the number its real store holds,
-     *  or null when the row has no countable store —
-     *  null draws NO number, never an invented one.
-     *  [counts] is built live at panel build by
-     *  NovaScreens.panelCounts from the stores
-     *  themselves; a tab id absent from the map has no
-     *  count to show. */
-    fun tabCount(id: String, counts: Map<String, Int>): Int? = counts[id]
-
-    /** The panel's form: labeled rows unless he flipped
-     *  the toggle to icons-only. An absent setting =
-     *  labeled (the shipped form of this build). */
-    fun labeledMode(stored: Boolean?): Boolean = stored ?: true
-
-    /** A side chat's preview line: its last message's
-     *  text, whitespace-collapsed and clipped — "" when
-     *  the chat holds no message text. */
-    fun sideChatPreview(chat: JSONObject): String {
-        val msgs = chat.optJSONArray("messages") ?: return ""
-        for (i in msgs.length() - 1 downTo 0) {
-            val t = msgs.optJSONObject(i)?.optString("text", "")?.trim().orEmpty()
-            if (t.isNotEmpty()) {
-                val flat = t.replace(Regex("\\s+"), " ")
-                return if (flat.length > 64) flat.substring(0, 64).trimEnd() + "…" else flat
-            }
-        }
-        return ""
-    }
-
-    /** A side chat's time label from its last-activity
-     *  epoch: "" when unknown; a clock time when the
-     *  activity is today's, a short date before that. */
-    fun sideChatTimeLabel(lastMs: Long, nowMs: Long): String {
-        if (lastMs <= 0L) return ""
-        val a = java.util.Calendar.getInstance().apply { timeInMillis = lastMs }
-        val b = java.util.Calendar.getInstance().apply { timeInMillis = nowMs }
-        val sameDay = a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR) &&
-            a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR)
-        return if (sameDay) {
-            java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date(lastMs))
-        } else {
-            java.text.SimpleDateFormat("MMM d", java.util.Locale.US).format(java.util.Date(lastMs))
-        }
-    }
-
     /**
      * Resolve the display order from the saved settings.tabOrder
      * array (a saved order wins; unknown ids drop out;
@@ -1120,27 +1038,6 @@ object NovaScreens {
      * W2's file; the container's width there is the same 84%,
      * max 340dp, on both open and close).
      */
-    /** vc233 §PANEL-LABELS: the panel rows' counts, read
-     *  LIVE from the stores themselves at panel build —
-     *  chats (NovaChat.chats), ideas + goals (the store's
-     *  own seeded arrays), feeds (the feeds cache's
-     *  items), book (the book's customers), video (the
-     *  video jobs list). A store that cannot be read
-     *  contributes NO entry — its row draws no number,
-     *  never an invented one. The Live row has no
-     *  countable store: it carries its call door, not a
-     *  count, exactly as previewed. */
-    fun panelCounts(): Map<String, Int> {
-        val out = mutableMapOf<String, Int>()
-        try { out["chat"] = NovaChat.chats().length() } catch (e: Exception) { }
-        try { NovaStore.store().optJSONArray("ideas")?.let { out["ideas"] = it.length() } } catch (e: Exception) { }
-        try { NovaStore.store().optJSONArray("goals")?.let { out["goals"] = it.length() } } catch (e: Exception) { }
-        try { NovaFeedsDevice.loadCache()?.let { out["feeds"] = it.items.size } } catch (e: Exception) { }
-        try { out["book"] = NovaBook.customers().length() } catch (e: Exception) { }
-        try { out["video"] = NovaVideoJobs.jobs().size } catch (e: Exception) { }
-        return out
-    }
-
     fun chatsList(act: NovaMainActivity, box: LinearLayout, docked: Boolean = false) {
         // vc88 CHANGE 10: the highlight derives from the tab
         // he is actually on (NovaPanelLogic.currentTab over
@@ -1236,25 +1133,8 @@ object NovaScreens {
             16f, drawerMuted(act)
         )
         inner.addView(hint)
-        // vc233 §PANEL-LABELS: the form toggle, exactly as
-        // previewed — Labeled rows (tile + label +
-        // description + real count) or Icons-only (the
-        // vc224 glyph-alone rows). The setting persists;
-        // the panel rebuilds on the flip. The counts are
-        // read live from the stores at this build
-        // (panelCounts) — a store that cannot be read
-        // gives its row no number, never an invented one.
-        val labeled = NovaPanelLogic.labeledMode(
-            if (NovaStore.settings().has("panelLabeled")) NovaStore.settings().optBoolean("panelLabeled") else null
-        )
-        switchRow(act, inner, "Labeled rows", "Labels, details and counts — off gives icons only", labeled) { on ->
-            NovaStore.settings().put("panelLabeled", on)
-            NovaStore.saveNow()
-            act.show("chats")
-        }
-        val counts = if (labeled) panelCounts() else emptyMap()
         val order = NovaPanelLogic.tabOrder(NovaStore.settings().optJSONArray("tabOrder"))
-        for (id in order) inner.addView(panelTabRow(act, id, order, labeled, counts))
+        for (id in order) inner.addView(panelTabRow(act, id, order))
         // vc225 §PANEL-PHONE-ICON (owner, 2026-12-03 08:48
         // EST: "Make a phone icon inside the left panel"):
         // the phone row stands HERE, after the TABS rows,
@@ -1270,13 +1150,7 @@ object NovaScreens {
         // it — 26dp, pressClean, the name only in its
         // contentDescription. Every other row, word and
         // destination is unchanged.
-        // vc233 §PANEL-LABELS: in the panel's labeled form
-        // the phone row becomes the preview's Live row
-        // (tile + label + description, panelPhoneRow's
-        // labeled branch); in icons-only form it keeps the
-        // vc225 form above, word for word. Its tap, its
-        // non-tab standing and its destination never move.
-        inner.addView(panelPhoneRow(act, labeled))
+        inner.addView(panelPhoneRow(act))
         if (panelReorder) {
             secondaryButton(act, inner, "Done reordering") {
                 panelReorder = false
@@ -1380,7 +1254,7 @@ object NovaScreens {
      *  destinations in the same order, the same full-row
      *  tap target, the same navigation, the same
      *  long-press reorder with its ↑/↓ controls. */
-    private fun panelTabRow(act: NovaMainActivity, id: String, order: List<String>, labeled: Boolean = false, counts: Map<String, Int> = emptyMap()): LinearLayout {
+    private fun panelTabRow(act: NovaMainActivity, id: String, order: List<String>): LinearLayout {
         val current = panelTab == id
         val r = LinearLayout(act)
         r.orientation = LinearLayout.HORIZONTAL
@@ -1415,70 +1289,23 @@ object NovaScreens {
             "goals" -> "ic_line_goals_check"
             else -> NovaPanelLogic.tabIcon(id)
         }
-        if (labeled) {
-            // vc233 §PANEL-LABELS (owner, 2026-12-04: the
-            // panel exactly like the nova-panel-new-style
-            // preview, "just like that with the number
-            // count"): the preview's row — a COLOURED ICON
-            // TILE (the tab's own colour, the glyph on it
-            // in white), the LABEL beside it, a one-line
-            // DESCRIPTION under the label, and the row's
-            // REAL COUNT at the right where its store
-            // counts one (NovaPanelLogic.tabCount over the
-            // live panelCounts map — no entry, no number).
-            // The selected row's label stands bold; every
-            // row keeps the same full-row tap target, the
-            // same navigation, the same long-press reorder
-            // with its ↑/↓ controls below.
-            val tile = LinearLayout(act)
-            tile.orientation = LinearLayout.HORIZONTAL
-            tile.gravity = Gravity.CENTER
-            val tileHex = NovaPanelLogic.tabTileHex(id)
-            if (tileHex != null) {
-                tile.background = NovaUi.rounded(android.graphics.Color.parseColor(tileHex), 10, act)
+        // vc62 J3: a null row icon (unknown tab id) renders no
+        // icon view at all. vc224: with the label gone, such a
+        // row stands empty but keeps its tap target — every
+        // one of the six real tabs carries a glyph, so this
+        // is the unknown-id road only, exactly as before.
+        if (rowIcon != null) {
+            val iv = NovaUi.lineIcon(act, rowIcon, 26, rowTint)
+            if (iv != null) {
+                iv.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 26), NovaUi.dp(act, 26))
+                r.addView(iv)
             }
-            tile.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 40), NovaUi.dp(act, 40))
-            if (rowIcon != null) {
-                NovaUi.lineIcon(act, rowIcon, 22, android.graphics.Color.WHITE)?.let { tile.addView(it) }
-            }
-            r.addView(tile)
-            val texts = LinearLayout(act)
-            texts.orientation = LinearLayout.VERTICAL
-            val textsLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            textsLp.leftMargin = NovaUi.dp(act, 12)
-            texts.addView(NovaUi.text(act, NovaPanelLogic.tabLabel(id), 16f, drawerInk(act), bold = current))
-            val desc = NovaPanelLogic.tabDescription(id)
-            if (desc.isNotEmpty()) {
-                val d = NovaUi.text(act, desc, 12.5f, drawerMuted(act))
-                d.maxLines = 1
-                d.ellipsize = android.text.TextUtils.TruncateAt.END
-                texts.addView(d)
-            }
-            r.addView(texts, textsLp)
-            val count = NovaPanelLogic.tabCount(id, counts)
-            if (count != null) {
-                r.addView(NovaUi.text(act, count.toString(), 15f, drawerMuted(act)))
-            }
-        } else {
-            // vc62 J3: a null row icon (unknown tab id) renders no
-            // icon view at all. vc224: with the label gone, such a
-            // row stands empty but keeps its tap target — every
-            // one of the six real tabs carries a glyph, so this
-            // is the unknown-id road only, exactly as before.
-            if (rowIcon != null) {
-                val iv = NovaUi.lineIcon(act, rowIcon, 26, rowTint)
-                if (iv != null) {
-                    iv.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 26), NovaUi.dp(act, 26))
-                    r.addView(iv)
-                }
-            }
-            // vc224 §TABS-ICONS: NO label is built in the
-            // icons-only form — the tab is its glyph alone.
-            // The name stands only in the contentDescription
-            // above (the row's spoken identity; the
-            // self-drive's tap reads the same name), never
-            // as drawn text on the row.
         }
+        // vc224 §TABS-ICONS: NO label is built — the tab is
+        // its glyph alone. The name stands only in the
+        // contentDescription above (the row's spoken
+        // identity; the self-drive's tap reads the same
+        // name), never as drawn text on the row.
         if (panelReorder) {
             for ((dir, iconName) in listOf(-1 to "ic_line_chevron_up", 1 to "ic_line_chevron_down")) {
                 val btn = LinearLayout(act)
@@ -1548,7 +1375,7 @@ object NovaScreens {
      *  behind it; the name lives only in the
      *  contentDescription. The glyph is ic_line_phone, the
      *  feather handset the tree already carries. */
-    private fun panelPhoneRow(act: NovaMainActivity, labeled: Boolean = false): LinearLayout {
+    private fun panelPhoneRow(act: NovaMainActivity): LinearLayout {
         val r = LinearLayout(act)
         r.orientation = LinearLayout.HORIZONTAL
         r.gravity = Gravity.CENTER_VERTICAL
@@ -1557,38 +1384,10 @@ object NovaScreens {
         // background stands on the row in any state.
         NovaUi.pressClean(r)
         r.contentDescription = "Phone"
-        if (labeled) {
-            // vc233 §PANEL-LABELS: the preview's Live row —
-            // its coloured tile, the "Live" label beside
-            // it, its one-line description. It carries NO
-            // count (Live has no countable store — its
-            // door is the call itself). The tap is build
-            // 34's settled behaviour, unchanged: it opens
-            // the call pill over the flow (hang up + mute
-            // only, on the pill).
-            val tile = LinearLayout(act)
-            tile.orientation = LinearLayout.HORIZONTAL
-            tile.gravity = Gravity.CENTER
-            tile.background = NovaUi.rounded(android.graphics.Color.parseColor(NovaPanelLogic.LIVE_TILE_HEX), 10, act)
-            tile.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 40), NovaUi.dp(act, 40))
-            NovaUi.lineIcon(act, "ic_line_phone", 22, android.graphics.Color.WHITE)?.let { tile.addView(it) }
-            r.addView(tile)
-            val texts = LinearLayout(act)
-            texts.orientation = LinearLayout.VERTICAL
-            val textsLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            textsLp.leftMargin = NovaUi.dp(act, 12)
-            texts.addView(NovaUi.text(act, "Live", 16f, drawerInk(act)))
-            val d = NovaUi.text(act, NovaPanelLogic.LIVE_DESCRIPTION, 12.5f, drawerMuted(act))
-            d.maxLines = 1
-            d.ellipsize = android.text.TextUtils.TruncateAt.END
-            texts.addView(d)
-            r.addView(texts, textsLp)
-        } else {
-            val iv = NovaUi.lineIcon(act, "ic_line_phone", 26, drawerMuted(act))
-            if (iv != null) {
-                iv.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 26), NovaUi.dp(act, 26))
-                r.addView(iv)
-            }
+        val iv = NovaUi.lineIcon(act, "ic_line_phone", 26, drawerMuted(act))
+        if (iv != null) {
+            iv.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 26), NovaUi.dp(act, 26))
+            r.addView(iv)
         }
         r.setOnClickListener {
             act.toggleCallPill()
@@ -1626,35 +1425,12 @@ object NovaScreens {
             r.addView(iv)
             iconView = iv
         }
-        // vc233 §PANEL-LABELS: the preview's side-chat row —
-        // the title, its PREVIEW (the chat's last message,
-        // NovaPanelLogic.sideChatPreview) under it, and its
-        // TIME (the chat's last activity, sideChatTimeLabel)
-        // at the right. Preview and time draw only when the
-        // record holds them — an empty chat shows its title
-        // alone, exactly as before.
-        val texts = LinearLayout(act)
-        texts.orientation = LinearLayout.VERTICAL
         val title = NovaUi.text(act, titleText, 20f, drawerInk(act))
         title.maxLines = 1
         title.ellipsize = android.text.TextUtils.TruncateAt.END
-        texts.addView(title)
-        val preview = NovaPanelLogic.sideChatPreview(c)
-        if (preview.isNotEmpty()) {
-            val p = NovaUi.text(act, preview, 13f, drawerMuted(act))
-            p.maxLines = 1
-            p.ellipsize = android.text.TextUtils.TruncateAt.END
-            texts.addView(p)
-        }
-        val textsLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        textsLp.leftMargin = NovaUi.dp(act, 12)
-        r.addView(texts, textsLp)
-        val timeLabel = NovaPanelLogic.sideChatTimeLabel(
-            NovaChatSummaries.lastActivityMs(c), System.currentTimeMillis()
-        )
-        if (timeLabel.isNotEmpty()) {
-            r.addView(NovaUi.text(act, timeLabel, 12f, drawerMuted(act)))
-        }
+        val titleLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        titleLp.leftMargin = NovaUi.dp(act, 12)
+        r.addView(title, titleLp)
         r.setOnClickListener {
             NovaChat.switchChat(id)
             panelTab = "chat"

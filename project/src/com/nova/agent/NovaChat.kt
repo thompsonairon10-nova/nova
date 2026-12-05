@@ -1147,6 +1147,11 @@ object NovaChat {
             // filter per leg (the stream sink and the sync
             // fallback judge independently).
             val thinkingFilter = NovaThinkingFilter.StreamFilter()
+            // Hold assistant text privately until the provider
+            // finishes the call. Before tool calls are known,
+            // these deltas may be internal narration; painting
+            // them live leaks the thought into the transcript.
+            val answerCandidate = StringBuilder()
             val sink = object : StreamSink {
                 override fun onDelta(chunk: String) {
                     if (chunk.isEmpty()) return
@@ -1159,20 +1164,7 @@ object NovaChat {
                     if (ctx.stale()) return
                     val visible = reactFilter.feed(chunk)
                     if (visible.isEmpty()) return
-                    ctx.streamingText += visible
-                    if (!ctx.streamingActive) {
-                        ctx.streamingActive = true
-                        // vc88 Change 26: real deltas arrived —
-                        // this call's answer IS streaming live.
-                        ctx.decidingStreamed = true
-                        // vc60 G9: first VISIBLE content folds the
-                        // thinking episode — answering is not
-                        // thinking, and the box must be gone from
-                        // this frame on.
-                        NovaSteps.foldThinking()
-                        setTyping(ctx, false)
-                    }
-                    onLiveReplyChanged?.invoke()
+                    answerCandidate.append(visible)
                 }
 
                 override fun onThinkingDelta(chunk: String) {
@@ -1201,6 +1193,25 @@ object NovaChat {
                 // episode before the reply stands.
                 val tail = thinkingFilter.finish()
                 if (tail.isNotEmpty() && !ctx.stale()) thoughtGuarded(echoCorpus, tail)
+                // Only a completed reply with no tool calls is
+                // eligible for the visible answer preview. Any
+                // text paired with a tool call is internal
+                // narration and stays off-screen; the model still
+                // receives it in the private turn message below.
+                if (!ctx.stale() && streamed.toolCalls.isEmpty()) {
+                    answerCandidate.append(reactFilter.flush())
+                    val answerPreview = answerCandidate.toString()
+                    if (answerPreview.isNotBlank()) {
+                        ctx.streamingText = answerPreview
+                        ctx.streamingActive = true
+                        ctx.decidingStreamed = true
+                        NovaSteps.foldThinking()
+                        onLiveReplyChanged?.invoke()
+                    }
+                } else {
+                    ctx.streamingText = ""
+                    ctx.streamingActive = false
+                }
                 setTyping(ctx, false)
                 return streamed
             }
@@ -1443,6 +1454,14 @@ object NovaChat {
      */
     const val OPTIONS_PROMPT: String =
         "\n\nSuggestion cards: when you offer him a choice, a next step, or a yes/no on something you propose, end your reply with a suggestion card — [[options: First choice | Second choice]] — in your own plain words, two to four short choices, the one you recommend first. The card is never shown as text; it becomes big tappable buttons under your reply, and his tap IS his answer — it comes back to you as his next message, so never ask him to type the choice instead. One card per reply, at the very end, only when you are genuinely offering him the pick — never for a plain answer, never mid-reply, and never mention the markup itself."
+
+    /** Every reply carries one useful next move and, when a
+     *  decision has consequences, a concise look at what
+     *  follows — immediate result, next effect, and material
+     *  downside or uncertainty. Suggestions never authorize
+     *  the action they describe. */
+    const val SUGGESTION_OUTCOMES_PROMPT: String =
+        "\n\nSuggestions and looking ahead: End every user-facing reply with one brief, relevant suggestion for a useful next action, check, or follow-up. Keep it natural and specific; on a simple answer, make it a light optional follow-up rather than inventing work. When a choice or action could materially change what happens, state the likely immediate outcome and the next consequence, plus a meaningful downside or uncertainty when one exists. Think two steps ahead: anticipate what the owner will likely need after the immediate result and prepare that next step, but do not expose private chain-of-thought. Label estimates as estimates and never promise an outcome the evidence cannot support. A suggestion is not permission: do not send, spend, delete, share, install, or make another gated change without its existing authorization. Use an options card only when the owner truly has a choice, under the separate card rule; place the recommendation and outcome note immediately before that card."
 
     /** A parsed reply: the display text plus the reaction she chose, if any. */
     data class ReactionParse(val text: String, val emoji: String?)
@@ -1920,17 +1939,6 @@ object NovaChat {
 
     /** The untimed reminder waiting on an option-card time pick. */
     @Volatile private var pendingReminderId: String? = null
-
-    // vc233 §CARDS-ALL: the turn's day-card flag, on the
-    // turn thread (the results-stash idiom). Set when the
-    // turn READ the calendar (the nova_calendar list/show
-    // road); consumed ONCE at the appendMessage rider
-    // seam, under the decision rider and under any rider
-    // a door posted through the message's own extra (the
-    // extra merge runs last and wins). The schedule
-    // rider needs no box: the reminder funnel's own
-    // confirmation note carries it through its extra.
-    private val turnDayDueBox = ThreadLocal<Boolean>()
     @Volatile private var pendingReminderWhat: String? = null
     @Volatile private var pendingReminderMsgId: String? = null
 
@@ -3747,27 +3755,6 @@ object NovaChat {
                 NovaCardRegistry.decisionRider(finalText, cardOptions)?.let { msg.put("card", it) }
             }
         }
-        // vc233 §CARDS-ALL: the day rider. When the turn
-        // read the calendar, the first message built after
-        // it carries the day card — composed HERE from the
-        // live stores (the calendar's agenda payload, the
-        // open reminders, the cron jobs, through
-        // NovaCardRegistry.dayPayload) so the card shows
-        // the day as it stands when the reply lands. It
-        // rides UNDER the decision rider (checked above)
-        // and under any rider the caller's extra carries
-        // (the merge below runs after this and wins). The
-        // flag is consumed here, once, whatever attaches.
-        val dayDue = try { turnDayDueBox.get() == true } catch (e: Exception) { false }
-        try { turnDayDueBox.remove() } catch (e: Exception) { }
-        if (dayDue && !msg.has("card")) {
-            try {
-                val nowMs = System.currentTimeMillis()
-                val calEvents = NovaStore.root().optJSONArray(NovaCalendar.KEY) ?: JSONArray()
-                val calCard = NovaCalendar.cardPayload("agenda", nowMs, calEvents, nowMs)
-                msg.put("card", NovaCardRegistry.dayRider(calCard, openReminders(), NovaCron.jobs()))
-            } catch (e: Exception) { }
-        }
         if (extra != null) {
             // The rider keys ride THIS one merge, verbatim:
             // every card rider — calendarCard, jobCard,
@@ -3875,21 +3862,6 @@ object NovaChat {
         // The chat doors (EGM, link, phone commands, status,
         // intake, memory recall…) run before the furniture routes.
         if (NovaChatDoors.tryHandle(text, doorMachineSend.get() == true)) return true
-        // vc233 RE-FREEZE §MESSAGE-CHANGE-OBEDIENCE (owner,
-        // 2026-12-04 19:08 EST): a message-form instruction —
-        // change something about HER MESSAGES (the narration
-        // block, her work standing live) — is done on the
-        // spot by NovaMessageForm: it writes the real setting
-        // her rendering reads and answers with what changed.
-        // Beside the doors, before the furniture routes, like
-        // every deterministic door in this chain.
-        try {
-            val formReply = NovaMessageForm.tryHandle(text)
-            if (formReply != null) {
-                appendMessage("note", formReply)
-                return true
-            }
-        } catch (e: Exception) { }
         // vc87 piece 12: job cards — a create-shaped ask she can fully
         // parse becomes a pre-filled card, not an instant arm. The
         // words bypass (a draft closed with "Change in words") skips
@@ -4264,21 +4236,10 @@ object NovaChat {
         if (r.startsWith("OK")) {
             step.done("Set for ${NovaNaturalTime.formatFireTime(fireAt)}")
             val snap = idleStepSnapshot()
-            val extra = snap?.let { JSONObject().put("steps", it) } ?: JSONObject()
-            // vc233 §CARDS-ALL: the confirmation note
-            // carries the schedule card through its extra
-            // (the appendMessage merge stores it verbatim;
-            // the renderer reads the LIVE reminder record
-            // back by id and its Confirm button names it).
-            // Only on the landed road — a failed alarm
-            // mints no card.
-            try {
-                NovaCardRegistry.scheduleReminderRider(id, what, fireAt)?.let { extra.put("card", it) }
-            } catch (e: Exception) { }
             appendMessage(
                 "note",
                 "Reminder set for ${NovaNaturalTime.formatFireTime(fireAt)}: “$what” — set and checked: Android has the alarm request (the registration was read back); it fires even if Nova is closed.$recurLine$wordsLine$suggestionLine${if (notes.isNotEmpty()) "\n$notes" else ""}",
-                extra
+                snap?.let { JSONObject().put("steps", it) }
             )
             NovaJournal.logAction("Reminder set from chat for ${NovaNaturalTime.formatFireTime(fireAt)}: $what", "done")
         } else {
@@ -6304,6 +6265,7 @@ object NovaChat {
                 ""
             }
             val system = NovaContext.systemPrompt(actx) + REACTION_PROMPT + OPTIONS_PROMPT +
+                SUGGESTION_OUTCOMES_PROMPT +
                 rosterBlock + skillBlock +
                 skillsBlock + projectBlock + answerBlock + showBlock + inHandBlock
             // Context window (the context-window close note §5.3): the FULL
@@ -7095,18 +7057,10 @@ object NovaChat {
                         // takes below (pivot or canned settle —
                         // a second same-kind hit settling canned
                         // is its own hit, with its own entry).
-                        // recordHit answers the display choice:
-                        // SHOW IN CHAT keeps every shipped word
-                        // and post below byte-identical; LOG ONLY
-                        // keeps the turn's bookkeeping and work
-                        // and drops only the wall's narration.
-                        // BLOCKER MASTER: the display map loaded
-                        // here is the RESOLVED one — his master
-                        // (Settings › Permissions) applied to
-                        // the per-blocker map in the one seam
-                        // (NovaWallMechanics.loadResolvedDisplay);
-                        // this leg grows no master logic of its
-                        // own.
+                        // Blocker routing is fixed log-only.
+                        // Keep the legacy map read for the
+                        // existing record seam; it cannot enable
+                        // a blocker post in the conversation.
                         val wallEntries = try { NovaWallMechanics.loadEntries() } catch (e: Exception) { emptyMap() }
                         val wallDisplay = try { NovaWallMechanics.loadResolvedDisplay() } catch (e: Exception) { emptyMap() }
                         val wallBlockerId = NovaWallMechanics.blockerIdForKind(
@@ -8292,19 +8246,6 @@ object NovaChat {
                     step.fail(NovaFailureTell.clip(out, 240))
                 } else {
                     step.done()
-                }
-                // vc233 §CARDS-ALL: a turn that READ the
-                // calendar (list / show) owes the day card
-                // on the reply the turn builds — the
-                // appendMessage rider seam composes it
-                // from the live stores (dayPayload) and
-                // attaches it under the decision rider and
-                // any door rider. A failed read sets
-                // nothing.
-                if ((action == "list" || action == "show") &&
-                    !out.startsWith("Unknown nova_calendar")
-                ) {
-                    try { turnDayDueBox.set(true) } catch (e: Exception) { }
                 }
                 out
             }
@@ -12155,29 +12096,23 @@ object NovaChat {
      * BLOCKER LOG (Build 91): record ONE wall hit in the
      * blocker log (NovaBlockerLog) and answer the one
      * question every chat road asks of it — does this
-     * blocker SHOW IN CHAT (true: narrate exactly as
-     * shipped) or is it LOG ONLY (false: the wall story
-     * never posts)? Called exactly once per wall hit by
+     * blocker is log-only (false: the wall story never
+     * posts). Called exactly once per wall hit by
      * the routing sites (the tool-loop seam here, the
      * chat doors in NovaChatDoors, the job settle in
      * NovaAutoRun). Best-effort: a log failure never
-     * takes a turn down, and the display choice is then
-     * read straight from his rules store so a chat-mode
-     * blocker still narrates as shipped.
+     * takes a turn down. Legacy display preferences have
+     * no effect on this routing.
      */
     fun blockerLogHit(
         blockerId: String, road: String, detail: String, action: String, outcome: String,
         entries: Map<String, String>, display: Map<String, String>
     ): Boolean {
-        return try {
-            NovaBlockerLog.recordHit(blockerId, road, detail, action, outcome, entries, display)
-        } catch (e: Exception) {
-            try {
-                NovaWallMechanics.showsInChat(display, blockerId)
-            } catch (e2: Exception) {
-                false
-            }
-        }
+        // Blocker events are records only: log the wall, never
+        // route its narration into the chat transcript.
+        try { NovaBlockerLog.recordHit(blockerId, road, detail, action, outcome, entries, display) }
+        catch (e: Exception) { }
+        return false
     }
 
     /** THIRD EAR (2026-11-27): a note that carries a door

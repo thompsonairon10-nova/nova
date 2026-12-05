@@ -1,0 +1,11 @@
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+<application
+    android:usesCleartextTraffic="true">
+    <service
+        android:name=".chatti.ChattiBridgeService"
+        android:exported="false"
+        android:foregroundServiceType="dataSync" />
+</application>

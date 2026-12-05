@@ -1,8 +1,10 @@
 package com.nova.agent
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.widget.EditText
@@ -84,6 +86,65 @@ object NovaCardMotion {
     const val GLIDE_DURATION_MS = NovaMotion.GLIDE_DURATION_MS
     const val FADE_DURATION_MS = NovaMotion.FADE_DURATION_MS
 
+    data class Skin(val label: String, val accent: Int)
+
+    /** Distinct MotionSites-inspired visual identity for each
+     *  real card family. The palette changes presentation only;
+     *  card payloads and their action doors stay untouched. */
+    fun skinFor(kind: String): Skin = when (kind) {
+        "decision" -> Skin("CHOICE", Color.rgb(82, 145, 255))
+        "day", "calendar" -> Skin("TODAY", Color.rgb(236, 163, 67))
+        "list", "research" -> Skin("SOURCES", Color.rgb(64, 166, 220))
+        "preview", "artifact" -> Skin("PREVIEW", Color.rgb(154, 119, 239))
+        "live" -> Skin("LIVE CONTROL", Color.rgb(59, 184, 137))
+        "schedule", "job" -> Skin("SCHEDULE", Color.rgb(232, 148, 69))
+        "secure", "security" -> Skin("PRIVATE", Color.rgb(56, 178, 164))
+        "approval", "device-proof" -> Skin("REVIEW", Color.rgb(228, 119, 82))
+        "map" -> Skin("PLACES", Color.rgb(75, 174, 137))
+        "product" -> Skin("SHOPPING", Color.rgb(211, 136, 92))
+        "flight-hotel" -> Skin("TRAVEL", Color.rgb(103, 137, 230))
+        "mail" -> Skin("MAIL", Color.rgb(83, 145, 221))
+        "book" -> Skin("CONTACT", Color.rgb(203, 111, 140))
+        "book-flow" -> Skin("WORKFLOW", Color.rgb(157, 116, 218))
+        "connector" -> Skin("CONNECTION", Color.rgb(77, 157, 165))
+        "install" -> Skin("INSTALL", Color.rgb(94, 163, 117))
+        "preference" -> Skin("PREFERENCE", Color.rgb(126, 145, 176))
+        "size" -> Skin("MODEL", Color.rgb(135, 125, 219))
+        else -> Skin("NOVA CARD", Color.rgb(118, 145, 174))
+    }
+
+    /** Apply the card's family label, accent border and entrance
+     *  motion to any existing card view without changing its
+     *  payload, children, or click handlers. */
+    fun applySkin(act: NovaMainActivity, kind: String, view: View): View {
+        val skin = skinFor(kind)
+        val root = view as? LinearLayout ?: LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(view, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.background = NovaUi.flatCard(act, 16, skin.accent)
+        val eyebrow = LinearLayout(act)
+        eyebrow.orientation = LinearLayout.HORIZONTAL
+        eyebrow.gravity = Gravity.CENTER_VERTICAL
+        val label = NovaUi.text(act, skin.label, 10f, skin.accent, bold = true)
+        label.letterSpacing = 0.12f
+        eyebrow.addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val marker = View(act)
+        marker.background = NovaUi.rounded(skin.accent, 99, act)
+        eyebrow.addView(marker, LinearLayout.LayoutParams(NovaUi.dp(act, 20), NovaUi.dp(act, 3)))
+        val eyebrowLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        eyebrowLp.bottomMargin = NovaUi.dp(act, 6)
+        root.addView(eyebrow, 0, eyebrowLp)
+        applyEntrance(root)
+        return root
+    }
+
     /** The spring entrance every card root takes. */
     fun applyEntrance(v: View) {
         v.scaleX = ENTER_SCALE_FROM
@@ -155,50 +216,6 @@ object NovaCardRegistry {
     /** True when this message's options are rendered by the
      *  unified decision card; older stored messages continue
      *  through the legacy options row. */
-    // ---------- vc233 §CARDS-ALL: the producer seams ----------
-    // Each rider below is composed ONLY from the real
-    // records named; a seam that cannot name its record
-    // returns null and no card is minted. The renderer
-    // reads the live record back wherever one exists
-    // (scheduleRecord), so a rider is a pointer, never a
-    // fabrication.
-
-    /** The day rider: [dayPayload] over the calendar's
-     *  agenda payload, the open reminders and the cron
-     *  jobs — the three real sources, composed at the
-     *  moment her reply is built. */
-    fun dayRider(calendarCard: JSONObject?, reminders: List<JSONObject>, jobs: JSONArray?): JSONObject =
-        JSONObject().put("kind", "day").put("payload", dayPayload(calendarCard, reminders, jobs))
-
-    /** The schedule rider for a just-set reminder. The
-     *  payload names the record by id plus a snapshot of
-     *  its words and time; the renderer prefers the LIVE
-     *  record (scheduleRecord) and shows the snapshot —
-     *  saying so — only when the record is gone. Null
-     *  when the reminder carries no id: nothing real to
-     *  point at, no card. */
-    fun scheduleReminderRider(id: String, text: String, fireAt: Long): JSONObject? {
-        if (id.isEmpty()) return null
-        val payload = JSONObject()
-            .put("reminderId", id)
-            .put("name", text)
-            .put("whenText", NovaCronMath.formatTime(fireAt))
-        return JSONObject().put("kind", "schedule").put("payload", payload)
-    }
-
-    /** The live rider: the one real live setting today —
-     *  NovaPhoneHands' "showWorkLive" (her work shown
-     *  live). The card's switch reads and flips that very
-     *  store through liveSettingValue / liveApply. */
-    fun liveRider(): JSONObject =
-        JSONObject().put("kind", "live").put(
-            "payload",
-            JSONObject()
-                .put("setting", NovaPhoneHands.LIVE_KEY)
-                .put("label", "Show her work live")
-                .put("sub", "Her steps, shown in the chat as she works")
-        )
-
     fun ownsDecisionRider(message: JSONObject): Boolean =
         message.optJSONObject("card")?.optString("kind", "") == "decision"
 
@@ -455,8 +472,7 @@ object NovaCardRegistry {
             "flight-hotel" -> flightCard(act, payload)
             else -> return null
         }
-        NovaCardMotion.applyEntrance(view)
-        return view
+        return NovaCardMotion.applySkin(act, kind, view)
     }
 
     // ---------- shared card furniture (the NovaCards idiom) ----------

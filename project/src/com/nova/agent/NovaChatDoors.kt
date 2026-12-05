@@ -5701,23 +5701,14 @@ object NovaChatDoors {
     // ---------- BLOCKER LOG (Build 91): the door road's routing ----------
     //
     // Every wall a chat door settles is recorded ONCE in
-    // the blocker log (NovaChat.blockerLogHit is the one
-    // call), and the hit's display choice decides the
-    // post: SHOW IN CHAT posts the composed wall text
-    // exactly as shipped; LOG ONLY drops the wall
-    // composition entirely — a door whose whole reply was
-    // the wall text posts nothing, and no replacement
-    // text is invented. Door content that is not the wall
-    // story (a setup that actually sent, a finished
-    // build's announcement) posts as it always did.
+    // the blocker log. The legacy display choice is ignored:
+    // a blocker-only reply posts nothing. Door content that
+    // is not the wall itself (for example, a setup that
+    // actually sent) keeps its normal result message.
 
-    /** Record one door wall hit; true = SHOW IN CHAT.
-     *  BLOCKER MASTER (owner order 2026-11-29): the display
-     *  map loaded here is the RESOLVED one — his master
-     *  applied in the one seam
-     *  (NovaWallMechanics.loadResolvedDisplay) — so every
-     *  door narration gated on this return obeys the master
-     *  with no per-door master logic. */
+    /** Record one door wall hit. The compatibility Boolean
+     *  is always false, so blocker-only replies stay out of
+     *  chat. */
     private fun doorBlockerHit(blockerId: String, road: String, detail: String, action: String): Boolean {
         val entries = try { NovaWallMechanics.loadEntries() } catch (e: Exception) { emptyMap() }
         val display = try { NovaWallMechanics.loadResolvedDisplay() } catch (e: Exception) { emptyMap() }
@@ -5847,14 +5838,8 @@ object NovaChatDoors {
                 wallText
             }
         }
-        // BLOCKER LOG (Build 91): the composed toggle wall
-        // is recorded once (HANDS_OFF keys "hands-off",
-        // TOGGLE_BLOCKED keys "toggle-blocked",
-        // TOGGLE_BLOCKED_HELPER_DOWN keys
-        // "toggle-blocked-helper-down" — blockerIdForWall
-        // is that mapping). LOG ONLY returns "" and the
-        // caller posts nothing; SHOW IN CHAT returns the
-        // composed text byte-identical.
+        // Record the toggle wall once. Blocker-only replies
+        // remain empty; the dedicated Blockers page holds it.
         val shows = doorBlockerHit(
             NovaWallMechanics.blockerIdForWall(wall), "chat door · toggle $kind", r, composed
         )

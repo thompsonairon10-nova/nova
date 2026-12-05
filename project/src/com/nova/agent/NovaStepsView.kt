@@ -2050,275 +2050,6 @@ object NovaStepsView {
         else -> null
     }
 
-    /** vc233 §STEPS-FADE-LIVE (owner's orders, 2026-12-04;
-     *  preview of record: artifact
-     *  nova-steps-fade-form-preview, approved "Perfect"):
-     *  the colour IN a step kind's icon glyph — a distinct
-     *  colour per kind, in her palette (plan cyan, read sky
-     *  blue, search violet, the wrench/fix gold, terminal
-     *  green, edit indigo, file/shelf teal; the remaining
-     *  kinds take their own neighbours). The icon stands
-     *  BARE — no bubble, no background box, no border
-     *  ([NovaUi.lineIcon] is a bare ImageView) — the colour
-     *  rides the glyph itself through its tint. A FAILED
-     *  step's icon turns red instead (the render's danger
-     *  tint overrides this table); its title never does. */
-    fun codexIconColorHex(kind: String): String = when (kind) {
-        "plan" -> "#22D3EE"
-        "read" -> "#38BDF8"
-        "search" -> "#A78BFA"
-        "other" -> "#F59E0B"
-        "terminal" -> "#22C55E"
-        "edit" -> "#818CF8"
-        "list" -> "#2DD4BF"
-        "think" -> "#F472B6"
-        "fetch" -> "#60A5FA"
-        "download" -> "#34D399"
-        "verify" -> "#A3E635"
-        "verdict" -> "#FB923C"
-        "speak" -> "#E879F9"
-        "listen" -> "#FB7185"
-        "wait" -> "#94A3B8"
-        else -> "#F59E0B"
-    }
-
-    /** [codexIconColorHex] as an ARGB int. */
-    fun codexIconColor(kind: String): Int =
-        (0xFF000000L or codexIconColorHex(kind).removePrefix("#").toLong(16)).toInt()
-
-    /** vc233 §STEPS-FADE-LIVE: the live fade's two halves —
-     *  the standing step line fades OUT over [FADE_OUT_MS],
-     *  then the next fades IN over [FADE_IN_MS]. Sequential,
-     *  never overlapping: at every instant exactly ONE step
-     *  line stands in the live slot. */
-    const val FADE_OUT_MS = 160L
-    const val FADE_IN_MS = 160L
-
-    /** vc233 §STEPS-FADE-LIVE: the live slot's state at one
-     *  instant — the ONE step line standing while a job runs
-     *  (null before the first step lands), the record index
-     *  it stands at (its own place in the formation, so the
-     *  prose around it keeps its order), and its alpha
-     *  under the fade (1 = standing full; the fade phases
-     *  run it down on the outgoing line, then up on the
-     *  incoming one). A pure function of (record, clock) —
-     *  the clock-drawn discipline of the spinner seams. */
-    data class LiveSlot(val line: RailLine?, val recordIndex: Int, val alpha: Float)
-
-    /** The step lines' places in the formation, in order. */
-    private fun stepRecordIndices(records: List<RailRecord>): List<Int> =
-        records.indices.filter { records[it].line.kind == "step" }
-
-    /** vc233 §STEPS-FADE-LIVE: the live slot at [nowMs].
-     *  The current step line is the last one whose paced
-     *  reveal ([railRevealTimes]) has landed. While the
-     *  next line is younger than [FADE_OUT_MS], the slot
-     *  still shows the PREVIOUS line, fading out; then the
-     *  new line fades in over [FADE_IN_MS]; then it stands.
-     *  The first line simply fades in. A running step is
-     *  always the latest line, so it stands full while it
-     *  runs — its spinner rides it (the render's part). */
-    fun railLiveSlot(episodes: JSONArray, nowMs: Long): LiveSlot {
-        val records = railLineRecords(episodes)
-        val reveals = railRevealTimes(episodes)
-        val steps = stepRecordIndices(records)
-        if (steps.isEmpty()) return LiveSlot(null, -1, 0f)
-        if (nowMs == Long.MAX_VALUE) {
-            val last = steps.last()
-            return LiveSlot(records[last].line, last, 1f)
-        }
-        var cur = -1
-        for ((pos, idx) in steps.withIndex()) {
-            if (reveals[idx] <= nowMs) cur = pos
-        }
-        if (cur < 0) return LiveSlot(null, -1, 0f)
-        val curIdx = steps[cur]
-        val since = nowMs - reveals[curIdx]
-        return when {
-            cur == 0 ->
-                LiveSlot(records[curIdx].line, curIdx, fadeAlpha(since, FADE_IN_MS))
-            since < FADE_OUT_MS -> {
-                val prevIdx = steps[cur - 1]
-                LiveSlot(records[prevIdx].line, prevIdx, 1f - fadeAlpha(since, FADE_OUT_MS))
-            }
-            since < FADE_OUT_MS + FADE_IN_MS ->
-                LiveSlot(records[curIdx].line, curIdx, fadeAlpha(since - FADE_OUT_MS, FADE_IN_MS))
-            else -> LiveSlot(records[curIdx].line, curIdx, 1f)
-        }
-    }
-
-    private fun fadeAlpha(elapsedMs: Long, spanMs: Long): Float =
-        (elapsedMs.toFloat() / spanMs.toFloat()).coerceIn(0f, 1f)
-
-    /** vc233 §STEPS-FADE-LIVE: the next instant the live
-     *  slot's standing content changes after [nowMs] — a
-     *  step reveal, or a fade phase boundary (fade-out end,
-     *  fade-in end) after one. 0 when nothing is pending.
-     *  The render scheduler's read, beside
-     *  [railNextRevealMs]. */
-    fun railLiveNextChangeMs(episodes: JSONArray, nowMs: Long): Long {
-        val records = railLineRecords(episodes)
-        val reveals = railRevealTimes(episodes)
-        val steps = stepRecordIndices(records)
-        var next = 0L
-        fun offer(t: Long) {
-            if (t > nowMs && (next == 0L || t < next)) next = t
-        }
-        for ((pos, idx) in steps.withIndex()) {
-            offer(reveals[idx])
-            if (pos > 0) {
-                offer(reveals[idx] + FADE_OUT_MS)
-                offer(reveals[idx] + FADE_OUT_MS + FADE_IN_MS)
-            } else {
-                offer(reveals[idx] + FADE_IN_MS)
-            }
-        }
-        return next
-    }
-
-    /** vc233 §STEPS-FADE-LIVE: the live slot's version
-     *  stamp — a pure fold of the slot's standing line and
-     *  its fade phase (alpha in 40 ms buckets), so the
-     *  chat list's steps version moves as the fade runs and
-     *  the reconcile rebinds the slot row mid-fade. */
-    fun railLiveSlotStamp(episodes: JSONArray, nowMs: Long): Long {
-        val slot = railLiveSlot(episodes, nowMs)
-        val line = slot.line ?: return 0L
-        var v = 0xFADEL
-        v = v * 31 + line.id.hashCode()
-        v = v * 31 + (slot.alpha * 25f).toInt()
-        return v
-    }
-
-    /** vc233 §SHEET-EXIT (owner's order, 2026-12-04: the
-     *  sheet "needs a exist [exit] each one I pull up"):
-     *  the exit glyph standing at the top of every detail
-     *  sheet the rail opens — a control, not a step mark
-     *  (no step line ever wears it; the no-check-mark rule
-     *  governs step lines). */
-    fun codexSheetExitGlyph(): String = "✕"
-
-    /** vc233 §STEPS-UP-TOP: the finished pill's words for a
-     *  settled record — the same [filesSummaryFor] +
-     *  [filesBarText] accounting the rail's foot pill
-     *  carries, as one string; "" when the job changed no
-     *  files (no pill stands, in either home). */
-    fun recordPillText(episodes: JSONArray): String {
-        val s = filesSummaryFor(episodes)
-        return if (s.first > 0) filesBarText(s.first, s.second, s.third) else ""
-    }
-
-    /** vc233 §STEPS-UP-TOP: the whole record as a sheet —
-     *  the up-top finished pill's (and the settled zone's)
-     *  tap opens it: every formed line of the record in
-     *  order (her prose as paragraphs; each step as its
-     *  bare coloured icon + title, an edit's path under it),
-     *  each step's breakdown behind its own tap (shown /
-     *  hidden in place), the ✕ exit at the top. The same
-     *  formation, colours and no-check-mark rules as the
-     *  rail itself — one record, two doors. */
-    fun showRecordSheet(act: NovaMainActivity, episodes: JSONArray) {
-        val t = act.theme
-        val dlg = android.app.Dialog(act)
-        val col = LinearLayout(act)
-        col.orientation = LinearLayout.VERTICAL
-        col.setPadding(NovaUi.dp(act, 18), NovaUi.dp(act, 10), NovaUi.dp(act, 18), NovaUi.dp(act, 20))
-        col.background = NovaUi.panelGround(act)
-        val grabRow = LinearLayout(act)
-        grabRow.orientation = LinearLayout.HORIZONTAL
-        grabRow.gravity = Gravity.CENTER
-        val grab = View(act)
-        grab.background = NovaUi.flatPanel(act, 999)
-        grabRow.addView(grab, LinearLayout.LayoutParams(NovaUi.dp(act, 36), NovaUi.dp(act, 4)))
-        val grabLp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        grabLp.bottomMargin = NovaUi.dp(act, 10)
-        col.addView(grabRow, grabLp)
-        val headRow = LinearLayout(act)
-        headRow.orientation = LinearLayout.HORIZONTAL
-        headRow.gravity = Gravity.CENTER_VERTICAL
-        val pillText = recordPillText(episodes)
-        val headTv = NovaUi.text(
-            act, pillText.ifEmpty { "Steps" }, 16f, t.text, bold = true
-        )
-        headTv.setSingleLine(false)
-        headRow.addView(
-            headTv,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        )
-        val exitTv = NovaUi.text(act, codexSheetExitGlyph(), 17f, t.muted, bold = true)
-        exitTv.contentDescription = "Close"
-        exitTv.setPadding(NovaUi.dp(act, 10), NovaUi.dp(act, 4), NovaUi.dp(act, 2), NovaUi.dp(act, 4))
-        exitTv.setOnClickListener { dlg.dismiss() }
-        headRow.addView(exitTv)
-        col.addView(headRow)
-        for (line in railLines(episodes)) {
-            if (line.kind == "prose") {
-                val pv = NovaUi.text(act, line.text, 14.5f, t.text)
-                pv.setSingleLine(false)
-                pv.setPadding(0, NovaUi.dp(act, 6), 0, NovaUi.dp(act, 2))
-                col.addView(pv)
-                continue
-            }
-            if (line.kind != "step" && line.kind != "thought") continue
-            val row = LinearLayout(act)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.TOP
-            row.setPadding(0, NovaUi.dp(act, 5), 0, NovaUi.dp(act, 5))
-            val iconRes = codexIconRes(codexIconKind(line))
-            val glyph = iconRes?.let {
-                NovaUi.lineIcon(
-                    act, it, 14,
-                    if (line.state == "fail") t.danger else codexIconColor(codexIconKind(line))
-                )
-            }
-            if (glyph != null) {
-                val gLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
-                gLp.topMargin = NovaUi.dp(act, 2)
-                gLp.rightMargin = NovaUi.dp(act, 8)
-                row.addView(glyph, gLp)
-            }
-            val texts = LinearLayout(act)
-            texts.orientation = LinearLayout.VERTICAL
-            val titleTv = NovaUi.text(act, line.text, 14.5f, t.muted, bold = false)
-            titleTv.setSingleLine(false)
-            texts.addView(titleTv)
-            if (line.path.isNotEmpty()) {
-                val pathTv = NovaUi.text(act, line.path, 11.5f, t.faint)
-                pathTv.typeface = Typeface.MONOSPACE
-                pathTv.setSingleLine(false)
-                texts.addView(pathTv)
-            }
-            val detail = LinearLayout(act)
-            detail.orientation = LinearLayout.VERTICAL
-            detail.visibility = View.GONE
-            val body = ArrayList<String>()
-            if (line.substance.isNotEmpty()) body.add(line.substance)
-            body.addAll(line.breakdown)
-            if (line.footer.isNotEmpty()) body.add(line.footer)
-            for (b in body) {
-                val bv = NovaUi.text(act, b, 13.5f, t.muted)
-                bv.setSingleLine(false)
-                bv.setPadding(0, NovaUi.dp(act, 2), 0, NovaUi.dp(act, 2))
-                detail.addView(bv)
-            }
-            if (body.isNotEmpty()) {
-                texts.addView(detail)
-                row.setOnClickListener {
-                    detail.visibility =
-                        if (detail.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                }
-            }
-            row.addView(
-                texts,
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            )
-            col.addView(row)
-        }
-        showBottomDialog(act, dlg, col)
-    }
-
     /** vc223 §CODEX-STEPS: a step's title in the Codex
      *  form — her doing phrase (the main thing + its
      *  deeper part in a few words, the same phrase the
@@ -2735,40 +2466,19 @@ object NovaStepsView {
             if (found.isNotEmpty()) listOf(head, found) else listOf(head)
         }
 
-    /** The thought line for one thinking episode. While the
-     *  episode is open the line is the phase word; folded, it
-     *  is "Thought for Ns" — N from the episode's start to
-     *  the first step that followed it (the moment she moved
-     *  from thinking to doing), or to the record's newest
-     *  stamp when no step followed. [index] / [episodes] give
-     *  the episode its record context. */
-    private fun railThoughtRecord(episodes: JSONArray, index: Int, e: JSONObject): RailRecord {
-        val plan = thoughtPlanLines(JSONArray().put(e))
-        if (e.optBoolean("open", false)) {
-            return RailRecord(
-                RailLine(e.optString("id"), "thought", "Thinking…", plan, "running"),
-                e.optLong("ts", 0L), listOf(e)
-            )
-        }
-        val start = e.optLong("ts", 0L)
-        var end = 0L
-        for (j in index + 1 until episodes.length()) {
-            val later = episodes.optJSONObject(j) ?: continue
-            if (later.optString("kind") == "step") {
-                end = later.optLong("ts", 0L)
-                break
-            }
-        }
-        if (end == 0L) {
-            for (j in 0 until episodes.length()) {
-                val any = episodes.optJSONObject(j) ?: continue
-                end = maxOf(end, any.optLong("ts", 0L), any.optLong("settledTs", 0L))
-            }
-        }
-        val secs = if (start > 0L && end >= start) (end - start) / 1000L else 0L
+    /** The only thinking text allowed into the chat rail:
+     *  the opening narration preview, capped at three short
+     *  sentence lines. The full episode remains internal. */
+    private fun railNarrationRecord(e: JSONObject): RailRecord? {
+        val preview = thinkingSentences(JSONArray().put(e))
+            .take(3)
+            .map { thinkingBulletLine(it) }
+            .joinToString("\n")
+        if (preview.isBlank()) return null
         return RailRecord(
-            RailLine(e.optString("id"), "thought", "Thought for ${secs}s", plan, "done"),
-            if (end > 0L) end else start, listOf(e)
+            RailLine(e.optString("id"), "prose", preview, emptyList(),
+                if (e.optBoolean("open", false)) "running" else "done"),
+            e.optLong("ts", 0L), listOf(e)
         )
     }
 
@@ -2810,56 +2520,13 @@ object NovaStepsView {
      *  formation whole): EVERY step forms its own line —
      *  no batch line, no edits-summary line, no totals
      *  line (the tally is the rail foot's floating pill);
-     *  a settled thinking episode forms a PROSE line (her
-     *  plan as a plain paragraph), an open one the thought
-     *  line. The vc215 formation this replaces — batch
+     *  only the first three short narration lines from a
+     *  thinking episode may appear; the rest stays internal.
+     *  The vc215 formation this replaces — batch
      *  runs of settled read/search/list steps, the edits
      *  summary under the head, the closing totals line —
      *  is retired with the VS Code form it belonged to. */
-    private fun railLineRecords(
-        episodes: JSONArray,
-        narrationOn: Boolean = NovaMessageForm.narrationOn()
-    ): List<RailRecord> {
-        // vc233 RE-FREEZE §NARRATION-BLOCK-ONLY-STAYS (owner,
-        // 2026-12-04 19:06 EST: "I want that only and it
-        // doesn't disappear"): the turn's narration collects
-        // into ONE block — every SETTLED thinking episode in
-        // the record contributes its words, in order, to the
-        // single prose block standing at the first settled
-        // thinking episode's place; no second settled episode
-        // forms a line of its own. (Model-side there is
-        // already exactly one thinking episode per turn —
-        // NovaSteps.beginThinking reopens it — so the merge
-        // bites on the records that carry more than one: the
-        // settle merge's extras and ingested result episodes.)
-        // The block's look is the shipped prose look, and it
-        // persists exactly as the steps record does: the
-        // settled rail forms it from the persisted record,
-        // always (the vc224 settled-rail road). The OPEN
-        // episode (she is thinking now) keeps the thought
-        // line — the same block still forming; it folds into
-        // the one prose block at settle.
-        // vc233 RE-FREEZE §MESSAGE-CHANGE-OBEDIENCE: with the
-        // narration setting OFF (NovaMessageForm — the chat
-        // door's key, the Settings store's settings leg),
-        // thinking episodes form NO line at all, live or
-        // settled; her steps are untouched.
-        val settledThinking = ArrayList<JSONObject>()
-        val settledWords = ArrayList<String>()
-        if (narrationOn) {
-            for (j in 0 until episodes.length()) {
-                val te = episodes.optJSONObject(j) ?: continue
-                if (te.optString("kind") != "thinking") continue
-                if (te.optBoolean("open", false)) continue
-                val w = NovaSteps.cleanStepText(te.optString("text"))
-                    .replace(Regex("\\s+"), " ").trim()
-                if (w.isNotEmpty()) {
-                    settledThinking.add(te)
-                    settledWords.add(w)
-                }
-            }
-        }
-        var narrationBlockFormed = false
+    private fun railLineRecords(episodes: JSONArray): List<RailRecord> {
         val out = ArrayList<RailRecord>()
         var i = 0
         while (i < episodes.length()) {
@@ -2870,42 +2537,7 @@ object NovaStepsView {
             }
             when (e.optString("kind")) {
                 "thinking" -> {
-                    // vc223 §CODEX-STEPS: a SETTLED thinking
-                    // episode forms a PROSE line: her plan in
-                    // her own words, a plain paragraph in the
-                    // chat (the Codex form's plan prose; the
-                    // "Thought for Ns" head is retired with the
-                    // VS Code form). An OPEN episode (she is
-                    // thinking now) keeps the thought line —
-                    // "Thinking…" under the cloud, its tap
-                    // opening her plan so far.
-                    // vc233 RE-FREEZE §NARRATION-BLOCK-ONLY-STAYS:
-                    // the settled form is now the ONE block —
-                    // formed once, at the first settled thinking
-                    // episode, carrying every settled episode's
-                    // words; later settled episodes form
-                    // nothing. With narration OFF, neither form
-                    // stands.
-                    if (!narrationOn) {
-                        i++
-                        continue
-                    }
-                    if (e.optBoolean("open", false)) {
-                        out.add(railThoughtRecord(episodes, i, e))
-                    } else if (!narrationBlockFormed && settledThinking.isNotEmpty()) {
-                        narrationBlockFormed = true
-                        out.add(
-                            RailRecord(
-                                RailLine(
-                                    settledThinking.first().optString("id"), "prose",
-                                    settledWords.joinToString("\n\n"), emptyList(),
-                                    "done"
-                                ),
-                                settledThinking.first().optLong("ts", 0L),
-                                ArrayList(settledThinking)
-                            )
-                        )
-                    }
+                    railNarrationRecord(e)?.let { out.add(it) }
                     i++
                 }
                 "step" -> {
@@ -2947,14 +2579,6 @@ object NovaStepsView {
      *  order — the formation whole, before pacing. */
     fun railLines(episodes: JSONArray): List<RailLine> =
         railLineRecords(episodes).map { it.line }
-
-    /** vc233 RE-FREEZE §MESSAGE-CHANGE-OBEDIENCE: the same
-     *  formation with the narration setting passed in — the
-     *  host fixture's door onto the exact seam the renderer
-     *  reads (the no-arg form resolves the setting from the
-     *  store at formation time). */
-    fun railLines(episodes: JSONArray, narrationOn: Boolean): List<RailLine> =
-        railLineRecords(episodes, narrationOn).map { it.line }
 
     /** Each line's reveal instant under the pace: a line
      *  reveals at its own event instant, but never sooner
@@ -3153,77 +2777,6 @@ object NovaStepsView {
      * inline expansion for them to govern — the sheet is
      * the one detail door now.
      */
-    /** vc233 §STEPS-FADE-LIVE: the ONE live step line's
-     *  row — the slot's furniture. Left to right: HIS
-     *  SPINNER FIRST when the step runs (the braille
-     *  spinner in her logo's colours, on the LEFT of the
-     *  line — the owner's correction of the shipped form,
-     *  where it stood at the row's right end; it stands
-     *  only while that step runs), then the step's BARE
-     *  kind icon with its colour in the glyph (a failed
-     *  step's icon red, its title never red), then the
-     *  title (main thing + deeper part) with an edit
-     *  step's path under it in small dim mono. NO check
-     *  marks stand on the line, ever. The
-     *  row's alpha is the slot's fade alpha, set by the
-     *  caller. Its tap opens the same detail sheet the
-     *  settled record's lines open. */
-    private fun codexSlotRowView(act: NovaMainActivity, line: RailLine, alpha: Float): View {
-        val t = act.theme
-        val row = LinearLayout(act)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.TOP
-        row.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
-        row.alpha = alpha
-        if (line.state == "running") {
-            val spinLp = LinearLayout.LayoutParams(NovaUi.dp(act, 13), NovaUi.dp(act, 13))
-            spinLp.topMargin = NovaUi.dp(act, 2)
-            spinLp.rightMargin = NovaUi.dp(act, 8)
-            row.addView(BrailleSpinnerView(act), spinLp)
-        }
-        val iconRes = codexIconRes(codexIconKind(line))
-        val glyph = iconRes?.let {
-            NovaUi.lineIcon(
-                act, it, 14,
-                if (line.state == "fail") t.danger else codexIconColor(codexIconKind(line))
-            )
-        }
-        if (glyph != null) {
-            val gLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
-            gLp.topMargin = NovaUi.dp(act, 2)
-            gLp.rightMargin = NovaUi.dp(act, 8)
-            row.addView(glyph, gLp)
-        }
-        val texts = LinearLayout(act)
-        texts.orientation = LinearLayout.VERTICAL
-        val titleTv = NovaUi.text(
-            act, line.text, 14.5f,
-            if (line.state == "running") t.text else t.muted,
-            bold = line.state == "running"
-        )
-        titleTv.setSingleLine(false)
-        texts.addView(titleTv)
-        if (line.path.isNotEmpty()) {
-            val pathTv = NovaUi.text(act, line.path, 11.5f, t.faint)
-            pathTv.typeface = Typeface.MONOSPACE
-            pathTv.setSingleLine(false)
-            val pLp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            pLp.topMargin = NovaUi.dp(act, 1)
-            texts.addView(pathTv, pLp)
-        }
-        row.addView(
-            texts,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        )
-        if (line.breakdown.isNotEmpty() || line.substance.isNotEmpty() || line.footer.isNotEmpty()) {
-            row.setOnClickListener { showCodexSheet(act, line) }
-        }
-        return row
-    }
-
     fun railView(
         act: NovaMainActivity,
         episodes: JSONArray,
@@ -3234,12 +2787,6 @@ object NovaStepsView {
         val t = act.theme
         val records = railLineRecords(episodes)
         val reveals = railRevealTimes(episodes)
-        // vc233 §STEPS-FADE-LIVE: a LIVE rail (a real clock,
-        // the turn running) shows its step lines through the
-        // one-line slot; the SETTLED record (the end of time)
-        // stands whole, every line, exactly as it settled.
-        val live = nowMs != Long.MAX_VALUE
-        val slot = if (live) railLiveSlot(episodes, nowMs) else null
         val col = LinearLayout(act)
         col.orientation = LinearLayout.VERTICAL
         col.layoutParams = LinearLayout.LayoutParams(
@@ -3249,25 +2796,14 @@ object NovaStepsView {
             if (reveals[idx] > nowMs) continue
             val line = rec.line
             if (line.kind == "prose") {
-                // Her plan in her own words — a plain
-                // paragraph on the chat, no icon, no box.
+                // The short narration preview — plain text,
+                // limited to three visible lines.
                 val pv = NovaUi.text(act, line.text, 14.5f, t.text)
                 pv.setSingleLine(false)
+                pv.maxLines = 3
+                pv.ellipsize = TextUtils.TruncateAt.END
                 pv.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
                 col.addView(pv)
-                continue
-            }
-            if (live && line.kind == "step") {
-                // vc233 §STEPS-FADE-LIVE: live step lines do
-                // NOT stack — only the slot's one standing
-                // line renders, at its own place in the
-                // formation, at its fade alpha. Every other
-                // step line of the running job waits its
-                // turn (it stands whole in the settled
-                // record when the job finishes).
-                if (slot != null && slot.line != null && idx == slot.recordIndex) {
-                    col.addView(codexSlotRowView(act, slot.line, slot.alpha))
-                }
                 continue
             }
             val row = LinearLayout(act)
@@ -3278,14 +2814,10 @@ object NovaStepsView {
             val glyph = iconRes?.let {
                 NovaUi.lineIcon(
                     act, it, 14,
-                    // vc233 §STEPS-FADE-LIVE / §SHEET-EXIT:
-                    // the colour stands IN the bare glyph —
-                    // the kind's own colour (codexIconColor);
-                    // a failed step's icon turns red, exactly
-                    // as before, and its title never does.
                     when {
                         line.state == "fail" -> t.danger
-                        else -> codexIconColor(codexIconKind(line))
+                        line.state == "running" -> t.text
+                        else -> t.faint
                     }
                 )
             }
@@ -3442,40 +2974,9 @@ object NovaStepsView {
         )
         grabLp.bottomMargin = NovaUi.dp(act, 10)
         col.addView(grabRow, grabLp)
-        // vc233 §SHEET-EXIT (owner's order, 2026-12-04):
-        // the sheet's head — the step's BARE kind icon with
-        // its colour in the glyph (red when the step failed),
-        // its title, and the sheet's own EXIT: a visible ✕
-        // at the top that dismisses the sheet, standing on
-        // every sheet the rail opens (the outside tap and
-        // the system back keep their roads too).
-        val headRow = LinearLayout(act)
-        headRow.orientation = LinearLayout.HORIZONTAL
-        headRow.gravity = Gravity.CENTER_VERTICAL
-        val sheetIconRes = codexIconRes(codexIconKind(line))
-        val sheetGlyph = sheetIconRes?.let {
-            NovaUi.lineIcon(
-                act, it, 18,
-                if (line.state == "fail") t.danger else codexIconColor(codexIconKind(line))
-            )
-        }
-        if (sheetGlyph != null) {
-            val sLp = LinearLayout.LayoutParams(NovaUi.dp(act, 18), NovaUi.dp(act, 18))
-            sLp.rightMargin = NovaUi.dp(act, 10)
-            headRow.addView(sheetGlyph, sLp)
-        }
-        val titleTv = NovaUi.text(act, line.sheetTitle.ifEmpty { line.text }, 16f, t.text, bold = true)
-        titleTv.setSingleLine(false)
-        headRow.addView(
-            titleTv,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        col.addView(
+            NovaUi.text(act, line.sheetTitle.ifEmpty { line.text }, 16f, t.text, bold = true)
         )
-        val exitTv = NovaUi.text(act, codexSheetExitGlyph(), 17f, t.muted, bold = true)
-        exitTv.contentDescription = "Close"
-        exitTv.setPadding(NovaUi.dp(act, 10), NovaUi.dp(act, 4), NovaUi.dp(act, 2), NovaUi.dp(act, 4))
-        exitTv.setOnClickListener { dlg.dismiss() }
-        headRow.addView(exitTv)
-        col.addView(headRow)
         if (line.pics.isNotEmpty()) {
             val strip = LinearLayout(act)
             strip.orientation = LinearLayout.HORIZONTAL

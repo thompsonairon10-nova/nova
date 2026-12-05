@@ -26,7 +26,7 @@ import java.util.List;
  * raw.log rolls at 256 KB into raw-archive-<ts>.log segments, at
  * most 2 kept, and a roll never loses a count because the summary
  * is updated in the same write, before any prune. The summary
- * itself is capped at 300 keys; eviction folds the
+ * itself is capped at 20 keys; eviction folds the
  * least-recently-seen key into one __folded__ aggregate entry so
  * totals never silently vanish.
  *
@@ -46,7 +46,7 @@ public final class NovaLog {
     static final int RAW_ARCHIVES_KEPT = 2;
 
     /** Distinct failure keys the summary holds at most. */
-    static final int SUMMARY_KEY_CAP = 300;
+    static final int SUMMARY_KEY_CAP = 20;
 
     /** The aggregate key evicted counts fold into. */
     static final String FOLDED_KEY = "__folded__";
@@ -76,8 +76,23 @@ public final class NovaLog {
                 /* the append path re-tries the mkdir per write */
             }
             journalDir = dir;
+            trimSummary(dir);
         } catch (Throwable ignored) {
             /* logging setup must never throw */
+        }
+    }
+
+    /** Bring older summaries under the current key cap while
+     *  folding their counts into the aggregate entry. */
+    private static void trimSummary(File dir) {
+        try {
+            File summary = new File(dir, "summary.json");
+            List<Entry> entries = readSummary(summary);
+            if (entries.size() <= SUMMARY_KEY_CAP) return;
+            evictToCap(entries, "");
+            writeSummary(summary, entries);
+        } catch (Throwable ignored) {
+            /* a retention pass must never take logging down */
         }
     }
 

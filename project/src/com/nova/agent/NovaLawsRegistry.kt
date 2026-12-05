@@ -69,7 +69,7 @@ object NovaLawsRegistry {
 
     const val LAWS_KEY: String = "laws"
     const val LOG_KEY: String = "lawLog"
-    const val LOG_CAP: Int = 300
+    const val LOG_CAP: Int = 20
 
     /** How many replaced versions of one law's words the
      *  history keeps. A law re-done more often than this

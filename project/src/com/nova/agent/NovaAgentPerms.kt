@@ -102,7 +102,7 @@ object NovaAgentPerms {
 
     const val PERMS_KEY: String = "agentPerms"
     const val LOG_KEY: String = "agentPermLog"
-    const val LOG_CAP: Int = 300
+    const val LOG_CAP: Int = 20
 
     // ---------- store shape ----------
 

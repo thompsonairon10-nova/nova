@@ -510,22 +510,6 @@ class NovaMainActivity : Activity() {
      *  whether the turn's answer has rendered yet, so the
      *  final step line stands until it has. */
     private var underLogoTurnAnchor: String = ""
-    /** vc233 §STEPS-UP-TOP: the settled under-logo block —
-     *  her closing words + the finished pill, standing under
-     *  the logo after a job settles while "Show her work
-     *  live" is ON; its tap opens the record sheet
-     *  (NovaStepsView.showRecordSheet). Built beside the
-     *  live zone in buildFace, driven from the same
-     *  tickChrome zone block; GONE entire at rest. */
-    private var underLogoSettledZone: LinearLayout? = null
-    private var underLogoSettledWords: TextView? = null
-    private var underLogoSettledPillHost: LinearLayout? = null
-    private var underLogoSettledKey: String = ""
-    private var underLogoSettledEps: JSONArray? = null
-    /** vc233 §STEPS-UP-TOP: the live slot line the zone's
-     *  icon host currently wears (id + state), so the host
-     *  rebuilds only when the standing step changes. */
-    private var underLogoLiveKey: String = ""
     /** vc214 amendment §STEPS: the rail lines' open-breakdown
      *  set — the lines of NovaStepsView.railView (the live
      *  tail's and the settled messages' alike) whose breakdown
@@ -3694,34 +3678,6 @@ class NovaMainActivity : Activity() {
         // the old 52dp float).
         zoneLp.topMargin = NovaUi.dp(this, 84 + NovaUnderLogo.GAP_DP)
         root.addView(zone, zoneLp)
-        // vc233 §STEPS-UP-TOP: the settled block's build —
-        // the zone's own dress (the pill bubble) in a
-        // vertical stack: her closing words, then the
-        // finished pill's host (the drive fills it per
-        // record). It takes the live zone's seat — the two
-        // never stand together — and starts GONE.
-        val sZone = LinearLayout(this)
-        sZone.orientation = LinearLayout.VERTICAL
-        sZone.visibility = View.GONE
-        sZone.background = NovaUi.rounded(NovaTheme.surfaceAlt(), NovaUnderLogo.BUBBLE_RADIUS_DP, this, NovaTheme.hairline())
-        sZone.setPadding(
-            NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_H_DP), NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_V_DP),
-            NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_H_DP), NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_V_DP)
-        )
-        val sWords = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
-        sWords.setSingleLine(false)
-        sWords.maxWidth = NovaUi.dp(this, 300)
-        sZone.addView(sWords)
-        val sPillHost = LinearLayout(this)
-        sPillHost.orientation = LinearLayout.VERTICAL
-        sZone.addView(sPillHost)
-        underLogoSettledZone = sZone
-        underLogoSettledWords = sWords
-        underLogoSettledPillHost = sPillHost
-        val sZoneLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        sZoneLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        sZoneLp.topMargin = NovaUi.dp(this, 84 + NovaUnderLogo.GAP_DP)
-        root.addView(sZone, sZoneLp)
         // STEP LIST (step-list lane, 2026-11-29 — owner: "I
         // want the full list"; form = his screenshot of the
         // shipped pill, build 96): tapping the pill opens the
@@ -4525,165 +4481,6 @@ class NovaMainActivity : Activity() {
             // state: on the chat the seat stands (VISIBLE or
             // INVISIBLE), off the chat it does not.
             val logoUp = headerMarkImg?.visibility != View.GONE
-            // vc233 §STEPS-UP-TOP (owner's amendment,
-            // 2026-12-04 14:57 EST: "Do it both that way"):
-            // while "Show her work live" stands ON, the top
-            // zone carries the fade form too — the SAME live
-            // slot the chat rail shows (one step at a time,
-            // the fade, the spinner on its LEFT, the bare
-            // coloured kind icons, no check marks), decided
-            // by NovaUnderLogo.upTopMode over the same
-            // episode feed at the same clock, so both
-            // surfaces name the same step at the same time.
-            // At settle the zone keeps her closing words +
-            // the finished pill, its tap opening the record
-            // sheet. With the switch OFF none of this runs:
-            // the shipped drive below is the zone's one road
-            // (the doing line), exactly as it stood.
-            if (!NovaPhoneHands.savedLive()) {
-                // The switch is OFF: no settled block stands,
-                // and any live-slot dress left in the icon
-                // host is cleared for the shipped drive (the
-                // sentinel forces its next swap to re-seat
-                // its own mark).
-                underLogoSettledZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
-                if (underLogoLiveKey.isNotEmpty()) {
-                    underLogoLiveKey = ""
-                    underLogoIconHost?.removeAllViews()
-                    underLogoIconHost?.layoutParams =
-                        LinearLayout.LayoutParams(NovaUi.dp(this, 15), NovaUi.dp(this, 15))
-                    underLogoShownIcon = "vc233-cleared"
-                    zone.alpha = 1f
-                }
-            } else {
-                val epsArr = JSONArray()
-                for (ep in NovaSteps.episodes()) epsArr.put(ep.toJson())
-                val nowT = System.currentTimeMillis()
-                val slot = NovaStepsView.railLiveSlot(epsArr, nowT)
-                var sMsg: JSONObject? = null
-                var sEps: JSONArray? = null
-                val driveMsgs = NovaChat.messages()
-                for (mi in driveMsgs.length() - 1 downTo 0) {
-                    val mm = driveMsgs.optJSONObject(mi) ?: continue
-                    if (mm.optString("kind") == "nova") { sMsg = mm; break }
-                }
-                if (sMsg != null) {
-                    val cand = sMsg.optJSONArray("episodes") ?: sMsg.optJSONArray("steps")
-                    if (cand != null && cand.length() > 0 &&
-                        NovaStepsView.railLines(cand).any { it.kind == "step" } &&
-                        (NovaUnderLogo.closingWordsFor(sMsg.optString("text")).isNotEmpty() ||
-                            NovaStepsView.recordPillText(cand).isNotEmpty())
-                    ) {
-                        sEps = cand
-                    } else {
-                        sMsg = null
-                    }
-                }
-                val mode = NovaUnderLogo.upTopMode(true, slot.line != null, sEps != null)
-                val topBlocked = screen != "chat" || !logoUp || anyOverlayOpen()
-                if (!topBlocked && mode == "live" && slot.line != null) {
-                    val line = slot.line
-                    zone.animate().cancel()
-                    zone.alpha = slot.alpha
-                    if (zone.visibility != View.VISIBLE) {
-                        zone.visibility = View.VISIBLE
-                        (zone.parent as? ViewGroup)?.bringChildToFront(zone)
-                    }
-                    underLogoSettledZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
-                    if (underLogoLine?.text?.toString() != line.text) underLogoLine?.text = line.text
-                    val liveKey = line.id + "|" + line.state
-                    if (liveKey != underLogoLiveKey) {
-                        underLogoLiveKey = liveKey
-                        underLogoIconHost?.removeAllViews()
-                        underLogoIconHost?.layoutParams =
-                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, NovaUi.dp(this, 15))
-                        val iconRow = LinearLayout(this)
-                        iconRow.orientation = LinearLayout.HORIZONTAL
-                        iconRow.gravity = Gravity.CENTER_VERTICAL
-                        if (line.state == "running") {
-                            val spinLp = LinearLayout.LayoutParams(NovaUi.dp(this, 13), NovaUi.dp(this, 13))
-                            spinLp.rightMargin = NovaUi.dp(this, 6)
-                            iconRow.addView(BrailleSpinnerView(this), spinLp)
-                        }
-                        val kind = NovaStepsView.codexIconKind(line)
-                        NovaStepsView.codexIconRes(kind)?.let { res ->
-                            NovaUi.lineIcon(
-                                this, res, 14,
-                                if (line.state == "fail") theme.danger else NovaStepsView.codexIconColor(kind)
-                            )?.let { iconRow.addView(it) }
-                        }
-                        underLogoIconHost?.addView(iconRow)
-                    }
-                    chatRecycler?.let { fl ->
-                        if (fl.paddingTop != chatTopInset()) {
-                            fl.setPadding(fl.paddingLeft, chatTopInset(), fl.paddingRight, fl.paddingBottom)
-                        }
-                    }
-                    return@let
-                }
-                if (!topBlocked && mode == "settled" && sMsg != null && sEps != null) {
-                    if (zone.visibility != View.GONE) zone.visibility = View.GONE
-                    val sZone = underLogoSettledZone
-                    if (sZone != null) {
-                        val key = sMsg.optString("id")
-                        if (key != underLogoSettledKey) {
-                            underLogoSettledKey = key
-                            underLogoSettledEps = sEps
-                            underLogoSettledWords?.text =
-                                NovaUnderLogo.closingWordsFor(sMsg.optString("text"))
-                            val host = underLogoSettledPillHost
-                            host?.removeAllViews()
-                            val sum = NovaStepsView.filesSummaryFor(sEps)
-                            if (sum.first > 0 && host != null) {
-                                val pill = LinearLayout(this)
-                                pill.orientation = LinearLayout.HORIZONTAL
-                                pill.gravity = Gravity.CENTER_VERTICAL
-                                pill.background = NovaUi.flatPanel(this, 999)
-                                pill.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 4), NovaUi.dp(this, 12), NovaUi.dp(this, 4))
-                                pill.addView(NovaUi.text(this, if (sum.first == 1) "1 file changed" else "${sum.first} files changed", 12.5f, theme.text))
-                                val addsTv = NovaUi.text(this, "+${sum.second}", 12.5f, NovaTheme.vsAddCount(), bold = true)
-                                val addsLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                                addsLp.leftMargin = NovaUi.dp(this, 10)
-                                pill.addView(addsTv, addsLp)
-                                val delsTv = NovaUi.text(this, "−${sum.third}", 12.5f, NovaTheme.vsDelCount(), bold = true)
-                                val delsLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                                delsLp.leftMargin = NovaUi.dp(this, 6)
-                                pill.addView(delsTv, delsLp)
-                                val pillLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                                pillLp.topMargin = NovaUi.dp(this, 6)
-                                host.addView(pill, pillLp)
-                            }
-                            sZone.setOnClickListener {
-                                underLogoSettledEps?.let { eps -> NovaStepsView.showRecordSheet(this, eps) }
-                            }
-                        }
-                        if (sZone.visibility != View.VISIBLE) {
-                            sZone.visibility = View.VISIBLE
-                            (sZone.parent as? ViewGroup)?.bringChildToFront(sZone)
-                        }
-                    }
-                    chatRecycler?.let { fl ->
-                        if (fl.paddingTop != chatTopInset()) {
-                            fl.setPadding(fl.paddingLeft, chatTopInset(), fl.paddingRight, fl.paddingBottom)
-                        }
-                    }
-                    return@let
-                }
-                // Neither top mode stands (blocked, or no
-                // live line and no settled record): the
-                // settled block goes and any live-slot dress
-                // is cleared; the shipped drive below stands
-                // the live zone down on its own gate.
-                underLogoSettledZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
-                if (underLogoLiveKey.isNotEmpty()) {
-                    underLogoLiveKey = ""
-                    underLogoIconHost?.removeAllViews()
-                    underLogoIconHost?.layoutParams =
-                        LinearLayout.LayoutParams(NovaUi.dp(this, 15), NovaUi.dp(this, 15))
-                    underLogoShownIcon = "vc233-cleared"
-                    zone.alpha = 1f
-                }
-            }
             var runningLine = ""
             var runningIcon = ""
             if (logoUp) {
@@ -5456,15 +5253,7 @@ class NovaMainActivity : Activity() {
         var did = false
         val tv = streamingTailView
         if (tv != null && tv.isAttachedToWindow && NovaChat.busy && NovaChat.streamingText.isNotEmpty()) {
-            // vc233 RE-FREEZE §NO-RAW-IN-CHAT: the live tail
-            // paints only the paint-safe prefix of the
-            // streamed text — a construct still arriving
-            // (a link half-typed, a backtick unclosed) is
-            // held back whole and lands formed, never raw.
-            // complete = false: the text is still growing,
-            // so an unclosed construct at its end is held
-            // even though the arrived text parses without it.
-            val spanned = NovaMark.apply(NovaMark.paintSafePrefix(NovaChat.streamingText, complete = false))
+            val spanned = NovaMark.apply(NovaChat.streamingText)
             tv.text = spanned
             if (spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
                 tv.setLinkTextColor(NovaTheme.linkInk())
@@ -5552,17 +5341,7 @@ class NovaMainActivity : Activity() {
         // attachment check is the honest one.
         if (!tv.isAttachedToWindow) return false
         if (revealTargetId.isEmpty() || !NovaChat.isRevealTarget(revealTargetId)) return false
-        // vc233 RE-FREEZE §NO-RAW-IN-CHAT: the reveal's
-        // growing prefix passes the same paint-safe seam
-        // against the message's full text — a word-boundary
-        // prefix can end inside a link or a code span, and
-        // that construct is held back until the reveal
-        // carries its close, so it never stands raw and
-        // then changes.
-        val shown = NovaMark.paintSafePrefix(
-            revealTargetText,
-            NovaChat.revealDisplayText(revealTargetId, revealTargetText)
-        )
+        val shown = NovaChat.revealDisplayText(revealTargetId, revealTargetText)
         val spanned = NovaMark.apply(shown)
         tv.text = spanned
         if (spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
@@ -6039,11 +5818,6 @@ class NovaMainActivity : Activity() {
         // is untouched: the chrome tick restores it exactly
         // as it stood when the drawer closes.
         underLogoZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
-        // vc233 §STEPS-UP-TOP: the settled block takes the
-        // same stand-down as the live zone while the drawer
-        // stands (its state is untouched; the chrome tick
-        // restores it when the drawer closes).
-        underLogoSettledZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
         NovaScreens.chatsList(this, drawer)
         // BUILD 33 §MOTIONSITES (leg D): the drawer's rows
         // stagger in behind its glide — the back circle, the
@@ -7147,7 +6921,7 @@ class NovaMainActivity : Activity() {
         ).joinToString("|")
         if (secureCardView == null || secureCardKey != key) {
             host.removeAllViews()
-            val card = NovaCards.secureTabCard(this, tab)
+            val card = styledCard("secure", NovaCards.secureTabCard(this, tab))
             host.addView(card)
             secureCardView = card
             secureCardKey = key
@@ -7449,14 +7223,7 @@ class NovaMainActivity : Activity() {
             val arr = JSONArray()
             for (ep in NovaSteps.episodes()) arr.put(ep.toJson())
             val nowMs = System.currentTimeMillis()
-            var next = NovaStepsView.railNextRevealMs(arr, nowMs)
-            // vc233 §STEPS-FADE-LIVE: the fade's phase
-            // boundaries are render instants too — wake at
-            // the earlier of the next landing and the next
-            // fade change, so the slot's fade actually turns
-            // on the same clock-drawn discipline.
-            val fadeNext = NovaStepsView.railLiveNextChangeMs(arr, nowMs)
-            if (fadeNext > nowMs && (next == 0L || fadeNext < next)) next = fadeNext
+            val next = NovaStepsView.railNextRevealMs(arr, nowMs)
             if (next > nowMs && railRevealStamp != next) {
                 railRevealStamp = next
                 renderHandler.postDelayed({
@@ -7941,6 +7708,8 @@ class NovaMainActivity : Activity() {
      * (updateLiveTailInPlace, the diff ticker, the reveal's
      * in-place updater) keeps its targets.
      */
+    private fun styledCard(kind: String, view: View): View = NovaCardMotion.applySkin(this, kind, view)
+
     private fun buildChatItemView(item: NovaChatListModel.Item): View {
         return when (item.kind) {
             NovaChatListModel.Kind.HELLO -> {
@@ -7957,11 +7726,11 @@ class NovaMainActivity : Activity() {
             }
             NovaChatListModel.Kind.ASK -> {
                 val ask = chatAskById[item.id]
-                if (ask != null) NovaCards.askCard(this, ask) else View(this)
+                if (ask != null) styledCard("approval", NovaCards.askCard(this, ask)) else View(this)
             }
             NovaChatListModel.Kind.MANNER -> {
                 val ask = chatMannerById[item.id]
-                if (ask != null) NovaCards.mannerCard(this, ask) else View(this)
+                if (ask != null) styledCard("preference", NovaCards.mannerCard(this, ask)) else View(this)
             }
             NovaChatListModel.Kind.SIZE -> {
                 val size = chatSizeCard
@@ -7969,7 +7738,7 @@ class NovaMainActivity : Activity() {
                     val box = LinearLayout(this)
                     box.orientation = LinearLayout.VERTICAL
                     buildSizeCard(box, size.first, size.second)
-                    box
+                    styledCard("size", box)
                 } else View(this)
             }
             NovaChatListModel.Kind.DEVICEPROOF -> {
@@ -7979,7 +7748,7 @@ class NovaMainActivity : Activity() {
                 // .pending (Settings is read-and-export only).
                 val dp = NovaDeviceProofs.pending
                 if (dp != null && NovaChatListModel.stableIdFor(NovaChatListModel.Kind.DEVICEPROOF, dp.caseId) == item.id) {
-                    NovaCards.deviceProofCard(this, dp)
+                    styledCard("device-proof", NovaCards.deviceProofCard(this, dp))
                 } else View(this)
             }
             NovaChatListModel.Kind.WORKING -> buildWorkingLine()
@@ -8027,10 +7796,7 @@ class NovaMainActivity : Activity() {
                 // (updateLiveTailInPlace) instead of
                 // re-rendering the thread.
                 streamingTailView = streamTv
-                // vc233 RE-FREEZE §NO-RAW-IN-CHAT: same
-                // paint-safe prefix as the in-place tail —
-                // the bind never paints a raw construct.
-                val streamSpanned = NovaMark.apply(NovaMark.paintSafePrefix(NovaChat.streamingText, complete = false))
+                val streamSpanned = NovaMark.apply(NovaChat.streamingText)
                 streamTv.text = streamSpanned
                 if (streamSpanned.getSpans(0, streamSpanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
                     streamTv.setLinkTextColor(NovaTheme.linkInk())
@@ -8174,13 +7940,6 @@ class NovaMainActivity : Activity() {
                     // this seam: its line fades on NovaUnderLogo's
                     // own hold, untouched by the pace split.
                     v = v * 31 + NovaStepsView.railVisibleLines(arr, now).size
-                    // vc233 §STEPS-FADE-LIVE: the live slot's
-                    // stamp rides the version too — the slot's
-                    // standing line and its fade phase move
-                    // while no record changes, and the version
-                    // must move with them or the reconcile
-                    // leaves the slot row unpainted mid-fade.
-                    v = v * 31 + NovaStepsView.railLiveSlotStamp(arr, now)
                     // vc218 §FOLD-FIX (RP-218-F1): the live
                     // rail's expansion folds into its version —
                     // a fold/open tap moves the stamp, the
@@ -9546,42 +9305,42 @@ class NovaMainActivity : Activity() {
                 // message (NovaCalendarDoor.postCard) — the
                 // card renders under the note's words.
                 val noteCal = m.optJSONObject("calendarCard")
-                if (noteCal != null) wrap.addView(NovaCalendarCard.calendarCard(this, noteCal))
+                if (noteCal != null) wrap.addView(styledCard("calendar", NovaCalendarCard.calendarCard(this, noteCal)))
                 // vc87 piece 12: a job card rides a note message
                 // (NovaJobCardDoor via NovaChat.localRoute) — the
                 // card renders under the note's words.
                 val noteJob = m.optJSONObject("jobCard")
-                if (noteJob != null) wrap.addView(NovaJobCardView.jobCard(this, noteJob))
+                if (noteJob != null) wrap.addView(styledCard("job", NovaJobCardView.jobCard(this, noteJob)))
                 // vc88: the AgentMail connect card rides a note
                 // the same way (NovaAgentMailDoor.postCard — she
                 // drives setup in chat, owner 2026-11-18 13:35 EST).
                 val noteMail = m.optJSONObject("agentMailCard")
-                if (noteMail != null) wrap.addView(NovaAgentMailCard.cardView(this, noteMail))
+                if (noteMail != null) wrap.addView(styledCard("mail", NovaAgentMailCard.cardView(this, noteMail)))
                 // vc129: a book card rides a note the same
                 // way — a reference rider, rendered live
                 // from the store at view time (design §3.2).
                 val noteBook = m.optJSONObject("bookCard")
-                if (noteBook != null) wrap.addView(NovaBookCard.cardView(this, noteBook))
+                if (noteBook != null) wrap.addView(styledCard("book", NovaBookCard.cardView(this, noteBook)))
                 // vc129: a book FLOW card rides a note the
                 // same way (NovaBookFlow.postFlowCard and the
                 // door's batched suggestion card both post as
                 // notes carrying the bookFlowCard rider) —
                 // rendered live by the flow's own renderer.
                 val noteBookFlow = m.optJSONObject(NovaBookFlow.RIDER_KEY)
-                if (noteBookFlow != null) wrap.addView(NovaBookFlow.cardView(this, noteBookFlow))
+                if (noteBookFlow != null) wrap.addView(styledCard("book-flow", NovaBookFlow.cardView(this, noteBookFlow)))
                 // vc118-B (Track C0): the generic connector
                 // setup card rides a note the same way
                 // (NovaConnectorCard.postCard).
                 val noteConnector = m.optJSONObject("connectorCard")
-                if (noteConnector != null) wrap.addView(NovaConnectorCard.cardView(this, noteConnector))
+                if (noteConnector != null) wrap.addView(styledCard("connector", NovaConnectorCard.cardView(this, noteConnector)))
                 // Defect-fix lane (defect 1, 2026-11-22): the
                 // delivery riders ride NOTES (the settle seam
                 // posts them there) — the HTML preview card and
                 // the install card render under the note.
                 val noteHtml = m.optJSONObject("htmlCard")
-                if (noteHtml != null) wrap.addView(NovaHtmlCard.htmlCardView(this, m))
+                if (noteHtml != null) wrap.addView(styledCard("preview", NovaHtmlCard.htmlCardView(this, m)))
                 val noteInstall = m.optJSONObject("installCard")
-                if (noteInstall != null) wrap.addView(NovaCards.installCard(this, noteInstall, m.optJSONObject("deliver")))
+                if (noteInstall != null) wrap.addView(styledCard("install", NovaCards.installCard(this, noteInstall, m.optJSONObject("deliver"))))
                 // Build 33 leg C §EVERY-CARD: the unified card
                 // rider {kind, payload} — one call into the
                 // registry, which renders it or returns null.
@@ -9665,17 +9424,7 @@ class NovaMainActivity : Activity() {
                 val herText = if (herBlocks.isNotEmpty()) {
                     NovaMark.visibleTextExcluding(herFullText) { true }
                 } else {
-                    // vc233 RE-FREEZE §NO-RAW-IN-CHAT: while
-                    // this message is the reveal target, its
-                    // growing prefix is held to the paint-safe
-                    // seam (against its own full text, so a
-                    // settled message — revealDisplayText
-                    // returning the whole — passes through
-                    // byte-identical).
-                    NovaMark.paintSafePrefix(
-                        herFullText,
-                        NovaChat.revealDisplayText(m.optString("id"), herFullText)
-                    )
+                    NovaChat.revealDisplayText(m.optString("id"), herFullText)
                 }
                 // Message colours (owner orders 2026-11-26
                 // 06:43–06:44 EST): her bubble wears HIS pick
@@ -9830,9 +9579,9 @@ class NovaMainActivity : Activity() {
                         wrap.addView(codeBlockView(seg, m))
                     }
                 }
-                if (showCard != null) wrap.addView(NovaHtmlCard.htmlCardView(this, m))
+                if (showCard != null) wrap.addView(styledCard("preview", NovaHtmlCard.htmlCardView(this, m)))
                 val herInstall = m.optJSONObject("installCard")
-                if (herInstall != null) wrap.addView(NovaCards.installCard(this, herInstall, m.optJSONObject("deliver")))
+                if (herInstall != null) wrap.addView(styledCard("install", NovaCards.installCard(this, herInstall, m.optJSONObject("deliver"))))
                 // vc73 Amendment 9: the finished turn's work
                 // strip and the thinking-only fold that stood
                 // here — both were doors into the work panel
@@ -9911,30 +9660,30 @@ class NovaMainActivity : Activity() {
                 // tool's "show" action) — same rider, same
                 // renderer.
                 val herCal = m.optJSONObject("calendarCard")
-                if (herCal != null) wrap.addView(NovaCalendarCard.calendarCard(this, herCal))
+                if (herCal != null) wrap.addView(styledCard("calendar", NovaCalendarCard.calendarCard(this, herCal)))
                 // vc87 piece 12: a job card can also ride one of
                 // her own messages — same rider, same renderer.
                 val herJob = m.optJSONObject("jobCard")
-                if (herJob != null) wrap.addView(NovaJobCardView.jobCard(this, herJob))
+                if (herJob != null) wrap.addView(styledCard("job", NovaJobCardView.jobCard(this, herJob)))
                 // vc88: the AgentMail connect card can also ride
                 // one of her own messages — same rider, same renderer.
                 val herMail = m.optJSONObject("agentMailCard")
-                if (herMail != null) wrap.addView(NovaAgentMailCard.cardView(this, herMail))
+                if (herMail != null) wrap.addView(styledCard("mail", NovaAgentMailCard.cardView(this, herMail)))
                 // vc129: a book card can also ride one of
                 // her own messages — same rider, same
                 // renderer.
                 val herBook = m.optJSONObject("bookCard")
-                if (herBook != null) wrap.addView(NovaBookCard.cardView(this, herBook))
+                if (herBook != null) wrap.addView(styledCard("book", NovaBookCard.cardView(this, herBook)))
                 // vc118-B (Track C0): the generic connector
                 // setup card can also ride one of her own
                 // messages — same rider, same renderer.
                 val herConnector = m.optJSONObject("connectorCard")
-                if (herConnector != null) wrap.addView(NovaConnectorCard.cardView(this, herConnector))
+                if (herConnector != null) wrap.addView(styledCard("connector", NovaConnectorCard.cardView(this, herConnector)))
                 // vc216 §STEPS-INFORMATION (§2.4): the links
                 // card rides under her words — the turn's
                 // found pages/repos as picture+link rows.
                 val herLinks = m.optJSONObject("linksCard")
-                if (herLinks != null) wrap.addView(NovaCards.linksCard(this, herLinks))
+                if (herLinks != null) wrap.addView(styledCard("research", NovaCards.linksCard(this, herLinks)))
                 // Build 33 leg C §EVERY-CARD: the unified card
                 // rider {kind, payload} — one call into the
                 // registry, which renders it or returns null.

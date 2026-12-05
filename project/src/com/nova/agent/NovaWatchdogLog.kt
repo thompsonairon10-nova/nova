@@ -50,7 +50,7 @@ import org.json.JSONObject
 object NovaWatchdogLog {
 
     const val STORE_KEY: String = "watchdogLog"
-    const val CAP: Int = 1000
+    const val CAP: Int = 20
 
     const val KIND_SEED: String = "seed"
     const val KIND_HEALED: String = "selfwatch-healed"

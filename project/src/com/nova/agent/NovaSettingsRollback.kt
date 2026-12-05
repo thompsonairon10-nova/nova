@@ -16,7 +16,7 @@ import java.util.Locale
  *
  * AUDIT (this build, against the shipped vc89 tree): the
  * machinery shipped complete and page-shaped — NovaStore
- * snapshots on every save (minute-bucketed, newest 100
+ * snapshots on every save (minute-bucketed, newest 20
  * kept), [NovaStore.snapshots] ("Snapshot list for the
  * Rollback page"), [NovaStore.deleteSnapshot] and
  * [NovaStore.restoreSnapshot] (which force-snapshots the
@@ -103,7 +103,7 @@ object NovaSettingsRollback {
         // card and every save is its own card — stamp, size,
         // its buttons and its armed confirm inside the card.
         val introCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, introCard, "I save myself automatically — every change I save is kept here as a timestamped save, newest first (up to 100). Pick a save to roll the app back to how things were then; rolling back first saves where you are now, so it can be undone from this same list. Pin a save to keep it at the top, safe from the automatic cleanup, or move it to your vault, where it lives as its own note.")
+        NovaScreens.bodyText(act, introCard, "I save myself automatically — up to 20 timestamped saves are kept here, newest first. When another save is made, the oldest unpinned save is removed; pinned saves count toward the 20-save limit too. Pick a save to roll the app back to how things were then; rolling back first saves where you are now, so it can be undone from this same list. Pin a save to keep it at the top while it remains within the limit, or move it to your vault, where it lives as its own note.")
         val snaps = NovaStore.snapshots(act)
         if (snaps.isEmpty()) {
             NovaScreens.mutedText(act, inner, "No saves yet. The first one lands the next time anything in the app changes and is saved.")
@@ -142,8 +142,7 @@ object NovaSettingsRollback {
             row.addView(restore, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = NovaUi.dp(act, 8) })
             // BUILD 69: the PIN door — one tap, no arm (it is
             // reversible and harmless): a pinned save stands
-            // at the top and the automatic cleanup never
-            // takes it.
+            // at the top; the hard 20-save limit still applies.
             val pin = NovaScreens.styledButton(act)
             pin.text = if (pinned) "Unpin" else "Pin"
             pin.setOnClickListener {

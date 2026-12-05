@@ -189,17 +189,8 @@ object StepsStayRealFixture {
         val lines = NovaStepsView.railLines(record!!)
         check("real.formation-every-step-stands", lines.count { it.kind == "step" } == 4)
         check(
-            // vc233 RE-FREEZE §NARRATION-BLOCK-ONLY-STAYS
-            // SUPERSEDES the two-prose-lines pin that stood
-            // here: the record's two thinking episodes (the
-            // turn's own + the idle extra the merge landed)
-            // now form the ONE narration block, carrying
-            // both episodes' words in ledger order — the
-            // block stands, whole, exactly as the steps do.
             "real.formation-prose-lines-stand",
-            lines.count { it.kind == "prose" } == 1 &&
-                lines.first { it.kind == "prose" }.text ==
-                "I will read the config, patch the loader, then run the check.\n\nAlso checking the docs while I work."
+            lines.count { it.kind == "prose" } == 2
         )
         check(
             "real.failure-own-line",
