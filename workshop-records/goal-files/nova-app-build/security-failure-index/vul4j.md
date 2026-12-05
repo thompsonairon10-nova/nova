@@ -1,0 +1,11 @@
+# Vul4J — reproducible Java vulnerabilities with Proof-of-Vulnerability tests
+
+- **Link:** `github.com/tuhh-softsec/vul4j` (TUHH SoftSec; dataset paper record: https://tore.tuhh.de/handle/11420/13329)
+- **What it holds:** 79 reproducible Java vulnerabilities from 51 open-source projects, spanning 25 CWE types (MSR 2022 paper, verified). Each vulnerability is associated with the human-written patch and, uniquely in this index, a Proof-of-Vulnerability (PoV) test case that triggers it. The authors mined 1,803 fix commits covering 912 real-world vulnerabilities from SAP's Project KB and kept only the 79 they could actually reproduce with a test — the funnel is the quality guarantee.
+- **Pass evidence:** The strongest in this index, per record. PoV tests were identified by running each project's test suite on both the vulnerable and the fixed version (tests that fail on one and pass on the other); where no such test existed, the authors wrote one themselves. The repo's CLI re-runs this lifecycle: checkout → compile → PoV fails on vulnerable → apply human patch → PoV passes.
+- **WHY detail:** CWE id per record (25 types — deserialization, path traversal, XXE, EL injection, access control, unsafe reflection feature heavily), plus CVE id and project metadata. Cause prose is the CVE's own description, not per-record authored text.
+- **HOW detail:** The actual human patch ships with every record, alongside the vulnerable and fixed commit identifiers.
+- **Record shape:** One row per vulnerability in the dataset CSV (id `VUL4J-n`, CVE, CWE, project, commits, build/test commands, PoV test classes), with patch files in the repo. Exactly the shape of an entry in her database: signature → cause class → fix → check.
+- **Size / format:** Small — 79 records; the repo is tooling (Python CLI) plus the CSV and patches; target projects are cloned on demand by the tool.
+- **Licence / maintenance:** GPL-3.0 (per the GitHub repo). Research artifact from MSR 2022; repo still public and referenced, dataset itself is a fixed snapshot.
+- **Verdict: USE IT** — 79 Java vulnerabilities whose every record already matches her entry shape — CVE, CWE, human patch, and a Proof-of-Vulnerability test that fails before the fix and passes after — so it drops into the index nearly as-is.
