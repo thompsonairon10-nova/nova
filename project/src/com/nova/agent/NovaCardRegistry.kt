@@ -155,6 +155,50 @@ object NovaCardRegistry {
     /** True when this message's options are rendered by the
      *  unified decision card; older stored messages continue
      *  through the legacy options row. */
+    // ---------- vc233 §CARDS-ALL: the producer seams ----------
+    // Each rider below is composed ONLY from the real
+    // records named; a seam that cannot name its record
+    // returns null and no card is minted. The renderer
+    // reads the live record back wherever one exists
+    // (scheduleRecord), so a rider is a pointer, never a
+    // fabrication.
+
+    /** The day rider: [dayPayload] over the calendar's
+     *  agenda payload, the open reminders and the cron
+     *  jobs — the three real sources, composed at the
+     *  moment her reply is built. */
+    fun dayRider(calendarCard: JSONObject?, reminders: List<JSONObject>, jobs: JSONArray?): JSONObject =
+        JSONObject().put("kind", "day").put("payload", dayPayload(calendarCard, reminders, jobs))
+
+    /** The schedule rider for a just-set reminder. The
+     *  payload names the record by id plus a snapshot of
+     *  its words and time; the renderer prefers the LIVE
+     *  record (scheduleRecord) and shows the snapshot —
+     *  saying so — only when the record is gone. Null
+     *  when the reminder carries no id: nothing real to
+     *  point at, no card. */
+    fun scheduleReminderRider(id: String, text: String, fireAt: Long): JSONObject? {
+        if (id.isEmpty()) return null
+        val payload = JSONObject()
+            .put("reminderId", id)
+            .put("name", text)
+            .put("whenText", NovaCronMath.formatTime(fireAt))
+        return JSONObject().put("kind", "schedule").put("payload", payload)
+    }
+
+    /** The live rider: the one real live setting today —
+     *  NovaPhoneHands' "showWorkLive" (her work shown
+     *  live). The card's switch reads and flips that very
+     *  store through liveSettingValue / liveApply. */
+    fun liveRider(): JSONObject =
+        JSONObject().put("kind", "live").put(
+            "payload",
+            JSONObject()
+                .put("setting", NovaPhoneHands.LIVE_KEY)
+                .put("label", "Show her work live")
+                .put("sub", "Her steps, shown in the chat as she works")
+        )
+
     fun ownsDecisionRider(message: JSONObject): Boolean =
         message.optJSONObject("card")?.optString("kind", "") == "decision"
 

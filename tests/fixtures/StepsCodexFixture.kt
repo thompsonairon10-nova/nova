@@ -132,14 +132,17 @@ object StepsCodexFixture {
         check("failed step's state is fail", byId["s1"]?.state == "fail")
         check("failed step's sheet is titled by its deed", byId["s1"]?.sheetTitle == "Checking repository access")
 
-        println("== kind icons: one per line, Codex's three ==")
+        println("== kind icons: one per line, its own kind ==")
         check("open thought wears the cloud", NovaStepsView.codexIconKind(lines.first { it.kind == "thought" }) == "think")
         check("terminal step wears the terminal", NovaStepsView.codexIconKind(byId.getValue("s1")) == "terminal")
         check("edit step wears the pencil", NovaStepsView.codexIconKind(byId.getValue("s5")) == "edit")
-        check("read step wears the cloud (information work)", NovaStepsView.codexIconKind(byId.getValue("s2")) == "think")
+        check("read step wears the document (its own read kind)", NovaStepsView.codexIconKind(byId.getValue("s2")) == "read")
+        check("search step wears the magnifier (its own search kind)", NovaStepsView.codexIconKind(byId.getValue("s3")) == "search")
         check("prose wears no icon", NovaStepsView.codexIconKind(lines.first { it.kind == "prose" }) == "")
         check("icon drawables resolve", NovaStepsView.codexIconRes("think") == "ic_step_think" &&
             NovaStepsView.codexIconRes("edit") == "ic_line_pencil" &&
+            NovaStepsView.codexIconRes("read") == "ic_step_book" &&
+            NovaStepsView.codexIconRes("search") == "ic_step_search" &&
             NovaStepsView.codexIconRes("terminal") == "ic_step_terminal")
 
         println("== the path under edit lines only ==")

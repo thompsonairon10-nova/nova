@@ -293,6 +293,46 @@ object NovaUnderLogo {
         )
     }
 
+    /** vc233 §STEPS-UP-TOP (owner's amendment, 2026-12-04
+     *  14:57 EST: "Do it both that way"): the top zone's
+     *  mode, decided purely. The fade form rides BOTH
+     *  surfaces while the "Show her work live" switch is
+     *  ON — the same live step under the logo as in the
+     *  chat ("live"); with the switch OFF the zone keeps
+     *  its shipped doing line ("doing") and both surfaces
+     *  collapse to that one line. At settle with the
+     *  switch ON, the zone keeps her closing words + the
+     *  finished pill ("settled") until the next job takes
+     *  the zone. Anything else and the zone is gone
+     *  ("off"). A running step outranks the settled block
+     *  — the next job takes the zone the moment it runs. */
+    fun upTopMode(
+        savedLive: Boolean,
+        hasRunningStep: Boolean,
+        hasSettledRecord: Boolean
+    ): String = when {
+        hasRunningStep -> if (savedLive) "live" else "doing"
+        savedLive && hasSettledRecord -> "settled"
+        else -> "off"
+    }
+
+    /** vc233 §STEPS-UP-TOP: the zone's live line — the
+     *  SAME slot the in-chat rail shows
+     *  ([NovaStepsView.railLiveSlot] over the same episode
+     *  read, at the same clock), so the two surfaces name
+     *  the same step at the same time by construction, in
+     *  the same words (the rail line's text is the doing
+     *  phrase both chains speak). Null before the first
+     *  step lands. */
+    fun upTopLiveLine(episodes: org.json.JSONArray, nowMs: Long): NovaStepsView.RailLine? =
+        NovaStepsView.railLiveSlot(episodes, nowMs).line
+
+    /** vc233 §STEPS-UP-TOP: her closing words as the
+     *  settled zone keeps them — the settled turn's own
+     *  answer text, trimmed; "" when she closed without
+     *  words (no settled block stands on an empty close). */
+    fun closingWordsFor(answerText: String): String = answerText.trim()
+
     /** The zone's gap under the emblem's bottom edge, in dp. */
     const val GAP_DP = 4
 

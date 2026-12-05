@@ -1920,6 +1920,17 @@ object NovaChat {
 
     /** The untimed reminder waiting on an option-card time pick. */
     @Volatile private var pendingReminderId: String? = null
+
+    // vc233 §CARDS-ALL: the turn's day-card flag, on the
+    // turn thread (the results-stash idiom). Set when the
+    // turn READ the calendar (the nova_calendar list/show
+    // road); consumed ONCE at the appendMessage rider
+    // seam, under the decision rider and under any rider
+    // a door posted through the message's own extra (the
+    // extra merge runs last and wins). The schedule
+    // rider needs no box: the reminder funnel's own
+    // confirmation note carries it through its extra.
+    private val turnDayDueBox = ThreadLocal<Boolean>()
     @Volatile private var pendingReminderWhat: String? = null
     @Volatile private var pendingReminderMsgId: String? = null
 
@@ -3736,6 +3747,27 @@ object NovaChat {
                 NovaCardRegistry.decisionRider(finalText, cardOptions)?.let { msg.put("card", it) }
             }
         }
+        // vc233 §CARDS-ALL: the day rider. When the turn
+        // read the calendar, the first message built after
+        // it carries the day card — composed HERE from the
+        // live stores (the calendar's agenda payload, the
+        // open reminders, the cron jobs, through
+        // NovaCardRegistry.dayPayload) so the card shows
+        // the day as it stands when the reply lands. It
+        // rides UNDER the decision rider (checked above)
+        // and under any rider the caller's extra carries
+        // (the merge below runs after this and wins). The
+        // flag is consumed here, once, whatever attaches.
+        val dayDue = try { turnDayDueBox.get() == true } catch (e: Exception) { false }
+        try { turnDayDueBox.remove() } catch (e: Exception) { }
+        if (dayDue && !msg.has("card")) {
+            try {
+                val nowMs = System.currentTimeMillis()
+                val calEvents = NovaStore.root().optJSONArray(NovaCalendar.KEY) ?: JSONArray()
+                val calCard = NovaCalendar.cardPayload("agenda", nowMs, calEvents, nowMs)
+                msg.put("card", NovaCardRegistry.dayRider(calCard, openReminders(), NovaCron.jobs()))
+            } catch (e: Exception) { }
+        }
         if (extra != null) {
             // The rider keys ride THIS one merge, verbatim:
             // every card rider — calendarCard, jobCard,
@@ -3843,6 +3875,21 @@ object NovaChat {
         // The chat doors (EGM, link, phone commands, status,
         // intake, memory recall…) run before the furniture routes.
         if (NovaChatDoors.tryHandle(text, doorMachineSend.get() == true)) return true
+        // vc233 RE-FREEZE §MESSAGE-CHANGE-OBEDIENCE (owner,
+        // 2026-12-04 19:08 EST): a message-form instruction —
+        // change something about HER MESSAGES (the narration
+        // block, her work standing live) — is done on the
+        // spot by NovaMessageForm: it writes the real setting
+        // her rendering reads and answers with what changed.
+        // Beside the doors, before the furniture routes, like
+        // every deterministic door in this chain.
+        try {
+            val formReply = NovaMessageForm.tryHandle(text)
+            if (formReply != null) {
+                appendMessage("note", formReply)
+                return true
+            }
+        } catch (e: Exception) { }
         // vc87 piece 12: job cards — a create-shaped ask she can fully
         // parse becomes a pre-filled card, not an instant arm. The
         // words bypass (a draft closed with "Change in words") skips
@@ -4217,10 +4264,21 @@ object NovaChat {
         if (r.startsWith("OK")) {
             step.done("Set for ${NovaNaturalTime.formatFireTime(fireAt)}")
             val snap = idleStepSnapshot()
+            val extra = snap?.let { JSONObject().put("steps", it) } ?: JSONObject()
+            // vc233 §CARDS-ALL: the confirmation note
+            // carries the schedule card through its extra
+            // (the appendMessage merge stores it verbatim;
+            // the renderer reads the LIVE reminder record
+            // back by id and its Confirm button names it).
+            // Only on the landed road — a failed alarm
+            // mints no card.
+            try {
+                NovaCardRegistry.scheduleReminderRider(id, what, fireAt)?.let { extra.put("card", it) }
+            } catch (e: Exception) { }
             appendMessage(
                 "note",
                 "Reminder set for ${NovaNaturalTime.formatFireTime(fireAt)}: “$what” — set and checked: Android has the alarm request (the registration was read back); it fires even if Nova is closed.$recurLine$wordsLine$suggestionLine${if (notes.isNotEmpty()) "\n$notes" else ""}",
-                snap?.let { JSONObject().put("steps", it) }
+                extra
             )
             NovaJournal.logAction("Reminder set from chat for ${NovaNaturalTime.formatFireTime(fireAt)}: $what", "done")
         } else {
@@ -8234,6 +8292,19 @@ object NovaChat {
                     step.fail(NovaFailureTell.clip(out, 240))
                 } else {
                     step.done()
+                }
+                // vc233 §CARDS-ALL: a turn that READ the
+                // calendar (list / show) owes the day card
+                // on the reply the turn builds — the
+                // appendMessage rider seam composes it
+                // from the live stores (dayPayload) and
+                // attaches it under the decision rider and
+                // any door rider. A failed read sets
+                // nothing.
+                if ((action == "list" || action == "show") &&
+                    !out.startsWith("Unknown nova_calendar")
+                ) {
+                    try { turnDayDueBox.set(true) } catch (e: Exception) { }
                 }
                 out
             }
