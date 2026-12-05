@@ -71,6 +71,8 @@ object NovaHtmlEngine {
      *  grows to the page's own height between these. */
     const val MIN_WINDOW_DP = 120
     const val MAX_WINDOW_DP = 520
+    /** Bound page-controlled JSON persisted through the WebView bridge. */
+    const val MAX_STATE_CHARS = 16_384
 
     /**
      * The extraction seam. A page is:
@@ -158,21 +160,25 @@ object NovaHtmlEngine {
         shim.append("});})();")
         shim.append("</script>")
         val style = "<style data-" + SHIM_MARKER + "-style=\"1\">:root{color-scheme:" + scheme + ";}</style>"
+        // Cards contain model- or user-authored HTML. Keep the interactive
+        // inline page working while preventing it from making network calls,
+        // submitting forms, embedding frames, or changing its base URL.
+        val policy = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'\">"
 
         val lower = rawHtml.lowercase()
         return if (lower.contains("<html")) {
             val headEnd = findTagEnd(rawHtml, "<head")
             val htmlEnd = findTagEnd(rawHtml, "<html")
             when {
-                headEnd >= 0 -> rawHtml.substring(0, headEnd) + style + shim + rawHtml.substring(headEnd)
-                htmlEnd >= 0 -> rawHtml.substring(0, htmlEnd) + "<head>" + style + shim + "</head>" + rawHtml.substring(htmlEnd)
-                else -> style + shim + rawHtml
+                headEnd >= 0 -> rawHtml.substring(0, headEnd) + policy + style + shim + rawHtml.substring(headEnd)
+                htmlEnd >= 0 -> rawHtml.substring(0, htmlEnd) + "<head>" + policy + style + shim + "</head>" + rawHtml.substring(htmlEnd)
+                else -> policy + style + shim + rawHtml
             }
         } else {
             val ink = if (dark) "#E8E8E8" else "#1B1B1B"
             "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
-                style +
+                policy + style +
                 "<style>html,body{margin:0;padding:0;background:transparent;color:" + ink +
                 ";font-family:sans-serif;}</style>" +
                 shim +
@@ -194,7 +200,7 @@ object NovaHtmlEngine {
      *  non-object seeds an empty state. Pure. */
     private fun sanitizeSeed(stateJson: String): String {
         val t = stateJson.trim()
-        if (t.isEmpty()) return "{}"
+        if (t.isEmpty() || t.length > MAX_STATE_CHARS) return "{}"
         return try {
             JSONObject(t)
             t.replace("<", "\\u003c")
@@ -268,6 +274,7 @@ object NovaPageState {
      *  anything else is refused silently — a page's bug
      *  never becomes her store's problem). */
     fun save(key: String, json: String) {
+        if (key.isBlank() || key.length > 256 || json.length > NovaHtmlEngine.MAX_STATE_CHARS) return
         try {
             JSONObject(json)
         } catch (e: Exception) {

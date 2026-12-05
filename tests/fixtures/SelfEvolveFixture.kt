@@ -505,7 +505,8 @@ class NovaHelper {
             val good = NovaSelfEvolve.ReturnFacts(
                 certSha256 = NovaRecovery.LINEAGE_CERT_SHA256,
                 packageName = "com.nova.agent", versionCode = 189,
-                versionName = "15.5.96+rb.001", apkSha256 = "apksha", receipt = null
+                versionName = "15.5.96+rb.001", apkSha256 = "apksha", receipt = null,
+                apkSignatureVerified = true
             )
             check("X7.good.verified", NovaSelfEvolve.verifyReturn(good, crossing, 188).isEmpty())
             check(
@@ -583,7 +584,10 @@ class NovaHelper {
                 certSha256 = NovaSelfEvolve.signerCertSha256(signedBytes),
                 packageName = "com.nova.agent", versionCode = 189,
                 versionName = "15.5.96+rb.001",
-                apkSha256 = NovaSelfEvolve.sha256Hex(signedBytes), receipt = null
+                apkSha256 = NovaSelfEvolve.sha256Hex(signedBytes), receipt = null,
+                // This fixture isolates the verdict logic; the device door
+                // independently proves this flag through apksigner first.
+                apkSignatureVerified = true
             )
             check(
                 "X8.verdict.verified",

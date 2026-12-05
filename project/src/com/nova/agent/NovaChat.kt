@@ -11586,11 +11586,11 @@ object NovaChat {
             "status" -> {
                 val scan = NovaBus.scanVault(busStoreDir())
                 val base = NovaBus.statusText(root, scan.notes.size)
-                if (scan.skippedNoId > 0) {
-                    "$base ${scan.skippedNoId} vault note(s) carry no id and cannot ride the bus."
-                } else {
-                    base
-                }
+                listOfNotNull(
+                    base,
+                    if (scan.skippedNoId > 0) "${scan.skippedNoId} vault note(s) have no id and cannot ride the bus." else null,
+                    if (scan.skippedDuplicateId > 0) "${scan.skippedDuplicateId} duplicate-id vault note(s) were left out of sync; each id must name one file." else null
+                ).joinToString(" ")
             }
             "pair" -> {
                 val err = NovaBus.pairVerified(

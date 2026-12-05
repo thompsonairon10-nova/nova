@@ -335,7 +335,9 @@ object NovaEngineBrains {
         val tools: List<String>,
         val lifecycle: List<String>,
         val language: String,
-        val completionChecks: List<String>
+        val completionChecks: List<String>,
+        val trigger: String = "",
+        val script: String = ""
     )
 
     private val PLACEHOLDER_WORDS = listOf("todo", "tbd", "placeholder", "lorem", "fixme")
@@ -380,8 +382,11 @@ object NovaEngineBrains {
         val prompt = "Design a bot for this brief. Reply as JSON: " +
             "{\"name\":\"...\",\"purpose\":\"...\",\"architecture\":\"...\"," +
             "\"tools\":[\"...\"],\"lifecycle\":[\"start\",\"stop\"]," +
-            "\"language\":\"...\",\"completionChecks\":[\"...\"]}. " +
-            "No placeholder text; every field real. Brief: $brief"
+            "\"language\":\"python\",\"completionChecks\":[\"...\"]," +
+            "\"trigger\":\"...\",\"script\":\"...\"}. " +
+            "Choose python or javascript for language. Script must be complete source code, JSON-escaped, " +
+            "and must not contain secrets, destructive actions, payments, or network calls. " +
+            "The script will be stored for review and will NOT be executed. No placeholder text; every field real. Brief: $brief"
         var reply = port.ask(prompt)
         var design = parseDesign(reply)
         if (design == null || validateDesign(design).isNotEmpty()) {
@@ -418,7 +423,9 @@ object NovaEngineBrains {
                 tools = strings("tools"),
                 lifecycle = strings("lifecycle"),
                 language = o.optString("language", ""),
-                completionChecks = strings("completionChecks")
+                completionChecks = strings("completionChecks"),
+                trigger = o.optString("trigger", ""),
+                script = o.optString("script", "")
             )
         } catch (e: Exception) {
             null

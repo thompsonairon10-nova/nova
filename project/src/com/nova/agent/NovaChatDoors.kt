@@ -4720,7 +4720,7 @@ object NovaChatDoors {
      * provider, and the system's install prompt itself is the
      * owner's tap. Returns the plain outcome line.
      */
-    fun installDownloadedApk(apkName: String): String {
+    fun installDownloadedApk(apkName: String, expectedSha256: String = ""): String {
         val ctx = try {
             NovaChat.appCtx
         } catch (e: Exception) {
@@ -4760,6 +4760,13 @@ object NovaChatDoors {
             dir.mkdirs()
             val dst = java.io.File(dir, "nova-install.apk")
             src.inputStream().use { inp -> dst.outputStream().use { out -> inp.copyTo(out) } }
+            if (expectedSha256.isNotBlank()) {
+                val copiedSha = NovaRecovery.sha256File(dst)
+                if (!copiedSha.equals(expectedSha256, ignoreCase = true)) {
+                    dst.delete()
+                    return "The APK changed while it was being copied for installation, so I deleted the install copy and did not open Android's installer."
+                }
+            }
             val uri = android.net.Uri.parse("content://" + NovaFileProvider.AUTHORITY + "/" + dst.name)
             val i = Intent(Intent.ACTION_VIEW)
             i.setDataAndType(uri, "application/vnd.android.package-archive")

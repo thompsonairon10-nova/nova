@@ -56,10 +56,12 @@ import java.net.URL
  * whole sync engine against a fake peer. The vault seams
  * are dir-based like NovaMemoryVault's own (scan / write
  * over a store dir). The transport is a seam: production
- * posts JSON over HTTP to the paired endpoint; the
+ * posts JSON over HTTPS to the paired endpoint; the
  * fixture answers from an in-memory peer implementing
  * the same protocol (nova-bus/1: manifest + the notes
  * the other side lacks, both ways, in one exchange).
+ * Production crossings require a protocol + pairing-token
+ * echo before any peer notes can be applied.
  */
 object NovaBus {
 
@@ -74,6 +76,8 @@ object NovaBus {
     /** A note past this size never crosses — named in the
      *  crossing's lines, never silently cut. */
     const val NOTE_TEXT_CAP = 200_000
+    /** Bound peer-controlled JSON before parsing it into memory. */
+    const val MAX_RESPONSE_CHARS = 8_000_000
 
     // ---------- notes ----------
 
@@ -134,8 +138,8 @@ object NovaBus {
     fun pair(root: JSONObject, endpoint: String, code: String, peerName: String): String? {
         val ep = endpoint.trim()
         if (ep.isEmpty()) return "pairing needs the PC's bus address — the endpoint the PC shows. Nothing was paired."
-        if (!ep.startsWith("http://") && !ep.startsWith("https://")) {
-            return "that endpoint does not read as a web address (it must open with http:// or https://) — nothing was paired."
+        if (!ep.startsWith("https://", ignoreCase = true)) {
+            return "that endpoint must use HTTPS to protect the pairing token and vault notes — nothing was paired."
         }
         if (ep.any { it.isWhitespace() }) return "that endpoint carries spaces — nothing was paired."
         val c = code.trim()
@@ -263,12 +267,16 @@ object NovaBus {
         val manifest = json.optJSONObject("manifest") ?: return null
         val arr = json.optJSONArray("notes") ?: JSONArray()
         val notes = ArrayList<BusNote>()
+        val ids = HashSet<String>()
+        val paths = HashSet<String>()
         for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
+            val o = arr.optJSONObject(i) ?: return null
             val id = o.optString("id", "").trim()
             val path = o.optString("path", "").trim()
             val text = o.optString("text", "")
-            if (id.isEmpty()) continue
+            if (id.isEmpty() || path.isEmpty() || !ids.add(id) || !paths.add(path)) return null
+            if (manifest.optString(id, "") != shaOf(text)) return null
+            if (NovaMemoryVault.parseNote(text)?.props?.get("id")?.trim() != id) return null
             notes.add(BusNote(id, path, text))
         }
         return manifest to notes
@@ -298,6 +306,7 @@ object NovaBus {
      *  Nothing is silently merged or silently dropped. */
     fun applyIncoming(local: List<BusNote>, incoming: List<BusNote>): ApplyResult {
         val localById = local.associateBy { it.id }
+        val localByPath = local.associateBy { it.relPath }
         val writes = ArrayList<BusNote>()
         val lines = ArrayList<String>()
         var newCount = 0
@@ -310,6 +319,14 @@ object NovaBus {
                 !safeRelPath(note.relPath) -> {
                     refused++
                     lines.add("refused ${note.id}: its path \"${note.relPath}\" is not a safe vault path — nothing was written for it")
+                }
+                localById[note.id]?.let { it.relPath != note.relPath } == true -> {
+                    refused++
+                    lines.add("refused ${note.id}: its existing vault path is ${localById[note.id]?.relPath}, but the PC sent ${note.relPath}; a note move needs an explicit move protocol, so nothing was written")
+                }
+                localByPath[note.relPath]?.let { it.id != note.id } == true -> {
+                    refused++
+                    lines.add("refused ${note.id}: ${note.relPath} already belongs to ${localByPath[note.relPath]?.id}; nothing was written over that note")
                 }
                 note.text.length > NOTE_TEXT_CAP -> {
                     refused++
@@ -363,7 +380,7 @@ object NovaBus {
 
     // ---------- the vault seams (dir-based, fixture-drivable) ----------
 
-    class ScanResult(val notes: List<BusNote>, val skippedNoId: Int)
+    class ScanResult(val notes: List<BusNote>, val skippedNoId: Int, val skippedDuplicateId: Int = 0)
 
     /** Every bus-carried note in the vault under
      *  [storeDir]: the Markdown files below the vault
@@ -373,9 +390,11 @@ object NovaBus {
      *  counted, never silently carried. */
     fun scanVault(storeDir: File): ScanResult {
         val vaultDir = NovaMemoryVault.rootDir(storeDir)
-        if (!vaultDir.isDirectory) return ScanResult(emptyList(), 0)
+        if (!vaultDir.isDirectory) return ScanResult(emptyList(), 0, 0)
         val notes = ArrayList<BusNote>()
         var skipped = 0
+        var skippedDuplicate = 0
+        val seenIds = HashSet<String>()
         val files = vaultDir.walkTopDown()
             .filter { it.isFile && it.extension.equals("md", ignoreCase = true) }
             .filter { f ->
@@ -395,10 +414,14 @@ object NovaBus {
                 skipped++
                 continue
             }
+            if (!seenIds.add(id)) {
+                skippedDuplicate++
+                continue
+            }
             val rel = f.relativeTo(vaultDir).path.replace(File.separatorChar, '/')
             notes.add(BusNote(id, rel, text))
         }
-        return ScanResult(notes, skipped)
+        return ScanResult(notes, skipped, skippedDuplicate)
     }
 
     /** Write one received note into the vault. The path
@@ -428,12 +451,15 @@ object NovaBus {
         fun post(endpoint: String, body: String): String
     }
 
-    /** The production transport: one HTTP POST of the
-     *  JSON bundle to the paired endpoint, plain timeouts,
-     *  the response body read whole. */
+    /** The production transport: one bounded HTTPS POST of
+     *  the JSON bundle to the paired endpoint. */
     class HttpBusTransport : BusTransport {
         override fun post(endpoint: String, body: String): String {
-            val conn = URL(endpoint).openConnection() as HttpURLConnection
+            val url = URL(endpoint)
+            if (!url.protocol.equals("https", ignoreCase = true)) {
+                throw java.io.IOException("the bus endpoint must use HTTPS")
+            }
+            val conn = url.openConnection() as HttpURLConnection
             try {
                 conn.requestMethod = "POST"
                 conn.connectTimeout = 15_000
@@ -443,7 +469,19 @@ object NovaBus {
                 conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
                 val code = conn.responseCode
                 val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val text = stream?.bufferedReader(Charsets.UTF_8)?.readText() ?: ""
+                val text = stream?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+                    val out = StringBuilder()
+                    val buffer = CharArray(8192)
+                    while (true) {
+                        val count = reader.read(buffer)
+                        if (count < 0) break
+                        if (out.length + count > MAX_RESPONSE_CHARS) {
+                            throw java.io.IOException("the PC response exceeds the bus size limit")
+                        }
+                        out.append(buffer, 0, count)
+                    }
+                    out.toString()
+                } ?: ""
                 if (code !in 200..299) {
                     throw java.io.IOException("the PC answered HTTP $code${if (text.isNotBlank()) ": ${text.take(200)}" else ""}")
                 }
@@ -489,7 +527,7 @@ object NovaBus {
             return SyncOutcome(false, "The crossing failed — the PC at $endpoint could not be reached or refused: $why. Nothing crossed; the vault stands as it was.")
         }
         val bundle = try {
-            parseBundle(JSONObject(responseText))
+            parseBundle(JSONObject(responseText), root.optString("tokenHash", ""))
         } catch (e: Exception) {
             null
         }
@@ -506,8 +544,13 @@ object NovaBus {
                 journal(failureLine("writing ${note.id}", "the vault write did not land"))
             }
         }
-        root.put("peerManifest", peerManifest)
-        root.put("lastSyncMs", nowMs)
+        // Do not advance the peer checkpoint when even one local
+        // write failed; the next explicit sync must be able to fetch
+        // those notes again. Successful writes are idempotent on retry.
+        if (writeFailures == 0) {
+            root.put("peerManifest", peerManifest)
+            root.put("lastSyncMs", nowMs)
+        }
         journal(crossingLine(sentCount, apply))
         val sb = StringBuilder()
         sb.append("Crossing done: sent $sentCount note(s) to the PC; received ${apply.receivedNew} new and ${apply.updated} updated into the vault")
@@ -552,7 +595,7 @@ object NovaBus {
         "bus_sync", BUS_DESC,
         JSONObject()
             .put("action", NovaToolSchema.oaEnum("status", "pair", "unpair", "switch", "sync"))
-            .put("endpoint", NovaToolSchema.strOa("For pair: the PC's bus address, exactly as the PC shows it (it opens with http:// or https://)."))
+            .put("endpoint", NovaToolSchema.strOa("For pair: the PC's HTTPS bus address, exactly as the PC shows it. Cleartext HTTP is refused."))
             .put("code", NovaToolSchema.strOa("For pair: the pairing code the PC shows the owner. Only its hash is kept; the code itself is never stored."))
             .put("peer_name", NovaToolSchema.strOa("For pair, optional: the PC's name, as the owner calls it."))
             .put("state", NovaToolSchema.oaEnum("on", "off")),

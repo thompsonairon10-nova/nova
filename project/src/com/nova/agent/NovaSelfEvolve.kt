@@ -136,6 +136,9 @@ object NovaSelfEvolve {
     fun treePathFor(libraryPath: String): String? = when {
         libraryPath == "AndroidManifest.xml" -> "project/AndroidManifest.xml"
         libraryPath.startsWith("res/") -> "project/$libraryPath"
+        libraryPath.startsWith("assets/") -> "project/$libraryPath"
+        libraryPath.startsWith("libs/") -> "project/$libraryPath"
+        libraryPath.startsWith("jniLibs/") -> "project/$libraryPath"
         libraryPath.startsWith("com/") -> "project/src/$libraryPath"
         else -> null
     }
@@ -710,7 +713,10 @@ object NovaSelfEvolve {
         val versionCode: Int,
         val versionName: String,
         val apkSha256: String,
-        val receipt: JSONObject?
+        val receipt: JSONObject?,
+        /** True only after the shipped apksigner validates the APK bytes. */
+        val apkSignatureVerified: Boolean = false,
+        val apkSignatureFailure: String = ""
     )
 
     /**
@@ -734,6 +740,10 @@ object NovaSelfEvolve {
         expectedCertSha256: String = NovaRecovery.LINEAGE_CERT_SHA256
     ): List<String> {
         val out = ArrayList<String>()
+        if (!facts.apkSignatureVerified) {
+            out.add("the APK signature was not cryptographically verified by apksigner" +
+                if (facts.apkSignatureFailure.isBlank()) "" else ": ${facts.apkSignatureFailure}")
+        }
         val cert = facts.certSha256
         if (cert == null) {
             out.add("the returned package carries no readable signing certificate — it is unsigned or its signature does not parse")
@@ -1175,11 +1185,10 @@ object NovaSelfEvolve {
      * tree in the desk's layout, the manifest already
      * stamped by [stampedManifest], the crossing's source
      * package riding as an input), and the script runs the
-     * full compile: resources, link, Kotlin, Java, dex,
-     * align — and stops at an UNSIGNED package plus the
-     * hand-off facts. There is no signing step in this
-     * script, by construction: the only step that is not
-     * hers is the signature.
+     * dependency-limited compile: resources, link, Kotlin,
+     * Java, dex, align — when the project fits the kit's
+     * supported inputs — and stops at an UNSIGNED package
+     * plus hand-off facts. There is no signing step here.
      *
      * The kit's shape refusals stand here by name, as in
      * Lane C's intake: Compose, AAR libraries and native
@@ -1195,7 +1204,8 @@ object NovaSelfEvolve {
         append("#!/usr/bin/env bash\n")
         append("# self-build.sh — composed by NovaSelfEvolve: her self-build\n")
         append("# road over the shared toolchain (Lane C's payload kit).\n")
-        append("# Full compile, unsigned output. No signing step exists here.\n")
+        append("# Dependency-limited compile, unsigned output. The full Nova module includes AAR/JNI\n")
+        append("# inputs that this kit explicitly refuses; a complete Nova rebuild needs the full builder.\n")
         append("set -u\n")
         append("PREFIX=\"\${PREFIX:-}\"\n")
         append("ANDROID_TOOLS=\"\${APK_TOOLS_HOME:-\$PREFIX/opt/android}\"\n")

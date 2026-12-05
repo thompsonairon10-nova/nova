@@ -1657,6 +1657,41 @@ object NovaSettings {
         NovaScreens.secondaryButton(act, accessCard, "Open captured notifications") {
             act.show("notifinbox")
         }
+        val smsGranted = try {
+            act.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+        } catch (e: Exception) { false }
+        val smsCard = if (smsGranted) NovaScreens.v14Card(act, inner) else NovaScreens.warnCard(act, inner)
+        cardHeadWithPill(
+            act, smsCard, "SMS inbox monitoring",
+            if (smsGranted) "ON" to NovaScreens.PillTone.ON else "BLOCKED" to NovaScreens.PillTone.WARN
+        )
+        NovaScreens.bodyText(
+            act, smsCard,
+            if (smsGranted) {
+                "Nova can capture new incoming SMS messages into the signed-in account's captured inbox, even when the messaging app does not post a notification."
+            } else {
+                "Android has not granted SMS receive permission, so Nova cannot capture incoming texts. Grant it here to enable monitoring."
+            }
+        )
+        if (!smsGranted) {
+            NovaScreens.actionButton(act, smsCard, "Allow SMS inbox monitoring") {
+                try {
+                    act.requestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS), 1003)
+                } catch (e: Exception) {
+                    NovaChat.surfaceNote("Could not ask Android for SMS receive permission: ${e.message}")
+                }
+            }
+            NovaScreens.secondaryButton(act, smsCard, "Open Nova's app permissions") {
+                try {
+                    act.startActivity(Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:${act.packageName}")
+                    ))
+                } catch (e: Exception) {
+                    NovaChat.surfaceNote("Could not open Nova's app permissions: ${e.message}")
+                }
+            }
+        }
         // BUILD 94 (owner, 2026-11-28): the Set default
         // assistant door stands in the Notifications tab, by
         // his word. The door rides the assistant page's own

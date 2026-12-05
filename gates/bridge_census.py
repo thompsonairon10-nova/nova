@@ -12,10 +12,27 @@ import tempfile
 
 apk = sys.argv[1]
 home = os.path.expanduser("~")
-base = open(f"{home}/workspace/nova-fw-phone1/work/bridge-methods.txt").read().split()
+base_path = os.environ.get(
+    "NOVA_BRIDGE_BASE", f"{home}/workspace/nova-fw-phone1/work/bridge-methods.txt"
+)
+delta_path = os.environ.get(
+    "NOVA_BRIDGE_DELTA", f"{home}/workspace/nova-native/work/bridge-delta.txt"
+)
+dexdump = os.environ.get(
+    "NOVA_DEXDUMP", f"{home}/workspace/nova-apk/toolchain/build-tools-extract/android-14/dexdump"
+)
+for label, path in (("base bridge census", base_path), ("native bridge delta", delta_path), ("dexdump", dexdump)):
+    if not os.path.isfile(path):
+        print(
+            f"FATAL: {label} is missing: {path}. Set the corresponding "
+            "NOVA_BRIDGE_BASE, NOVA_BRIDGE_DELTA, or NOVA_DEXDUMP environment variable.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+base = open(base_path, encoding="utf-8").read().split()
 delta = [
     line.strip()
-    for line in open(f"{home}/workspace/nova-native/work/bridge-delta.txt")
+    for line in open(delta_path, encoding="utf-8")
     if line.strip() and not line.startswith("#")
 ]
 # vc73 (owner order 2026-11-18, emergency builder removed): the
@@ -87,7 +104,6 @@ VC212_RETIRED = [
 base = [m for m in base if m not in VC212_RETIRED]
 delta = [m for m in delta if m not in VC212_RETIRED]
 want = sorted(set(base) | set(delta))
-dexdump = f"{home}/workspace/nova-apk/toolchain/build-tools-extract/android-14/dexdump"
 names = set()
 dex_blobs = []
 manifest_blob = b""

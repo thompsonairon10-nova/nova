@@ -1601,6 +1601,56 @@ object NovaAutoRun {
         return null
     }
 
+    /** Agent Browser login path: use exactly one encrypted,
+     *  host/package-matched saved login only after an explicit
+     *  in-chat approval. Payment entries and inbox codes are
+     *  deliberately outside this browser-login path. */
+    internal fun attemptBrowserSavedLogin(
+        run: Run,
+        hands: Hands,
+        fields: List<FieldLine>,
+        flat: String,
+        exactHost: String,
+        approveUse: (scopeLabel: String) -> Boolean
+    ): Boolean {
+        if (run.origin != "browser_job") return false
+        val password = fields.firstOrNull { it.editable && it.reserved == "password" }
+        val username = usernameField(fields)
+        if (password == null && (username == null ||
+                !(flat.contains("sign in", ignoreCase = true) || flat.contains("log in", ignoreCase = true)))) return false
+        if (exactHost.isBlank()) return false
+        val matches = NovaCredStore.browserLoginEntries().filter {
+            it.kind == NovaCredStore.KIND_LOGIN &&
+                it.scopeKind == NovaCredStore.SCOPE_HOST &&
+                it.scopeKey.equals(exactHost, ignoreCase = true)
+        }
+        if (matches.size != 1) return false
+        val entry = matches.single()
+        if (!approveUse(entry.scopeLabel)) return false
+        if (password != null) {
+            val filled = hands.fillCredential(password.label.ifBlank { password.hint }, entry.secret)
+            if (!filled.startsWith("OK-SCOPED") && !filled.startsWith("OK:")) return false
+        }
+        if (entry.username.isNotEmpty() && username != null) {
+            val usernameFilled = hands.fillCredential(username.label.ifBlank { username.hint }, entry.username)
+            if (!usernameFilled.startsWith("OK-SCOPED") && !usernameFilled.startsWith("OK:")) {
+                NovaJournal.write("automation", "credential-fill", "Browser job ${run.id}: saved username for ${entry.scopeLabel} could not be confirmed; the username field was left for the owner")
+                if (password == null) return false
+            }
+        }
+        NovaJournal.write("automation", "credential-fill", "Browser job ${run.id}: saved login used for ${entry.scopeLabel}")
+        NovaJournal.logAction("Used a saved login for ${entry.scopeLabel} in Agent Browser", "done")
+        val step = try {
+            NovaSteps.emitTool("tool", "shield", "Use saved login for ${entry.scopeLabel}",
+                detail = "Used the encrypted login saved for this exact site; values were not shown or logged",
+                tell = "I'm using the login you approved from Secure credentials for ${entry.scopeLabel}.",
+                doing = "Signing in for ${entry.scopeLabel}")
+        } catch (e: Exception) { null }
+        try { step?.done("Filled — checking the page") } catch (ignored: Exception) {}
+        changed()
+        return true
+    }
+
     // ------------------------------------------------------------------
     // Device seam (vc60 G18) — the batch/scope path's hands
     // ------------------------------------------------------------------
@@ -2741,7 +2791,7 @@ object NovaAutoRun {
      */
     @Volatile var videoReader: ((JSONObject) -> JSONObject)? = null
 
-    private val YT_ID = Regex("""(?:youtube\.com/(?:watch\?[^#]*v=|shorts/|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,})""")
+    private val YT_ID = Regex("""(?:youtube\.com/(?:watch\?[^#]*v=|shorts/|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})(?=[&#?/]|$)""")
 
     /** Normalise a video reference (URL or bare id) into the read
      *  request the existing machinery consumes: the YouTube
@@ -2750,7 +2800,7 @@ object NovaAutoRun {
     fun videoReadRequest(ref: String): JSONObject {
         val raw = ref.trim()
         val id = YT_ID.find(raw)?.groupValues?.get(1)
-            ?: if (raw.matches(Regex("[A-Za-z0-9_-]{6,}")) && !raw.contains(" ") && !raw.contains("/")) raw else ""
+            ?: if (raw.matches(Regex("[A-Za-z0-9_-]{11}"))) raw else ""
         return JSONObject()
             .put("kind", "video")
             .put("ref", raw)

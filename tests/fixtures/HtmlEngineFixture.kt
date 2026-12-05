@@ -68,6 +68,8 @@ object HtmlEngineFixture {
         val card = File(srcDir, "NovaHtmlCard.kt").readText()
         val engine = File(srcDir, "NovaHtmlEngine.kt").readText()
         val showMe = File(srcDir, "NovaShowMe.kt").readText()
+        check("E0 saved card URIs never bypass the wrapped HTML policy",
+            !card.contains("wv.loadUrl(uriText)") && card.contains("NovaHtmlEngine.wrap"))
 
         val page = "<!DOCTYPE html>\n<html><head><title>Counter</title></head>" +
             "<body><button id=\"b\">Count: 0</button>" +
@@ -107,6 +109,9 @@ object HtmlEngineFixture {
             frag.startsWith("<!DOCTYPE html>") && frag.contains("<button>Tap</button>"))
         check("E4 the wrap carries the shim + bridge name",
             frag.contains(NovaHtmlEngine.SHIM_MARKER) && frag.contains(NovaHtmlEngine.BRIDGE_NAME))
+        check("E4 the wrap blocks network, forms and frames",
+            frag.contains("Content-Security-Policy") && frag.contains("connect-src 'none'") &&
+                frag.contains("form-action 'none'") && frag.contains("frame-src 'none'"))
         check("E4 dark wrap carries the dark scheme", frag.contains("color-scheme:dark"))
         val light = NovaHtmlEngine.wrap("<p>x</p>", dark = false, stateJson = "")
         check("E4 light wrap carries the light scheme", light.contains("color-scheme:light"))
@@ -146,6 +151,9 @@ object HtmlEngineFixture {
         }
         check("E7 the state store holds at the cap",
             NovaPageState.size() <= NovaPageState.MAX_ENTRIES, NovaPageState.size())
+        NovaPageState.save("htmlpage:oversized", "{\"x\":\"" + "x".repeat(NovaHtmlEngine.MAX_STATE_CHARS) + "\"}")
+        check("E7 page-controlled state is capped per entry",
+            NovaPageState.load("htmlpage:oversized").isEmpty())
 
         // ---------- E8: the fallback line ----------
         val fb = NovaHtmlEngine.fallbackLine()

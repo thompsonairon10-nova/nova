@@ -159,7 +159,7 @@ object NovaSettingsWallet {
         val introCard = NovaScreens.v14Card(act, inner)
         NovaScreens.mutedText(
             act, introCard,
-            "Your website logins, kept in Nova's encrypted store on this phone. Passwords are saved only encrypted (never in plain text, never in chat, never in the journal) and shown masked — tap Show on a row to read one. This is a store you can look up and copy from; Nova does not fill other apps' sign-in forms from it automatically."
+            "Your website logins, kept encrypted on this phone and shown masked — tap Show to reveal one. In Agent Browser, Nova can offer a saved login only when the live address bar proves the exact saved site; you approve each use in chat. Passwords are never sent to the model, chat transcript, or journal."
         )
         if (credStatus.isNotEmpty()) {
             NovaScreens.bodyText(act, inner, credStatus)

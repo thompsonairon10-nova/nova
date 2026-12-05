@@ -9,8 +9,9 @@ import org.json.JSONObject
  * Form filling, online setups, and order execution as a
  * background BROWSER JOB CLASS over her shipped skeleton
  * (SLOT-65-SPEC; DESIGN.md; the decisions of record:
- * D1 = signed-in-session-only — she drives from his
- * signed-in sessions, no credential capture door exists;
+ * D1 = owner-controlled credentials — she drives ordinary
+ * browser work and owner-approved saved logins, no credential
+ * capture door exists;
  * D2 = NO pre-authorization policy exists — she asks before
  * every order, always; D6 = Road 1 — her accessibility hands
  * on his real Chrome, in the open, no WebView).
@@ -130,8 +131,8 @@ object NovaBrowserJob {
      */
     fun foregroundBlock(foreground: String?, browser: Browser): String? {
         if (foreground != null && foreground != browser.packageName && foreground != "com.nova.agent") {
-            return "BLOCKED: the app in front is $foreground, not ${browser.displayName} — a browser job drives his real ${browser.displayName} in the open. " +
-                "Bring ${browser.displayName} forward (signed in, on the starting page) and ask me again. Nothing was touched."
+            return "BLOCKED: the app in front is $foreground, not ${browser.displayName} — Agent Browser drives his real ${browser.displayName} in the open. " +
+                "Bring ${browser.displayName} forward on the intended starting page (it may be signed in or signed out) and ask me again. Nothing was touched."
         }
         return null
     }
@@ -359,7 +360,10 @@ object NovaBrowserJob {
         val fields: List<NovaAutoRun.FieldLine>,
         val banners: List<String>,
         val flat: String,
-        val surface: String
+        val surface: String,
+        /** Host parsed only from a recognized browser address-bar
+         *  element; empty when the live host cannot be proven. */
+        val credentialHost: String = ""
     )
 
     /**
@@ -372,6 +376,7 @@ object NovaBrowserJob {
     fun fingerprint(read: Read): String {
         val sb = StringBuilder()
         sb.append(read.surface).append('\n')
+        sb.append("credential-host:").append(read.credentialHost).append('\n')
         for (f in read.fields.sortedBy { it.identity() }) {
             sb.append(f.identity()).append('|')
                 .append(if (f.reserved != "none") "MASKED" else f.text).append('\n')
@@ -451,6 +456,11 @@ object NovaBrowserJob {
         fun tap(field: NovaAutoRun.FieldLine): Boolean
         fun type(field: NovaAutoRun.FieldLine, value: String, credential: Boolean): Boolean
         fun scrollDown(): Boolean
+
+        /** Fill a unique, exact-scope saved login after the
+         *  owner approves it in chat. Scripted hands default to
+         *  no saved-login support. */
+        fun fillSavedLogin(read: Read): Boolean = false
 
         /** Agent-browser actuation on an element resolved from
          *  the freshest read. The default keeps older scripted
@@ -609,6 +619,18 @@ object NovaBrowserJob {
                         ?: return settle(rec, OUTCOME_HALTED, "parked at a CAPTCHA wall past its bound — the job settled without touching anything further")
                     read = r
                     prevStepTargetedError = false
+                    continue
+                }
+
+                if (hands.fillSavedLogin(read)) {
+                    read = hands.read()
+                        ?: return settle(rec, OUTCOME_HALTED, "the saved login was filled through its scoped credential door, but the browser could not be freshly read afterward — I stopped without claiming sign-in")
+                    val freshFingerprint = fingerprint(read)
+                    lastFingerprint = freshFingerprint
+                    rec.lastFingerprint = freshFingerprint
+                    noProgressStreak = 0
+                    history.add("owner-approved saved login filled for the exact site scope; secret redacted — continue from the current page")
+                    saveRecord(rec)
                     continue
                 }
 
@@ -1446,14 +1468,10 @@ object NovaBrowserJob {
  * it to the accessibility service's reads, the Hands-pick
  * planner, NovaGate, and the NovaAutoRun checkpoint.
  *
- * Two bindings are deliberately conservative under Decision D1
- * (signed-in-session-only; the vault-fill road is not built):
- * the planner never supplies a value for a reserved field —
- * such a step parks for his hand — and a user-input park
- * resolves by his hand on screen (or expires honestly), never
- * by a stored-secret fill. The engine's credential-door seam
- * is proven by the fixture; binding it to his inbox codes or
- * saved entries is a separate, later decision.
+ * The model never supplies a protected value. The live browser
+ * can use one exact-scope encrypted login from Secure credentials
+ * only after an in-chat approval; codes and unmatched credentials
+ * still pause for the owner to enter in the browser.
  */
 object NovaBrowserJobTool {
 
@@ -1464,7 +1482,7 @@ object NovaBrowserJobTool {
                 .put("name", "browser_job")
                 .put(
                     "description",
-                    "Run ONE autonomous browser job in his real Chrome or his real Firefox, whichever he names, from his signed-in session: fill a form, complete a setup, or place an order end to end as a background job. API-first: if the target has a structured connector road, the job refuses and names that road instead. She asks before EVERY order — the approval binds to the exact checkout on screen; a change voids it. Human-only steps (CAPTCHA, one-time codes, login walls) park the job for his hand, bounded at 15 minutes. One job drives the browser at a time."
+                    "Use Agent Browser for ONE job in his real Chrome or Firefox (whichever he names): navigate pages, fill ordinary forms from details he supplied, complete setups, and help him sign in. Start from a signed-in or signed-out page. For a password field, if exactly one encrypted login in Settings › Secure credentials matches the exact site, show an in-chat approval prompt before filling; keep the username/password out of model input, chat, records, and logs. If no unique login matches or he declines, pause so he can enter credentials directly in the browser. One-time codes, CAPTCHA, and other human-only checks pause for his hand (15-minute bound), then resume from a fresh read. Never ask him to paste a password into chat or claim sign-in until a fresh browser read confirms it. API-first: if a structured connector road exists, name it instead. Before EVERY order, ask for approval bound to the exact checkout on screen; any change voids it. One job drives the browser at a time."
                 )
                 .put(
                     "parameters", JSONObject()
@@ -1483,7 +1501,7 @@ object NovaBrowserJobTool {
         .put("name", "browser_job")
         .put(
             "description",
-            "Run ONE autonomous browser job in his real Chrome or his real Firefox, whichever he names, from his signed-in session: fill a form, complete a setup, or place an order end to end as a background job. API-first: a target with a structured connector road is refused and the road named. She asks before EVERY order; the approval binds to the exact checkout on screen and any change voids it. Human-only steps park the job for his hand (15-minute bound). One browser job at a time."
+            "Use Agent Browser for ONE job in his real Chrome or Firefox: navigate pages, fill ordinary forms from details he gave, complete setups, and help him sign in. For a password field, if exactly one encrypted login in Settings › Secure credentials matches the exact site, show an in-chat approval prompt before filling; keep values out of model input, chat, records, and logs. If no unique match or he declines, pause so he can enter credentials in the browser. Codes, CAPTCHA, and other human-only checks also pause for him (15-minute bound), then resume from a fresh read. Never request passwords in chat or claim sign-in until the page confirms it. API-first: a target with a structured connector road is refused and the road named. She asks before EVERY order; approval binds to the exact checkout and any change voids it. One browser job at a time."
         )
         .put(
             "parameters", JSONObject()
@@ -1541,8 +1559,14 @@ object NovaBrowserJobTool {
      *  own click path, else a gesture at the bounds centre;
      *  setText for typing). */
     private class LiveHands(
-        private val browserPackage: String
+        private val browserPackage: String,
+        private val run: NovaAutoRun.Run,
+        private val stopRequested: (() -> Boolean)?
     ) : NovaBrowserJob.Hands {
+        private val savedLoginApproval = HashMap<String, Boolean>()
+        private var savedUsernameFilled = false
+        private var savedPasswordFilled = false
+
         private fun svc(): NovaAccessibilityService? =
             if (NovaAccessibilityService.isEnabled()) NovaAccessibilityService.getInstance() else null
 
@@ -1566,7 +1590,13 @@ object NovaBrowserJobTool {
             } catch (e: Exception) {
                 null
             } ?: browserPackage
-            return NovaBrowserJob.Read(fields, banners, flat, surface)
+            val address = fields.firstOrNull { f ->
+                val id = f.viewId.lowercase()
+                id.contains("url_bar") || id.contains("location_bar") ||
+                    id.contains("toolbar_url")
+            }?.text.orEmpty()
+            val credentialHost = NovaCredStore.hostFromBrowserAddress(address).orEmpty()
+            return NovaBrowserJob.Read(fields, banners, flat, surface, credentialHost)
         }
 
         override fun tap(field: NovaAutoRun.FieldLine): Boolean {
@@ -1613,7 +1643,7 @@ object NovaBrowserJobTool {
                 if (credential) {
                     // The scoped credential door: the value
                     // goes to the field and nowhere else.
-                    val door = NovaAutoRun.Hands(null).fillCredential(label, value)
+                    val door = NovaAutoRun.Hands(NovaBridgeHost.bridge).fillCredential(label, value)
                     !door.startsWith("BLOCKED")
                 } else {
                     !s.setText(label, value).startsWith("BLOCKED")
@@ -1621,6 +1651,38 @@ object NovaBrowserJobTool {
             } catch (e: Exception) {
                 false
             }
+        }
+
+        override fun fillSavedLogin(read: NovaBrowserJob.Read): Boolean {
+            val hasPassword = read.fields.any { it.editable && it.reserved == "password" }
+            val hasUsername = read.fields.any { f ->
+                f.editable && f.reserved == "none" && f.text.isEmpty() &&
+                    listOf("email", "username", "user name").any {
+                        f.label.contains(it, ignoreCase = true) || f.hint.contains(it, ignoreCase = true)
+                    }
+            }
+            if (hasPassword && savedPasswordFilled) return false
+            if (!hasPassword && (!hasUsername || savedUsernameFilled)) return false
+            val scopedHands = NovaAutoRun.Hands(NovaBridgeHost.bridge)
+            val filled = NovaAutoRun.attemptBrowserSavedLogin(
+                run, scopedHands, read.fields, read.flat, read.credentialHost
+            ) { scopeLabel ->
+                val prior = savedLoginApproval[scopeLabel]
+                if (prior != null) prior else {
+                    val allowed = NovaGate.awaitApproval(
+                        "automation",
+                        "Use the saved login for $scopeLabel from Settings › Secure credentials on this exact site now? The credential stays hidden; this approval is only for this sign-in.",
+                        stopRequested
+                    ) == NovaGate.Verdict.ALLOW
+                    savedLoginApproval[scopeLabel] = allowed
+                    allowed
+                }
+            }
+            if (filled) {
+                if (hasPassword) savedPasswordFilled = true
+                if (hasUsername) savedUsernameFilled = true
+            }
+            return filled
         }
 
         override fun scrollDown(): Boolean {
@@ -1780,7 +1842,7 @@ object NovaBrowserJobTool {
             lastTargets = NovaSelfDrive.summarise(read.fields).second
             lastPage = NovaAgentBrowser.pageOf(read)
             val prompt = StringBuilder()
-            prompt.append("You are driving a browser job in his real $browserName, from his signed-in session.\n")
+            prompt.append("You are using Agent Browser to drive his real $browserName in the open. The site may already be signed in or may show a login page. A protected password field can use the owner's exact-scope encrypted saved login only after a separate in-chat approval; never supply a password yourself. Codes and CAPTCHA belong to the owner.\n")
             prompt.append("JOB: ").append(task).append("\nSTARTING POINT: ").append(target).append("\n\n")
             prompt.append("The screen right now (numbered targets; [protected] fields are masked — you never see or supply their values):\n")
             prompt.append(summary).append("\n\n")
@@ -1791,6 +1853,7 @@ object NovaBrowserJobTool {
             }
             prompt.append(
                 "Answer with EXACTLY ONE line, one action:\n" +
+                    "If the history says an owner-approved saved login was filled, treat those protected values as already supplied: do not ask for them again; continue from this fresh page and submit only when the task calls for it.\n" +
                     "fill <n> | <value> — type into target n (never invent a value he did not give; for a protected field answer need_input instead)\n" +
                     "tap <n> — tap target n (never a place-order / pay / buy control — that is a commit)\n" +
                     "select <n> — open the dropdown or date/time control n, then pick on the next step\n" +
@@ -2054,7 +2117,7 @@ object NovaBrowserJobTool {
         )
         try {
             val engine = NovaBrowserJob.Engine(
-                hands = LiveHands(browser.packageName),
+                hands = LiveHands(browser.packageName, run, stopRequested),
                 planner = ModelPlanner(ctx, task, target, browser.displayName),
                 parks = LiveParks(run, jobId, stopRequested),
                 transfers = LiveTransfers(ctx),

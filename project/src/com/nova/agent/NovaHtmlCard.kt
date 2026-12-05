@@ -127,10 +127,10 @@ object NovaHtmlCard {
     }
 
     /** Load the card's content: the published file's URI
-     *  first; when no URI exists (or it will not open), the
-     *  verified bytes via loadDataWithBaseURL(null, …) — the
-     *  sitePage load form, so the preview cannot reach Nova's
-     *  store either way. BUILD 67: a DERIVED card (no rider —
+     *  first; when the URI cannot be read, the page falls back
+     *  to the wrapped message HTML or a plain fallback. Every
+     *  path goes through NovaHtmlEngine's restrictive policy.
+     *  BUILD 67: a DERIVED card (no rider —
      *  the message's own html block, [derivedCardFor]) loads
      *  the block itself: the page she wrote in the answer IS
      *  the preview. */
@@ -145,11 +145,8 @@ object NovaHtmlCard {
                     return
                 }
             } catch (e: Exception) { }
-            // A content URI the WebView itself may read.
-            try {
-                wv.loadUrl(uriText)
-                return
-            } catch (e: Exception) { }
+            // Never load the URI directly: doing so bypasses
+            // NovaHtmlEngine.wrap and its content security policy.
         }
         try {
             // ENGINE: the page is whatever the engine's

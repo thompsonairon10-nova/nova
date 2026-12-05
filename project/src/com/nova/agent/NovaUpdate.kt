@@ -436,6 +436,25 @@ object NovaUpdate {
         PackageIdentity(pi.packageName, pi.versionCode, signerSha256(pi))
     } catch (e: Exception) { null }
 
+    private fun archiveSignerSha256(ctx: Context, f: File): String? {
+        return try {
+            val pm = ctx.packageManager
+            val pi = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                pm.getPackageArchiveInfo(f.absolutePath, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(f.absolutePath, android.content.pm.PackageManager.GET_SIGNATURES)
+            } ?: return null
+            val cert = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                pi.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
+            } else {
+                @Suppress("DEPRECATION")
+                pi.signatures?.firstOrNull()?.toByteArray()
+            } ?: return null
+            NovaRecovery.sha256Hex(cert)
+        } catch (e: Exception) { null }
+    }
+
     class FetchOutcome(val ok: Boolean, val message: String)
 
     /**
@@ -548,6 +567,21 @@ object NovaUpdate {
                         stagedIdentity?.signerSha256
                     )) {
                         NovaUpdateCore.Judge.OK -> {
+                            val signer = archiveSignerSha256(ctx, stagedFile)
+                            val (verifiedSigner, signatureFailure) =
+                                NovaSelfEvolveDoor.verifyApkWithApksigner(ctx, stagedFile)
+                            if (NovaRecovery.normaliseHash(signer) != NovaRecovery.LINEAGE_CERT_SHA256 ||
+                                signatureFailure != null ||
+                                NovaRecovery.normaliseHash(verifiedSigner) != NovaRecovery.LINEAGE_CERT_SHA256
+                            ) {
+                                stagedFile.delete()
+                                val msg = "Fetched APK refused: its cryptographic signature or signer does not match Nova's lineage certificate" +
+                                    (signatureFailure?.let { " ($it)" } ?: ".") + " The staged file was deleted."
+                                saveLedger(ctx, NovaUpdateCore.onFetchFailed(loadLedger(ctx), msg))
+                                step.fail(msg)
+                                onDone(FetchOutcome(false, msg))
+                                return
+                            }
                             val staged = NovaUpdateCore.Staged(safeName, vc, "", sha, bytes, url, System.currentTimeMillis())
                             saveLedger(ctx, NovaUpdateCore.onStaged(loadLedger(ctx), staged))
                             val msg = "Fetched and verified: $safeName is in my staging folder (Download/${NovaUpdateCore.STAGING_DIR_NAME}), $bytes bytes, checksum read back from the staged file itself, and it is a newer Nova (version $vc) than the one running ($installed). Say the word and I'll open the installer — the install tap stays yours."
@@ -610,7 +644,23 @@ object NovaUpdate {
             saveLedger(ctx, NovaUpdateCore.onFetchFailed(l, "the staged file ${s.fileName} is no longer in staging"))
             return "The staged file ${s.fileName} is no longer in my staging folder, so there is nothing to install — the record is cleared."
         }
-        val line = NovaChatDoors.installDownloadedApk(s.fileName)
+        val (pkg, vc) = archiveInfo(ctx, stagedFile)
+        val actualSha = try { sha256Of(stagedFile) } catch (e: Exception) { "" }
+        val signer = archiveSignerSha256(ctx, stagedFile)
+        val (verifiedSigner, signatureFailure) =
+            NovaSelfEvolveDoor.verifyApkWithApksigner(ctx, stagedFile)
+        val intact = stagedFile.length() == s.bytes && actualSha.equals(s.sha256, ignoreCase = true)
+        val valid = intact && pkg == NovaUpdateCore.OWN_PACKAGE && vc == s.versionCode &&
+            NovaRecovery.normaliseHash(signer) == NovaRecovery.LINEAGE_CERT_SHA256 &&
+            signatureFailure == null &&
+            NovaRecovery.normaliseHash(verifiedSigner) == NovaRecovery.LINEAGE_CERT_SHA256
+        if (!valid) {
+            stagedFile.delete()
+            saveLedger(ctx, NovaUpdateCore.onFetchFailed(l, "the staged APK changed or failed its package, version, hash, or lineage-signer check before installation"))
+            return "The staged update failed its final integrity check (package, version, file hash, cryptographic signature, or lineage signer)" +
+                (signatureFailure?.let { ": $it" } ?: ".") + " I deleted it and did not open the installer."
+        }
+        val line = NovaChatDoors.installDownloadedApk(s.fileName, s.sha256)
         if (line.startsWith("I opened")) {
             saveLedger(ctx, NovaUpdateCore.onInstallOffered(loadLedger(ctx), System.currentTimeMillis()))
         }

@@ -79,6 +79,7 @@ export JAVA_HOME=$TOOLCHAIN/jdk17
 export PATH=$JAVA_HOME/bin:$PATH
 BT=$TOOLCHAIN/build-tools-extract/android-14
 export PATH=$BT:$PATH
+export NOVA_DEXDUMP=${NOVA_DEXDUMP:-$BT/dexdump}
 ZA=$TOOLCHAIN/build-tools-35/android-15/zipalign
 AS35=$TOOLCHAIN/build-tools-35/android-15/apksigner
 D8BT35=$TOOLCHAIN/build-tools-35/android-15/d8
@@ -87,6 +88,24 @@ KOTLIN_JAR=$TOOLCHAIN/kotlin-2.4.21/lib/kotlin-compiler.jar
 PROJ=$TREE/project
 OUT=$TREE/build-out/build
 FINAL=$TREE/build/Nova-parity-dev.apk
+# The shipped Linux runtime is pinned by NovaLinuxCore. A missing or
+# mismatched payload must stop before compilation, otherwise this would
+# produce an APK that cannot initialize its Linux environment.
+LINUX_PAYLOAD="$PROJ/assets/linux-payload.zip"
+EXPECTED_LINUX_PAYLOAD_SHA=$(sed -n '/const val PAYLOAD_SHA256: String =/{n;s/.*"\([0-9a-fA-F]*\)".*/\1/p;}' "$PROJ/src/com/nova/agent/NovaLinux.kt" | tr '[:upper:]' '[:lower:]')
+if [ -z "$EXPECTED_LINUX_PAYLOAD_SHA" ]; then
+  echo "FATAL: could not read NovaLinuxCore.PAYLOAD_SHA256; refusing to build without the runtime pin."
+  exit 1
+fi
+if [ ! -f "$LINUX_PAYLOAD" ]; then
+  echo "FATAL: project/assets/linux-payload.zip is missing; the shipped Linux runtime cannot initialize. Restore the payload matching NovaLinuxCore.PAYLOAD_SHA256 before building."
+  exit 1
+fi
+ACTUAL_LINUX_PAYLOAD_SHA=$(sha256sum "$LINUX_PAYLOAD" | cut -d' ' -f1)
+if [ "$ACTUAL_LINUX_PAYLOAD_SHA" != "$EXPECTED_LINUX_PAYLOAD_SHA" ]; then
+  echo "FATAL: linux-payload.zip SHA-256 does not match NovaLinuxCore.PAYLOAD_SHA256; refusing to package an unpinned runtime payload."
+  exit 1
+fi
 rm -rf "$OUT"
 mkdir -p "$OUT/classes" "$OUT/classes-kotlin" "$OUT/dex" "$OUT/gen" "$OUT/res-compiled" "$OUT/aar-classes" "$OUT/r-classes" "$OUT/r-src" "$(dirname "$FINAL")"
 
@@ -690,13 +709,19 @@ KS_PASS=${NOVA_KS_PASS:-android}
 KEY_PASS=${NOVA_KEY_PASS:-android}
 KEY_ALIAS=${NOVA_KEY_ALIAS:-androiddebugkey}
 if [ ! -f "$KEYSTORE" ]; then
-  keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+  echo "FATAL: signing keystore not found at $KEYSTORE. Supply the existing Nova lineage keystore with NOVA_KEYSTORE; generating a new key would make the APK unable to update installed Nova."
+  exit 1
 fi
 "$AS35" sign --alignment-preserved true --ks "$KEYSTORE" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" --ks-key-alias "$KEY_ALIAS" --out "$FINAL" "$OUT/aligned.apk"
 ls -lh "$FINAL"
 
 echo "=== verify + post-build gates ==="
-"$BT/apksigner" verify --verbose --print-certs "$FINAL"
+VERIFY_OUTPUT=$("$BT/apksigner" verify --verbose --print-certs "$FINAL")
+printf '%s\n' "$VERIFY_OUTPUT"
+EXPECTED_CERT=$(sed -n '/const val LINEAGE_CERT_SHA256 =/{n;s/.*"\([0-9a-fA-F]*\)".*/\1/p;}' "$PROJ/src/com/nova/agent/NovaRecovery.kt" | tr '[:upper:]' '[:lower:]')
+ACTUAL_CERT=$(printf '%s\n' "$VERIFY_OUTPUT" | awk -F': ' '/certificate SHA-256 digest/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+[ -n "$EXPECTED_CERT" ] && [ "$ACTUAL_CERT" = "$EXPECTED_CERT" ] || { echo "FATAL: signed APK certificate does not match NovaRecovery.LINEAGE_CERT_SHA256; refusing an update that cannot replace installed Nova."; exit 1; }
+echo "lineage signer fingerprint: PASS"
 "$ZA" -c -P 16 -v 4 "$FINAL" > /dev/null || { echo "FATAL: signed APK fails zipalign -c -P 16"; exit 1; }
 if zipinfo -1 "$FINAL" | grep -q '^nova-native/'; then echo "FATAL: nova-native/** entries in signed APK"; exit 1; fi
 BADGE=$("$BT/aapt2" dump badging "$FINAL")

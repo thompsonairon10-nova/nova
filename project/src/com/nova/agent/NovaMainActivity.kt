@@ -1721,6 +1721,13 @@ class NovaMainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Camera apps can push Nova out of memory while they own
+        // the capture UI. Keep the output URI so the returning
+        // result still stages the full-size photo after recreation.
+        pendingCameraUri = savedInstanceState?.getString("nova.camera.uri")?.let {
+            try { Uri.parse(it) } catch (e: Exception) { null }
+        }
+        pendingCameraName = savedInstanceState?.getString("nova.camera.name") ?: ""
         current = this
         theme = NovaTheme.of(this)
         // vc73 Amendment 12: the System appearance leg is REMOVED
@@ -4901,6 +4908,20 @@ class NovaMainActivity : Activity() {
                 NovaChat.surfaceNote("The microphone did not start: its permission is off and Android won't show the prompt again. Grant it in Settings › Apps › Nova › Permissions, then try the mic again.")
             }
         }
+        if (requestCode == 1003) {
+            val smsGranted = permissions.indices.any { i ->
+                permissions[i] == android.Manifest.permission.RECEIVE_SMS &&
+                    grantResults.getOrNull(i) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            if (screen == "setpage" && settingsPageKey == "notifications") {
+                show("setpage", settingsPageKey)
+            }
+            if (smsGranted) {
+                NovaChat.surfaceNote("SMS inbox monitoring is on. New incoming texts can now be captured in this signed-in account's inbox.")
+            } else if (!shouldShowRequestPermissionRationale(android.Manifest.permission.RECEIVE_SMS)) {
+                NovaChat.surfaceNote("SMS inbox monitoring is still off. Android blocked the permission; open Settings › Apps › Nova › Permissions and allow SMS.")
+            }
+        }
     }
 
     /**
@@ -5093,6 +5114,8 @@ class NovaMainActivity : Activity() {
      *  flush): active chat + field text + selection. */
     override fun onSaveInstanceState(outState: android.os.Bundle) {
         super.onSaveInstanceState(outState)
+        pendingCameraUri?.let { outState.putString("nova.camera.uri", it.toString()) }
+        if (pendingCameraName.isNotEmpty()) outState.putString("nova.camera.name", pendingCameraName)
         try {
             if (::composerInput.isInitialized) {
                 outState.putString("nova.draft.chat", NovaChat.activeChat().optString("id"))
@@ -9376,6 +9399,15 @@ class NovaMainActivity : Activity() {
                 val sisLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 sisLp.gravity = Gravity.START
                 wrap.addView(sisBody, sisLp)
+                // Sister messages pass through the same structured
+                // options parser as Nova's messages. Render each card
+                // once beneath the bubble; the render gate has already
+                // removed its markup from the displayed words.
+                addOptionsRow(wrap, m)
+                // HTML delivery/preview cards also belong to this
+                // assistant-message branch when a sister reply carries
+                // a page or diagram.
+                NovaHtmlCard.riderFor(m)?.let { wrap.addView(NovaHtmlCard.htmlCardView(this, m)) }
                 addStampRow(wrap, m, endAligned = false)
             }
             else -> {
@@ -11295,6 +11327,10 @@ class NovaMainActivity : Activity() {
                 )
             )
             intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
+            // Several camera apps honor the URI grant only when
+            // it is also present in ClipData. Without this, they
+            // return RESULT_OK but leave the output empty.
+            intent.clipData = android.content.ClipData.newRawUri("Nova photo", uri)
             intent.addFlags(
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
@@ -12049,7 +12085,7 @@ object NovaFaceLogic {
      *  pushed the abandoned sub-page back onto it). */
     fun isRootScreen(screen: String): Boolean =
         screen == "chat" || screen == "ideas" || screen == "goals" ||
-            screen == "feeds" || screen == "book"
+            screen == "feeds" || screen == "book" || screen == "video"
 
     /** A ROOT LANDING is a root screen shown at its home.
      *  No surviving root takes a navigating arg (the Library,
