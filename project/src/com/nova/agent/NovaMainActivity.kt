@@ -2717,9 +2717,11 @@ class NovaMainActivity : Activity() {
         ob.orientation = LinearLayout.VERTICAL
         ob.gravity = Gravity.CENTER_HORIZONTAL
         ob.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 12), NovaUi.dp(this, 16), NovaUi.dp(this, 8))
-        // His icon stands at the opening's TOP-RIGHT (owner
-        // refinement 2026-11-24 14:03 EST, the Gemini
-        // reference): the same icon his messages wear, rebuilt
+        // His icon's row is built here and stood BELOW the
+        // greeting (owner order 2026-12-04 22:17 EST: it
+        // stays on the opening face, moved down from the
+        // opening's top where the 2026-11-24 refinement had
+        // stood it): the same icon his messages wear, rebuilt
         // from his account record by refreshOpeningFace each
         // time the opening stands; its tap opens the
         // Appearance page where the icon lives.
@@ -2729,7 +2731,6 @@ class NovaMainActivity : Activity() {
         val obIconHost = android.widget.FrameLayout(this)
         openingIconHost = obIconHost
         obTopRow.addView(obIconHost, LinearLayout.LayoutParams(NovaUi.dp(this, 36), NovaUi.dp(this, 36)))
-        ob.addView(obTopRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // BUILD 29 LEG 3 (owner, 2026-12-02 14:29 EST —
         // "the second one remove it"): the banner's hero
         // tile that stood here (the 72dp logo tile, radius
@@ -2750,6 +2751,13 @@ class NovaMainActivity : Activity() {
         obGreeting.setPadding(0, NovaUi.dp(this, 10), 0, 0)
         openingGreeting = obGreeting
         ob.addView(obGreeting)
+        // Owner order 2026-12-04 22:17 EST: his icon stays
+        // on the opening face but moves DOWN — its row now
+        // stands BELOW the greeting, last in the banner,
+        // instead of at the opening's top.
+        val obTopLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        obTopLp.topMargin = NovaUi.dp(this, 10)
+        ob.addView(obTopRow, obTopLp)
         ob.visibility = View.GONE
         openingBanner = ob
         cc.addView(ob, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
