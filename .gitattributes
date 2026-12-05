@@ -1,4 +1,4 @@
-*.sh text eol=lf
+*.sh -text
 project/assets/apk-build.sh -text
 # Exported audit logs are hash/byte pinned by their manifests;
 # checkout line-ending conversion must not change the evidence.
