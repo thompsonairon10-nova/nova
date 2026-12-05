@@ -187,6 +187,27 @@ object CabinetFixture {
             filed.outcome.toString()
         )
 
+        val failedChat = JSONObject().put("id", "c-persist-fail").put("title", "Storage failure")
+            .put("messages", JSONArray()
+                .put(JSONObject().put("id", "u-persist-fail").put("kind", "user").put("text", "Keep the blue key here"))
+                .put(JSONObject().put("id", "n-persist-fail").put("kind", "nova").put("text", "I will remember")))
+        val failedBefore = failedChat.toString()
+        val memoriesBeforeFailedSave = root.getJSONArray("memories").length()
+        val failed = NovaCabinetFiling.fileChatDetailed(
+            root, failedChat,
+            NovaCabinetFiling.FilingProvider { _, _ ->
+                """{"l0":"Storage failure","l1":"","facts":["Keep the blue key here"],"decisions":[]}"""
+            },
+            NovaCabinetFiling.FilingPersistence { false }
+        )
+        check(
+            "C4 failed persistence rolls back memory and coverage",
+            failed.outcome == NovaCabinetFiling.FilingOutcome.BLOCKED_PERSISTENCE &&
+                failedChat.toString() == failedBefore &&
+                root.getJSONArray("memories").length() == memoriesBeforeFailedSave,
+            "outcome=${failed.outcome}, cabinet=${failedChat.optJSONObject("cabinet")}, memories=${root.getJSONArray("memories").length()}"
+        )
+
         // ---- C5: his hand in every section ----
         val memCountBefore = root.getJSONArray("memories").length()
         val wMem = NovaCabinetHome.hisWrite(storeDir, root, "memory", "", "His hand wrote this memory", now + 1)

@@ -132,6 +132,13 @@ object NovaCabinetFiling {
         fun extract(system: String, user: String): String?
     }
 
+    /** Persistence seam: the transaction is reported as filed
+     *  only after the loaded store confirms its write. Fixtures
+     *  can force a failed commit and verify rollback. */
+    fun interface FilingPersistence {
+        fun save(store: JSONObject): Boolean
+    }
+
     /**
      * Production provider: the SummaryProvider ladder's leg
      * shape (NovaChatSummaries.BrainSummaryProvider) — role
@@ -301,7 +308,8 @@ object NovaCabinetFiling {
     // ---------- filing one chat ----------
 
     enum class FilingOutcome {
-        FILED, NO_UNFILED_CONTENT, BLOCKED_PROVIDER, BLOCKED_PARSE, BLOCKED_EMPTY
+        FILED, NO_UNFILED_CONTENT, BLOCKED_PROVIDER, BLOCKED_PARSE, BLOCKED_EMPTY,
+        BLOCKED_PERSISTENCE, BLOCKED_TRANSACTION
     }
 
     /** A filing's outcome WITH its counts (memory build
@@ -318,8 +326,9 @@ object NovaCabinetFiling {
 
     /**
      * File ONE chat from [store] (the live object; the writes
-     * land in it and are persisted the way convert persists —
-     * NovaStore.saveNow when [store] IS the loaded root).
+     * land in it and are persisted when [store] IS the loaded
+     * NovaStore root; the transaction commits only after the
+     * store confirms its write.
      *
      * No unfiled content returns [FilingOutcome
      * .NO_UNFILED_CONTENT] without writing or journalling.
@@ -329,6 +338,9 @@ object NovaCabinetFiling {
      * cause "provider" (every leg null/blank), "parse" (a
      * reply that carries no parseable JSON), or "empty" (a
      * parseable reply that evidenced nothing — a refusal).
+     * A failed persistence rolls back the in-memory memory,
+     * cabinet marker, and filed journal line, then reports
+     * [FilingOutcome.BLOCKED_PERSISTENCE].
      * On success, in the one transaction: the chat's
      * `cabinet` object is put, each non-duplicate fact and
      * decision is appended to the store's memories with
@@ -347,8 +359,17 @@ object NovaCabinetFiling {
     /** [fileChat] with the transaction's counts — the form
      *  the memory-law doors call (memory build 52). */
     @Synchronized
-    fun fileChatDetailed(store: JSONObject, chat: JSONObject, provider: FilingProvider): FilingResult {
-        var journalled = false
+    fun fileChatDetailed(store: JSONObject, chat: JSONObject, provider: FilingProvider): FilingResult =
+        fileChatDetailed(store, chat, provider, FilingPersistence { persistIfLoadedRoot(it) })
+
+    @Synchronized
+    fun fileChatDetailed(
+        store: JSONObject,
+        chat: JSONObject,
+        provider: FilingProvider,
+        persistence: FilingPersistence
+    ): FilingResult {
+        var rollback: (() -> Unit)? = null
         try {
             val chatId = chat.optString("id", "")
             val title = chat.optString("title", "Chat").ifEmpty { "Chat" }
@@ -386,7 +407,6 @@ object NovaCabinetFiling {
                     "chat-filing", "blocked-provider",
                     "Chat '$title' ($chatId) was NOT filed: the filing provider produced no extraction on any leg, so the chat is untouched and its filing coverage is unmoved."
                 )
-                journalled = true
                 return FilingResult(FilingOutcome.BLOCKED_PROVIDER, 0, 0, 0)
             }
             val extraction = parseFiling(raw)
@@ -401,23 +421,43 @@ object NovaCabinetFiling {
                         "Chat '$title' ($chatId) was NOT filed: the filing reply could not be parsed, so the chat is untouched and its filing coverage is unmoved."
                     }
                 )
-                journalled = true
                 return FilingResult(if (parseable) FilingOutcome.BLOCKED_EMPTY else FilingOutcome.BLOCKED_PARSE, 0, 0, 0)
             }
 
             // Success — the one transaction.
-            val now = System.currentTimeMillis()
-            val lastActivity = NovaChatSummaries.lastActivityMs(chat)
-            val seen = existingFiledKeys(store, chatId)
-            val mems = store.optJSONArray("memories")
-                ?: JSONArray().also { store.put("memories", it) }
             var filedFacts = 0
             var filedDecisions = 0
             var skipped = 0
+            val filedRecords = ArrayList<JSONObject>()
+            synchronized(NovaStore.mutationLock) {
+            val now = System.currentTimeMillis()
+            val lastActivity = NovaChatSummaries.lastActivityMs(chat)
+            val seen = existingFiledKeys(store, chatId)
+            val priorMemories = store.optJSONArray("memories")
+            val hadMemories = store.has("memories")
+            val originalMemoryCount = priorMemories?.length() ?: 0
+            val mems = priorMemories ?: JSONArray().also { store.put("memories", it) }
+            val hadCabinet = chat.has("cabinet")
+            val priorCabinet = chat.optJSONObject("cabinet")?.let { JSONObject(it.toString()) }
+            val hadJournal = store.has("journal")
+            val priorJournal = store.optJSONArray("journal")?.let { JSONArray(it.toString()) }
+            rollback = {
+                if (priorMemories == null) {
+                    if (!hadMemories) store.remove("memories")
+                } else {
+                    while (priorMemories.length() > originalMemoryCount) {
+                        priorMemories.remove(priorMemories.length() - 1)
+                    }
+                    store.put("memories", priorMemories)
+                }
+                if (hadCabinet && priorCabinet != null) chat.put("cabinet", priorCabinet)
+                else chat.remove("cabinet")
+                if (hadJournal && priorJournal != null) store.put("journal", priorJournal)
+                else store.remove("journal")
+            }
             // The vault lane: the records this filing appends,
             // collected so their notes can be rendered into
             // the vault in the same pass (below).
-            val filedRecords = ArrayList<JSONObject>()
             fun fileItem(text: String, isDecision: Boolean) {
                 val key = filingKey(text)
                 if (key in seen) {
@@ -458,12 +498,22 @@ object NovaCabinetFiling {
                     .put("bytes", covered.toString().toByteArray(Charsets.UTF_8).size)
                     .put("filedAt", now)
             )
-            NovaJournal.write(
-                "chat-filing", "filed",
+            appendJournal(
+                store, "filed",
                 "$title ($chatId): $filedFacts facts, $filedDecisions decisions filed, $skipped duplicates skipped"
             )
-            journalled = true
-            persistIfLoadedRoot(store)
+            val persisted = try { persistence.save(store) } catch (e: Exception) { false }
+            if (!persisted) {
+                rollback?.invoke()
+                rollback = null
+                NovaJournal.write(
+                    "chat-filing", "blocked-persistence",
+                    "Chat '$title' ($chatId) was NOT filed: the store could not confirm its write, so the memories and filing coverage were rolled back."
+                )
+                return FilingResult(FilingOutcome.BLOCKED_PERSISTENCE, 0, 0, skipped)
+            }
+            rollback = null
+            }
             // The vault lane: the filed records' notes and
             // the chat's cabinet card are rendered into the
             // vault in the same pass. The seam never throws
@@ -477,23 +527,17 @@ object NovaCabinetFiling {
             }
             return FilingResult(FilingOutcome.FILED, filedFacts, filedDecisions, skipped)
         } catch (e: Exception) {
-            // Filing decorates: it never throws into a caller.
-            // An unexpected failure reads as a provider-side
-            // block — nothing above is written partially by
-            // construction order (the cabinet put is last),
-            // and coverage stays unmoved for the next settle.
-            if (!journalled) {
-                try {
-                    val chatId = chat.optString("id", "")
-                    val title = chat.optString("title", "Chat").ifEmpty { "Chat" }
-                    NovaJournal.write(
-                        "chat-filing", "blocked-provider",
-                        "Chat '$title' ($chatId) was NOT filed: filing failed unexpectedly (${e.javaClass.simpleName}), so the chat is untouched and its filing coverage is unmoved."
-                    )
-                } catch (ignored: Exception) {
-                }
+            try { rollback?.invoke() } catch (ignored: Exception) { }
+            try {
+                val chatId = chat.optString("id", "")
+                val title = chat.optString("title", "Chat").ifEmpty { "Chat" }
+                NovaJournal.write(
+                    "chat-filing", "blocked-transaction",
+                    "Chat '$title' ($chatId) was NOT filed: its filing transaction failed (${e.javaClass.simpleName}), and the in-memory changes were rolled back."
+                )
+            } catch (ignored: Exception) {
             }
-            return FilingResult(FilingOutcome.BLOCKED_PROVIDER, 0, 0, 0)
+            return FilingResult(FilingOutcome.BLOCKED_TRANSACTION, 0, 0, 0)
         }
     }
 
@@ -542,15 +586,25 @@ object NovaCabinetFiling {
         return out
     }
 
-    /** Mirror of convert's persistence: save now only when
-     *  [store] IS the loaded NovaStore root; a host store is
-     *  the caller's to persist. Never throws. */
-    private fun persistIfLoadedRoot(store: JSONObject) {
-        try {
-            if (NovaStore.isLoaded() && store === NovaStore.store()) NovaStore.saveNow()
-        } catch (e: Exception) {
-            // The in-memory filing stands; the next save retries.
-        }
+    /** Save the live NovaStore root and return its verified
+     *  result. A caller-supplied host store is committed in
+     *  memory; its owner remains responsible for disk I/O. */
+    private fun persistIfLoadedRoot(store: JSONObject): Boolean = try {
+        !NovaStore.isLoaded() || store !== NovaStore.store() || NovaStore.saveNowVerified()
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun appendJournal(store: JSONObject, stage: String, text: String) {
+        val arr = store.optJSONArray("journal") ?: JSONArray().also { store.put("journal", it) }
+        arr.put(
+            JSONObject()
+                .put("ts", System.currentTimeMillis())
+                .put("kind", "chat-filing")
+                .put("stage", stage)
+                .put("text", text)
+        )
+        while (arr.length() > 300) arr.remove(0)
     }
 
     // ---------- the startup pass: record labels only ----------

@@ -164,6 +164,10 @@ object NovaChatDoors {
                     "Saved this session to memory: ${result.facts} fact(s), ${result.decisions} decision(s) kept."
                 NovaCabinetFiling.FilingOutcome.NO_UNFILED_CONTENT ->
                     "Nothing new in this session since the last save — memory already holds what it taught."
+                NovaCabinetFiling.FilingOutcome.BLOCKED_PERSISTENCE ->
+                    "This session was NOT saved: the storage write could not be confirmed, so I rolled back the new memories and filing marker."
+                NovaCabinetFiling.FilingOutcome.BLOCKED_TRANSACTION ->
+                    "This session was NOT saved: the filing transaction failed, so I rolled back its new memories and filing marker."
                 else ->
                     "This session was NOT saved: the summary could not be made, so nothing was filed and the session is untouched."
             }

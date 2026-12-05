@@ -557,7 +557,17 @@ object NovaStore {
 
     @Synchronized
     fun saveNow() {
-        val f = file ?: return
+        saveNowInternal()
+    }
+
+    /** The verified sibling for callers that must report whether
+     *  the current store actually reached disk. The ordinary
+     *  [saveNow] API remains best-effort for existing callers. */
+    @Synchronized
+    fun saveNowVerified(): Boolean = saveNowInternal()
+
+    private fun saveNowInternal(): Boolean {
+        val f = file ?: return false
         try {
             mergeReceiverStatuses(f)
             val body = root.toString()
@@ -566,9 +576,20 @@ object NovaStore {
                 out.write(body.toByteArray(Charsets.UTF_8))
                 out.fd.sync()
             }
-            tmp.renameTo(f)
+            try {
+                java.nio.file.Files.move(
+                    tmp.toPath(), f.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                )
+            } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
+                java.nio.file.Files.move(
+                    tmp.toPath(), f.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                )
+            }
             lastKnownMtime = f.lastModified()
-            maybeSnapshot(f.parentFile, body)
+            try { maybeSnapshot(f.parentFile, body) } catch (ignored: Exception) { }
             // vc94 (Defect 3): the write has landed — tell the
             // manifest keeper NOW, not at the next periodic
             // check, so a verified write is recorded as one.
@@ -576,6 +597,7 @@ object NovaStore {
                 onAfterSave?.invoke(f, body)
             } catch (ignored: Exception) {
             }
+            return true
         } catch (e: Exception) {
             // Never crash the face on a save failure; in-memory root
             // is intact and the next save retries. vc66 (cleanup
@@ -586,6 +608,7 @@ object NovaStore {
             try {
                 root.put("lastSaveError", e.javaClass.simpleName + ": " + (e.message ?: "") + " @" + System.currentTimeMillis())
             } catch (ignored: Exception) { }
+            return false
         }
     }
 
