@@ -11,8 +11,10 @@ import org.json.JSONObject
  * handover §5.2): tool results fed back to the model are the
  * tools' REAL outcome data, never receipt prose — a dispatch
  * result carries the job id, the presence and the queue state;
- * a refusal carries the refusal. Bounds: 8 rounds / 300 s, the
- * shipped loop's own bounds.
+ * a refusal carries the refusal. Bounds: 300 s — the shipped
+ * loop's own bound, and a hard stop (vc230, owner's settled
+ * word 2026-12-05: no round cap; the 300 s deadline alone
+ * bounds the loop).
  *
  * FULL-PARITY additions (chat workstream):
  *  - Streaming consumption (INV-044): the turn consumes a brain
@@ -1296,7 +1298,7 @@ object NovaChat {
      * vc135: the pre-send completeness check's one bounded
      * completion round. Answering-pass-shaped (no tools offered,
      * travelling [requestAnsweringReply] — the answering door,
-     * NOT one of the tool loop's 8 rounds), handed his message
+     * NOT one of the tool loop's rounds), handed his message
      * verbatim, the standing draft, and NovaCoverage's
      * decomposition-forcing instruction over the turn's own
      * history. Deadline-checked before firing (the terminal
@@ -6395,17 +6397,30 @@ object NovaChat {
             var coverageSpent = false
             // vc92 Fix 10 (exact failure telling): the last
             // tool that ran this turn and its result's own
-            // words — the concrete failure the deadline and
-            // round-cap exits below must name, never a generic
-            // cover line.
+            // words — the concrete failure the deadline exit
+            // below must name, never a generic cover line.
             var lastToolName = ""
             var lastToolResult = ""
             // vc108 Mechanism 3: a tool-record capture failure is
             // journalled ONCE per turn (the failed result rides
             // verbatim — it is simply never marked captured).
             var toolRecordFailureJournalled = false
-            while (rounds < 8) {
+            // vc230 §NO-ROUND-CAP (owner's settled word,
+            // 2026-12-05 — build 138): the 8-round ceiling is
+            // REMOVED — the loop runs until the turn settles,
+            // is stopped, or the 300 s deadline hits. The
+            // deadline is a HARD stop, checked at every round
+            // head here (and after every tool call below, as
+            // shipped): past it, the turn settles at once with
+            // the timeout line naming the last step, exactly
+            // as the shipped per-call check names it.
+            while (true) {
                 rounds++
+                if (System.currentTimeMillis() > deadline) {
+                    noteFailureExit(ctx, NovaAutoResume.KIND_TIMEOUT, lastStepLabel(ctx))
+                    appendNovaWithSteps(ctx, NovaFailureTell.timeoutLine(lastToolName, lastToolResult))
+                    return
+                }
                 // Switch seal, checked BEFORE the stop branch:
                 // a switch asks the turn to stop (reset sets
                 // stopRequested), and the "Stopped" append below
@@ -6812,7 +6827,11 @@ object NovaChat {
                         try {
                             NovaJournal.write("loop", "blank-reply", "Blank terminal reply #$blankTerminals in this turn (round $rounds): the model returned no text and no calls.")
                         } catch (e: Exception) { }
-                        if (NovaLoop.blankTerminalAction(blankTerminals, rounds < 8) == "retry") {
+                        // vc230 §NO-ROUND-CAP: no round ceiling
+                        // remains to spend — "rounds left" is
+                        // the deadline's truth now (past it, no
+                        // retry is offered; the blank settles).
+                        if (NovaLoop.blankTerminalAction(blankTerminals, System.currentTimeMillis() <= deadline) == "retry") {
                             if (msgs.length() > 0 && msgs.optJSONObject(msgs.length() - 1)?.optString("role") == "assistant") {
                                 msgs.remove(msgs.length() - 1)
                             }
@@ -6853,11 +6872,13 @@ object NovaChat {
                         return
                     }
                     // The unified loop (beat (d)): the step cap —
-                    // beside the round cap and the deadline, a
-                    // turn may spend at most NovaLoop.MAX_STEPS
-                    // executed tool calls. Checked BEFORE the
-                    // next call runs, in the stop poll's seat;
-                    // the settle names the count.
+                    // beside the deadline, a turn may spend at
+                    // most NovaLoop.MAX_STEPS executed tool calls.
+                    // Checked BEFORE the next call runs, in the
+                    // stop poll's seat; the settle names the
+                    // count. (vc230: this is a STEP cap, not a
+                    // round cap — the round ceiling is removed;
+                    // the step cap stands as shipped.)
                     if (ctx.loopGuard.capReached()) {
                         NovaSteps.foldThinking()
                         appendNovaWithSteps(ctx, NovaLoop.stepCapLine(ctx.loopGuard.stepsTaken))
@@ -7032,8 +7053,10 @@ object NovaChat {
                     // hit of the same kind in this turn settles
                     // with the canned report exactly as before,
                     // and the pivot continuation grants no extra
-                    // rounds — the 8-round cap and the 300 s
-                    // deadline below are untouched. Non-pivot-
+                    // rounds — the 300 s deadline below is
+                    // untouched (vc230: there is no round cap;
+                    // the deadline is the loop's one bound).
+                    // Non-pivot-
                     // class kinds (and pivot-class hits that map
                     // to no reality-table row) settle canned,
                     // byte-identical to vc92/vc105 except the
@@ -7312,17 +7335,14 @@ object NovaChat {
                     }
                 }
             }
-            if (stale()) {
-                recordDrop()
-                return
-            }
-            // vc92 Fix 10: the round-cap stop names HER looping
-            // (behaviour-failure naming) AND the last failure
-            // that burned the rounds (the last tool + its own
-            // words) — the old "went back and forth" cover line
-            // named neither.
-            noteFailureExit(ctx, NovaAutoResume.KIND_CAP, lastStepLabel(ctx))
-            appendNovaWithSteps(ctx, NovaFailureTell.capLine(rounds, lastToolName, lastToolResult))
+            // vc230 §NO-ROUND-CAP: no post-loop exit stands
+            // here any more — with the round ceiling removed
+            // the loop above leaves only by settling, by a
+            // stop, or by the 300 s deadline's hard stop
+            // (checked at the round head and after every tool
+            // call). The vc92 round-cap exit that stood at
+            // this seam (KIND_CAP + NovaFailureTell.capLine)
+            // is removed with the cap it served.
         } catch (e: Exception) {
             if (stale()) {
                 recordDrop()

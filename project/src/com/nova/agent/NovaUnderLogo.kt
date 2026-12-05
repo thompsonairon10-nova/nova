@@ -87,8 +87,16 @@ object NovaUnderLogo {
      *  and it no longer holds a line across a gap: when no
      *  step is running the zone clears (see [zoneLine]),
      *  so the hold stamp resets with the clear and the
-     *  next step's line shows at once. */
-    const val MIN_HOLD_MS = 5000L
+     *  next step's line shows at once.
+     *  vc230 §STEP-DWELL (owner's settled word, 2026-12-05 —
+     *  build 138): the figure itself moves 5000 → 4000 ms,
+     *  so the up-top line dwells on the SAME clock as the
+     *  in-chat rail's live step (NovaStepsView
+     *  .RAIL_CHAT_PACE_MS, 4000 ms) — one dwell, both
+     *  places. The 2026-11-22 speed-dial figure stands
+     *  superseded by his newest word, as this file's own
+     *  amendment discipline provides. */
+    const val MIN_HOLD_MS = 4000L
 
     /** The step-line law's colours (owner, 2026-11-22
      *  09:24–09:35 EST, "Law"): the doing-line's words stand

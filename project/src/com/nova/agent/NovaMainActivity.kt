@@ -3676,6 +3676,17 @@ class NovaMainActivity : Activity() {
         zone.addView(zoneIconHost, LinearLayout.LayoutParams(NovaUi.dp(this, 15), NovaUi.dp(this, 15)))
         val zoneLine = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
         zoneLine.gravity = Gravity.CENTER
+        // vc230 §ONE-LINE-TO-SHOW (owner's settled word,
+        // 2026-12-05 — build 138): the up-top showing line
+        // is a SINGLE line, never wrapped — a long specific
+        // (a whole terminal command) is cut with an ellipsis
+        // to fit the one line; the full text stands in the
+        // step's dropdown detail / record breakdown in the
+        // chat. This supersedes the step-line law's
+        // whole-sentence wrap form for the showing line.
+        zoneLine.setSingleLine(true)
+        zoneLine.maxLines = 1
+        zoneLine.ellipsize = android.text.TextUtils.TruncateAt.END
         val zoneLineLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         zoneLineLp.leftMargin = NovaUi.dp(this, 7)
         zone.addView(zoneLine, zoneLineLp)
@@ -4697,8 +4708,12 @@ class NovaMainActivity : Activity() {
                     // fading through the current step): every
                     // swap lands as a fade-in from a dip,
                     // never a hard cut.
+                    // vc230 §STEP-DWELL: the fade eases slower
+                    // with the new ~4 s dwell (240 ms → 600 ms)
+                    // — the swap breathes at the pace the line
+                    // now stands.
                     zone.alpha = 0.3f
-                    zone.animate().alpha(1f).setDuration(240).start()
+                    zone.animate().alpha(1f).setDuration(600).start()
                     underLogoLine?.text = line
                     // THE BUBBLE ITEM (owner, 2026-11-25
                     // 23:05 EST): the swap and the zone's
@@ -9602,6 +9617,20 @@ class NovaMainActivity : Activity() {
                         railLp
                     )
                 }
+                // vc230 §ONE-LINE-SETTLE-CLEAR (owner's settled
+                // words, 2026-12-05 — build 138, device proof
+                // against 137): the vc224 settled form above is
+                // superseded at the RENDER seam — the call still
+                // passes the end of time, but railView's settled
+                // formation now stands NO step lines: at the
+                // finish every step line clears, her closing
+                // words and the files-changed pill are all that
+                // stand, and the record this call carries opens
+                // only behind the pill's tap
+                // (NovaStepsView.railStandingStepLines /
+                // RAIL_RECORD_KEY). The record itself — the
+                // persisted episodes on her message — is
+                // untouched, exactly as vc224 kept it.
                 if (herText.isNotBlank() ||
                     (herBlocks.isEmpty() && !NovaHtmlEngine.hasPage(herFullText))
                 ) {

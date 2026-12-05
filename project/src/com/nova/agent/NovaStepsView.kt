@@ -1869,8 +1869,18 @@ object NovaStepsView {
      *  readable as it lands — faster, never a blink-batch.
      *  This constant governs ONLY the chat rail (railView and
      *  the render scheduler's railNextRevealMs read ride its
-     *  default); the up-top zone reads [RAIL_PACE_MS]. */
-    const val RAIL_CHAT_PACE_MS = 600L
+     *  default); the up-top zone reads [RAIL_PACE_MS].
+     *  vc230 §STEP-DWELL (owner's settled word, 2026-12-05 —
+     *  build 138): the 600 ms landing pace is superseded —
+     *  the LIVE step now DWELLS ~4 s a step, so his eye can
+     *  read the one standing line before the next replaces
+     *  it. This constant is the dwell: the chat rail's reveal
+     *  spacing (railView / railNextRevealMs ride its default)
+     *  AND the up-top zone's hold (NovaUnderLogo.MIN_HOLD_MS
+     *  carries the same 4000 ms figure) — one clock, both
+     *  places. [RAIL_PACE_MS] stands as the slower-paced
+     *  explicit read it always was, untouched. */
+    const val RAIL_CHAT_PACE_MS = 4000L
 
     /** The rail's render spec, pure — the form's hard terms in
      *  one read: no bubble around the work, no connecting line
@@ -2496,6 +2506,54 @@ object NovaStepsView {
         }
         return found
     }
+
+    /** vc230 §ONE-LINE-SETTLE-CLEAR (owner's settled words,
+     *  2026-12-05 — build 138, device proof against 137: the
+     *  sealed live form held only for the first step; as the
+     *  job ran, every finished step stayed standing in the
+     *  thread — 8 search rows at once): the ONE toggle key
+     *  that opens a settled job's step RECORD behind its
+     *  files-changed pill. It is not a line id — it folds no
+     *  line's expansion; [railExpansionStamp] folds it apart
+     *  so a pill tap moves the settled row's version and the
+     *  record opens or closes on the tap. */
+    const val RAIL_RECORD_KEY = "rail:record"
+
+    /** Whether a settled rail's record stands open (its
+     *  pill tapped) — a pure read of the toggle set the
+     *  rail's own tap road writes. */
+    fun railRecordOpen(expandedKeys: Set<String>): Boolean =
+        expandedKeys.contains(RAIL_RECORD_KEY)
+
+    /** vc230 §ONE-LINE-SETTLE-CLEAR: the step lines that
+     *  STAND on a surface, as opposed to the record's whole
+     *  formation ([railLines] — every step, exactly once,
+     *  which is the RECORD and never changes):
+     *  - LIVE (a real clock, the job running): exactly ONE
+     *    line — the current step ([liveStepLine]; the
+     *    research progress section is that one line while
+     *    research runs, by the §RESEARCH-PROGRESS fold).
+     *    Finished steps do NOT stand live; they live in the
+     *    record. (The seam this fixes: the settled formation
+     *    was rendered wherever a record-carrying message
+     *    stood — mid-job included — so settled episodes
+     *    stood live alongside the current line, and at the
+     *    finish the whole rail stayed standing.)
+     *  - SETTLED (the end of time, the job done): NO step
+     *    lines stand — every step line clears; her closing
+     *    words and the files-changed pill are all that stand
+     *    on the message. The record itself stands only when
+     *    [recordOpen] (the pill's tap), and then it is the
+     *    whole formation, every step exactly once. */
+    fun railStandingStepLines(
+        episodes: JSONArray, nowMs: Long, recordOpen: Boolean
+    ): List<RailLine> =
+        if (nowMs == Long.MAX_VALUE) {
+            if (recordOpen) railLines(episodes).filter { it.kind == "step" }
+            else emptyList()
+        } else {
+            listOfNotNull(liveStepLine(episodes, nowMs))
+        }
 
     /** A step's whole seconds on the wall (settle stamp less
      *  start stamp) — null while it runs or unstamped. */
@@ -3146,6 +3204,12 @@ object NovaStepsView {
             v = v * 31 + line.id.hashCode()
             v = v * 31 + if (expandedKeys.contains(line.id)) 1L else 0L
         }
+        // vc230 §ONE-LINE-SETTLE-CLEAR: the settled record's
+        // open state (the pill's tap, [RAIL_RECORD_KEY]) folds
+        // in apart — it is no line's id, so without this fold a
+        // pill tap would move no version and the settled row
+        // would never rebind to open or close the record.
+        v = v * 31 + if (expandedKeys.contains(RAIL_RECORD_KEY)) 1L else 0L
         return v
     }
 
@@ -3327,7 +3391,16 @@ object NovaStepsView {
             if (line.state == "running") t.text else t.muted,
             bold = line.state == "running"
         )
-        titleTv.setSingleLine(false)
+        // vc230 §ONE-LINE-TO-SHOW (owner's settled word,
+        // 2026-12-05 — build 138): the showing step line is
+        // a SINGLE line, never wrapped — a long specific
+        // (a whole terminal command) is cut with an ellipsis
+        // to fit the one line. The full text is not lost: it
+        // stands whole in the line's folded dropdown detail
+        // ([stepDetailLines]) and in the record breakdown.
+        titleTv.setSingleLine(true)
+        titleTv.maxLines = 1
+        titleTv.ellipsize = TextUtils.TruncateAt.END
         texts.addView(titleTv)
         if (line.path.isNotEmpty()) {
             val pathTv = NovaUi.text(act, line.path, 11.5f, t.faint)
@@ -3425,6 +3498,13 @@ object NovaStepsView {
      * ([stepRowView]); the SETTLED rail (the end of time)
      * stands every step exactly ONCE as the job's saved
      * record, each with the same folded dropdown.
+     * vc230 (owner's settled words, 2026-12-05 — build
+     * 138) supersedes the settled half: at the finish
+     * every step line CLEARS from the rail — her closing
+     * words and the files-changed pill are all that stand
+     * on her message — and the settled formation stands
+     * only behind the pill's tap, as the record
+     * ([railStandingStepLines] / [RAIL_RECORD_KEY]).
      * [expandedKeys] / [onToggle] govern the dropdowns:
      * a line whose id stands in the set shows its detail
      * inline beneath it; a tap on the line or its
@@ -3445,15 +3525,31 @@ object NovaStepsView {
         col.layoutParams = LinearLayout.LayoutParams(
             episodesColumnWidthSpec(), LinearLayout.LayoutParams.WRAP_CONTENT
         )
-        // The live rail's one standing step: the last
-        // step line the pace has revealed (the current
-        // step). Settled, there is no live line — every
-        // step stands once in the record.
-        val liveLine = if (nowMs != Long.MAX_VALUE) liveStepLine(episodes, nowMs) else null
+        // vc230 §ONE-LINE-SETTLE-CLEAR (owner's settled
+        // words, 2026-12-05 — build 138): what STANDS is
+        // [railStandingStepLines], never the whole formation:
+        // LIVE, exactly the one current step line (finished
+        // steps wait in the record — no stacking, in this
+        // chat rail and, by the same formation, wherever a
+        // record-carrying message would have rendered its
+        // settled rail mid-job); SETTLED, no step line at
+        // all — every step line clears at the finish, and
+        // the record stands only behind the files-changed
+        // pill's tap ([RAIL_RECORD_KEY] in [expandedKeys]),
+        // when the whole formation stands once, as the
+        // job's record. Prose follows the same law: live it
+        // never stands in the rail (the one line is the
+        // step's); settled it stands only inside the opened
+        // record.
+        val settled = nowMs == Long.MAX_VALUE
+        val recordOpen = settled && railRecordOpen(expandedKeys)
+        val standingIds = railStandingStepLines(episodes, nowMs, recordOpen)
+            .map { it.id }.toSet()
         for ((idx, rec) in records.withIndex()) {
             if (reveals[idx] > nowMs) continue
             val line = rec.line
             if (line.kind == "prose") {
+                if (!recordOpen) continue
                 // The short narration preview — plain text,
                 // limited to three visible lines.
                 val pv = NovaUi.text(act, line.text, 14.5f, t.text)
@@ -3465,12 +3561,11 @@ object NovaStepsView {
                 continue
             }
             if (line.kind != "step") continue
-            if (liveLine != null && line.id != liveLine.id) {
-                // LIVE: one step line at a time — every
-                // step but the current one waits out of
-                // the chat (no stacking). It stands once
-                // in the settled record when the job
-                // finishes.
+            if (line.id !in standingIds) {
+                // Not the standing line: live, it is a
+                // finished (or not-yet-current) step and
+                // lives in the record; settled with the
+                // record closed, every step lives there.
                 continue
             }
             col.addView(stepRowView(act, line, expandedKeys, onToggle))
@@ -3508,6 +3603,17 @@ object NovaStepsView {
             delsLp.leftMargin = NovaUi.dp(act, 6)
             pill.addView(delsTv, delsLp)
             pillRow.addView(pill)
+            if (settled) {
+                // vc230 §ONE-LINE-SETTLE-CLEAR: the settled
+                // pill is the record's ONE door — its tap
+                // toggles [RAIL_RECORD_KEY], opening the
+                // job's step record (the whole formation,
+                // each step with its folded dropdown) or
+                // closing it back behind the pill. The live
+                // pill takes no tap: while the job runs it is
+                // the tally only, as shipped.
+                pill.setOnClickListener { onToggle(RAIL_RECORD_KEY) }
+            }
             val pillLp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             )

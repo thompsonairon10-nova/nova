@@ -238,8 +238,9 @@ object StepsRailFixture {
             .put(step("q3", icon = "wait", title = "Waiting", ts = 4000, settledTs = 5000))
         val reveals = NovaStepsView.railRevealTimes(burst)
         // vc218 §STEP-PACE (RP-218-P1): the in-chat rail rides
-        // the faster chat pace now — the default reveal spacing
-        // is RAIL_CHAT_PACE_MS, named at 600.
+        // the chat pace — the default reveal spacing is
+        // RAIL_CHAT_PACE_MS (vc230: the ~4 s dwell, named at
+        // 4000 — see the re-pinned pace legs below).
         check(
             "rail.pace-spaced",
             reveals.size >= 3 && reveals[1] - reveals[0] == NovaStepsView.RAIL_CHAT_PACE_MS &&
@@ -247,9 +248,15 @@ object StepsRailFixture {
         )
         check("rail.pace-visible-count", NovaStepsView.railVisibleLines(burst, 5000).size == 1)
         check("rail.pace-next-reveal", NovaStepsView.railNextRevealMs(burst, 5000) == 5000L + NovaStepsView.RAIL_CHAT_PACE_MS)
+        // vc230 re-pin (owner's settled word, 2026-12-05 —
+        // build 138, fix 2): the chat pace is no longer the
+        // vc218 600 ms speed-up — it is the ~4 s LIVE DWELL,
+        // named at 4000, on the same clock as the up-top
+        // hold. The pins below are re-formed to the dwell;
+        // the standing 1200 read stands untouched.
         check(
-            "pace.chat-named-600",
-            NovaStepsView.RAIL_CHAT_PACE_MS == 600L && NovaStepsView.railSpec().paceMs == 600L
+            "pace.chat-named-4000",
+            NovaStepsView.RAIL_CHAT_PACE_MS == 4000L && NovaStepsView.railSpec().paceMs == 4000L
         )
         check(
             "pace.standing-1200-kept",
@@ -259,10 +266,10 @@ object StepsRailFixture {
                 }
         )
         check(
-            "pace.chat-faster-than-standing",
-            NovaStepsView.RAIL_CHAT_PACE_MS < NovaStepsView.RAIL_PACE_MS &&
-                NovaStepsView.railVisibleLines(burst, 5600).size == 2 &&
-                NovaStepsView.railVisibleLines(burst, 5600, NovaStepsView.RAIL_PACE_MS).size == 1
+            "pace.chat-dwell-slower-than-standing",
+            NovaStepsView.RAIL_CHAT_PACE_MS > NovaStepsView.RAIL_PACE_MS &&
+                NovaStepsView.railVisibleLines(burst, 9400).size == 2 &&
+                NovaStepsView.railVisibleLines(burst, 9400, NovaStepsView.RAIL_PACE_MS).size == 3
         )
 
         // ---------- totals: per-file lines, counts summed ----------
