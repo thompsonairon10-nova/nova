@@ -23,11 +23,12 @@ import java.util.zip.ZipOutputStream
  * harness candidate through the shipped build_project road.
  *
  * The boundary is the core's machinery and stands here too:
- * a change naming her own package refuses the whole prepare
- * before anything is filed; no output type here is an APK of
- * Nova; the candidate is a com.nova.built.selfmaintain.*
- * harness or a source package; the lineage key is never
- * touched — there is no key code path in this file.
+ * prepared changes are authored against the carried library,
+ * which is never modified in place; a change naming her own
+ * package refuses the whole prepare before anything is filed.
+ * This door can compile-check and deliver a source package or
+ * a com.nova.built.selfmaintain.* harness, but it does not make
+ * an installable Nova update or touch the lineage key.
  *
  * Failure lead: "SelfMaintain: " (the dispatch settles on it,
  * the snaga mould).
@@ -38,7 +39,7 @@ object NovaSelfMaintainDoor {
     private const val POLL_MS: Long = 3_000L
 
     const val SELF_MAINTAIN_DESC =
-        "Run her self-maintenance workflow (Master Law Book Part 5) over the source she carries: prepare a change set against her carried library (the library itself is never written), test it — a closed-set compile in her Linux plus the secrets / signer-shape / name-rule gates — and deliver a candidate: a test package under com.nova.built.selfmaintain.* that installs BESIDE her, or a source package for the workshop. Actions: inspect (her library + runs on record), prepare (args: source_kind, source_ref, source_text, changes = [{path, text}]), build (args: id, candidate = source|apk), status (args: id), list. Prepare and build ask his approval (automation); the reads do not. She can never build or sign HERSELF with this: no action produces an APK of Nova or touches her lineage key — a change naming her own package refuses the whole prepare."
+        "Work on Nova's source from inside the app: inspect the carried source, prepare an owner-requested change set against it, run the closed-set compile and security/name gates, and deliver either a reviewed source package for the trusted build road or a test harness app under com.nova.built.selfmaintain.* that installs beside Nova. The carried source itself is never overwritten. Actions: inspect (source + runs on record), prepare (source_kind, source_ref, source_text, changes = [{path, text}]), build (id, candidate = source|apk), status (id), list. Prepare and build use the automation approval gate; reads do not. This door does not build an installable Nova APK or access her lineage key. Nova's current self-build cannot package her full AAR/JNI module; the trusted build road must produce and lineage-sign any Nova update before the ordinary updater offers it to Android for the owner's confirmation."
 
     /** The self_maintain tool in the OpenAI shape. */
     fun oaSelfMaintainTool(): JSONObject = JSONObject()

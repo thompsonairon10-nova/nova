@@ -14,33 +14,56 @@ import java.net.URLEncoder
  */
 object NovaVideo {
 
+    private const val MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+
     private fun httpGet(url: String): String {
         val conn = URL(url).openConnection() as HttpURLConnection
-        conn.requestMethod = "GET"
-        conn.connectTimeout = 20_000
-        conn.readTimeout = 30_000
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Nova")
-        val code = conn.responseCode
-        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-        val text = stream?.bufferedReader(Charsets.UTF_8)?.readText() ?: ""
-        if (code !in 200..299) throw Exception("HTTP $code")
-        return text
+        try {
+            conn.requestMethod = "GET"
+            conn.connectTimeout = 20_000
+            conn.readTimeout = 30_000
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Nova")
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val declared = conn.contentLengthLong
+            if (declared > MAX_RESPONSE_BYTES) throw java.io.IOException("response exceeds the 8 MB limit")
+            val bytes = java.io.ByteArrayOutputStream(
+                if (declared in 0..MAX_RESPONSE_BYTES.toLong()) declared.toInt() else 8192
+            )
+            stream?.use { input ->
+                val chunk = ByteArray(8192)
+                while (true) {
+                    val n = input.read(chunk)
+                    if (n < 0) break
+                    if (bytes.size() + n > MAX_RESPONSE_BYTES) {
+                        throw java.io.IOException("response exceeds the 8 MB limit")
+                    }
+                    bytes.write(chunk, 0, n)
+                }
+            }
+            if (code !in 200..299) throw java.io.IOException("HTTP $code")
+            return bytes.toByteArray().toString(Charsets.UTF_8)
+        } finally {
+            conn.disconnect()
+        }
     }
 
     /** The reader contract: request {videoId, url} → {status:"done", title, transcript…} | {status:"error", answer}. */
     fun read(req: JSONObject): JSONObject {
         val id = req.optString("videoId", "")
-        val watchUrl = req.optString("url", "")
-        if (id.isEmpty()) {
+        if (!id.matches(Regex("[A-Za-z0-9_-]{11}"))) {
             return JSONObject().put("status", "error")
                 .put("answer", "That does not look like a video I can read — give me a YouTube link.")
         }
+        // Reconstruct the canonical watch URL from the validated ID. The
+        // request's URL field is untrusted and must not steer the oEmbed fetch.
+        val canonicalWatchUrl = "https://www.youtube.com/watch?v=$id"
         // Title leg (oEmbed): a failure here is not fatal — the
         // transcript is the substance — but it is journalled.
         var title = ""
         var author = ""
         try {
-            val oe = JSONObject(httpGet("https://www.youtube.com/oembed?url=${URLEncoder.encode(watchUrl, "UTF-8")}&format=json"))
+            val oe = JSONObject(httpGet("https://www.youtube.com/oembed?url=${URLEncoder.encode(canonicalWatchUrl, "UTF-8")}&format=json"))
             title = oe.optString("title", "")
             author = oe.optString("author_name", "")
         } catch (e: Exception) {

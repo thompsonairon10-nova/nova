@@ -11,13 +11,9 @@ import java.io.File
  * every crossing journalled. The whole road is driven
  * here against a fake PC peer implementing the same
  * nova-bus/1 protocol, over real vault files in a temp
- * store dir — pairing, planning, applying, the full sync
- * engine, and the write seam are the production code;
- * only the PC on the other end is a fixture, and one leg
- * additionally runs a crossing through the REAL HTTP
- * transport against a loopback server when the host
- * allows it (the leg reports itself NOT EXERCISED,
- * named, when it cannot — it never fakes a pass).
+ * store dir — pairing, planning, applying, the sync
+ * engine, and the write seam are the production code.
+ * The transport leg confirms cleartext endpoints are refused.
  *
  * Legs:
  *  1. PATH SAFETY (pure): safe vault paths pass; parent
@@ -58,16 +54,15 @@ import java.io.File
  *     the vault, skips the .nova shelf and counts a
  *     note with no id; writeVaultNote lands a note
  *     byte-for-byte and refuses escapes at the seam.
- *  9. THE REAL WIRE (loopback, when the host allows):
- *     a full crossing through HttpBusTransport against
- *     a local HTTP server running the same fake peer.
+ *  9. CLEAR TEXT REFUSAL: HttpBusTransport refuses HTTP
+ *     before attempting a connection.
  *
  * Usage: BusSyncFixture <tempdir> <tree-root>
  */
 object BusSyncFixture {
     private var failures = 0
     private var checks = 0
-    private var loopbackExercised = false
+    private var cleartextRefused = false
 
     private fun check(name: String, cond: Boolean) {
         checks++
@@ -114,6 +109,7 @@ object BusSyncFixture {
             }
             JSONObject()
                 .put("protocol", NovaBus.PROTOCOL)
+                .put("token", tokenHash)
                 .put("manifest", NovaBus.manifestOf(notes))
                 .put("notes", arr)
                 .toString()
@@ -151,14 +147,14 @@ object BusSyncFixture {
         )
         check(
             "2.3 a scheme-less endpoint refuses, named",
-            NovaBus.pair(bus, "192.168.1.20:8765", "482913", "His PC")?.contains("http") == true && !NovaBus.isPaired(bus)
+            NovaBus.pair(bus, "192.168.1.20:8765", "482913", "His PC")?.contains("HTTPS") == true && !NovaBus.isPaired(bus)
         )
         check(
             "2.4 a too-short code refuses, named",
-            NovaBus.pair(bus, "http://192.168.1.20:8765/nova-bus", "42", "His PC")?.contains("too short") == true &&
+            NovaBus.pair(bus, "https://192.168.1.20:8765/nova-bus", "42", "His PC")?.contains("too short") == true &&
                 !NovaBus.isPaired(bus)
         )
-        val pairErr = NovaBus.pair(bus, "http://192.168.1.20:8765/nova-bus", "482913", "His PC")
+        val pairErr = NovaBus.pair(bus, "https://192.168.1.20:8765/nova-bus", "482913", "His PC")
         check(
             "2.5 a good pair stands — and keeps only the code's hash, never the code",
             pairErr == null && NovaBus.isPaired(bus) &&
@@ -194,7 +190,7 @@ object BusSyncFixture {
             "3.1 planSend carries exactly the stale and the new — not the matching, not the oversize",
             planned.map { it.id } == listOf("n-changed", "n-new")
         )
-        NovaBus.pair(bus, "http://192.168.1.20:8765/nova-bus", "482913", "His PC")
+        NovaBus.pair(bus, "https://192.168.1.20:8765/nova-bus", "482913", "His PC")
         bus.put("peerManifest", peerManifest3)
         val request = NovaBus.buildRequest(bus, local3)
         check(
@@ -204,6 +200,22 @@ object BusSyncFixture {
                 request.optJSONObject("manifest")?.length() == 4 &&
                 request.optJSONArray("notes")?.length() == 2
         )
+        val emptyPeerBundle = JSONObject()
+            .put("protocol", NovaBus.PROTOCOL)
+            .put("token", NovaBus.shaOf("482913"))
+            .put("manifest", JSONObject())
+            .put("notes", org.json.JSONArray())
+        check(
+            "3.3 a peer bundle without the paired-token echo is refused",
+            NovaBus.parseBundle(JSONObject(emptyPeerBundle.toString()).also { it.remove("token") }, NovaBus.shaOf("482913")) == null
+        )
+        val duplicateIdsBundle = JSONObject(emptyPeerBundle.toString()).put(
+            "notes",
+            org.json.JSONArray()
+                .put(JSONObject().put("id", "dup").put("path", "memory/a.md").put("text", "a"))
+                .put(JSONObject().put("id", "dup").put("path", "memory/b.md").put("text", "b"))
+        )
+        check("3.4 duplicate IDs in a peer bundle are refused whole", NovaBus.parseBundle(duplicateIdsBundle) == null)
 
         // ---------- 4. APPLYING ----------
         val mineOld = note("c-1", "memory/c1.md", "2026-11-20", "the phone's older words")
@@ -241,6 +253,16 @@ object BusSyncFixture {
             "4.5 the update is named with both stamps",
             applied.lines.any { it.contains("updated c-1") && it.contains("2026-11-25") && it.contains("2026-11-20") }
         )
+        val moved = NovaBus.applyIncoming(
+            listOf(mineOld), listOf(note("c-1", "memory/moved.md", "2026-11-25", "newer"))
+        )
+        check("4.6 a remote note move is refused instead of leaving a duplicate copy",
+            moved.writes.isEmpty() && moved.refused == 1)
+        val pathCollision = NovaBus.applyIncoming(
+            listOf(mineOld), listOf(note("new-id", mineOld.relPath, "2026-11-25", "different note"))
+        )
+        check("4.7 an incoming note cannot overwrite another ID's path",
+            pathCollision.writes.isEmpty() && pathCollision.refused == 1)
 
         // ---------- 5. THE ENGINE, CLOSED ROADS ----------
         val journal5 = ArrayList<String>()
@@ -252,7 +274,7 @@ object BusSyncFixture {
             !outUnpaired.ok && closedPeer.calls == 0 && outUnpaired.report.contains("not paired")
         )
         val offRoot = NovaBus.stateRoot(JSONObject())
-        NovaBus.pair(offRoot, "http://192.168.1.20:8765/nova-bus", "482913", "His PC")
+        NovaBus.pair(offRoot, "https://192.168.1.20:8765/nova-bus", "482913", "His PC")
         val outOff = NovaBus.runSync(offRoot, local3, closedPeer.transport, { true }, { journal5.add(it) }, 1000L)
         check(
             "5.2 a switched-off crossing refuses before any transport call — nothing crosses a closed road",
@@ -275,7 +297,7 @@ object BusSyncFixture {
         )
         val peer = FakePeer(listOf(pcSharedOlder, pcConfNewer, pcOnly), NovaBus.shaOf("482913"))
         val syncRoot = NovaBus.stateRoot(JSONObject())
-        NovaBus.pair(syncRoot, "http://192.168.1.20:8765/nova-bus", "482913", "His PC")
+        NovaBus.pair(syncRoot, "https://192.168.1.20:8765/nova-bus", "482913", "His PC")
         NovaBus.setSwitch(syncRoot, true)
         // The remembered peer manifest says the PC already
         // holds the phone's current "shared" — but the PC
@@ -353,7 +375,7 @@ object BusSyncFixture {
 
         // ---------- 7. THE ENGINE, FAILURES NAMED ----------
         val failRoot = NovaBus.stateRoot(JSONObject())
-        NovaBus.pair(failRoot, "http://192.168.1.20:8765/nova-bus", "482913", "His PC")
+        NovaBus.pair(failRoot, "https://192.168.1.20:8765/nova-bus", "482913", "His PC")
         NovaBus.setSwitch(failRoot, true)
         val journal7 = ArrayList<String>()
         val outThrow = NovaBus.runSync(
@@ -384,6 +406,16 @@ object BusSyncFixture {
             "7.3 a peer refusing the pairing token fails the crossing named",
             !outToken.ok && outToken.report.contains("refused the pairing token")
         )
+        val writeFailRoot = NovaBus.stateRoot(JSONObject())
+        NovaBus.pair(writeFailRoot, "https://192.168.1.20:8765/nova-bus", "482913", "His PC")
+        NovaBus.setSwitch(writeFailRoot, true)
+        val writeFailOut = NovaBus.runSync(
+            writeFailRoot, emptyList(), FakePeer(listOf(pcOnly), NovaBus.shaOf("482913")).transport,
+            { false }, { journal7.add(it) }, 6500L
+        )
+        check("7.4 a failed note write does not advance the peer checkpoint",
+            !writeFailOut.ok && (writeFailRoot.optJSONObject("peerManifest")?.length() ?: 0) == 0 &&
+                writeFailRoot.optLong("lastSyncMs", 0L) == 0L)
 
         // ---------- 8. THE VAULT SEAMS ----------
         val store8 = File(dir, "store8")
@@ -392,10 +424,13 @@ object BusSyncFixture {
         File(vault8, ".nova/vault-state.json").writeText("{\"ledger\":true}")
         File(vault8, "memory").mkdirs()
         File(vault8, "memory/no-id.md").writeText("---\nkind: memory\n---\na note with no id")
+        File(vault8, "memory/dup-a.md").writeText(noteText("dup-local", "2026-11-20", "first copy"))
+        File(vault8, "memory/dup-b.md").writeText(noteText("dup-local", "2026-11-21", "second copy"))
         val scan8 = NovaBus.scanVault(store8)
         check(
-            "8.1 scanVault counts a note with no id as skipped — it cannot ride the bus",
-            scan8.skippedNoId == 1 && scan8.notes.none { it.relPath.contains("no-id") }
+            "8.1 scanVault skips notes with no id and duplicate ids",
+            scan8.skippedNoId == 1 && scan8.skippedDuplicateId == 1 &&
+                scan8.notes.none { it.relPath.contains("no-id") } && scan8.notes.count { it.id == "dup-local" } == 1
         )
         check(
             "8.2 scanVault never carries the .nova state shelf",
@@ -417,45 +452,13 @@ object BusSyncFixture {
                 NovaBus.scanVault(store8).notes.firstOrNull { it.id == "rt-1" }?.text == roundTrip.text
         )
 
-        // ---------- 9. THE REAL WIRE (loopback) ----------
+        // ---------- 9. CLEAR TEXT IS REFUSED ----------
         try {
-            val wirePeer = FakePeer(listOf(pcOnly), NovaBus.shaOf("482913"))
-            val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
-            server.createContext("/nova-bus") { exchange ->
-                val body = exchange.requestBody.readBytes().toString(Charsets.UTF_8)
-                val answer = wirePeer.transport.post("loopback", body)
-                val bytes = answer.toByteArray(Charsets.UTF_8)
-                exchange.responseHeaders.set("Content-Type", "application/json")
-                exchange.sendResponseHeaders(200, bytes.size.toLong())
-                exchange.responseBody.use { it.write(bytes) }
-            }
-            server.start()
-            try {
-                val wireRoot = NovaBus.stateRoot(JSONObject())
-                NovaBus.pair(wireRoot, "http://127.0.0.1:${server.address.port}/nova-bus", "482913", "Loopback PC")
-                NovaBus.setSwitch(wireRoot, true)
-                val store9 = File(dir, "store9")
-                NovaBus.writeVaultNote(store9, phoneOnly)
-                val wireJournal = ArrayList<String>()
-                val wireOut = NovaBus.runSync(
-                    wireRoot, NovaBus.scanVault(store9).notes, NovaBus.HttpBusTransport(),
-                    write = { n -> NovaBus.writeVaultNote(store9, n) },
-                    journal = { wireJournal.add(it) },
-                    nowMs = 7000L
-                )
-                val wireAfter = NovaBus.scanVault(store9).notes.associateBy { it.id }
-                loopbackExercised = wireOut.ok && wireAfter["pc-only"]?.text == pcOnly.text &&
-                    wirePeer.notes.associateBy { it.id }["phone-only"]?.text == phoneOnly.text
-                check(
-                    "9.1 a full crossing runs over the REAL HTTP transport, both ways, byte-for-byte",
-                    loopbackExercised
-                )
-            } finally {
-                server.stop(0)
-            }
+            NovaBus.HttpBusTransport().post("http://127.0.0.1:1/nova-bus", "{}")
         } catch (e: Exception) {
-            println("NOT EXERCISED 9.1 the loopback HTTP leg could not run on this host: ${e.message ?: e.javaClass.simpleName} — the real transport is reported as a device leg owed, not as working")
+            cleartextRefused = e is java.io.IOException && e.message?.contains("HTTPS") == true
         }
+        check("9.1 the production transport refuses cleartext before connecting", cleartextRefused)
 
         // ---------- 10. SOURCE NEEDLES ----------
         val busSrc = src("NovaBus.kt")
@@ -471,7 +474,7 @@ object BusSyncFixture {
                 chatSrc.contains("NovaBus.scanVault(")
         )
 
-        println("BUSSYNC SUMMARY: $checks checks, $failures failures; loopback HTTP leg exercised: $loopbackExercised")
+        println("BUSSYNC SUMMARY: $checks checks, $failures failures; cleartext refusal checked: $cleartextRefused")
         if (failures == 0) {
             println("BUSSYNC FIXTURE: ALL PASS")
         } else {

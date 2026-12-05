@@ -39,16 +39,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SEND_SMS" />
-    <!-- vc86 (W3): READ_SMS returns — the vc86 sms tool's read legs
-         (read_threads / read_thread) read content://sms. Without
-         this declaration the NovaConnectors "Messages (SMS)" tile,
-         which checks READ_SMS, could never be granted (a fake
-         surface). RECEIVE_SMS is declared alongside it for the SMS
-         surface's live-capture leg (census G2); honest limit: vc86
-         ships no SMS broadcast receiver, so inbound texts today
-         still reach Nova through the notification listener's
-         captured record — the declaration makes the grant
-         obtainable, it does not by itself capture anything.
+    <!-- SMS inbox read and live incoming-message capture. READ_SMS
+         serves the explicit inbox query; RECEIVE_SMS feeds the
+         account-sealed inbound monitor receiver below.
          READ_CALL_LOG is deliberately NOT declared: it was removed
          on purpose in v11.5 and vc86 builds no call-log leg
          (call_phone is place/answer/end only) — census G7. -->
@@ -295,6 +288,17 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Incoming SMS monitor. The protected broadcast permission
+             ensures only Android's telephony stack can deliver here. -->
+        <receiver
+            android:name=".NovaSmsReceiver"
+            android:permission="android.permission.BROADCAST_SMS"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
 
         <!-- v12 (leg 14, background life): the foreground service for
              queued work while Nova is closed. specialUse type with

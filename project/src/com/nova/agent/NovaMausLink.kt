@@ -55,6 +55,8 @@ import java.util.Locale
  */
 object NovaMausLink {
 
+    private const val MAX_HTTP_RESPONSE_BYTES = 2 * 1024 * 1024
+
     const val VAULT_SLOT = "maus-link"
     const val STATE_KEY = "mausLink.v1"
     const val DEVICE_NAME = "Nova"
@@ -635,7 +637,25 @@ object NovaMausLink {
                 }
                 val code = conn.responseCode
                 val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val text = stream?.bufferedReader(Charsets.UTF_8)?.readText() ?: ""
+                val declared = conn.contentLengthLong
+                if (declared > MAX_HTTP_RESPONSE_BYTES) {
+                    throw java.io.IOException("the sidecar response exceeds the 2 MB limit")
+                }
+                val bytes = java.io.ByteArrayOutputStream(
+                    if (declared in 0..MAX_HTTP_RESPONSE_BYTES.toLong()) declared.toInt() else 8192
+                )
+                stream?.use { input ->
+                    val chunk = ByteArray(8192)
+                    while (true) {
+                        val n = input.read(chunk)
+                        if (n < 0) break
+                        if (bytes.size() + n > MAX_HTTP_RESPONSE_BYTES) {
+                            throw java.io.IOException("the sidecar response exceeds the 2 MB limit")
+                        }
+                        bytes.write(chunk, 0, n)
+                    }
+                }
+                val text = bytes.toByteArray().toString(Charsets.UTF_8)
                 return Reply(code, text)
             } finally {
                 conn.disconnect()

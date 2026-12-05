@@ -236,6 +236,29 @@ object NovaBotRegistry {
         return problems
     }
 
+    /** Validation for bots created from chat. The registry also
+     *  carries older pinned founder records whose language is the
+     *  descriptive "script" label; new custom records must name a
+     *  concrete supported source language and stay small enough to
+     *  review comfortably. This validates source only; it does not
+     *  execute or claim to sandbox it. */
+    fun validateChatCreatedBot(
+        design: NovaEngineBrains.BotDesign,
+        script: String,
+        trigger: String
+    ): List<String> {
+        val problems = validateBot(design, script, trigger).toMutableList()
+        if (design.language.trim().lowercase() !in setOf("python", "javascript", "js", "node")) {
+            problems.add("language is not a supported script language (use Python or JavaScript)")
+        }
+        if (script.length > 32_000) problems.add("script exceeds the 32 KB review limit")
+        val lowScript = script.lowercase()
+        if (listOf("todo", "tbd", "placeholder", "lorem", "fixme").any { lowScript.contains(it) }) {
+            problems.add("script carries placeholder text — refused")
+        }
+        return problems.distinct()
+    }
+
     // ---------- filing ----------
 
     /** File a designed bot under a pinned id (the founders'

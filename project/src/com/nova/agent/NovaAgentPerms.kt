@@ -376,6 +376,35 @@ object NovaAgentPerms {
         "list_resources", "read_resource", "search_marketplace"
     )
 
+    /** A deliberately small read-only shell subset. Reject shell
+     *  operators, substitutions, quotes, and control characters
+     *  before classifying the command; compound commands and tools
+     *  that can write or execute helpers still require Edit. The
+     *  shell's separate automation approval remains in force. */
+    private fun isReadOnlyShellCommand(argsJson: String): Boolean {
+        val command = try { JSONObject(argsJson).optString("command", "").trim() }
+        catch (e: Exception) { return false }
+        if (command.isEmpty() || command.length > 2_048) return false
+        if (command.any { it.isISOControl() || it in ";&|<>`$()\\\"'" }) return false
+        val parts = command.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return false
+        return when (parts[0]) {
+            "pwd", "ls", "cat", "head", "tail", "grep", "rg",
+            "sha256sum", "wc", "file", "stat" -> {
+                if (parts[0] == "rg" && parts.drop(1).any {
+                        it == "--pre" || it.startsWith("--pre=") || it == "--engine"
+                    }) return false
+                true
+            }
+            "find" -> parts.none {
+                it == "-exec" || it == "-execdir" || it == "-delete" ||
+                    it == "-ok" || it == "-okdir" || it.startsWith("-fprint") ||
+                    it.startsWith("-fprintf") || it == "-fls"
+            }
+            else -> false
+        }
+    }
+
     /** Mixed tools: the action names that only read. Anything
      *  else the tool does is work — it needs Edit. From the
      *  same census; the op-table tools (github / spotify /
@@ -441,9 +470,16 @@ object NovaAgentPerms {
      *  money movement, and the guard's register stands in
      *  front of this layer at the funnel. */
     fun requiredState(tool: String, argsJson: String): String {
-        if (tool in READ_TOOLS) return STATE_READONLY
+        val canonicalTool = when (tool) {
+            "bash", "exec", "linuxRunCommand" -> "shell"
+            else -> tool
+        }
+        if (canonicalTool == "shell") {
+            return if (isReadOnlyShellCommand(argsJson)) STATE_READONLY else STATE_EDIT
+        }
+        if (canonicalTool in READ_TOOLS) return STATE_READONLY
         val action = actionOf(argsJson)
-        when (tool) {
+        when (canonicalTool) {
             "github" -> return if (action in NovaToolGithub.READ_OPS) STATE_READONLY else STATE_EDIT
             "spotify" -> {
                 val op = NovaToolSpotify.opNamed(action)
@@ -451,7 +487,7 @@ object NovaAgentPerms {
             }
             "plaid" -> return if (action in NovaToolPlaid.READ_OPS) STATE_READONLY else STATE_EDIT
         }
-        val reads = READ_ACTIONS[tool]
+        val reads = READ_ACTIONS[canonicalTool]
         if (reads != null && action in reads) return STATE_READONLY
         return STATE_EDIT
     }

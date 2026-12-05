@@ -7913,7 +7913,7 @@ object NovaChat {
             // door — list / start / stop / ledger over
             // NovaEngines, through the same funnel as every
             // call (the doors above have all had their say).
-            "engines" -> NovaEngineWiring.toolEngines(args)
+            "engines" -> NovaEngineWiring.toolEngines(args, automationStop(ctx), busStoreDir())
             // vc94 Order 12: the "google_workspace" tool branch is
             // REMOVED with the Google connector — the tool is no
             // longer registered on any brain route, and a stale
@@ -10523,14 +10523,9 @@ object NovaChat {
      *  opens her panel (her standing surface). /sister with
      *  words puts HIS words into her thread verbatim, as
      *  the phone side's line (NovaSister.append — the
-     *  thread's own road), and when the bus road stands
-     *  open the crossing runs at once on the bus_sync sync
-     *  road's own calls; her answer crosses back and lands
-     *  by the standing form (surfaceSisterArrivals into
-     *  this chat + her panel thread). When the road is
-     *  closed the line waits in the thread and the note
-     *  says so — nothing is faked, nothing pretends to
-     *  have crossed. */
+     *  thread's own road). Sharing vault notes with a PC is
+     *  a separate, explicit bus_sync action; writing here
+     *  never sends the vault in the background. */
     private fun sisterSlashDoor(argsRaw: String) {
         val words = argsRaw.trim()
         if (words.isEmpty()) {
@@ -10550,25 +10545,7 @@ object NovaChat {
                     surfaceNote("That did not reach Sister's thread — the write failed. Nothing was sent.")
                     return@Thread
                 }
-                val root = NovaBus.busRoot()
-                if (NovaBus.roadOpen(root)) {
-                    val scan = NovaBus.scanVault(dir)
-                    val outcome = NovaBus.runSync(
-                        root, scan.notes, NovaBus.HttpBusTransport(),
-                        write = { note -> NovaBus.writeVaultNote(dir, note) },
-                        journal = { line -> NovaBus.journalBus("sync", line) },
-                        nowMs = System.currentTimeMillis()
-                    )
-                    NovaBus.saveBus()
-                    if (outcome.ok) {
-                        surfaceSisterArrivals()
-                        surfaceNote("Sent to Sister: \"$words\" — it crossed now. Her answer lands here and in her panel when she writes back.")
-                    } else {
-                        surfaceNote("Your words are in Sister's thread, but the crossing did not complete: ${outcome.report} They cross on the next sync.")
-                    }
-                } else {
-                    surfaceNote("Your words are in Sister's thread: \"$words\" — the bus road is closed (not paired, or the switch is off), so they cross when the road opens. Nothing has reached her yet.")
-                }
+                surfaceNote("Your words are saved in Sister's local thread: \"$words\". To send or receive vault notes with the paired PC, run bus_sync (action sync) explicitly.")
             } catch (e: Exception) {
                 NovaJournal.write("sister", "slash-door", "the /sister door failed: ${e.message}")
                 surfaceNote("That did not reach Sister — ${e.message}. Nothing was sent.")
@@ -10583,11 +10560,11 @@ object NovaChat {
             "status" -> {
                 val scan = NovaBus.scanVault(busStoreDir())
                 val base = NovaBus.statusText(root, scan.notes.size)
-                if (scan.skippedNoId > 0) {
-                    "$base ${scan.skippedNoId} vault note(s) carry no id and cannot ride the bus."
-                } else {
-                    base
-                }
+                listOfNotNull(
+                    base,
+                    if (scan.skippedNoId > 0) "${scan.skippedNoId} vault note(s) have no id and cannot ride the bus." else null,
+                    if (scan.skippedDuplicateId > 0) "${scan.skippedDuplicateId} duplicate-id vault note(s) were left out of sync; each id must name one file." else null
+                ).joinToString(" ")
             }
             "pair" -> {
                 val err = NovaBus.pair(
@@ -10636,7 +10613,11 @@ object NovaChat {
                 )
                 NovaBus.saveBus()
                 if (outcome.ok) surfaceSisterArrivals()
-                outcome.report
+                listOfNotNull(
+                    outcome.report,
+                    if (scan.skippedNoId > 0) "${scan.skippedNoId} vault note(s) without ids were skipped." else null,
+                    if (scan.skippedDuplicateId > 0) "${scan.skippedDuplicateId} duplicate-id vault note(s) were skipped; sync requires one file per id." else null
+                ).joinToString("\n")
             }
             else -> "Unknown bus_sync action \"$action\" — the actions are status, pair, unpair, switch and sync."
         }

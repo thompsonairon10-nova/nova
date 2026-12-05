@@ -383,11 +383,22 @@ object NovaApkRoad {
      *  bare hex; "" when the output carries none (an
      *  unsigned file's verify output names no signer). */
     fun signerDigestFromVerifyOutput(text: String): String {
+        return signerDigestsFromVerifyOutput(text).firstOrNull() ?: ""
+    }
+
+    /** All certificate digests reported by apksigner. Update
+     *  verification must reject multi-signer packages rather than
+     *  trusting only the first signer in the output. */
+    fun signerDigestsFromVerifyOutput(text: String): List<String> {
+        val out = ArrayList<String>()
         for (line in text.lines()) {
             val i = line.indexOf("certificate SHA-256 digest:")
-            if (i >= 0) return normalizeFingerprint(line.substring(i + "certificate SHA-256 digest:".length))
+            if (i >= 0) {
+                val digest = normalizeFingerprint(line.substring(i + "certificate SHA-256 digest:".length))
+                if (digest.isNotEmpty()) out.add(digest)
+            }
         }
-        return ""
+        return out
     }
 
     /** The (package, versionCode) pair in an aapt2 badging

@@ -298,10 +298,29 @@ object NovaVoiceStack {
      *  downloaded. The ear was dead at this seam no matter
      *  what the setup leg achieved. */
     fun runBridge(ctx: Context, command: String, timeoutMs: Long): String? {
-        val state = try {
+        var state = try {
             NovaLinux.currentState(ctx)
         } catch (e: Exception) {
             return null
+        }
+        if (state != NovaLinuxCore.BuilderState.READY && NovaLinux.isInstalled(ctx)) {
+            // Voice was the one Linux client that trusted the
+            // cached probe without opening a fresh one. On a cold
+            // app start the cache is NO_ANSWER, so the speech job
+            // was rejected before Linux ever got probed. Start the
+            // normal bounded probe and wait for its real result.
+            try { NovaLinux.probeIfDue(ctx) } catch (e: Exception) { }
+            val probeDeadline = System.currentTimeMillis() + NovaLinuxCore.PROBE_TIMEOUT_MS + 500L
+            while (System.currentTimeMillis() < probeDeadline) {
+                state = try { NovaLinux.currentState(ctx) } catch (e: Exception) { state }
+                if (state == NovaLinuxCore.BuilderState.READY) break
+                try {
+                    Thread.sleep(100L)
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return null
+                }
+            }
         }
         if (state != NovaLinuxCore.BuilderState.READY) return null
         val jobId = "voice-" + jobSeq.incrementAndGet() + "-" + System.currentTimeMillis()

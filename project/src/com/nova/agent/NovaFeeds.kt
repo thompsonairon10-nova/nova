@@ -99,6 +99,8 @@ object NovaFeeds {
 
     const val CONNECT_TIMEOUT_MS: Int = 5_000
     const val READ_TIMEOUT_MS: Int = 10_000
+    /** A feed response is external input; keep its body bounded. */
+    const val MAX_FEED_BYTES: Int = 2 * 1024 * 1024
 
     /** The honest empty state: no cache, no source answered.
      *  A state line, never a headline. */
@@ -888,7 +890,21 @@ object NovaFeeds {
             if (conn.responseCode != 200) {
                 null
             } else {
-                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val declared = conn.contentLengthLong
+                if (declared > MAX_FEED_BYTES) return null
+                val bytes = java.io.ByteArrayOutputStream(
+                    if (declared in 0..MAX_FEED_BYTES.toLong()) declared.toInt() else 8192
+                )
+                conn.inputStream.use { input ->
+                    val chunk = ByteArray(8192)
+                    while (true) {
+                        val n = input.read(chunk)
+                        if (n < 0) break
+                        if (bytes.size() + n > MAX_FEED_BYTES) return null
+                        bytes.write(chunk, 0, n)
+                    }
+                }
+                bytes.toByteArray().toString(Charsets.UTF_8)
             }
         } catch (e: Exception) {
             null

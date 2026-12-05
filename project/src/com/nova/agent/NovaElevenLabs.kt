@@ -482,10 +482,19 @@ object NovaElevenLabs {
         } catch (e: Exception) {
         }
         if (log == null) {
-            lastError = "her Linux did not answer, so her ElevenLabs voice could not be served"
+            val linuxState = try { NovaLinux.currentState(ctx) } catch (e: Exception) { null }
+            val stateWord = when (linuxState) {
+                NovaLinuxCore.BuilderState.NOT_SET_UP -> "her Linux is not installed"
+                NovaLinuxCore.BuilderState.SETTING_UP -> "her Linux is still setting up"
+                NovaLinuxCore.BuilderState.SETUP_FAILED -> "her Linux failed its readiness check"
+                NovaLinuxCore.BuilderState.NO_ANSWER -> "her Linux did not answer its readiness check"
+                NovaLinuxCore.BuilderState.READY -> "the Linux voice job did not settle"
+                else -> "her Linux could not run the voice job"
+            }
+            lastError = "$stateWord, so her ElevenLabs voice could not be served"
             lastFailMs = System.currentTimeMillis()
-            journalFailure("the Linux bridge did not settle")
-            noteSpeakWall("the Linux bridge did not settle")
+            journalFailure(lastError ?: "the Linux bridge did not settle")
+            noteSpeakWall(lastError ?: "the Linux bridge did not settle")
             return false
         }
         val manifest = try {

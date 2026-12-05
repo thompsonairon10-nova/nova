@@ -2524,11 +2524,10 @@ object NovaBrains {
         "File an idea or a goal into the owner's Ideas or Goals tab, or a standing rule into his memory: \"add_idea\" files it into his Ideas tab, \"add_goal\" into his Goals tab, \"add_memory\" into his memory. A rule about how you talk or behave is a memory, never a goal. Your OWN ideas go in his Ideas tab too, never in his chat thread. Every save is confirmed from the saved record; when memory is off the tool says so honestly and nothing is saved."
 
     // vc218 §ENGINE-WIRING (F1): the engine registry's chat
-    // door — she names, starts, stops and reads her engines in
-    // chat; the registry and its ledger are the machinery of
-    // record (NovaEngines), the door adds no second truth.
+    // door — it reports actual capability routes and reads or
+    // stops ledger jobs. It does not pretend to launch engines.
     const val ENGINES_DESC =
-        "Her engine registry: the 18 engines her work runs on (planning, reasoning, creative, code generator, debugger, execution, browser, screen, API, memory, learning, multi-agent, scheduler, deployment, recovery, router, tool factory, plugin). \"list\" names them and what backs each; \"start\" with engine=<name> admits a registry job for that engine (a ledger record holding its seat — the machinery itself runs when your loop addresses it); \"stop\" with job=<id> stops one job, engine=<name> stops that engine's live jobs, job=\"all\" stops everything; \"ledger\" reads every engine job on record with its state. Engine jobs from your own work turns (each turn's plan) stand in the same ledger."
+        "Capability registry and local bot workshop. action=list shows engine routes; action=design returns a validated bot design without saving; action=create_bot with brief=<request> designs and saves a validated bot definition and script in Nova's local registry (state DEFINED; source is stored for review and is NOT run); action=list_bots lists saved bots; action=show_bot with bot_id reads one saved bot. No bot execution, deployment, or automatic triggers are enabled. action=stop and action=ledger operate on engine jobs as before."
 
     fun toolOaEngines(): JSONObject = JSONObject()
         .put("type", "function")
@@ -2541,9 +2540,11 @@ object NovaBrains {
                         .put("type", "object")
                         .put(
                             "properties", JSONObject()
-                                .put("action", JSONObject().put("type", "string").put("enum", JSONArray().put("list").put("start").put("stop").put("ledger")))
-                                .put("engine", JSONObject().put("type", "string").put("description", "The engine's registry name for start/stop, e.g. \"planning\"."))
+                                .put("action", JSONObject().put("type", "string").put("enum", JSONArray().put("list").put("design").put("create_bot").put("list_bots").put("show_bot").put("stop").put("ledger")))
+                                .put("engine", JSONObject().put("type", "string").put("description", "The engine name when stopping all its live jobs, e.g. \"planning\"."))
                                 .put("job", JSONObject().put("type", "string").put("description", "A job id for stop (e.g. \"eng-3\"), or \"all\" to stop every live job."))
+                                .put("bot_id", JSONObject().put("type", "string").put("description", "The id returned by action=list_bots, for action=show_bot."))
+                                .put("brief", JSONObject().put("type", "string").put("description", "A concrete bot brief for action=design."))
                         )
                         .put("required", JSONArray().put("action"))
                 )
@@ -2557,9 +2558,11 @@ object NovaBrains {
                 .put("type", "OBJECT")
                 .put(
                     "properties", JSONObject()
-                        .put("action", JSONObject().put("type", "STRING").put("enum", JSONArray().put("list").put("start").put("stop").put("ledger")))
+                        .put("action", JSONObject().put("type", "STRING").put("enum", JSONArray().put("list").put("design").put("create_bot").put("list_bots").put("show_bot").put("stop").put("ledger")))
                         .put("engine", JSONObject().put("type", "STRING"))
                         .put("job", JSONObject().put("type", "STRING"))
+                        .put("bot_id", JSONObject().put("type", "STRING"))
+                        .put("brief", JSONObject().put("type", "STRING"))
                 )
                 .put("required", JSONArray().put("action"))
         )

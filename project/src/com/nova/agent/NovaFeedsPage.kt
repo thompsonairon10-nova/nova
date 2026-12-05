@@ -305,32 +305,32 @@ object NovaFeedsPage {
     private fun decodeSampled(url: String): Bitmap? {
         return try {
             val conn = URL(url).openConnection() as java.net.HttpURLConnection
-            conn.connectTimeout = NovaFeeds.CONNECT_TIMEOUT_MS
-            conn.readTimeout = NovaFeeds.READ_TIMEOUT_MS
-            conn.setRequestProperty("User-Agent", "Nova (personal build)")
-            if (conn.responseCode != 200) {
+            try {
+                conn.connectTimeout = NovaFeeds.CONNECT_TIMEOUT_MS
+                conn.readTimeout = NovaFeeds.READ_TIMEOUT_MS
+                conn.setRequestProperty("User-Agent", "Nova (personal build)")
+                if (conn.responseCode != 200 || conn.contentLengthLong > 4_000_000) return null
+                val bytes = conn.inputStream.use { input ->
+                    val buf = java.io.ByteArrayOutputStream()
+                    val chunk = ByteArray(32 * 1024)
+                    var total = 0
+                    while (true) {
+                        val n = input.read(chunk)
+                        if (n < 0) break
+                        total += n
+                        if (total > 4_000_000) return@use null
+                        buf.write(chunk, 0, n)
+                    }
+                    buf.toByteArray()
+                } ?: return null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                var sample = 1
+                while (bounds.outWidth / sample > 1080 && sample < 16) sample *= 2
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            } finally {
                 conn.disconnect()
-                return null
             }
-            val bytes = conn.inputStream.use { input ->
-                val buf = java.io.ByteArrayOutputStream()
-                val chunk = ByteArray(32 * 1024)
-                var total = 0
-                while (true) {
-                    val n = input.read(chunk)
-                    if (n < 0) break
-                    total += n
-                    if (total > 4_000_000) return@use null
-                    buf.write(chunk, 0, n)
-                }
-                buf.toByteArray()
-            } ?: return null
-            conn.disconnect()
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            var sample = 1
-            while (bounds.outWidth / sample > 1080 && sample < 16) sample *= 2
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
         } catch (e: Exception) {
             null
         }
