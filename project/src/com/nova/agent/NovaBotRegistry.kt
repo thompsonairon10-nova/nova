@@ -246,6 +246,16 @@ object NovaBotRegistry {
         return problems
     }
 
+    /** Validation entry used when the creative engine files a
+     *  newly designed bot. Keep it aligned with the registry's
+     *  canonical validation so chat-created bots receive the
+     *  same design, script, trigger, and money-fence checks. */
+    fun validateChatCreatedBot(
+        design: NovaEngineBrains.BotDesign,
+        script: String,
+        trigger: String
+    ): List<String> = validateBot(design, script, trigger)
+
     /** Resolve a natural-language trigger to a shipped event path.
      *  This is deliberately conservative: only event sources that
      *  have a real dispatcher become automatic. Everything else is
