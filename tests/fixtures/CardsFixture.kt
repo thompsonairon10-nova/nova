@@ -357,7 +357,11 @@ object CardsFixture {
         check("motion.glide-220ms", NovaCardMotion.GLIDE_DURATION_MS == 220L)
         check("motion.fade-180ms", NovaCardMotion.FADE_DURATION_MS == 180L)
         check("motion.spring-used", regSrc.contains("OvershootInterpolator()"))
-        check("motion.entrance-applied-in-render", regSrc.contains("NovaCardMotion.applyEntrance(view)"))
+        check(
+            "motion.skin-and-entrance-applied-in-render",
+            regSrc.contains("NovaCardMotion.applySkin(act, kind, view)") &&
+                regSrc.contains("applyEntrance(root)")
+        )
 
         // ---------- the renderer hook in messageView ----------
         check(
