@@ -9391,17 +9391,57 @@ object NovaChat {
                 val (out, searchPayload) = NovaWeb.runSearchToolDetailed(args)
                 if (out.startsWith("web_search failed") || out.startsWith("web_search found no results")) {
                     step.fail(NovaFailureTell.clip(out, 240))
+                    out
                 } else {
                     step.done()
                     try { NovaStepPayload.fillStep(step, searchPayload) } catch (e: Exception) { }
+                    // Same-source-again (owner's progress order,
+                    // 2026-12-05): a varied query is not the
+                    // exact-query guard's catch, so the trail
+                    // answers it here — when this search brought
+                    // back ONLY sources already in hand from
+                    // earlier searches of this turn, the result
+                    // she reads says so plainly and tells her to
+                    // use them and move to the answer, instead
+                    // of the circling running on unnamed.
+                    val hosts = searchPayload.sites
+                        .map { NovaWeb.hostOf(it) }.filter { it.isNotEmpty() }
+                    if (ctx.searchSourceTrail.noteSearch(hosts)) {
+                        out + "\nNote: every source in these results was already in hand from an earlier search in this turn. Use those results — do not keep searching the same source; move to the answer."
+                    } else {
+                        out
+                    }
                 }
-                out
             }
             "web_fetch" -> {
                 // vc92 Lane F (audit P-3/P-2): her page read —
                 // icon "fetch" -> the WEB FETCH label added
                 // beside WEB SEARCH in NovaStepsView.toolNameFor.
                 val url = args.optString("url", "")
+                // Already-read guard (owner's progress order,
+                // 2026-12-05): a page read once in this turn is
+                // not fetched again — its content already stands
+                // in the turn for reuse, and a page that could
+                // not be read (JavaScript-only, unreachable)
+                // would only fail the same way. The first
+                // refusal wears one visible step; later
+                // identical retries stay invisible, exactly as
+                // the search guard's refusals do.
+                when (ctx.readUrlGuard.claim(url)) {
+                    NovaLoop.ReadUrlGuard.Decision.REPEAT_FIRST_NOTICE -> {
+                        val skipped = "${NovaLoop.REPEATED_FETCH_REFUSAL_PREFIX}; use the earlier read of it in this turn."
+                        val skippedStep = NovaSteps.emit(
+                            "tool", "fetch", "Repeated page read skipped", url,
+                            tell = "I already read this page in this turn, so I'm using that read instead of fetching it again.",
+                            doing = "Using the earlier read"
+                        )
+                        skippedStep.fail(NovaFailureTell.clip(skipped, 240))
+                        return skipped
+                    }
+                    NovaLoop.ReadUrlGuard.Decision.REPEAT_SILENT ->
+                        return "${NovaLoop.REPEATED_FETCH_REFUSAL_PREFIX}; use the earlier read of it in this turn."
+                    NovaLoop.ReadUrlGuard.Decision.NEW_URL -> Unit
+                }
                 val step = NovaSteps.emit(
                     "tool", "fetch", "Fetch a page", url,
                     tell = "I'm fetching $url now, to read the page itself.",

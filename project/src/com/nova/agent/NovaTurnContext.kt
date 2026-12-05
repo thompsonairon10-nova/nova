@@ -367,6 +367,19 @@ class NovaTurnContext(
      *  continued circling. */
     val searchQueryGuard: NovaLoop.SearchQueryGuard = NovaLoop.SearchQueryGuard()
 
+    /** Exact page URLs already read in this turn — the
+     *  web_fetch twin of [searchQueryGuard]: a repeat read is
+     *  refused before another request is sent, so the earlier
+     *  read is reused and an unreadable page is not retried. */
+    val readUrlGuard: NovaLoop.ReadUrlGuard = NovaLoop.ReadUrlGuard()
+
+    /** The hosts this turn's searches have actually returned —
+     *  the trail the same-source-again check reads (a varied
+     *  query that brings back only sources already in hand is
+     *  named, and the search branch answers it with its stop
+     *  note instead of letting the circling run). */
+    val searchSourceTrail: NovaLoop.SearchSourceTrail = NovaLoop.SearchSourceTrail()
+
     /** The turn's executed-call outcomes (beat (g)): every
      *  call the main loop executed, in order, with the success
      *  read of its result — the record the code-side claim

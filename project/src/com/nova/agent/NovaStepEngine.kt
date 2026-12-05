@@ -73,7 +73,8 @@ object NovaStepEngine {
             // ran. Its first refusal already authored one explicit
             // step; later identical retries stay invisible rather
             // than becoming duplicate synthetic work rows.
-            if (NovaLoop.isRepeatedSearchRefusal(out) &&
+            if ((NovaLoop.isRepeatedSearchRefusal(out) ||
+                    NovaLoop.isRepeatedFetchRefusal(out)) &&
                 NovaSteps.steps(ctx.turnId).none { it.toolCallId == call.id }
             ) return "repeated-search-skipped"
             val mine = NovaSteps.steps(ctx.turnId).filter { it.toolCallId == call.id }

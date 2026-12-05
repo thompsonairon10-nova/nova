@@ -2846,9 +2846,180 @@ object NovaStepsView {
      *  The vc215 formation this replaces — batch
      *  runs of settled read/search/list steps, the edits
      *  summary under the head, the closing totals line —
-     *  is retired with the VS Code form it belonged to. */
+     *  is retired with the VS Code form it belonged to.
+     *  §RESEARCH-PROGRESS exception (owner's order,
+     *  2026-12-05): the turn's WEB RESEARCH steps are the
+     *  one fold — two or more of them form the single
+     *  progress section ([researchGroupLine]) instead of a
+     *  line each; every other step still forms its own
+     *  line, and every research member stands in the
+     *  section's breakdown. */
+    /** §RESEARCH-PROGRESS (owner's order, 2026-12-05: "Make
+     *  Nova's work steps read like concise progress updates,
+     *  not a raw list of tool calls… Don't create a visible
+     *  row for every search or repeat"): true when a step
+     *  record is one of the turn's WEB RESEARCH deeds — a web
+     *  search (the SEARCH family, web-shaped by its own
+     *  record) or a page read (the FETCH family) — plus the
+     *  two guards' skip notices, whose deeds are web research
+     *  refused before it ran. A file search or a contacts
+     *  search is NOT web research and keeps its own line. */
+    private fun isWebResearchStep(e: JSONObject): Boolean {
+        val title = NovaSteps.cleanStepText(e.optString("title"))
+        if (title == "Repeated search skipped" ||
+            title == "Repeated page read skipped"
+        ) return true
+        return when (railFamilyOf(e)) {
+            "FETCH" -> true
+            "SEARCH" -> searchIsWebShaped(e)
+            else -> false
+        }
+    }
+
+    /** §RESEARCH-PROGRESS: ONE research member's progress
+     *  sentence, formed from its own record alone — what she
+     *  is checking, what she found, the limitation she hit —
+     *  read against the running [seenHosts] trail (the hosts
+     *  earlier members of this same section actually
+     *  returned), which the sentence then joins. Nothing is
+     *  claimed the record does not carry: a host is named
+     *  only when the member's own sites / address stand in
+     *  its record, a finding only when its result stands. */
+    private fun researchEventText(e: JSONObject, seenHosts: MutableSet<String>): String {
+        val title = NovaSteps.cleanStepText(e.optString("title"))
+        if (title == "Repeated search skipped")
+            return "That exact search already ran — using its results"
+        if (title == "Repeated page read skipped")
+            return "That page was already read — using it"
+        val state = e.optString("state", "done")
+        val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
+        return when (railFamilyOf(e)) {
+            "SEARCH" -> when {
+                state == "running" ->
+                    if (detail.isNotEmpty()) "Searching for '${clipProgress(detail)}'"
+                    else "Searching the web"
+                state == "fail" ->
+                    if (detail.contains("found no results")) "That search found no results"
+                    else "\"Search\" failed"
+                else -> {
+                    val hosts = ArrayList<String>()
+                    val sites = e.optJSONArray("sites")
+                    if (sites != null) for (k in 0 until sites.length()) {
+                        val h = hostOf(sites.optString(k))
+                        if (h.isNotEmpty() && h !in hosts) hosts.add(h)
+                    }
+                    val fresh = hosts.filter { it !in seenHosts }
+                    val firstResearch = seenHosts.isEmpty()
+                    seenHosts.addAll(hosts)
+                    when {
+                        hosts.isEmpty() -> "Search finished"
+                        fresh.isEmpty() ->
+                            if (hosts.size == 1) "Search returned the same source again — ${hosts[0]}"
+                            else "Search returned the same sources again"
+                        firstResearch -> "Found ${fresh[0]}"
+                        else -> "Found a new source — ${fresh[0]}"
+                    }
+                }
+            }
+            "FETCH" -> {
+                val host = hostOf(railUrlOf(e)).ifEmpty { hostOf(detail) }
+                when {
+                    state == "running" ->
+                        if (host.isNotEmpty()) "Checking $host" else "Checking that page"
+                    state == "fail" -> when {
+                        detail.contains("JavaScript") ->
+                            if (host.isNotEmpty()) "Page needs JavaScript — $host"
+                            else "Page needs JavaScript"
+                        detail.contains("could not be reached") && host.isNotEmpty() ->
+                            "Couldn't reach $host"
+                        host.isNotEmpty() -> "Couldn't read $host"
+                        else -> "\"Fetch\" failed"
+                    }
+                    else -> {
+                        if (host.isNotEmpty()) seenHosts.add(host)
+                        if (host.isNotEmpty()) "Read $host" else "Read that page"
+                    }
+                }
+            }
+            else -> railStepText(e)
+        }
+    }
+
+    /** A progress sentence's clipped object (a long query
+     *  never floods the one line — the full words stand in
+     *  the section's breakdown). */
+    private fun clipProgress(s: String, max: Int = 60): String =
+        if (s.length <= max) s else s.substring(0, max).trimEnd() + "…"
+
+    /** §RESEARCH-PROGRESS: the ONE visible line the turn's
+     *  web research forms when it holds two or more deeds.
+     *  Its text is the LATEST member's progress sentence
+     *  ([researchEventText] walked over every member in
+     *  order, so the same-source reads are the trail's, not
+     *  a guess), and it UPDATES as later members land instead
+     *  of a new row standing per search. Every member's own
+     *  formed line, its findings and the addresses it
+     *  touched stand in the breakdown, in order — the calls
+     *  that actually ran stay visible in the section's
+     *  detail, and the underlying records are untouched
+     *  (this formation folds the VIEW; it erases nothing).
+     *  Meaningful non-research deeds — a file read, an edit,
+     *  a build, a blocker — are never members and keep their
+     *  own lines. The line wears the first member's id
+     *  (stable as the section grows) and the latest member's
+     *  state, icon kind, deep wording and footer. */
+    private fun researchGroupLine(members: List<JSONObject>): RailLine {
+        val seen = LinkedHashSet<String>()
+        var text = ""
+        val breakdown = ArrayList<String>()
+        for (m in members) {
+            text = researchEventText(m, seen)
+            val head = railStepText(m)
+            if (head.isNotEmpty() && head !in breakdown) breakdown.add(head)
+            val found = railStepSubstance(m)
+            if (found.isNotEmpty() && found !in breakdown) breakdown.add(found)
+            val sites = m.optJSONArray("sites")
+            if (sites != null) for (k in 0 until sites.length()) {
+                val s = sites.optString(k)
+                if (s.isNotEmpty() && s !in breakdown) breakdown.add(s)
+            }
+        }
+        val first = members.first()
+        val last = members.last()
+        val state = when {
+            members.any { it.optString("state") == "running" } -> "running"
+            else -> last.optString("state", "done")
+        }
+        return RailLine(
+            first.optString("id"), "step", text, breakdown, state,
+            family = railFamilyOf(last),
+            substance = railStepSubstance(last),
+            pics = railStepPics(last),
+            sheetTitle = "Web research",
+            footer = codexFooterOf(last),
+            iconKind = codexKindFor(last),
+            deepText = deepStepText(last)
+        )
+    }
+
     private fun railLineRecords(episodes: JSONArray): List<RailRecord> {
         val out = ArrayList<RailRecord>()
+        // §RESEARCH-PROGRESS: the turn's web-research members,
+        // gathered before the walk — two or more fold into the
+        // ONE progress section ([researchGroupLine]) standing
+        // at the LAST member's place; a lone research deed
+        // keeps its ordinary line, unchanged.
+        val researchIdx = ArrayList<Int>()
+        for (j in 0 until episodes.length()) {
+            val e = episodes.optJSONObject(j) ?: continue
+            if (e.optString("kind") == "step" &&
+                stepRendersInThread(e.optString("type")) &&
+                isWebResearchStep(e)
+            ) researchIdx.add(j)
+        }
+        val researchMembers: List<JSONObject> =
+            researchIdx.map { episodes.optJSONObject(it) }
+        val groupAt = if (researchIdx.size >= 2) researchIdx.last() else -1
         var i = 0
         while (i < episodes.length()) {
             val e = episodes.optJSONObject(i)
@@ -2863,6 +3034,28 @@ object NovaStepsView {
                 }
                 "step" -> {
                     if (!stepRendersInThread(e.optString("type"))) {
+                        i++
+                        continue
+                    }
+                    if (groupAt >= 0 && i in researchIdx) {
+                        // §RESEARCH-PROGRESS: a research member
+                        // never stands as its own row — the one
+                        // section stands at the last member's
+                        // place, carrying every member in its
+                        // breakdown.
+                        if (i == groupAt) {
+                            val lastM = researchMembers.last()
+                            out.add(
+                                RailRecord(
+                                    researchGroupLine(researchMembers),
+                                    lastM.optLong(
+                                        "settledTs",
+                                        lastM.optLong("ts", 0L)
+                                    ),
+                                    researchMembers
+                                )
+                            )
+                        }
                         i++
                         continue
                     }
