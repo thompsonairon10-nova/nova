@@ -436,6 +436,18 @@ class NovaTurnContext(
      *  where it is 2 or more). */
     @Volatile var resumeAttempt: Int = 0
 
+    /** TASK-CONTEXT REPAIR (owner instruction 2026-12-05
+     *  17:24 EST, item 4): true when this turn's work was
+     *  stopped because he CHANGED TASKS — a new instruction
+     *  superseded it (the send sort's ORDER lane sets this,
+     *  beside stopRequested, on the work it replaces). The
+     *  distinction the settle hook reads: his explicit STOP
+     *  is final (the chain closes stopped), but a superseded
+     *  task PARKS preserved (NovaAutoResume's
+     *  OUTCOME_PARKED_OWNER) — unfinished, never auto-resumed,
+     *  resumable only by his word. */
+    @Volatile var supersededBySwitch: Boolean = false
+
     var toolPruneCount: Int = 0
     var toolPruneFolded: Int = 0
 

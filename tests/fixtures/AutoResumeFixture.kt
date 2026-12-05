@@ -58,6 +58,16 @@ import java.io.File
  *       with their values, entries round-trip, and a
  *       recorded error/resume/parked/done sequence reads
  *       back in order.
+ *
+ * TASK-CONTEXT AMENDMENT (owner instruction 2026-12-05
+ * 17:24 EST): the seam's shouldResume still answers the
+ * resumability question these legs pin — but the settle
+ * hook's ENQUEUE verdict is shouldAutoResume, which adds
+ * his explicit background authorization. The automatic
+ * road these legs describe now runs only for chains born
+ * under that authorization; every other chain parks
+ * preserved. That gate, the park, the pickup, the switch
+ * and the restart sweep are pinned by TaskContextFixture.
  */
 object AutoResumeFixture {
     private var failures = 0
@@ -164,9 +174,14 @@ object AutoResumeFixture {
         check("AR4 the resume try is created through the registry on the queue-drain road",
             novaChat.contains("NovaTurnRegistry.create(") &&
                 novaChat.contains("TurnOrigin.QUEUE_DRAIN"), "")
-        check("AR4 the resume note is composed once, in NovaAutoResume",
-            novaChat.split("NovaAutoResume.resumeNote(").size - 1 == 1,
-            novaChat.split("NovaAutoResume.resumeNote(").size - 1)
+        check("AR4 the resume note is composed in the settle hook, from NovaAutoResume",
+            novaChat.contains("NovaAutoResume.resumeNote(noted, nextAttempt)"), "")
+        // TASK-CONTEXT AMENDMENT (owner instruction 2026-12-05
+        // 17:24 EST): a SECOND composition site now stands —
+        // his explicit pickup on the idle road (his own turn
+        // carrying the note). The two-site census is pinned by
+        // TaskContextFixture TC6; the one-site pin that stood
+        // here pinned the superseded automatic-only road.
         check("AR4 no resume road runs the turn body or the funnel directly",
             !novaChat.contains("runTurnBody(nctx") && !novaChat.contains("executeTool(nctx"), "")
 

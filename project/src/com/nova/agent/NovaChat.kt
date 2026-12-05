@@ -140,6 +140,19 @@ object NovaChat {
             for (t in NovaTurnRegistry.runningTurnsFor(visibleId)) {
                 t.stopRequested = true
             }
+            // TASK-CONTEXT REPAIR (owner instruction
+            // 2026-12-05, item 5): the stop also reaches the
+            // visible chat's PENDING contexts — a queued
+            // command he has cancelled must never run. Every
+            // pending context takes the stop flag its claim
+            // would honour; queued DRAIN contexts (an
+            // enqueued resume try among them) are settled
+            // where they stand, the account-switch road's
+            // pattern, so the drain can never pick them up.
+            for (p in NovaTurnRegistry.pendingFor(visibleId)) {
+                p.stopRequested = true
+                if (p.origin == TurnOrigin.QUEUE_DRAIN) markSettledAndNotify(p)
+            }
         } catch (e: Exception) {
         }
         // BUILD 87 PART 2 (owner's Episode 51 report, 2026-11-27):
@@ -719,20 +732,70 @@ object NovaChat {
      */
     private fun drainScheduler(): Boolean {
         return try {
+            var started = false
             synchronized(drainLock) {
-                val next = NovaTurnRegistry.drainCandidate { c ->
-                    c.declaredLeases.isNotEmpty() &&
-                        NovaJobLeases.firstBlock(c.turnId, c.declaredLeases) != null
-                } ?: return false
-                if (admit(next) != NovaTurnRegistry.Admission.CLAIM) return false
-                next.claimedFromQueue = true
-                next.claimStarted = true
-                Thread { runTurn(next) }.start()
-                true
+                // TASK-CONTEXT REPAIR (owner instruction
+                // 2026-12-05, item 5): the drain is the last
+                // door a queued command passes, so the drain
+                // itself refuses a stale one — a candidate
+                // whose stop already reached it, or a resume
+                // try whose chain no longer stands active and
+                // authorized, is settled where it stands
+                // (never run) and the pick moves on. A
+                // completed or cancelled task cannot be
+                // restarted by anything left in the queue.
+                var swept = 0
+                while (true) {
+                    val next = NovaTurnRegistry.drainCandidate { c ->
+                        c.declaredLeases.isNotEmpty() &&
+                            NovaJobLeases.firstBlock(c.turnId, c.declaredLeases) != null
+                    } ?: break
+                    val staleReason = queuedCommandStaleReason(next)
+                    if (staleReason == null) {
+                        if (admit(next) != NovaTurnRegistry.Admission.CLAIM) break
+                        next.claimedFromQueue = true
+                        next.claimStarted = true
+                        Thread { runTurn(next) }.start()
+                        started = true
+                        break
+                    }
+                    markSettledAndNotify(next)
+                    NovaJournal.write(
+                        "concurrency", "stale_queue_command_dropped",
+                        "Queued command ${next.turnId} on chat ${next.chatId} was settled without running: $staleReason."
+                    )
+                    if (++swept > 64) break
+                }
             }
+            started
         } catch (e: Exception) {
             false
         }
+    }
+
+    /** TASK-CONTEXT REPAIR (item 5): why a queued context
+     *  must never run, or null when it may. A context his
+     *  stop already reached is stale outright. A resume try
+     *  (a context carrying a chain id) is stale when its
+     *  chain no longer stands — the record is gone, the
+     *  chain ended (finished, stopped, parked), or the
+     *  chain carries no background authorization (the only
+     *  standing an auto-enqueued try may hold). Ordinary
+     *  queued orders carry no chain id and are judged by
+     *  the stop flag alone. */
+    private fun queuedCommandStaleReason(ctx: NovaTurnContext): String? {
+        if (ctx.stopRequested) return "his stop reached it while it waited in the queue"
+        val chainId = ctx.resumeChainId
+        if (chainId.isEmpty()) return null
+        val chain = autoResumeChainsOf(ctx.chatId).optJSONObject(chainId)
+            ?: return "its job's chain record no longer stands"
+        if (!NovaAutoResume.isActive(chain)) {
+            return "its job already ended (${chain.optString("state", "unknown")})"
+        }
+        if (!NovaAutoResume.backgroundAuthorized(chain)) {
+            return "its job carries no background-continuation authorization"
+        }
+        return null
     }
 
     /** Defect-fix lane (defect 6): the ONLY door through which
@@ -756,6 +819,16 @@ object NovaChat {
         // and no other job's state is touched.
         try { NovaLoopHarness.endRun(ctx.turnId) } catch (e: Exception) { }
         for (lease in heldLeases) NovaSlot64Audit.emit(NovaSlot64Audit.leaseReleased(lease))
+        // TASK-CONTEXT REPAIR (item 8): the settling turn
+        // clears its own active-task stamp — the seam clears
+        // only when the stamp names THIS turn, so a task that
+        // was superseded never erases its successor's stamp.
+        try {
+            val chat = chatById(ctx.chatId)
+            if (chat != null && NovaTaskSwitch.activeTaskIdOf(chat) == ctx.turnId) {
+                NovaStore.mutate { NovaTaskSwitch.activeTaskClear(chat, ctx.turnId) }
+            }
+        } catch (e: Exception) { }
         NovaTurnRegistry.markSettled(ctx)
         // Slot 64 audit: the job's terminal event.
         NovaSlot64Audit.emit(
@@ -2365,6 +2438,42 @@ object NovaChat {
     }
 
     /**
+     * TASK-CONTEXT REPAIR (owner instruction 2026-12-05,
+     * items 6, 7 and 8): the STARTUP chain reconcile — the
+     * NovaJobs.reconcileOnStart discipline, for auto-resume
+     * chains. At a start no chain is running (the turn
+     * registry is in-memory and died with the process), so
+     * a chain still labelled "active" is stale state: it
+     * closes PARKED-OWNER — preserved whole on its chat,
+     * never re-enqueued, resumable only by his explicit
+     * word. Returns how many chains the sweep parked.
+     * Called once per account load, beside the durable-jobs
+     * reconcile in NovaMainActivity.
+     */
+    fun reconcileTaskChainsOnStart(): Int {
+        var parked = 0
+        try {
+            val arr = chats()
+            for (i in 0 until arr.length()) {
+                val chat = arr.optJSONObject(i) ?: continue
+                val chains = chat.optJSONObject("autoResumeChains") ?: continue
+                val (swept, n) = NovaTaskSwitch.reconcileChains(chains)
+                if (n > 0) {
+                    parked += n
+                    val chatId = chat.optString("id", "")
+                    NovaStore.mutate { chat.put("autoResumeChains", swept) }
+                    NovaJournal.write(
+                        "chat", "task_chain_reconciled",
+                        "Startup reconcile: $n unfinished job record(s) on chat $chatId stood labelled active with nothing running — parked preserved; they resume only if he asks."
+                    )
+                }
+            }
+            if (parked > 0) NovaStore.saveNow()
+        } catch (e: Exception) { }
+        return parked
+    }
+
+    /**
      * THE SETTLE HOOK (auto-resume): called once from
      * runTurnBody's finally, on the owner (non-stale) road,
      * after the settle's done-steps capture and before
@@ -2409,6 +2518,30 @@ object NovaChat {
             var chain: JSONObject? =
                 if (chainId.isNotEmpty()) chains.optJSONObject(chainId) else null
             val ids = "chain ${chain?.optString("chainId") ?: ctx.turnId} · turn ${ctx.turnId}"
+            // TASK-CONTEXT REPAIR (owner instruction
+            // 2026-12-05, item 4): he CHANGED TASKS — this
+            // turn was stopped by the switch (the sort's
+            // ORDER lane set supersededBySwitch beside
+            // stopRequested), not by his stop. Its chain
+            // PARKS preserved in the map — unfinished, never
+            // auto-resumed, resumable only by his word —
+            // where his explicit stop below closes a chain
+            // for good. The switch line already spoke in the
+            // chat at the switch itself; no report appends.
+            if (ctx.supersededBySwitch) {
+                if (chain != null) {
+                    val parkedChain = NovaAutoResume.closeChain(chain, NovaAutoResume.OUTCOME_PARKED_OWNER)
+                    chains.put(parkedChain.optString("chainId"), parkedChain)
+                    autoResumeChainsWrite(ctx.chatId, chains)
+                    NovaWatchdogLog.record(
+                        NovaWatchdogLog.KIND_JOB_PARKED,
+                        "", "he changed tasks — the job parked where it stood, preserved for his word",
+                        ids,
+                        NovaWatchdogLog.composeLine("", "he changed tasks; the job parked", ids)
+                    )
+                }
+                return
+            }
             // His stop: final. The chain closes; no resume,
             // no report — the stopped settle already spoke.
             if (ctx.stopRequested) {
@@ -2473,7 +2606,16 @@ object NovaChat {
             if (chain == null) {
                 if (ctx.concurrentRole == ConcurrentRole.TALK) return
                 if (ctx.loopOutcomes().isEmpty()) return
-                chain = NovaAutoResume.newChain(ctx.turnId, ctx.chatId, ctx.userText, System.currentTimeMillis())
+                // TASK-CONTEXT REPAIR (item 9): the chain is
+                // born with the ask's own background-
+                // continuation authorization, read once here
+                // through NovaTaskSwitch — the ONLY standing
+                // that lets a later settle re-enter this job
+                // on its own.
+                chain = NovaAutoResume.newChain(
+                    ctx.turnId, ctx.chatId, ctx.userText, System.currentTimeMillis(),
+                    NovaTaskSwitch.backgroundContinuationAuthorized(ctx.userText)
+                )
             }
             val noted = NovaAutoResume.noteAttempt(
                 chain, kind, ctx.failureStep, doneStepLabels,
@@ -2498,7 +2640,14 @@ object NovaChat {
                     NovaAutoResume.plainFailureFor(kind), ids
                 )
             )
-            if (NovaAutoResume.shouldResume(noted)) {
+            // TASK-CONTEXT REPAIR (items 2 and 9): the
+            // enqueue below now stands behind
+            // shouldAutoResume — resumability AND his
+            // explicit background authorization. A resumable
+            // failure without that authorization takes the
+            // third road at the bottom: the chain parks
+            // preserved and waits for his word.
+            if (NovaAutoResume.shouldAutoResume(noted)) {
                 chains.put(noted.optString("chainId"), noted)
                 autoResumeChainsWrite(ctx.chatId, chains)
                 val nextAttempt = used + 1
@@ -2523,7 +2672,7 @@ object NovaChat {
                     ids,
                     NovaWatchdogLog.composeLine("", "she picked the job back up on her own — try $nextAttempt", ids)
                 )
-            } else {
+            } else if (!NovaAutoResume.shouldResume(noted)) {
                 val closed = NovaAutoResume.closeChain(noted, NovaAutoResume.OUTCOME_PARKED_BOUND)
                 chains.remove(closed.optString("chainId"))
                 autoResumeChainsWrite(ctx.chatId, chains)
@@ -2535,6 +2684,26 @@ object NovaChat {
                     NovaWatchdogLog.composeLine(NovaAutoResume.plainFailureFor(kind), "the job parked — the bound spent", ids)
                 )
                 appendNovaWithSteps(ctx, NovaAutoResume.reportFor(closed, NovaAutoResume.OUTCOME_PARKED_BOUND))
+            } else {
+                // TASK-CONTEXT REPAIR (items 2, 7 and 9):
+                // resumable, but he never authorized
+                // background continuation for this job — the
+                // chain PARKS PRESERVED in the map (the
+                // parked record is the unfinished project
+                // itself) and the report says plainly that
+                // it waits for his word. Nothing is enqueued;
+                // nothing re-enters on its own.
+                val parkedChain = NovaAutoResume.closeChain(noted, NovaAutoResume.OUTCOME_PARKED_OWNER)
+                chains.put(parkedChain.optString("chainId"), parkedChain)
+                autoResumeChainsWrite(ctx.chatId, chains)
+                NovaWatchdogLog.record(
+                    NovaWatchdogLog.KIND_JOB_PARKED,
+                    NovaAutoResume.plainFailureFor(kind),
+                    "the job parked where it stopped on try $used — no background continuation was authorized; it waits for his word",
+                    ids,
+                    NovaWatchdogLog.composeLine(NovaAutoResume.plainFailureFor(kind), "the job parked — waiting for his word", ids)
+                )
+                appendNovaWithSteps(ctx, NovaAutoResume.reportFor(parkedChain, NovaAutoResume.OUTCOME_PARKED_OWNER))
             }
         } catch (e: Exception) { }
     }
@@ -5277,6 +5446,19 @@ object NovaChat {
                             NovaSlot64Audit.jobControlApplied(ingressTurnId, t.turnId, "cancel", "stop_requested")
                         )
                     }
+                    // TASK-CONTEXT REPAIR (item 5): the fan-out
+                    // reaches this chat's PENDING contexts too —
+                    // a queued command he has cancelled never
+                    // runs (the same treatment requestStop
+                    // applies; drain contexts settle where they
+                    // stand).
+                    for (p in NovaTurnRegistry.pendingFor(sortChatId)) {
+                        p.stopRequested = true
+                        NovaSlot64Audit.emit(
+                            NovaSlot64Audit.jobControlApplied(ingressTurnId, p.turnId, "cancel", "stop_requested_pending")
+                        )
+                        if (p.origin == TurnOrigin.QUEUE_DRAIN) markSettledAndNotify(p)
+                    }
                     // BUILD 87 PART 2: the fan-out kill also stops
                     // the automation runs (see requestStop).
                     try { NovaAutoRun.stopAllUnsettled() } catch (e: Exception) { }
@@ -5341,6 +5523,41 @@ object NovaChat {
                     return
                 }
                 NovaAnswerStraight.ConcurrentSort.ORDER -> {
+                    // TASK-CONTEXT REPAIR (owner instruction
+                    // 2026-12-05, items 1, 4 and 8): a new order
+                    // while other work runs on this chat is a
+                    // TASK SWITCH, not a second job alongside.
+                    // The previous task stops safely where it
+                    // stands — supersededBySwitch beside
+                    // stopRequested, so its settle PARKS it
+                    // preserved (never auto-resumed) instead of
+                    // closing it as his stop — and his earlier
+                    // QUEUED orders on this chat are superseded
+                    // the same way: settled where they stand,
+                    // never run. The latest instruction is the
+                    // one active task. Talk turns are not tasks
+                    // and are never touched; the BEND road is
+                    // the same-task road and never reaches here.
+                    val switchedFrom = workRunning.firstOrNull()
+                    for (t in workRunning) {
+                        t.supersededBySwitch = true
+                        t.stopRequested = true
+                        NovaSlot64Audit.emit(
+                            NovaSlot64Audit.jobControlApplied(ingressTurnId, t.turnId, "supersede", "task_switch")
+                        )
+                    }
+                    for (p in NovaTurnRegistry.pendingFor(sortChatId)) {
+                        if (p.origin == TurnOrigin.OWNER && p.concurrentRole != ConcurrentRole.TALK) {
+                            p.stopRequested = true
+                            NovaSlot64Audit.emit(
+                                NovaSlot64Audit.jobControlApplied(ingressTurnId, p.turnId, "supersede", "task_switch_queued")
+                            )
+                            markSettledAndNotify(p)
+                        }
+                    }
+                    if (switchedFrom != null) {
+                        appendMessage("note", NovaTaskSwitch.switchLine(switchedFrom.userText))
+                    }
                     val jobCtx = NovaTurnRegistry.create(
                         sortChatId, genAtStart, scopeAtStart, sendOrigin,
                         intake.textToStore, turnVoice, attachment
@@ -5362,7 +5579,14 @@ object NovaChat {
                     )
                     when (admit(jobCtx)) {
                         NovaTurnRegistry.Admission.CLAIM -> {
-                            appendMessage("note", "On it — that's its own job, running alongside the first one, not folded into it.")
+                            // TASK-CONTEXT REPAIR: on a switch the
+                            // switch line above already spoke; with
+                            // nothing superseded the shipped
+                            // alongside note stands — the only
+                            // running turns are talk, not tasks.
+                            if (switchedFrom == null) {
+                                appendMessage("note", "On it — that's its own job, running alongside the first one, not folded into it.")
+                            }
                             jobCtx.claimStarted = true
                             Thread { runTurn(jobCtx) }.start()
                         }
@@ -5412,18 +5636,64 @@ object NovaChat {
                 }
             }
         }
+        // TASK-CONTEXT REPAIR (owner instruction 2026-12-05,
+        // item 9, first door): his explicit resume word picks
+        // a parked job back up — the ONLY road on which a
+        // parked chain reopens. The pickup rides HIS turn:
+        // the created context carries the chain's original
+        // ask plus the shipped resume note, and the chain
+        // reopens to active so the pickup's settle continues
+        // the same chain. A message that is not, whole, a
+        // resume request never reaches this: the matcher is
+        // anchored to the whole message, and it reads only
+        // the message he just sent — never history, never
+        // memory (item 3).
+        var resumePickup: JSONObject? = null
+        var resumeText = text
+        if (NovaTaskSwitch.explicitResumeAsk(text)) {
+            try {
+                val chains = autoResumeChainsOf(sortChatId)
+                val keys = chains.keys()
+                var parked: JSONObject? = null
+                while (keys.hasNext()) {
+                    val c = chains.optJSONObject(keys.next()) ?: continue
+                    if (NovaAutoResume.isParked(c)) {
+                        parked = c
+                        break
+                    }
+                }
+                if (parked != null) {
+                    val reopened = NovaAutoResume.reopen(parked)
+                    chains.put(reopened.optString("chainId"), reopened)
+                    autoResumeChainsWrite(sortChatId, chains)
+                    resumePickup = reopened
+                    resumeText = reopened.optString("ask") + "\n\n" +
+                        NovaAutoResume.resumeNote(reopened, NovaAutoResume.attemptsUsed(reopened) + 1)
+                }
+            } catch (e: Exception) {
+                resumePickup = null
+                resumeText = text
+            }
+        }
         val freshCtx = NovaTurnRegistry.create(
             sortChatId, genAtStart, scopeAtStart, sendOrigin,
-            text, turnVoice, attachment
+            resumeText, turnVoice, attachment
         )
         freshCtx.doorNote = doorNote
+        if (resumePickup != null) {
+            freshCtx.resumeChainId = resumePickup.optString("chainId")
+            freshCtx.resumeAttempt = NovaAutoResume.attemptsUsed(resumePickup) + 1
+        }
         // Slot 64 audit: the idle road is audited uniformly —
         // the fresh turn is routed (its class from the same
         // deterministic sort; nothing is running, so the
         // ingress snapshot is empty) and, for a work-shaped
         // message, created as its own job record with
         // folded_into_existing_job=false.
-        val idleClass = when (NovaAnswerStraight.concurrentSort(text)) {
+        // A resume pickup is work by definition (it reopens a
+        // work chain), whatever class the bare word "continue"
+        // would sort to on its own.
+        val idleClass = if (resumePickup != null) "NEW_JOB" else when (NovaAnswerStraight.concurrentSort(text)) {
             NovaAnswerStraight.ConcurrentSort.QUESTION,
             NovaAnswerStraight.ConcurrentSort.STATE_ANSWER,
             NovaAnswerStraight.ConcurrentSort.TALK -> "QUERY"
@@ -5983,6 +6253,23 @@ object NovaChat {
         // context waited PENDING is honoured, and the loop
         // heads below settle the turn as stopped at once.
         markClaimedAndNotify(ctx)
+        // TASK-CONTEXT REPAIR (owner instruction 2026-12-05,
+        // items 1 and 8): an owner WORK turn's claim stamps it
+        // as its chat's ONE active task — the record every
+        // surface reads for "the task she is on". The latest
+        // claim overwrites the stamp; talk turns are not tasks
+        // and machine/cron turns are his armed automations, so
+        // neither ever stamps it.
+        if (ctx.origin == TurnOrigin.OWNER && ctx.concurrentRole != ConcurrentRole.TALK) {
+            try {
+                val chat = chatById(ctx.chatId)
+                if (chat != null) {
+                    NovaStore.mutate {
+                        NovaTaskSwitch.activeTaskWrite(chat, ctx.turnId, ctx.userText, System.currentTimeMillis())
+                    }
+                }
+            } catch (e: Exception) { }
+        }
         // nova-concurrent lane: a concurrently-claimed turn
         // composes its code-attached note NOW, at claim, from
         // the registry's live snapshot (the other running

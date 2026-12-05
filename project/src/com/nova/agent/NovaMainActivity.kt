@@ -224,6 +224,17 @@ class NovaMainActivity : Activity() {
                 reconciledJobAccounts.remove(accountId)
                 NovaLog.w("NovaJobs:startup", e)
             }
+            // TASK-CONTEXT REPAIR (owner instruction
+            // 2026-12-05): the same once-per-account start
+            // sweeps the auto-resume chains — a chain the
+            // process died inside parks preserved instead of
+            // standing mislabelled "active" (NovaChat's
+            // reconcile; it never re-enqueues anything).
+            try {
+                NovaChat.reconcileTaskChainsOnStart()
+            } catch (e: Exception) {
+                NovaLog.w("NovaChat:task-chain-reconcile", e)
+            }
         }
     }
 

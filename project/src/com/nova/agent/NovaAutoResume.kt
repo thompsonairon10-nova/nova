@@ -96,6 +96,19 @@ import org.json.JSONObject
  * a failure mark, and never enters a chain), the
  * permission gates, his stop, and the brain road's own
  * ending.
+ *
+ * TASK-CONTEXT AMENDMENT (owner instruction 2026-12-05
+ * 17:24 EST — his latest instruction, which prioritizes
+ * over the 2026-11-25 order above for every chain but the
+ * authorized ones): automatic re-entry now stands ONLY
+ * behind his explicit background-continuation
+ * authorization, recorded on the chain at its creation
+ * ([backgroundAuthorized] / [shouldAutoResume]). A chain
+ * without it stops on its error and parks preserved under
+ * [OUTCOME_PARKED_OWNER], resumable only by his explicit
+ * word. The bound, the wall road's no-limit ruling and the
+ * report discipline stand exactly as set — for the chains
+ * his authorization covers. See NovaTaskSwitch.
  */
 object NovaAutoResume {
 
@@ -140,6 +153,20 @@ object NovaAutoResume {
     const val OUTCOME_PARKED_BOUND: String = "parked-bound"
     const val OUTCOME_BRAIN: String = "brain-ended"
     const val OUTCOME_STOPPED: String = "stopped"
+
+    /** TASK-CONTEXT REPAIR (owner instruction 2026-12-05
+     *  17:24 EST, items 2, 7 and 9): the chain-ending for a
+     *  job whose owner never authorized background
+     *  continuation — it stops on its error and PARKS,
+     *  preserved whole on the chat (its ask, its tries, its
+     *  completed steps), and never re-enters on its own. It
+     *  picks back up only when he asks in words (the pickup
+     *  reopens it through [reopen]) or when a fresh chain is
+     *  started under an explicit background authorization.
+     *  A parked chain STAYS in the chat's chain map — unlike
+     *  the other endings, which remove it — because the
+     *  parked record is the preserved project itself. */
+    const val OUTCOME_PARKED_OWNER: String = "parked-owner"
 
     /** Steps named per try in the note and the report —
      *  the first few by name, the rest as a count, so a
@@ -194,14 +221,47 @@ object NovaAutoResume {
     // try appends no entry, so total tries at a finish =
     // attempts + 1, and at the bound = attempts exactly.
 
-    fun newChain(chainId: String, chatId: String, ask: String, now: Long): JSONObject =
+    fun newChain(
+        chainId: String,
+        chatId: String,
+        ask: String,
+        now: Long,
+        backgroundAuthorized: Boolean = false
+    ): JSONObject =
         JSONObject()
             .put("chainId", chainId)
             .put("chatId", chatId)
             .put("ask", ask)
             .put("createdAt", now)
             .put("state", "active")
+            .put("backgroundAuthorized", backgroundAuthorized)
             .put("attempts", JSONArray())
+
+    /** True when the ask this chain was started under
+     *  carried his explicit authorization for background
+     *  continuation (TASK-CONTEXT REPAIR, item 9's second
+     *  door — the flag is recorded once at creation by the
+     *  settle hook, from the ask itself, through
+     *  NovaTaskSwitch.backgroundContinuationAuthorized). */
+    fun backgroundAuthorized(chain: JSONObject): Boolean =
+        chain.optBoolean("backgroundAuthorized", false)
+
+    /** True when the chain stands PARKED under
+     *  [OUTCOME_PARKED_OWNER] — preserved, awaiting his word. */
+    fun isParked(chain: JSONObject): Boolean =
+        chain.optString("state", "") == OUTCOME_PARKED_OWNER
+
+    /** Reopen a parked chain for his explicit pickup
+     *  (item 9's first door): parked-owner → active, so the
+     *  picked-up turn's settle continues the same chain.
+     *  Returns a NEW chain object; a chain that is not
+     *  parked is returned unchanged. */
+    fun reopen(chain: JSONObject): JSONObject {
+        if (!isParked(chain)) return JSONObject(chain.toString())
+        val out = JSONObject(chain.toString())
+        out.put("state", "active")
+        return out
+    }
 
     fun attemptsOf(chain: JSONObject): JSONArray =
         chain.optJSONArray("attempts") ?: JSONArray()
@@ -288,6 +348,21 @@ object NovaAutoResume {
         return errorAttemptsUsed(chain) < MAX_ATTEMPTS
     }
 
+    /** THE AUTO-RE-ENTRY VERDICT (TASK-CONTEXT REPAIR,
+     *  owner instruction 2026-12-05 17:24 EST, items 2
+     *  and 9): the settle hook may enqueue a resume try on
+     *  its own ONLY for a chain whose ask carried his
+     *  explicit background-continuation authorization.
+     *  [shouldResume] still answers the older question —
+     *  is this failure resumable, and is the bound spent —
+     *  but resumability alone no longer re-enters anything:
+     *  an unauthorized chain parks under
+     *  [OUTCOME_PARKED_OWNER] and waits for his word. This
+     *  supersedes the 2026-11-25 auto-resume order for
+     *  every chain but the ones he authorized in words. */
+    fun shouldAutoResume(chain: JSONObject): Boolean =
+        backgroundAuthorized(chain) && shouldResume(chain)
+
     /** Every step the chain has completed across all its
      *  tries, in order, duplicates standing once — the
      *  already-done the resume note names. */
@@ -360,6 +435,23 @@ object NovaAutoResume {
             "trying on my own; the job is still yours to restart whenever you say."
     }
 
+    /** The ONE plain park line for the owner-word park
+     *  (TASK-CONTEXT REPAIR): what stopped, that the job
+     *  stands unfinished and preserved, that it will NOT
+     *  pick back up on its own, and the word that resumes
+     *  it. The detailed report follows it as the job's
+     *  report, as with the bound park. */
+    fun parkedLine(chain: JSONObject): String {
+        val last = lastAttempt(chain)
+        val step = last?.optString("step", "") ?: ""
+        val kind = last?.optString("kind", "") ?: ""
+        val what = if (step.isNotEmpty()) "$step — ${plainFailureFor(kind)}" else plainFailureFor(kind)
+        return "I'm parking this job where it stopped — $what. It stands " +
+            "unfinished, saved in this chat with everything it already got " +
+            "done, and I won't pick it back up on my own. Say \"continue\" " +
+            "and I'll take it from where it stopped."
+    }
+
     /** One try's line in the detailed report: what she
      *  did on it, where it stopped, in plain words. */
     fun attemptLine(chain: JSONObject, index: Int): String {
@@ -393,6 +485,7 @@ object NovaAutoResume {
         val failed = attemptsUsed(chain)
         val lines = mutableListOf<String>()
         when (outcome) {
+            OUTCOME_PARKED_OWNER -> lines.add(parkedLine(chain))
             OUTCOME_PARKED_BOUND -> lines.add(parkLine(chain))
             OUTCOME_BRAIN -> lines.add(
                 "That job stands unfinished — my full brain couldn't take " +
@@ -418,6 +511,10 @@ object NovaAutoResume {
             OUTCOME_PARKED_BOUND -> lines.add(
                 "Nothing was lost — what's done stands in the steps, and " +
                     "the full record is in my watchdog log."
+            )
+            OUTCOME_PARKED_OWNER -> lines.add(
+                "Nothing was lost — what's done stands in the steps, and " +
+                    "the job stays parked until you tell me to pick it up."
             )
             OUTCOME_BRAIN -> lines.add(
                 "What's done stands in the steps, and the full record is " +
