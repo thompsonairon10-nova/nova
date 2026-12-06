@@ -21,8 +21,8 @@ The flow must be real end to end:
 1. Nova starts a phone task through the existing `phone_batch` / accessibility path.
 2. Starting screen sharing launches Android's own MediaProjection consent dialog from a visible activity. No background or hidden capture is allowed.
 3. After the owner grants it, a user-visible foreground service owns the projection session. The display updates with real frames from the active device screen; it must not simulate a browser or show a static screenshot as live.
-4. `Take over` immediately pauses Nova's automation queue and prevents new accessibility actions. The owner can then operate the actual app on the device. Clearly show that Nova is paused.
-5. `Return to Nova` ends human control, re-reads the active screen and control tree, and resumes only from that fresh state. Do not replay an old blind action sequence.
+4. `Take over` immediately pauses Nova's automation queue and prevents new accessibility actions. The block sits **at the dispatch point** itself: while the owner holds control, any action Nova tries to send is refused right there, not just held in the queue. The owner can then operate the actual app on the device. Clearly show that Nova is paused.
+5. `Return to Nova` ends human control and re-reads the active screen and control tree. The hand-back path cannot dispatch anything until that fresh read completes; resume only from that fresh state. Do not replay an old blind action sequence.
 6. `Stop sharing` ends the projection, releases its display/resources, removes the ongoing notification, and clears pending frames. Android's stop/revoke callback must also stop the session and update the UI.
 7. If permission is denied, the app is backgrounded, capture is revoked, or the device/API cannot provide the display, report the exact state and keep normal accessibility-based work available where possible.
 
@@ -41,6 +41,7 @@ The flow must be real end to end:
 - Verify the app asks Android for capture only after the owner taps the live-display start control.
 - Verify a granted session shows changing real frames and the state reads `Live`.
 - Verify `Take over` halts the automation before the owner can act; `Return to Nova` causes a new screen read before any action resumes.
+- Pin both takeover rules in build checks at the action dispatch seam: actions attempted while the owner holds control are refused at dispatch, and no action can dispatch during hand-back until the fresh screen and control-tree read completes.
 - Verify Stop, permission denial, Android revoke, activity recreation, and service failure all leave no running capture and no stuck automation.
 - Verify no screen content or raw code is emitted into chat as a side effect.
 - Report build and device-check results separately; do not claim a device check unless it ran on a phone.
