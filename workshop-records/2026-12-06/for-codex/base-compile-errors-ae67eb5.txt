@@ -1,0 +1,291 @@
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:688:65: error: unresolved reference 'summary' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        return settle(rec, OUTCOME_DONE, action.summary)
+                                                                ^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:691:68: error: unresolved reference 'reason' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        return settle(rec, OUTCOME_BLOCKED, action.reason)
+                                                                   ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:694:64: error: unresolved reference 'challengeType' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        val r = parkForInput(rec, step, action.challengeType, action.question, read.surface)
+                                                               ^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:694:86: error: unresolved reference 'question' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        val r = parkForInput(rec, step, action.challengeType, action.question, read.surface)
+                                                                                     ^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:697:54: error: unresolved reference 'challengeType' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                "parked for ${action.challengeType} past its bound ? the job settled honestly; nothing further was touched"
+                                                     ^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:704:51: error: argument type mismatch: actual type is 'NovaBrowserJob.PlannedAction', but 'NovaBrowserJob.PlannedAction.WaitFor' was expected.
+                        val found = waitFor(read, action)
+                                                  ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:708:76: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            history.add("step $step: waited for \"${action.text}\" ? it appeared")
+                                                                           ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:710:86: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            prevStepTargetedError = accountRetry(rec, "wait:${action.text}")
+                                                                                     ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:711:88: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            if (prevStepTargetedError && exhausted(rec, "wait:${action.text}")) {
+                                                                                       ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:712:91: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                return settle(rec, OUTCOME_HALTED, "waited for \"${action.text}\" past the retry budget ? halted")
+                                                                                          ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:714:76: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            history.add("step $step: waited for \"${action.text}\" ? not yet visible")
+                                                                           ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:719:59: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        val target = resolve(read, action.target)
+                                                          ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:721:78: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            prevStepTargetedError = accountRetry(rec, action.target)
+                                                                             ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:722:55: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            if (exhausted(rec, action.target)) {
+                                                      ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:723:86: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                return settle(rec, OUTCOME_HALTED, "field \"${action.target}\" stayed unresolvable past the retry budget ? halted")
+                                                                                     ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:725:70: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            history.add("step $step: fill \"${action.target}\" ? target not resolvable on this read")
+                                                                     ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:726:73: error: unresolved reference 'credential' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        } else if (target.reserved != "none" && !action.credential) {
+                                                                        ^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:737:68: error: unresolved reference 'value' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            val landed = hands.type(target, action.value, action.credential)
+                                                                   ^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:737:82: error: unresolved reference 'credential' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            val landed = hands.type(target, action.value, action.credential)
+                                                                                 ^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:740:82: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                prevStepTargetedError = accountRetry(rec, action.target)
+                                                                                 ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:741:59: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                if (exhausted(rec, action.target)) {
+                                                          ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:742:92: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    return settle(rec, OUTCOME_HALTED, "filling \"${action.target}\" failed past the retry budget ? halted")
+                                                                                           ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:745:74: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                history.add("step $step: fill \"${action.target}\" did not land")
+                                                                         ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:751:78: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                        listOf(target.label.ifBlank { action.target }),
+                                                                             ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:752:102: error: unresolved reference 'credential' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                        secretFieldsRedacted = (target.reserved != "none") || action.credential
+                                                                                                     ^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:758:81: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                prevStepTargetedError = accountStep(rec, action.target, v)
+                                                                                ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:759:84: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                if (prevStepTargetedError && exhausted(rec, action.target)) {
+                                                                                   ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:760:90: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    return settle(rec, OUTCOME_HALTED, "field \"${action.target}\" kept failing past the retry budget (${rec.fieldRetries[action.target]} attempts) ? halted")
+                                                                                         ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:760:162: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    return settle(rec, OUTCOME_HALTED, "field \"${action.target}\" kept failing past the retry budget (${rec.fieldRetries[action.target]} attempts) ? halted")
+                                                                                                                                                                 ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:763:76: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                history.add("step $step: filled \"${action.target}\" (progress=${v.madeProgress})")
+                                                                           ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:818:71: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            it.clickable && (it.label.contains(action.text, ignoreCase = true) ||
+                                                                      ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:819:57: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                it.text.contains(action.text, ignoreCase = true))
+                                                        ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:822:88: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            prevStepTargetedError = accountRetry(rec, "option:${action.text}")
+                                                                                       ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:823:65: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            if (exhausted(rec, "option:${action.text}")) {
+                                                                ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:824:87: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                return settle(rec, OUTCOME_HALTED, "option \"${action.text}\" never appeared past the retry budget ? halted")
+                                                                                      ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:826:70: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            history.add("step $step: pick \"${action.text}\" ? not among the open options")
+                                                                     ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:831:92: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                prevStepTargetedError = accountRetry(rec, "option:${action.text}")
+                                                                                           ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:841:78: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    rec.fieldRetries.remove("option:${action.text}")
+                                                                             ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:844:96: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    prevStepTargetedError = accountRetry(rec, "option:${action.text}")
+                                                                                               ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:845:73: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    if (exhausted(rec, "option:${action.text}")) {
+                                                                        ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:846:96: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                        return settle(rec, OUTCOME_HALTED, "picking \"${action.text}\" did not land past the retry budget ? halted")
+                                                                                               ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:850:76: error: unresolved reference 'text' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                history.add("step $step: picked \"${action.text}\" (landed=$landedPick)")
+                                                                           ^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:856:78: error: unresolved reference 'element' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        val prepared = prepareFreshElement(rec, read, action.element)
+                                                                             ^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:876:49: error: unresolved reference 'element' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    "\"${action.element}\" commits an order ? an element tap never fires it; the commit must be staged so the approval binding runs first. Nothing was tapped."
+                                                ^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:907:78: error: unresolved reference 'element' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        val prepared = prepareFreshElement(rec, read, action.element)
+                                                                             ^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:918:71: error: unresolved reference 'credential' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            if (element.reserved != "none" && !action.credential) {
+                                                                      ^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:928:80: error: unresolved reference 'value' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                val landed = hands.typeElement(element, action.value, action.credential)
+                                                                               ^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:928:94: error: unresolved reference 'credential' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                val landed = hands.typeElement(element, action.value, action.credential)
+                                                                                             ^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:943:107: error: unresolved reference 'credential' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                            secretFieldsRedacted = (element.reserved != "none") || action.credential
+                                                                                                          ^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:965:52: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            it.title.equals(action.tab, ignoreCase = true) || it.key == action.tab
+                                                   ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:965:96: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            it.title.equals(action.tab, ignoreCase = true) || it.key == action.tab
+                                                                                               ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:968:85: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            prevStepTargetedError = accountRetry(rec, "tab:${action.tab}")
+                                                                                    ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:969:62: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            if (exhausted(rec, "tab:${action.tab}")) {
+                                                             ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:970:84: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                return settle(rec, OUTCOME_HALTED, "tab \"${action.tab}\" was not present past the retry budget ? halted")
+                                                                                   ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:972:76: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            history.add("step $step: switch tab \"${action.tab}\" ? tab not present on this read")
+                                                                           ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:988:93: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    prevStepTargetedError = accountRetry(rec, "tab:${action.tab}")
+                                                                                            ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:989:70: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    if (exhausted(rec, "tab:${action.tab}")) {
+                                                                     ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:990:105: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                        return settle(rec, OUTCOME_HALTED, "switching to tab \"${action.tab}\" failed past the retry budget ? halted")
+                                                                                                        ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:995:81: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    rec.agentCheckpoint.activeTabTitle = action.tab
+                                                                                ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:999:89: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                    history.add("step $step: switched to tab \"${action.tab}\" (${prepared.note})")
+                                                                                        ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1039:44: error: unresolved reference 'tab' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        val title = action.tab.ifBlank {
+                                           ^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1039:48: error: cannot infer type for type parameter 'C'. Specify it explicitly.
+                        val title = action.tab.ifBlank {
+                                               ^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1039:48: error: cannot infer type for type parameter 'R'. Specify it explicitly.
+                        val title = action.tab.ifBlank {
+                                               ^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1085:73: error: unresolved reference 'element' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            rec.agentCheckpoint.lastElementKey = action.element
+                                                                        ^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1094:36: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            action.displayName, action.expectedBytes, action.expectedSha256
+                                   ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1094:56: error: unresolved reference 'expectedBytes' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            action.displayName, action.expectedBytes, action.expectedSha256
+                                                       ^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1094:78: error: unresolved reference 'expectedSha256' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            action.displayName, action.expectedBytes, action.expectedSha256
+                                                                             ^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1096:67: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        rec.agentCheckpoint.downloadName = action.displayName
+                                                                  ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1102:80: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            e.clickable && (e.words().any { it.contains(action.displayName, ignoreCase = true) } ||
+                                                                               ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1115:106: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                return settle(rec, OUTCOME_BLOCKED, "the download control for \"${action.displayName}\" could not be tapped ? no download was claimed")
+                                                                                                         ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1133:74: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            history.add("step $step: download \"${action.displayName}\" verified where the job expects it (${observation.bytes ?: -1} bytes)")
+                                                                         ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1135:93: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            return settle(rec, OUTCOME_BLOCKED, "the download of \"${action.displayName}\" failed: ${observation.detail}")
+                                                                                            ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1139:61: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                "the download of \"${action.displayName}\" could not be verified where the job expects it (${observation.state}: ${observation.detail}) ? it was not claimed as landed"
+                                                            ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1145:78: error: unresolved reference 'target' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                        val prepared = prepareFreshElement(rec, read, action.target)
+                                                                             ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1154:69: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            rec.agentCheckpoint.uploadName = action.displayName
+                                                                    ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1162:64: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            if (!transfers.chooseUpload(action.displayName)) {
+                                                               ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1164:112: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                return settle(rec, OUTCOME_BLOCKED, "the file picker did not choose \"${action.displayName}\" ? the upload was not claimed")
+                                                                                                               ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1168:126: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                return settle(rec, OUTCOME_BLOCKED, "the page could not be re-read after choosing \"${action.displayName}\" ? the upload was not claimed")
+                                                                                                                             ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1171:103: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            if (!NovaAgentBrowser.uploadLanded(NovaAgentBrowser.pageOf(after), action.displayName)) {
+                                                                                                      ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1173:81: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                                return settle(rec, OUTCOME_BLOCKED, "\"${action.displayName}\" did not land on the page after the picker ? the upload was not claimed")
+                                                                                ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1177:72: error: unresolved reference 'displayName' on receiver of type 'NovaBrowserJob.PlannedAction'.
+                            history.add("step $step: upload \"${action.displayName}\" landed on the page (${prepared.note})")
+                                                                       ^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaBrowserJob.kt:1182:65: error: argument type mismatch: actual type is 'NovaBrowserJob.PlannedAction', but 'NovaBrowserJob.PlannedAction.Commit' was expected.
+                        val result = runCommit(rec, step, read, action)
+                                                                ^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaChat.kt:8314:38: error: unresolved reference 'NovaCodeDisplayPolicy'.
+        extra.put("sourceRequested", NovaCodeDisplayPolicy.explicitlyRequestsCode(ctx.userText) || NovaCodeDisplayPolicy.explicitlyRequestsDiff(ctx.userText))
+                                     ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaChat.kt:8314:100: error: unresolved reference 'NovaCodeDisplayPolicy'.
+        extra.put("sourceRequested", NovaCodeDisplayPolicy.explicitlyRequestsCode(ctx.userText) || NovaCodeDisplayPolicy.explicitlyRequestsDiff(ctx.userText))
+                                                                                                   ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaChat.kt:8315:37: error: unresolved reference 'NovaCodeDisplayPolicy'.
+        extra.put("diffsRequested", NovaCodeDisplayPolicy.explicitlyRequestsDiff(ctx.userText))
+                                    ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:5420:42: error: unresolved reference 'NovaCodeDisplayPolicy'.
+            val spanned = NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))
+                                         ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:5508:21: error: unresolved reference 'NovaCodeDisplayPolicy'.
+        val shown = NovaCodeDisplayPolicy.streamingText(
+                    ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:7970:52: error: unresolved reference 'NovaCodeDisplayPolicy'.
+                val streamSpanned = NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:8156:25: error: unresolved reference 'NovaCodeDisplayPolicy'.
+            showDiffs = NovaCodeDisplayPolicy.latestUserAskedForDiff(NovaChat.messages())
+                        ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:9607:56: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+                val allSourceBlocks = if (isRevealMsg) emptyList() else NovaCodeDisplayPolicy.sourceSegments(herFullText)
+                                                       ^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:9607:73: error: unresolved reference 'NovaCodeDisplayPolicy'.
+                val allSourceBlocks = if (isRevealMsg) emptyList() else NovaCodeDisplayPolicy.sourceSegments(herFullText)
+                                                                        ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:9608:75: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+                val herBlocks = if (sourceRequested) allSourceBlocks else emptyList()
+                                                                          ^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:9611:36: error: unresolved reference 'NovaCodeDisplayPolicy'.
+                    isRevealMsg -> NovaCodeDisplayPolicy.streamingText(
+                                   ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:9614:29: error: unresolved reference 'NovaCodeDisplayPolicy'.
+                    else -> NovaCodeDisplayPolicy.visibleText(herFullText)
+                            ^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-taskctx-checkout/project/src/com/nova/agent/NovaMainActivity.kt:9780:33: error: method 'iterator()' is ambiguous for this expression. Applicable candidates:
+fun <T> Enumeration<T>.iterator(): Iterator<T>
+fun <T> Iterator<T>.iterator(): Iterator<T>
+fun <K, V> Map<out K, V>.iterator(): Iterator<Map.Entry<K, V>>
+fun <K, V> MutableMap<K, V>.iterator(): MutableIterator<MutableMap.MutableEntry<K, V>>
+fun CharSequence.iterator(): CharIterator
+fun BufferedInputStream.iterator(): ByteIterator
+                    for (seg in herBlocks) {
+                                ^^^^^^^^^
