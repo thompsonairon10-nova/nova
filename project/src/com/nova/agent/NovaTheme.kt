@@ -275,6 +275,7 @@ object NovaTheme {
     /** Shared semantic colors and conversions used by UI components. */
     fun iconOnAccent(): Int = Color.WHITE
     fun fromRgb24(rgb: Int): Int = (0xFF000000.toInt() or (rgb and 0x00FFFFFF))
+    fun parseHexColor(value: String): Int = Color.parseColor(value)
     fun withAlpha(color: Int, alpha: Int): Int =
         Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
     fun argb(alpha: Int, red: Int, green: Int, blue: Int): Int =

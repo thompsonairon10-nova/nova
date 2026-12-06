@@ -1441,7 +1441,7 @@ object NovaScreens {
             tile.gravity = Gravity.CENTER
             val tileHex = NovaPanelLogic.tabTileHex(id)
             if (tileHex != null) {
-                tile.background = NovaUi.rounded(android.graphics.Color.parseColor(tileHex), 10, act)
+                tile.background = NovaUi.rounded(NovaTheme.parseHexColor(tileHex), 10, act)
             }
             tile.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 40), NovaUi.dp(act, 40))
             if (rowIcon != null) {
@@ -1575,7 +1575,7 @@ object NovaScreens {
             val tile = LinearLayout(act)
             tile.orientation = LinearLayout.HORIZONTAL
             tile.gravity = Gravity.CENTER
-            tile.background = NovaUi.rounded(android.graphics.Color.parseColor(NovaPanelLogic.LIVE_TILE_HEX), 10, act)
+            tile.background = NovaUi.rounded(NovaTheme.parseHexColor(NovaPanelLogic.LIVE_TILE_HEX), 10, act)
             tile.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 40), NovaUi.dp(act, 40))
             NovaUi.lineIcon(act, "ic_line_phone", 22, NovaTheme.iconOnAccent())?.let { tile.addView(it) }
             r.addView(tile)
