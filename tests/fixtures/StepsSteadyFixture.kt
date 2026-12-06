@@ -30,15 +30,16 @@ import org.json.JSONObject
  *    no spinner can stand in the under-logo slot; the
  *    bubble carries the four words alone.
  *  - PACE: 3000 ms on both clocks.
- *  - ATTACHED: the neck's seat arithmetic joins the
- *    bubble to the WORD of her logo as ONE piece — the
- *    neck's head tucks into the wordmark's baseline
- *    (wordBottomDp, measured on the shipped artwork),
- *    its foot into the bubble's span (his correction
- *    2026-12-06 05:07 EST: "It needs to be attached";
- *    his precision 05:14 EST: "The bubble should
- *    attach to the word nova") — and the neck + glow
- *    views stand in the activity.
+ *  - ATTACHED: the bubble ITSELF is pulled up to the
+ *    WORD of her logo — its seat is the wordmark's
+ *    baseline (wordBottomDp, measured on the shipped
+ *    artwork) less a 2 dp tuck, and NO connector piece
+ *    (no neck, stub or tab) stands anywhere in the
+ *    activity (his correction 2026-12-06 05:07 EST:
+ *    "It needs to be attached"; his precision 05:14
+ *    EST: "The bubble should attach to the word nova";
+ *    his join detail 05:36 EST: no visible connector —
+ *    the bubble's own surface meets the word).
  *  - RESEARCH: the progress section is one of the
  *    steps for the rule — its live line is four words
  *    and its full progress sentence stands in its
@@ -210,21 +211,17 @@ object StepsSteadyFixture {
                 NovaUnderLogo.MIN_HOLD_MS == 3000L)
 
         // ---------- attached: the neck joins bubble to mark ----------
-        check("ATTACH the neck stands 20 wide, its foot tucking 4 into the bubble, its head 2 into the word",
-            NovaUnderLogo.NECK_W_DP == 20 && NovaUnderLogo.NECK_OVERLAP_DP == 4 &&
-                NovaUnderLogo.NECK_WORD_TUCK_DP == 2)
         check("ATTACH the anchor is the word: its baseline inside the frame reads 62",
             NovaUnderLogo.wordBottomDp() == 62)
-        check("ATTACH the seats join as one piece: the neck hangs from the word into the bubble, no gap",
-            NovaUnderLogo.zoneSeatDp(84) == 88 &&
-                NovaUnderLogo.neckSeatDp() == 60 &&
-                NovaUnderLogo.neckSeatDp() < NovaUnderLogo.wordBottomDp() &&
-                NovaUnderLogo.neckHeightDp(84) == 32 &&
-                NovaUnderLogo.neckSeatDp() + NovaUnderLogo.neckHeightDp(84) ==
-                    NovaUnderLogo.zoneSeatDp(84) + NovaUnderLogo.NECK_OVERLAP_DP)
-        check("PIN the activity builds the neck at the seam's seat",
-            mainSrc.contains("underLogoNeck") &&
-                mainSrc.contains("NovaUnderLogo.neckSeatDp()"))
+        check("ATTACH the bubble itself is pulled up to the word: its seat is the baseline less the 2 dp tuck",
+            NovaUnderLogo.ZONE_WORD_TUCK_DP == 2 &&
+                NovaUnderLogo.zoneSeatDp() == 60 &&
+                NovaUnderLogo.zoneSeatDp() < NovaUnderLogo.wordBottomDp() &&
+                NovaUnderLogo.zoneSeatDp() < 84)
+        check("PIN no connector piece exists in the activity (no neck, no stub, no tab)",
+            !mainSrc.contains("underLogoNeck") && !mainSrc.contains("NECK_"))
+        check("PIN the activity seats the bubble itself at the seam's seat",
+            mainSrc.contains("NovaUnderLogo.zoneSeatDp()"))
         check("PIN the activity builds the glow beside the zone",
             mainSrc.contains("underLogoGlow") &&
                 mainSrc.contains("GradientDrawable.RADIAL_GRADIENT"))

@@ -511,13 +511,13 @@ class NovaMainActivity : Activity() {
     private var underLogoIconHost: FrameLayout? = null
     private var underLogoLine: TextView? = null
     /** vc233 §STEPS-ATTACHED (owner, 2026-12-06 — build
-     *  141): the NECK joining the zone's bubble to the
-     *  mark (NovaUnderLogo's seat arithmetic) and the
-     *  mark's GLOW spilling over it onto the bubble —
-     *  root children beside the zone, standing exactly
-     *  while it stands and going with it. Only the steps
-     *  attach; nothing else wears them. */
-    private var underLogoNeck: View? = null
+     *  141): the logo's GLOW — a soft light field behind
+     *  the joined assembly (bubble pulled up to the
+     *  word's baseline; no connector piece), spilling
+     *  across the join onto the bubble. A root child
+     *  beside the zone, standing exactly while it stands
+     *  and going with it. Only the steps attach; nothing
+     *  else wears it. */
     private var underLogoGlow: View? = null
     private var underLogoShownText: String = ""
     private var underLogoShownIcon: String = ""
@@ -3709,24 +3709,22 @@ class NovaMainActivity : Activity() {
         underLogoLine = zoneLine
         // vc233 §STEPS-ATTACHED (owner, 2026-12-06 —
         // build 141; his precision the same morning: "The
-        // bubble should attach to the word nova"): the
-        // GLOW and the NECK, built beside the zone and
-        // added to the root BEFORE it, so the standing
-        // order is glow behind, neck over it, the bubble
-        // in front. The glow is the logo's own colour
-        // (NovaTheme's logo cycle head) as a soft radial
-        // wash centred on the neck's head, wide enough to
-        // spill across the whole join onto the bubble's
-        // top edge; the neck is the bubble's own dress
-        // (surfaceAlt fill, hairline edge, square) at
-        // NovaUnderLogo's seat — its head tucked into the
-        // WORD's baseline (wordBottomDp — the lettering's
-        // bottom inside the artwork, not the emblem
-        // frame's bottom), its foot tucked into the
-        // bubble's span behind its face: one silhouette,
-        // emblem → word → neck → bubble. Both built GONE;
-        // tickChrome stands them with the zone and clears
-        // them with it.
+        // bubble should attach to the word nova"; his join
+        // detail: NO connector piece): the GLOW, built
+        // beside the zone and added to the root BEFORE it,
+        // so the standing order is the glow behind, the
+        // bubble in front. The glow is the logo's own
+        // colour (NovaTheme's logo cycle head) as a soft
+        // radial wash centred on the join, wide enough to
+        // spill across it onto the bubble's top edge — a
+        // light field, not a piece of the joinery. THERE
+        // IS NO NECK: the bubble itself is pulled up to
+        // NovaUnderLogo's seat (zoneSeatDp — the word's
+        // baseline less the tuck), so the bubble's own top
+        // edge meets the WORD's baseline directly: one
+        // continuous surface, emblem → word → bubble.
+        // Built GONE; tickChrome stands it with the zone
+        // and clears it with it.
         val glow = View(this)
         val cycleHead = NovaTheme.LOGO_CYCLE.first()
         val glowDrawable = android.graphics.drawable.GradientDrawable()
@@ -3744,19 +3742,9 @@ class NovaMainActivity : Activity() {
         glow.visibility = View.GONE
         val glowLp = FrameLayout.LayoutParams(NovaUi.dp(this, 300), NovaUi.dp(this, 170))
         glowLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        glowLp.topMargin = NovaUi.dp(this, NovaUnderLogo.neckSeatDp()) - NovaUi.dp(this, 62)
+        glowLp.topMargin = NovaUi.dp(this, NovaUnderLogo.zoneSeatDp()) - NovaUi.dp(this, 62)
         root.addView(glow, glowLp)
         underLogoGlow = glow
-        val neck = View(this)
-        neck.background = NovaUi.rounded(NovaTheme.surfaceAlt(), 0, this, NovaTheme.hairline())
-        neck.visibility = View.GONE
-        val neckLp = FrameLayout.LayoutParams(
-            NovaUi.dp(this, NovaUnderLogo.NECK_W_DP), NovaUi.dp(this, NovaUnderLogo.neckHeightDp(84))
-        )
-        neckLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        neckLp.topMargin = NovaUi.dp(this, NovaUnderLogo.neckSeatDp())
-        root.addView(neck, neckLp)
-        underLogoNeck = neck
         val zoneLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         zoneLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         // vc131 freeze reconciliation: the seat's first
@@ -3767,9 +3755,9 @@ class NovaMainActivity : Activity() {
         // known (the mark stands in the bar now, not at
         // the old 52dp float). vc233 §STEPS-ATTACHED: the
         // figure itself now comes from NovaUnderLogo's
-        // seat seam (zoneSeatDp), the one arithmetic the
-        // neck's seat derives from.
-        zoneLp.topMargin = NovaUi.dp(this, NovaUnderLogo.zoneSeatDp(84))
+        // seat seam (zoneSeatDp) — the bubble pulled up to
+        // the word's baseline, no connector between them.
+        zoneLp.topMargin = NovaUi.dp(this, NovaUnderLogo.zoneSeatDp())
         root.addView(zone, zoneLp)
         // STEP LIST (step-list lane, 2026-11-29 — owner: "I
         // want the full list"; form = his screenshot of the
@@ -4136,33 +4124,25 @@ class NovaMainActivity : Activity() {
         underLogoZone?.let { zone ->
             val lp = zone.layoutParams as? FrameLayout.LayoutParams
             if (lp != null) {
-                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.zoneSeatDp(84))
+                // vc233 §STEPS-ATTACHED: the seat is the
+                // word's baseline (NovaUnderLogo's seam),
+                // refreshed here where the inset is known —
+                // the bubble stays joined to the word at
+                // every inset.
+                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.zoneSeatDp())
                 if (lp.topMargin != seat) {
                     lp.topMargin = seat
                     zone.layoutParams = lp
                 }
             }
         }
-        // vc233 §STEPS-ATTACHED: the neck and the glow
-        // re-seat with the zone on the same inset — the
-        // neck from NovaUnderLogo's seat seam (its top at
-        // the mark's bottom edge at every inset), the
-        // glow centred on the same joint (its build seat
-        // less the same 62dp rise).
-        underLogoNeck?.let { neck ->
-            val lp = neck.layoutParams as? FrameLayout.LayoutParams
-            if (lp != null) {
-                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.neckSeatDp())
-                if (lp.topMargin != seat) {
-                    lp.topMargin = seat
-                    neck.layoutParams = lp
-                }
-            }
-        }
+        // vc233 §STEPS-ATTACHED: the glow re-seats with
+        // the zone on the same inset, centred on the same
+        // join (the zone's seat less the same 62dp rise).
         underLogoGlow?.let { glow ->
             val lp = glow.layoutParams as? FrameLayout.LayoutParams
             if (lp != null) {
-                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.neckSeatDp()) -
+                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.zoneSeatDp()) -
                     NovaUi.dp(this, 62)
                 if (lp.topMargin != seat) {
                     lp.topMargin = seat
@@ -4748,10 +4728,9 @@ class NovaMainActivity : Activity() {
                 // stamps reset with the clear, so the next
                 // step's line shows at once when work resumes.
                 if (zone.visibility != View.GONE) zone.visibility = View.GONE
-                // vc233 §STEPS-ATTACHED: the neck and the
-                // glow go with the zone — the join exists
-                // only while the bubble stands.
-                underLogoNeck?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
+                // vc233 §STEPS-ATTACHED: the glow goes with
+                // the zone — the join exists only while the
+                // bubble stands.
                 underLogoGlow?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
                 // Keep the logo clearance while the work
                 // bubble is hidden; its visibility does not
@@ -4860,24 +4839,22 @@ class NovaMainActivity : Activity() {
                 }
                 if (zone.visibility != View.VISIBLE) {
                     zone.visibility = View.VISIBLE
-                    // vc233 §STEPS-ATTACHED: the glow and
-                    // the neck stand with the zone, in
-                    // standing order — glow behind, neck
-                    // over it, the bubble in front.
+                    // vc233 §STEPS-ATTACHED: the glow
+                    // stands with the zone — glow behind,
+                    // the bubble in front of it, joined to
+                    // the word above.
                     underLogoGlow?.let { if (it.visibility != View.VISIBLE) it.visibility = View.VISIBLE }
-                    underLogoNeck?.let { if (it.visibility != View.VISIBLE) it.visibility = View.VISIBLE }
                     // vc215 (the 122 clipping defect): the
                     // zone stands IN FRONT — brought to the
                     // root's front as it shows, so no root
                     // child seated after it can paint over
-                    // the line. vc233: the glow and the neck
-                    // come forward in the same pass, in
-                    // their order, so the join paints whole
+                    // the line. vc233: the glow comes
+                    // forward in the same pass, just behind
+                    // the bubble, so the join paints whole
                     // and the bubble still fronts it.
                     val rootGroup = zone.parent as? ViewGroup
                     if (rootGroup != null) {
                         underLogoGlow?.let { rootGroup.bringChildToFront(it) }
-                        underLogoNeck?.let { rootGroup.bringChildToFront(it) }
                         rootGroup.bringChildToFront(zone)
                     }
                 }
@@ -6005,11 +5982,10 @@ class NovaMainActivity : Activity() {
         // is untouched: the chrome tick restores it exactly
         // as it stood when the drawer closes.
         underLogoZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
-        // vc233 §STEPS-ATTACHED: the neck and the glow
-        // stand down with the zone (the same no-flash
-        // stand-down; tickChrome restores all three
-        // together when the drawer closes).
-        underLogoNeck?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
+        // vc233 §STEPS-ATTACHED: the glow stands down
+        // with the zone (the same no-flash stand-down;
+        // tickChrome restores both together when the
+        // drawer closes).
         underLogoGlow?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
         NovaScreens.chatsList(this, drawer)
         // BUILD 33 §MOTIONSITES (leg D): the drawer's rows
