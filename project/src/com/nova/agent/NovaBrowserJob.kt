@@ -685,45 +685,45 @@ object NovaBrowserJob {
 
                 when (plannedAction) {
                     is PlannedAction.Done ->
-                        return settle(rec, OUTCOME_DONE, action.summary)
+                        return settle(rec, OUTCOME_DONE, plannedAction.summary)
 
                     is PlannedAction.Blocked ->
-                        return settle(rec, OUTCOME_BLOCKED, action.reason)
+                        return settle(rec, OUTCOME_BLOCKED, plannedAction.reason)
 
                     is PlannedAction.NeedInput -> {
-                        val r = parkForInput(rec, step, action.challengeType, action.question, read.surface)
+                        val r = parkForInput(rec, step, plannedAction.challengeType, plannedAction.question, read.surface)
                             ?: return settle(
                                 rec, OUTCOME_HALTED,
-                                "parked for ${action.challengeType} past its bound — the job settled honestly; nothing further was touched"
+                                "parked for ${plannedAction.challengeType} past its bound — the job settled honestly; nothing further was touched"
                             )
                         read = r
                         prevStepTargetedError = false
                     }
 
                     is PlannedAction.WaitFor -> {
-                        val found = waitFor(read, action)
+                        val found = waitFor(read, plannedAction)
                         if (found != null) {
                             read = found
                             prevStepTargetedError = false
-                            history.add("step $step: waited for \"${action.text}\" — it appeared")
+                            history.add("step $step: waited for \"${plannedAction.text}\" — it appeared")
                         } else {
-                            prevStepTargetedError = accountRetry(rec, "wait:${action.text}")
-                            if (prevStepTargetedError && exhausted(rec, "wait:${action.text}")) {
-                                return settle(rec, OUTCOME_HALTED, "waited for \"${action.text}\" past the retry budget — halted")
+                            prevStepTargetedError = accountRetry(rec, "wait:${plannedAction.text}")
+                            if (prevStepTargetedError && exhausted(rec, "wait:${plannedAction.text}")) {
+                                return settle(rec, OUTCOME_HALTED, "waited for \"${plannedAction.text}\" past the retry budget — halted")
                             }
-                            history.add("step $step: waited for \"${action.text}\" — not yet visible")
+                            history.add("step $step: waited for \"${plannedAction.text}\" — not yet visible")
                         }
                     }
 
                     is PlannedAction.Fill -> {
-                        val target = resolve(read, action.target)
+                        val target = resolve(read, plannedAction.target)
                         if (target == null) {
-                            prevStepTargetedError = accountRetry(rec, action.target)
-                            if (exhausted(rec, action.target)) {
-                                return settle(rec, OUTCOME_HALTED, "field \"${action.target}\" stayed unresolvable past the retry budget — halted")
+                            prevStepTargetedError = accountRetry(rec, plannedAction.target)
+                            if (exhausted(rec, plannedAction.target)) {
+                                return settle(rec, OUTCOME_HALTED, "field \"${plannedAction.target}\" stayed unresolvable past the retry budget — halted")
                             }
-                            history.add("step $step: fill \"${action.target}\" — target not resolvable on this read")
-                        } else if (target.reserved != "none" && !action.credential) {
+                            history.add("step $step: fill \"${plannedAction.target}\" — target not resolvable on this read")
+                        } else if (target.reserved != "none" && !plannedAction.credential) {
                             // A reserved field is only ever filled
                             // through the credential door (a value
                             // from his store, his inbox, or his
@@ -734,40 +734,40 @@ object NovaBrowserJob {
                             prevStepTargetedError = false
                         } else {
                             val before = read
-                            val landed = hands.type(target, action.value, action.credential)
+                            val landed = hands.type(target, plannedAction.value, plannedAction.credential)
                             val after = hands.read()
                             if (!landed || after == null) {
-                                prevStepTargetedError = accountRetry(rec, action.target)
-                                if (exhausted(rec, action.target)) {
-                                    return settle(rec, OUTCOME_HALTED, "filling \"${action.target}\" failed past the retry budget — halted")
+                                prevStepTargetedError = accountRetry(rec, plannedAction.target)
+                                if (exhausted(rec, plannedAction.target)) {
+                                    return settle(rec, OUTCOME_HALTED, "filling \"${plannedAction.target}\" failed past the retry budget — halted")
                                 }
                                 if (after != null) read = after
-                                history.add("step $step: fill \"${action.target}\" did not land")
+                                history.add("step $step: fill \"${plannedAction.target}\" did not land")
                             } else {
                                 val v = verdict(before, after, target)
                                 audit(
                                     NovaSlot65Audit.formFieldsPopulated(
                                         rec.jobId, step, after.surface,
-                                        listOf(target.label.ifBlank { action.target }),
-                                        secretFieldsRedacted = (target.reserved != "none") || action.credential
+                                        listOf(target.label.ifBlank { plannedAction.target }),
+                                        secretFieldsRedacted = (target.reserved != "none") || plannedAction.credential
                                     )
                                 )
                                 if (v.madeProgress) {
                                     audit(NovaSlot65Audit.browserStepExecuted(rec.jobId, step, "fill", after.surface, verified = true))
                                 }
-                                prevStepTargetedError = accountStep(rec, action.target, v)
-                                if (prevStepTargetedError && exhausted(rec, action.target)) {
-                                    return settle(rec, OUTCOME_HALTED, "field \"${action.target}\" kept failing past the retry budget (${rec.fieldRetries[action.target]} attempts) — halted")
+                                prevStepTargetedError = accountStep(rec, plannedAction.target, v)
+                                if (prevStepTargetedError && exhausted(rec, plannedAction.target)) {
+                                    return settle(rec, OUTCOME_HALTED, "field \"${plannedAction.target}\" kept failing past the retry budget (${rec.fieldRetries[plannedAction.target]} attempts) — halted")
                                 }
                                 read = after
-                                history.add("step $step: filled \"${action.target}\" (progress=${v.madeProgress})")
+                                history.add("step $step: filled \"${plannedAction.target}\" (progress=${v.madeProgress})")
                             }
                         }
                     }
 
                     is PlannedAction.Tap, is PlannedAction.Select -> {
-                        val name = if (action is PlannedAction.Tap) action.target else (action as PlannedAction.Select).target
-                        val word = if (action is PlannedAction.Tap) "tap" else "select"
+                        val name = if (plannedAction is PlannedAction.Tap) plannedAction.target else (plannedAction as PlannedAction.Select).target
+                        val word = if (plannedAction is PlannedAction.Tap) "tap" else "select"
                         val target = resolve(read, name)
                         if (target == null) {
                             prevStepTargetedError = accountRetry(rec, name)
@@ -815,20 +815,20 @@ object NovaBrowserJob {
                     is PlannedAction.PickOption -> {
                         val before = read
                         val option = read.fields.firstOrNull {
-                            it.clickable && (it.label.contains(action.text, ignoreCase = true) ||
-                                it.text.contains(action.text, ignoreCase = true))
+                            it.clickable && (it.label.contains(plannedAction.text, ignoreCase = true) ||
+                                it.text.contains(plannedAction.text, ignoreCase = true))
                         }
                         if (option == null) {
-                            prevStepTargetedError = accountRetry(rec, "option:${action.text}")
-                            if (exhausted(rec, "option:${action.text}")) {
-                                return settle(rec, OUTCOME_HALTED, "option \"${action.text}\" never appeared past the retry budget — halted")
+                            prevStepTargetedError = accountRetry(rec, "option:${plannedAction.text}")
+                            if (exhausted(rec, "option:${plannedAction.text}")) {
+                                return settle(rec, OUTCOME_HALTED, "option \"${plannedAction.text}\" never appeared past the retry budget — halted")
                             }
-                            history.add("step $step: pick \"${action.text}\" — not among the open options")
+                            history.add("step $step: pick \"${plannedAction.text}\" — not among the open options")
                         } else {
                             hands.tap(option)
                             val after = hands.read()
                             if (after == null) {
-                                prevStepTargetedError = accountRetry(rec, "option:${action.text}")
+                                prevStepTargetedError = accountRetry(rec, "option:${plannedAction.text}")
                             } else {
                                 // Widget discipline: the pick
                                 // verifies only when the popup
@@ -838,22 +838,22 @@ object NovaBrowserJob {
                                 val landedPick = popupClosed || v.madeProgress
                                 if (landedPick) {
                                     audit(NovaSlot65Audit.browserStepExecuted(rec.jobId, step, "pick", after.surface, verified = true))
-                                    rec.fieldRetries.remove("option:${action.text}")
+                                    rec.fieldRetries.remove("option:${plannedAction.text}")
                                     prevStepTargetedError = false
                                 } else {
-                                    prevStepTargetedError = accountRetry(rec, "option:${action.text}")
-                                    if (exhausted(rec, "option:${action.text}")) {
-                                        return settle(rec, OUTCOME_HALTED, "picking \"${action.text}\" did not land past the retry budget — halted")
+                                    prevStepTargetedError = accountRetry(rec, "option:${plannedAction.text}")
+                                    if (exhausted(rec, "option:${plannedAction.text}")) {
+                                        return settle(rec, OUTCOME_HALTED, "picking \"${plannedAction.text}\" did not land past the retry budget — halted")
                                     }
                                 }
                                 read = after
-                                history.add("step $step: picked \"${action.text}\" (landed=$landedPick)")
+                                history.add("step $step: picked \"${plannedAction.text}\" (landed=$landedPick)")
                             }
                         }
                     }
 
                     is PlannedAction.ElementTap -> {
-                        val prepared = prepareFreshElement(rec, read, action.element)
+                        val prepared = prepareFreshElement(rec, read, plannedAction.element)
                         if (prepared.wall != null) {
                             return settle(rec, OUTCOME_BLOCKED, prepared.wall)
                         }
@@ -873,7 +873,7 @@ object NovaBrowserJob {
                             ) {
                                 return settle(
                                     rec, OUTCOME_BLOCKED,
-                                    "\"${action.element}\" commits an order — an element tap never fires it; the commit must be staged so the approval binding runs first. Nothing was tapped."
+                                    "\"${plannedAction.element}\" commits an order — an element tap never fires it; the commit must be staged so the approval binding runs first. Nothing was tapped."
                                 )
                             }
                             val before = read
@@ -904,7 +904,7 @@ object NovaBrowserJob {
                     }
 
                     is PlannedAction.ElementFill -> {
-                        val prepared = prepareFreshElement(rec, read, action.element)
+                        val prepared = prepareFreshElement(rec, read, plannedAction.element)
                         if (prepared.wall != null) {
                             return settle(rec, OUTCOME_BLOCKED, prepared.wall)
                         }
@@ -915,7 +915,7 @@ object NovaBrowserJob {
                         } else {
                             val element = prepared.element
                             read = prepared.read
-                            if (element.reserved != "none" && !action.credential) {
+                            if (element.reserved != "none" && !plannedAction.credential) {
                                 val r = parkForInput(
                                     rec, step, "field",
                                     "The field \"${element.label}\" is a protected field — it needs a value from you or your saved entries.",
@@ -925,7 +925,7 @@ object NovaBrowserJob {
                                 prevStepTargetedError = false
                             } else {
                                 val before = read
-                                val landed = hands.typeElement(element, action.value, action.credential)
+                                val landed = hands.typeElement(element, plannedAction.value, plannedAction.credential)
                                 val after = hands.read()
                                 if (!landed || after == null) {
                                     prevStepTargetedError = accountRetry(rec, element.key)
@@ -940,7 +940,7 @@ object NovaBrowserJob {
                                         NovaSlot65Audit.formFieldsPopulated(
                                             rec.jobId, step, after.surface,
                                             listOf(element.label.ifBlank { element.key }),
-                                            secretFieldsRedacted = (element.reserved != "none") || action.credential
+                                            secretFieldsRedacted = (element.reserved != "none") || plannedAction.credential
                                         )
                                     )
                                     if (v.madeProgress) {
@@ -962,14 +962,14 @@ object NovaBrowserJob {
                     is PlannedAction.SwitchTab -> {
                         val beforePage = NovaAgentBrowser.pageOf(read)
                         val tab = beforePage.tabs.firstOrNull {
-                            it.title.equals(action.tab, ignoreCase = true) || it.key == action.tab
+                            it.title.equals(plannedAction.tab, ignoreCase = true) || it.key == plannedAction.tab
                         }
                         if (tab == null) {
-                            prevStepTargetedError = accountRetry(rec, "tab:${action.tab}")
-                            if (exhausted(rec, "tab:${action.tab}")) {
-                                return settle(rec, OUTCOME_HALTED, "tab \"${action.tab}\" was not present past the retry budget — halted")
+                            prevStepTargetedError = accountRetry(rec, "tab:${plannedAction.tab}")
+                            if (exhausted(rec, "tab:${plannedAction.tab}")) {
+                                return settle(rec, OUTCOME_HALTED, "tab \"${plannedAction.tab}\" was not present past the retry budget — halted")
                             }
-                            history.add("step $step: switch tab \"${action.tab}\" — tab not present on this read")
+                            history.add("step $step: switch tab \"${plannedAction.tab}\" — tab not present on this read")
                         } else if (tab.active) {
                             rec.agentCheckpoint.activeTabTitle = tab.title
                             prevStepTargetedError = false
@@ -985,18 +985,18 @@ object NovaBrowserJob {
                                 val landed = hands.tapElement(prepared.element)
                                 val after = hands.read()
                                 if (!landed || after == null) {
-                                    prevStepTargetedError = accountRetry(rec, "tab:${action.tab}")
-                                    if (exhausted(rec, "tab:${action.tab}")) {
-                                        return settle(rec, OUTCOME_HALTED, "switching to tab \"${action.tab}\" failed past the retry budget — halted")
+                                    prevStepTargetedError = accountRetry(rec, "tab:${plannedAction.tab}")
+                                    if (exhausted(rec, "tab:${plannedAction.tab}")) {
+                                        return settle(rec, OUTCOME_HALTED, "switching to tab \"${plannedAction.tab}\" failed past the retry budget — halted")
                                     }
                                     if (after != null) read = after
                                 } else {
                                     read = after
-                                    rec.agentCheckpoint.activeTabTitle = action.tab
+                                    rec.agentCheckpoint.activeTabTitle = plannedAction.tab
                                     rec.agentCheckpoint.lastElementKey = prepared.element.key
                                     rec.agentCheckpoint.lastAction = "switch_tab"
                                     prevStepTargetedError = false
-                                    history.add("step $step: switched to tab \"${action.tab}\" (${prepared.note})")
+                                    history.add("step $step: switched to tab \"${plannedAction.tab}\" (${prepared.note})")
                                 }
                             }
                         }
@@ -1036,7 +1036,7 @@ object NovaBrowserJob {
 
                     is PlannedAction.CloseTab -> {
                         val page = NovaAgentBrowser.pageOf(read)
-                        val title = action.tab.ifBlank {
+                        val title = plannedAction.tab.ifBlank {
                             page.tabs.firstOrNull { it.active }?.title ?: page.tabs.firstOrNull()?.title ?: ""
                         }
                         val control = NovaAgentBrowser.closeControlFor(page, title)
@@ -1082,7 +1082,7 @@ object NovaBrowserJob {
                         } else {
                             read = after
                             rec.agentCheckpoint.lastAction = "scroll"
-                            rec.agentCheckpoint.lastElementKey = action.element
+                            rec.agentCheckpoint.lastElementKey = plannedAction.element
                             prevStepTargetedError = false
                             history.add("step $step: scrolled the page")
                         }
@@ -1091,15 +1091,15 @@ object NovaBrowserJob {
                     is PlannedAction.Download -> {
                         val expectation = NovaAgentBrowser.TransferExpectation(
                             NovaAgentBrowser.TransferKind.DOWNLOAD,
-                            action.displayName, action.expectedBytes, action.expectedSha256
+                            plannedAction.displayName, plannedAction.expectedBytes, plannedAction.expectedSha256
                         )
-                        rec.agentCheckpoint.downloadName = action.displayName
+                        rec.agentCheckpoint.downloadName = plannedAction.displayName
                         rec.agentCheckpoint.downloadState = NovaAgentBrowser.TransferState.IN_PROGRESS.name
                         rec.agentCheckpoint.lastAction = "download"
                         saveRecord(rec)
                         val page = NovaAgentBrowser.pageOf(read)
                         val control = page.elements.firstOrNull { e ->
-                            e.clickable && (e.words().any { it.contains(action.displayName, ignoreCase = true) } ||
+                            e.clickable && (e.words().any { it.contains(plannedAction.displayName, ignoreCase = true) } ||
                                 e.words().any { it.contains("download", ignoreCase = true) })
                         }
                         if (control != null) {
@@ -1112,7 +1112,7 @@ object NovaBrowserJob {
                                 continue
                             }
                             if (!hands.tapElement(prepared.element)) {
-                                return settle(rec, OUTCOME_BLOCKED, "the download control for \"${action.displayName}\" could not be tapped — no download was claimed")
+                                return settle(rec, OUTCOME_BLOCKED, "the download control for \"${plannedAction.displayName}\" could not be tapped — no download was claimed")
                             }
                             hands.read()?.let { read = it }
                         }
@@ -1130,19 +1130,19 @@ object NovaBrowserJob {
                             rec.agentCheckpoint.downloadState = NovaAgentBrowser.TransferState.COMPLETE.name
                             rec.agentCheckpoint.lastElementKey = control?.key ?: ""
                             prevStepTargetedError = false
-                            history.add("step $step: download \"${action.displayName}\" verified where the job expects it (${observation.bytes ?: -1} bytes)")
+                            history.add("step $step: download \"${plannedAction.displayName}\" verified where the job expects it (${observation.bytes ?: -1} bytes)")
                         } else if (observation.state == NovaAgentBrowser.TransferState.FAILED) {
-                            return settle(rec, OUTCOME_BLOCKED, "the download of \"${action.displayName}\" failed: ${observation.detail}")
+                            return settle(rec, OUTCOME_BLOCKED, "the download of \"${plannedAction.displayName}\" failed: ${observation.detail}")
                         } else {
                             return settle(
                                 rec, OUTCOME_BLOCKED,
-                                "the download of \"${action.displayName}\" could not be verified where the job expects it (${observation.state}: ${observation.detail}) — it was not claimed as landed"
+                                "the download of \"${plannedAction.displayName}\" could not be verified where the job expects it (${observation.state}: ${observation.detail}) — it was not claimed as landed"
                             )
                         }
                     }
 
                     is PlannedAction.Upload -> {
-                        val prepared = prepareFreshElement(rec, read, action.target)
+                        val prepared = prepareFreshElement(rec, read, plannedAction.target)
                         if (prepared.wall != null) return settle(rec, OUTCOME_BLOCKED, prepared.wall)
                         if (prepared.element == null) {
                             read = prepared.read
@@ -1151,7 +1151,7 @@ object NovaBrowserJob {
                         } else {
                             val element = prepared.element
                             read = prepared.read
-                            rec.agentCheckpoint.uploadName = action.displayName
+                            rec.agentCheckpoint.uploadName = plannedAction.displayName
                             rec.agentCheckpoint.uploadState = NovaAgentBrowser.TransferState.IN_PROGRESS.name
                             rec.agentCheckpoint.lastElementKey = element.key
                             rec.agentCheckpoint.lastAction = "upload"
@@ -1159,27 +1159,27 @@ object NovaBrowserJob {
                             if (!hands.tapElement(element)) {
                                 return settle(rec, OUTCOME_BLOCKED, "the upload control \"${element.key}\" could not be tapped — no file was chosen")
                             }
-                            if (!transfers.chooseUpload(action.displayName)) {
+                            if (!transfers.chooseUpload(plannedAction.displayName)) {
                                 rec.agentCheckpoint.uploadState = NovaAgentBrowser.TransferState.FAILED.name
-                                return settle(rec, OUTCOME_BLOCKED, "the file picker did not choose \"${action.displayName}\" — the upload was not claimed")
+                                return settle(rec, OUTCOME_BLOCKED, "the file picker did not choose \"${plannedAction.displayName}\" — the upload was not claimed")
                             }
                             val after = hands.read()
                             if (after == null) {
-                                return settle(rec, OUTCOME_BLOCKED, "the page could not be re-read after choosing \"${action.displayName}\" — the upload was not claimed")
+                                return settle(rec, OUTCOME_BLOCKED, "the page could not be re-read after choosing \"${plannedAction.displayName}\" — the upload was not claimed")
                             }
                             read = after
-                            if (!NovaAgentBrowser.uploadLanded(NovaAgentBrowser.pageOf(after), action.displayName)) {
+                            if (!NovaAgentBrowser.uploadLanded(NovaAgentBrowser.pageOf(after), plannedAction.displayName)) {
                                 rec.agentCheckpoint.uploadState = NovaAgentBrowser.TransferState.FAILED.name
-                                return settle(rec, OUTCOME_BLOCKED, "\"${action.displayName}\" did not land on the page after the picker — the upload was not claimed")
+                                return settle(rec, OUTCOME_BLOCKED, "\"${plannedAction.displayName}\" did not land on the page after the picker — the upload was not claimed")
                             }
                             rec.agentCheckpoint.uploadState = NovaAgentBrowser.TransferState.COMPLETE.name
                             prevStepTargetedError = false
-                            history.add("step $step: upload \"${action.displayName}\" landed on the page (${prepared.note})")
+                            history.add("step $step: upload \"${plannedAction.displayName}\" landed on the page (${prepared.note})")
                         }
                     }
 
                     is PlannedAction.Commit -> {
-                        val result = runCommit(rec, step, read, action)
+                        val result = runCommit(rec, step, read, plannedAction)
                         if (result != null) return result
                         // A commit that verified as FAILED_NOT_
                         // CONFIRMED with an explicit surface
