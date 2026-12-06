@@ -86,6 +86,10 @@ object HtmlEngineFixture {
         check("E1 the chat face carries no raw html",
             !face.contains("<html") && !face.contains("<button") && face.contains("counter you asked for"), face)
         check("E1 hasPage agrees", NovaHtmlEngine.hasPage(fenced))
+        val longLead = "The preview is rendered markup only.\n".repeat(5) + "<div id=\"nova-live\"><button>Open</button></div>"
+        check("E1 raw fragment with a long lead renders as a page", NovaHtmlEngine.extractPage(longLead)?.html?.startsWith("<div") == true)
+        check("E1 raw fragment source is absent from settled chat text", !NovaHtmlEngine.visibleText(longLead).contains("<div"))
+        check("E1 streaming source is hidden after a long lead", !NovaHtmlEngine.streamingDisplayText(longLead).contains("<div"))
 
         // ---------- E2: two blocks (the 67 killer) ----------
         val two = "```html\n$page\n```\n\nAnd a second one:\n\n```html\n<html><body><p>other</p></body></html>\n```"

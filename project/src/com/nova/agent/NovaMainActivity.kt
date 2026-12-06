@@ -5417,7 +5417,7 @@ class NovaMainActivity : Activity() {
         var did = false
         val tv = streamingTailView
         if (tv != null && tv.isAttachedToWindow && NovaChat.busy && NovaChat.streamingText.isNotEmpty()) {
-            val spanned = NovaMark.apply(NovaHtmlEngine.streamingDisplayText(NovaChat.streamingText))
+            val spanned = NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))
             tv.text = spanned
             if (spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
                 tv.setLinkTextColor(NovaTheme.linkInk())
@@ -5505,7 +5505,9 @@ class NovaMainActivity : Activity() {
         // attachment check is the honest one.
         if (!tv.isAttachedToWindow) return false
         if (revealTargetId.isEmpty() || !NovaChat.isRevealTarget(revealTargetId)) return false
-        val shown = NovaChat.revealDisplayText(revealTargetId, revealTargetText)
+        val shown = NovaCodeDisplayPolicy.streamingText(
+            NovaChat.revealDisplayText(revealTargetId, revealTargetText)
+        )
         val spanned = NovaMark.apply(shown)
         tv.text = spanned
         if (spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
@@ -7965,7 +7967,7 @@ class NovaMainActivity : Activity() {
                 // (updateLiveTailInPlace) instead of
                 // re-rendering the thread.
                 streamingTailView = streamTv
-                val streamSpanned = NovaMark.apply(NovaHtmlEngine.streamingDisplayText(NovaChat.streamingText))
+                val streamSpanned = NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))
                 streamTv.text = streamSpanned
                 if (streamSpanned.getSpans(0, streamSpanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
                     streamTv.setLinkTextColor(NovaTheme.linkInk())
@@ -8150,7 +8152,8 @@ class NovaMainActivity : Activity() {
             thinkingVersion = thinkingVersion,
             streamVersion = streamVersion,
             diffsVersion = diffsVersion,
-            stepsVersion = stepsVersion
+            stepsVersion = stepsVersion,
+            showDiffs = NovaCodeDisplayPolicy.latestUserAskedForDiff(NovaChat.messages())
         )
     }
 
@@ -8449,6 +8452,7 @@ class NovaMainActivity : Activity() {
     private fun codeBlockView(seg: NovaMark.Seg, host: JSONObject): View {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
+        box.contentDescription = "Code bubble, ${seg.lang ?: "plain text"}"
         box.background = NovaUi.flatPanel(this, 12)
         box.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 7), NovaUi.dp(this, 8), NovaUi.dp(this, 7))
         val head = NovaUi.text(this, seg.lang ?: "code", 11.5f, theme.muted)
@@ -8516,6 +8520,7 @@ class NovaMainActivity : Activity() {
     private fun diffBlockView(stream: NovaLiveDiff.Stream, lines: List<NovaLiveDiff.Line>): View {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
+        box.contentDescription = "Code diff bubble, ${stream.path.substringAfterLast('/')}"
         box.background = NovaUi.flatPanel(this, 12)
         box.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 7), NovaUi.dp(this, 8), NovaUi.dp(this, 7))
         val head = NovaUi.text(this, stream.path.substringAfterLast('/'), 11.5f, theme.muted)
@@ -9597,13 +9602,16 @@ class NovaMainActivity : Activity() {
                 // turns; the gate is what cleans OLD records).
                 val herFullText = NovaChat.displayTextFor(m.optString("text")).first
                 val isRevealMsg = NovaChat.isRevealTarget(m.optString("id"))
-                val herBlocks = if (isRevealMsg) emptyList() else NovaMark.codeBlocks(herFullText)
+                val sourceRequested = m.optBoolean("sourceRequested", false)
+                val diffsRequested = m.optBoolean("diffsRequested", false)
+                val allSourceBlocks = if (isRevealMsg) emptyList() else NovaCodeDisplayPolicy.sourceSegments(herFullText)
+                val herBlocks = if (sourceRequested) allSourceBlocks else emptyList()
                 val herHtmlRider = m.optJSONObject("htmlCard")
                 val herText = when {
-                    herBlocks.isNotEmpty() -> NovaMark.visibleTextExcluding(herFullText) { true }
-                    isRevealMsg -> NovaChat.revealDisplayText(m.optString("id"), herFullText)
-                    NovaHtmlEngine.hasPage(herFullText) -> NovaHtmlEngine.visibleText(herFullText)
-                    else -> NovaChat.revealDisplayText(m.optString("id"), herFullText)
+                    isRevealMsg -> NovaCodeDisplayPolicy.streamingText(
+                        NovaChat.revealDisplayText(m.optString("id"), herFullText)
+                    )
+                    else -> NovaCodeDisplayPolicy.visibleText(herFullText)
                 }
                 // Message colours (owner orders 2026-11-26
                 // 06:43–06:44 EST): her bubble wears HIS pick
@@ -9738,7 +9746,7 @@ class NovaMainActivity : Activity() {
                 // persisted episodes on her message — is
                 // untouched, exactly as vc224 kept it.
                 if (herText.isNotBlank() ||
-                    (herBlocks.isEmpty() && !NovaHtmlEngine.hasPage(herFullText))
+                    (allSourceBlocks.isEmpty() && !NovaHtmlEngine.hasPage(herFullText))
                 ) {
                     // vc217 §FACE-PACKAGE (items 1 + 4): the
                     // width cap rides in both forms; bubbles
@@ -9770,11 +9778,19 @@ class NovaMainActivity : Activity() {
                 val showCard = if (isRevealMsg) herHtmlRider else NovaHtmlCard.riderFor(m)
                 if (!isRevealMsg) {
                     for (seg in herBlocks) {
-                        if (showCard != null && NovaDeliver.isHtmlBlock(seg)) continue
+                        if (showCard != null && NovaDeliver.isHtmlBlock(seg) && !sourceRequested) continue
                         wrap.addView(codeBlockView(seg, m))
                     }
                 }
                 if (showCard != null) wrap.addView(styledCard("preview", NovaHtmlCard.htmlCardView(this, m)))
+                if (diffsRequested) {
+                    val savedDiffs = m.optJSONArray("liveDiffs")
+                    if (savedDiffs != null) for (i in 0 until savedDiffs.length()) {
+                        val record = savedDiffs.optJSONObject(i) ?: continue
+                        val diff = NovaLiveDiff.fromJson(record)
+                        wrap.addView(diffBlockView(diff, diff.lines))
+                    }
+                }
                 val herInstall = m.optJSONObject("installCard")
                 if (herInstall != null) wrap.addView(styledCard("install", NovaCards.installCard(this, herInstall, m.optJSONObject("deliver"))))
                 // vc73 Amendment 9: the finished turn's work

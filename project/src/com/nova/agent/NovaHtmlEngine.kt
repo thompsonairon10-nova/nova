@@ -90,7 +90,7 @@ object NovaHtmlEngine {
         if (text.isBlank()) return null
         val blocks = NovaMark.codeBlocks(text).filter { NovaDeliver.isHtmlBlock(it) }
         if (blocks.isNotEmpty()) return Page(blocks[0].text)
-        val range = rawDocumentRange(text) ?: return null
+        val range = rawDocumentRange(text) ?: rawFragmentRange(text) ?: return null
         return Page(text.substring(range.first, range.last + 1).trim())
     }
 
@@ -110,10 +110,14 @@ object NovaHtmlEngine {
         // the model omitted Markdown fences. Keep its source
         // out of the settled chat bubble; NovaHtmlCard renders
         // the extracted page below it.
-        val raw = rawDocumentRange(text) ?: return text
-        val before = text.substring(0, raw.first).trimEnd()
-        val after = text.substring(raw.last + 1).trimStart()
-        return listOf(before, after).filter { it.isNotEmpty() }.joinToString("\n\n")
+        val rawDocument = rawDocumentRange(text)
+        if (rawDocument != null) {
+            val before = text.substring(0, rawDocument.first).trimEnd()
+            val after = text.substring(rawDocument.last + 1).trimStart()
+            return listOf(before, after).filter { it.isNotEmpty() }.joinToString("\n\n")
+        }
+        val fragment = rawFragmentRange(text) ?: return text
+        return text.substring(0, fragment.first).trimEnd()
     }
 
     /** The live chat text while a page is still arriving.
@@ -127,26 +131,41 @@ object NovaHtmlEngine {
             val prefix = NovaMark.visibleTextExcluding(text) { NovaDeliver.isHtmlBlock(it) }.trim()
             return if (prefix.isEmpty()) "Building your preview…" else "$prefix\n\nBuilding your preview…"
         }
-        // Recognize the opening of common raw HTML documents
-        // as soon as enough of the tag has streamed to identify
-        // it. A small natural-language lead-in is preserved.
-        val marker = Regex("(?i)<!doctype\\s+html\\b|<(?:html|head|body|div|main|section|article)\\b")
-            .find(text) ?: return text
-        val prefix = text.substring(0, marker.range.first)
-        if (prefix.length > 240 || prefix.count { it == '\n' } > 3) return text
-        val lead = prefix.trim()
+        val marker = RAW_HTML_OPEN.find(text)
+        val partial = pendingHtmlTagStart(text)
+        val start = listOfNotNull(marker?.range?.first, partial).minOrNull() ?: return text
+        val lead = text.substring(0, start).trim()
         return if (lead.isEmpty()) "Building your preview…" else "$lead\n\nBuilding your preview…"
     }
 
-    /** A bounded whole-document source range, allowing a short
-     *  natural-language lead-in/outro around an unfenced page. */
+    private val RAW_HTML_OPEN = Regex(
+        "(?i)<!doctype\\s+html\\b|<(?:html|head|body|div|main|section|article|nav|header|footer|button|form|label|input|span|svg|style|script|table|ul|ol|li|p|h[1-6])\\b"
+    )
+    private val HTML_TAG = Regex("(?is)</?[a-z][a-z0-9:-]*(?:\\s[^<>]*?)?/?>")
+
+    private fun pendingHtmlTagStart(text: String): Int? {
+        val start = text.lastIndexOf('<')
+        if (start < 0) return null
+        val partial = text.substring(start + 1)
+        if (partial.isEmpty() || partial.length > 12) return null
+        val tags = listOf("doctype", "html", "head", "body", "div", "main", "section", "article", "nav", "header", "footer", "button", "form", "label", "input", "span", "svg", "style", "script", "table", "ul", "ol", "li", "p")
+        return if (tags.any { it.startsWith(partial, ignoreCase = true) }) start else null
+    }
+
+    /** Whole HTML documents preserve a short lead and outro for the chat bubble. */
     private fun rawDocumentRange(text: String): IntRange? {
         val start = Regex("(?i)<!doctype\\s+html\\b|<html\\b").find(text)?.range?.first ?: return null
-        val lead = text.substring(0, start)
-        if (lead.length > 240 || lead.count { it == '\n' } > 3) return null
         val closeStart = text.indexOf("</html>", start, ignoreCase = true)
         if (closeStart < 0) return null
         return start until (closeStart + "</html>".length)
+    }
+
+    /** Raw HTML fragments are preview content too; a multi-tag check avoids hiding
+     *  a lone inline tag mentioned in ordinary prose. */
+    private fun rawFragmentRange(text: String): IntRange? {
+        val start = RAW_HTML_OPEN.find(text)?.range?.first ?: return null
+        if (HTML_TAG.findAll(text.substring(start)).take(2).count() < 2) return null
+        return start until text.length
     }
 
     /** The one plain line a failed page degrades to. */

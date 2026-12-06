@@ -8308,6 +8308,11 @@ object NovaChat {
         if (steps.length() > 0 || episodes.length() > 0) {
             extra.put("runSettledTs", System.currentTimeMillis())
         }
+        // Source display is per-turn and opt-in: the saved reply
+        // carries the user's explicit request so later renders do not
+        // inherit permission from a different message.
+        extra.put("sourceRequested", NovaCodeDisplayPolicy.explicitlyRequestsCode(ctx.userText) || NovaCodeDisplayPolicy.explicitlyRequestsDiff(ctx.userText))
+        extra.put("diffsRequested", NovaCodeDisplayPolicy.explicitlyRequestsDiff(ctx.userText))
         // vc115: the settle seam's review record rides THIS
         // message (findings / action / residual) — inert data
         // behind the header door with the steps/episodes; the

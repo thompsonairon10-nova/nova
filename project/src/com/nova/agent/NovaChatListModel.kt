@@ -77,7 +77,9 @@ object NovaChatListModel {
          *  0 (the default, and every settled state) emits no
          *  STEPS item. Appended last with a default so the
          *  standing positional constructions keep their shape. */
-        val stepsVersion: Long = 0L
+        val stepsVersion: Long = 0L,
+        /** Diffs are visible only for a turn whose owner explicitly asked. */
+        val showDiffs: Boolean = false
     )
 
     sealed class Op {
@@ -164,8 +166,11 @@ object NovaChatListModel {
         // a different surface, fed by NovaChat
         // .zoneThinkingStepFor — is untouched.
         if (input.streamVersion != 0L) out.add(Item(Kind.STREAM, fixedId(Kind.STREAM), input.streamVersion))
-        // Live code diffs remain in the turn record, but are
-        // not rendered as transcript items.
+        // Source display law: a live diff is a semantic card only
+        // for the turn whose owner explicitly requested a diff.
+        if (input.showDiffs && input.diffsVersion != 0L) {
+            out.add(Item(Kind.DIFFS, fixedId(Kind.DIFFS), input.diffsVersion))
+        }
         return out
     }
 
