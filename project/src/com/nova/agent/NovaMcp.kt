@@ -62,6 +62,11 @@ object NovaMcp {
     /** The store key of record: the standing top-level array. */
     const val STORE_KEY: String = "mcpServers"
 
+    /** Droid's documented same-phone MCP endpoint. Droid must be
+     *  installed and its Agents (MCP) switch enabled first. */
+    const val DROID_SERVER_NAME: String = "Droid phone"
+    const val DROID_MCP_URL: String = "http://127.0.0.1:7071/mcp"
+
     /** The MCP protocol version her initialize offers. */
     const val PROTOCOL_VERSION: String = "2025-03-26"
 

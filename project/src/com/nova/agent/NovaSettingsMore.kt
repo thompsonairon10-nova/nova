@@ -146,6 +146,18 @@ object NovaSettingsMore {
             act, inner,
             "Servers that speak MCP — the open tool protocol. She reads this list on every MCP call, so an edit here lands on her next call. A server needs an http(s) address; a token is optional and is only ever sent to that server as its sign-in."
         )
+        NovaScreens.section(act, inner, "Droid phone control")
+        NovaScreens.bodyText(
+            act, inner,
+            "Connect the Droid app on this same phone as an MCP server. In Droid, turn on Agents (MCP) and copy its MCP key. Then prepare the address below, paste that key as the token, and add the server. Droid's own Accessibility permission must also be enabled before its screen tools can act."
+        )
+        NovaScreens.secondaryButton(act, inner, "Prepare Droid connection") {
+            mcpNameDraft = NovaMcp.DROID_SERVER_NAME
+            mcpUrlDraft = NovaMcp.DROID_MCP_URL
+            mcpTokenDraft = ""
+            mcpStatus = "Droid address filled in. Paste the MCP key from Droid, then add the server."
+            refresh()
+        }
         val servers = NovaMcp.loadServers()
         if (servers.isEmpty()) {
             NovaScreens.mutedText(act, inner, "No MCP servers yet — add one below.")
