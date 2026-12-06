@@ -3708,19 +3708,25 @@ class NovaMainActivity : Activity() {
         underLogoIconHost = zoneIconHost
         underLogoLine = zoneLine
         // vc233 §STEPS-ATTACHED (owner, 2026-12-06 —
-        // build 141): the GLOW and the NECK, built beside
-        // the zone and added to the root BEFORE it, so the
-        // standing order is glow behind, neck over it, the
-        // bubble in front. The glow is the mark's own
-        // colour (NovaTheme's logo cycle head) as a soft
-        // radial wash centred on the mark, wide enough to
-        // spill past the neck onto the bubble's top edge;
-        // the neck is the bubble's own dress (surfaceAlt
-        // fill, hairline edge, square) at NovaUnderLogo's
-        // seat — its top at the mark's bottom edge, its
-        // bottom flush on the bubble's top edge, touching
-        // both. Both built GONE; tickChrome stands them
-        // with the zone and clears them with it.
+        // build 141; his precision the same morning: "The
+        // bubble should attach to the word nova"): the
+        // GLOW and the NECK, built beside the zone and
+        // added to the root BEFORE it, so the standing
+        // order is glow behind, neck over it, the bubble
+        // in front. The glow is the logo's own colour
+        // (NovaTheme's logo cycle head) as a soft radial
+        // wash centred on the neck's head, wide enough to
+        // spill across the whole join onto the bubble's
+        // top edge; the neck is the bubble's own dress
+        // (surfaceAlt fill, hairline edge, square) at
+        // NovaUnderLogo's seat — its head tucked into the
+        // WORD's baseline (wordBottomDp — the lettering's
+        // bottom inside the artwork, not the emblem
+        // frame's bottom), its foot tucked into the
+        // bubble's span behind its face: one silhouette,
+        // emblem → word → neck → bubble. Both built GONE;
+        // tickChrome stands them with the zone and clears
+        // them with it.
         val glow = View(this)
         val cycleHead = NovaTheme.LOGO_CYCLE.first()
         val glowDrawable = android.graphics.drawable.GradientDrawable()
@@ -3738,17 +3744,17 @@ class NovaMainActivity : Activity() {
         glow.visibility = View.GONE
         val glowLp = FrameLayout.LayoutParams(NovaUi.dp(this, 300), NovaUi.dp(this, 170))
         glowLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        glowLp.topMargin = NovaUi.dp(this, NovaUnderLogo.neckSeatDp(84)) - NovaUi.dp(this, 62)
+        glowLp.topMargin = NovaUi.dp(this, NovaUnderLogo.neckSeatDp()) - NovaUi.dp(this, 62)
         root.addView(glow, glowLp)
         underLogoGlow = glow
         val neck = View(this)
         neck.background = NovaUi.rounded(NovaTheme.surfaceAlt(), 0, this, NovaTheme.hairline())
         neck.visibility = View.GONE
         val neckLp = FrameLayout.LayoutParams(
-            NovaUi.dp(this, NovaUnderLogo.NECK_W_DP), NovaUi.dp(this, NovaUnderLogo.NECK_H_DP)
+            NovaUi.dp(this, NovaUnderLogo.NECK_W_DP), NovaUi.dp(this, NovaUnderLogo.neckHeightDp(84))
         )
         neckLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        neckLp.topMargin = NovaUi.dp(this, NovaUnderLogo.neckSeatDp(84))
+        neckLp.topMargin = NovaUi.dp(this, NovaUnderLogo.neckSeatDp())
         root.addView(neck, neckLp)
         underLogoNeck = neck
         val zoneLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -4146,7 +4152,7 @@ class NovaMainActivity : Activity() {
         underLogoNeck?.let { neck ->
             val lp = neck.layoutParams as? FrameLayout.LayoutParams
             if (lp != null) {
-                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.neckSeatDp(84))
+                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.neckSeatDp())
                 if (lp.topMargin != seat) {
                     lp.topMargin = seat
                     neck.layoutParams = lp
@@ -4156,7 +4162,7 @@ class NovaMainActivity : Activity() {
         underLogoGlow?.let { glow ->
             val lp = glow.layoutParams as? FrameLayout.LayoutParams
             if (lp != null) {
-                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.neckSeatDp(84)) -
+                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.neckSeatDp()) -
                     NovaUi.dp(this, 62)
                 if (lp.topMargin != seat) {
                     lp.topMargin = seat

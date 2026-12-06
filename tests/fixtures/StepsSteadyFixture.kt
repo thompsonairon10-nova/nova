@@ -31,11 +31,14 @@ import org.json.JSONObject
  *    bubble carries the four words alone.
  *  - PACE: 3000 ms on both clocks.
  *  - ATTACHED: the neck's seat arithmetic joins the
- *    bubble to the mark as ONE piece — the neck tucks
- *    into the mark's span at its top and into the
- *    bubble's span at its bottom (his correction,
- *    2026-12-06 05:07 EST: "It needs to be attached") —
- *    and the neck + glow views stand in the activity.
+ *    bubble to the WORD of her logo as ONE piece — the
+ *    neck's head tucks into the wordmark's baseline
+ *    (wordBottomDp, measured on the shipped artwork),
+ *    its foot into the bubble's span (his correction
+ *    2026-12-06 05:07 EST: "It needs to be attached";
+ *    his precision 05:14 EST: "The bubble should
+ *    attach to the word nova") — and the neck + glow
+ *    views stand in the activity.
  *  - RESEARCH: the progress section is one of the
  *    steps for the rule — its live line is four words
  *    and its full progress sentence stands in its
@@ -207,19 +210,21 @@ object StepsSteadyFixture {
                 NovaUnderLogo.MIN_HOLD_MS == 3000L)
 
         // ---------- attached: the neck joins bubble to mark ----------
-        check("ATTACH the neck stands 20 wide, drawn 20 tall with a 4 dp tuck at each end",
-            NovaUnderLogo.NECK_W_DP == 20 && NovaUnderLogo.NECK_H_DP == 20 &&
-                NovaUnderLogo.NECK_OVERLAP_DP == 4)
-        check("ATTACH the seats join as one piece: the neck tucks into both shapes, no gap",
+        check("ATTACH the neck stands 20 wide, its foot tucking 4 into the bubble, its head 2 into the word",
+            NovaUnderLogo.NECK_W_DP == 20 && NovaUnderLogo.NECK_OVERLAP_DP == 4 &&
+                NovaUnderLogo.NECK_WORD_TUCK_DP == 2)
+        check("ATTACH the anchor is the word: its baseline inside the frame reads 62",
+            NovaUnderLogo.wordBottomDp() == 62)
+        check("ATTACH the seats join as one piece: the neck hangs from the word into the bubble, no gap",
             NovaUnderLogo.zoneSeatDp(84) == 88 &&
-                NovaUnderLogo.markBottomDp() == 76 &&
-                NovaUnderLogo.neckSeatDp(84) == 72 &&
-                NovaUnderLogo.neckSeatDp(84) < NovaUnderLogo.markBottomDp() &&
-                NovaUnderLogo.neckSeatDp(84) + NovaUnderLogo.NECK_H_DP ==
+                NovaUnderLogo.neckSeatDp() == 60 &&
+                NovaUnderLogo.neckSeatDp() < NovaUnderLogo.wordBottomDp() &&
+                NovaUnderLogo.neckHeightDp(84) == 32 &&
+                NovaUnderLogo.neckSeatDp() + NovaUnderLogo.neckHeightDp(84) ==
                     NovaUnderLogo.zoneSeatDp(84) + NovaUnderLogo.NECK_OVERLAP_DP)
         check("PIN the activity builds the neck at the seam's seat",
             mainSrc.contains("underLogoNeck") &&
-                mainSrc.contains("NovaUnderLogo.neckSeatDp(84)"))
+                mainSrc.contains("NovaUnderLogo.neckSeatDp()"))
         check("PIN the activity builds the glow beside the zone",
             mainSrc.contains("underLogoGlow") &&
                 mainSrc.contains("GradientDrawable.RADIAL_GRADIENT"))

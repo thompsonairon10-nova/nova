@@ -176,42 +176,45 @@ object NovaUnderLogo {
     /** vc233 §STEPS-ATTACHED (owner's word, 2026-12-06 —
      *  build 141: "Attach the step bubble up top to the
      *  logo"; his correction the same morning, 05:07 EST,
-     *  on the look: "It needs to be attached"): the
-     *  bubble does not float apart from the mark, and it
-     *  does not merely sit close under it either — the
-     *  three pieces read as ONE JOINED PIECE. A small
-     *  NECK in the bubble's own dress (its fill, its edge
-     *  colour) hangs the bubble directly under the mark's
-     *  centre like a pendant, and the neck OVERLAPS both
-     *  shapes by [NECK_OVERLAP_DP] at each end: its top
-     *  tucks into the mark's span, across the glow ring;
-     *  its bottom tucks into the bubble's span, where the
-     *  bubble — standing in front in the drive's order —
-     *  covers the seam, so no join line and no gap shows
-     *  anywhere. The mark's glow is ONE field behind all
-     *  three (the drive's glow view), spilling
-     *  continuously across the join onto the bubble. The
-     *  settled attached form of build 135
-     *  (§STEPS-BOTH-WAYS), reinstated for the steady form
-     *  and tightened to his correction. ONLY the steps
-     *  attach: the neck and the glow stand exactly while
-     *  the zone stands and go with it; every other card
-     *  keeps its own place in the flow, unattached. The
-     *  seat arithmetic stands here, in one place, so the
-     *  join can never drift. */
+     *  on the look: "It needs to be attached"; his
+     *  precision, 05:14 EST: "The bubble should attach
+     *  to the word nova"): the bubble does not float
+     *  apart from the logo, and it does not hang from
+     *  the emblem either — it joins the WORDMARK. Her
+     *  logo is one artwork (nova-header-mark.png): the N
+     *  emblem above, the word NOVA lettered beneath it.
+     *  The bubble hangs from the WORD itself — a NECK in
+     *  the bubble's own dress (its fill, its edge colour)
+     *  rises from the bubble's top to the word's
+     *  baseline and tucks [NECK_WORD_TUCK_DP] into the
+     *  lettering's bottom edge, centred under the word,
+     *  and tucks [NECK_OVERLAP_DP] into the bubble's span
+     *  at its foot, where the bubble — standing in front
+     *  in the drive's order — covers the seam. One
+     *  silhouette: emblem → word → neck → bubble, no gap
+     *  anywhere in the join. The logo's glow is ONE
+     *  field behind the whole assembly (the drive's glow
+     *  view), spilling continuously across the join onto
+     *  the bubble. The settled attached form of build
+     *  135 (§STEPS-BOTH-WAYS), reinstated for the steady
+     *  form and anchored to his precision. ONLY the
+     *  steps attach: the neck and the glow stand exactly
+     *  while the zone stands and go with it; every other
+     *  card keeps its own place in the flow, unattached.
+     *  The seat arithmetic stands here, in one place, so
+     *  the join can never drift. */
     const val NECK_W_DP = 20
 
-    /** The tuck at each end of the neck: how far it
-     *  reaches INTO the mark's span above and the
-     *  bubble's span below, so the stem is part of both
-     *  shapes rather than a bridge between them. */
+    /** The tuck at the neck's foot: how far it reaches
+     *  INTO the bubble's span, so the stem is part of
+     *  the bubble rather than a bridge ending at it. */
     const val NECK_OVERLAP_DP = 4
 
-    /** The neck's drawn height: the visible bridge
-     *  between the mark's bottom edge and the bubble's
-     *  top edge (the bar's lower margin plus [GAP_DP]),
-     *  plus the overlap at both ends. */
-    const val NECK_H_DP = 20
+    /** The tuck at the neck's head: how far it reaches
+     *  INTO the word's bottom edge — the stem meets the
+     *  lettering's baseline and stands joined to it,
+     *  never a hairline short of it. */
+    const val NECK_WORD_TUCK_DP = 2
 
     /** The mark's seat within the bar, as the drive
      *  builds it (NovaMainActivity's header mark: an
@@ -220,23 +223,38 @@ object NovaUnderLogo {
     const val MARK_TOP_DP = 8
     const val MARK_DP = 68
 
-    /** The mark's bottom edge within the bar: its seat
-     *  ([MARK_TOP_DP] down) plus its height ([MARK_DP]). */
-    fun markBottomDp(): Int = MARK_TOP_DP + MARK_DP
+    /** The word's baseline within the bar, in dp: the
+     *  artwork is 256x256 and the frame [MARK_DP] tall
+     *  (FIT_CENTER, square into square — the artwork
+     *  fills the frame); the word NOVA's lowest opaque
+     *  row in the artwork measures 205 of 256 (the
+     *  emblem ends at 149, a clear row stands at 167,
+     *  the lettering runs 168–205 — measured on the
+     *  shipped nova-header-mark.png). The word's bottom
+     *  edge inside the frame: [MARK_TOP_DP] + 68×205/256
+     *  ≈ 62. THIS is the join point — the bottom of the
+     *  word, not the bottom of the emblem's frame. */
+    fun wordBottomDp(): Int = MARK_TOP_DP + (MARK_DP * 205) / 256
 
     /** The bubble's top-edge seat in dp, from the top
      *  bar's own height: the bar (84dp — 8 + the mark +
      *  8) plus the standing gap the neck now fills. */
     fun zoneSeatDp(barHeightDp: Int): Int = barHeightDp + GAP_DP
 
-    /** The neck's top-edge seat in dp: [NECK_OVERLAP_DP]
-     *  ABOVE the mark's bottom edge — the stem's top
-     *  stands inside the mark's span, over the glow
-     *  ring; its bottom lands [NECK_OVERLAP_DP] INSIDE
-     *  the bubble's span (neckSeat + [NECK_H_DP] ==
+    /** The neck's top-edge seat in dp: [NECK_WORD_TUCK_DP]
+     *  ABOVE the word's baseline — the stem's head stands
+     *  inside the lettering's bottom edge, joined to the
+     *  word itself. (No bar-height term: the anchor is
+     *  the word, whose seat inside the bar is fixed.) */
+    fun neckSeatDp(): Int = wordBottomDp() - NECK_WORD_TUCK_DP
+
+    /** The neck's drawn height: from its head at the
+     *  word's baseline to its foot [NECK_OVERLAP_DP]
+     *  INSIDE the bubble's span (neckSeat + height ==
      *  zoneSeat + [NECK_OVERLAP_DP]), behind the
      *  bubble's own face. */
-    fun neckSeatDp(barHeightDp: Int): Int = markBottomDp() - NECK_OVERLAP_DP
+    fun neckHeightDp(barHeightDp: Int): Int =
+        zoneSeatDp(barHeightDp) + NECK_OVERLAP_DP - neckSeatDp()
 
     /** The hold predicate, pure: a shown line may be
      *  replaced once [MIN_HOLD_MS] has passed since it was
