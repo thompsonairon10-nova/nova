@@ -576,10 +576,18 @@ object Vc108ToolPruneFixture {
             // the loop still never goes through requestBrainReply
             // — so the needle re-binds to the sendSync call text
             // itself (the same text Vc101RouterFixture pins).
+            // BUILD 144 GATE CORRECTION: the send needle re-binds
+            // to the shipped call shape — the worker send grew a
+            // withPick wrapper (pre-144; the one-line needle was
+            // already absent, and this check already red, on the
+            // untouched base). The pinned truth is unchanged: the
+            // prune still precedes the send on both roads of the
+            // loop, and the loop never goes through
+            // requestBrainReply.
             check(
                 "P11 the worker loop prunes before its NovaBrains.sendSync calls (it never goes through requestBrainReply)",
                 worker.isNotEmpty() &&
-                    worker.indexOf("pruneStaleToolResultsDetailed") in 0 until worker.indexOf("NovaBrains.sendSync(system, msgs, withTools = true)") &&
+                    worker.indexOf("pruneStaleToolResultsDetailed") in 0 until worker.indexOf("system, msgs, withTools = true,") &&
                     !worker.contains("requestBrainReply(")
             )
             val wm = JSONArray()

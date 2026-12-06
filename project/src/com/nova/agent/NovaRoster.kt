@@ -5,24 +5,34 @@ import org.json.JSONArray
 import java.util.Locale
 
 /**
- * NovaRoster — the Top-100 worker roster (vc73 Track 3).
+ * NovaRoster — the agent library (vc73 Track 3; build 144
+ * replaces the library whole and rewires the road).
  *
- * Attribution: the roster personas are adapted from
- * msitarzewski/agency-agents (MIT License, clone HEAD
- * 8ae6164602c95ca78828b148b9052460ee426885), ranked Top 100 of
- * record in ~/workspace/agency-agents-best-100.md. Full mapping
- * and licence note live in the lane's PROVENANCE.md
- * (workers/track3/PROVENANCE.md). Only those 100 ship; the other
- * 190 repo agents stay library/reference only.
+ * Attribution: the agent documents are the repo's own files
+ * from msitarzewski/agency-agents (MIT License, clone HEAD
+ * dca2ec4dfad654e7e0b355786aa79566ecdeb7d1), carried UNADAPTED
+ * — the document is the agent's instructions, exactly as its
+ * author wrote it. The MIT licence text ships with the library
+ * (assets/roster/LICENSE.txt). The library is every agent the
+ * repo carries: 283 agent documents across the 18 divisions of
+ * the repo's own divisions.json. The repo's strategy/ folder
+ * is NOT a division and carries no agents — its 16 files are
+ * the NEXUS framework's briefs, playbooks and runbooks, and
+ * they do not ship as agents.
  *
- * What this is: WORKERS for jobs. When a job lands, Nova matches
- * it against the roster index (assets/roster/index.json), takes
- * the deterministic shortlist from [candidates], the live brain
- * makes the final pick from that shortlist, and the chosen
- * specialist is spawned with its adapted persona file
+ * What this is: AGENTS for jobs. When a job lands, Nova matches
+ * it against the library index (assets/roster/index.json),
+ * takes the deterministic shortlist from [candidates], the live
+ * brain makes the final pick from that shortlist, and the
+ * chosen agent is staffed with its own document
  * (assets/roster/<slug>.md, via [instructionsFor]) as its
- * instructions plus Nova's full tool surface. This is never a
- * review panel — there is no verdict machinery here.
+ * instructions — the FULL document, never trimmed — and runs
+ * inside Nova's own loop machinery on her brain chain with her
+ * full tool road (build 144, the agency-agents wiring: the
+ * document becomes the agent's instructions inside the main
+ * loop, not a fenced side loop reporting back). Her standing
+ * locks govern an agent exactly as they govern her. This is
+ * never a review panel — there is no verdict machinery here.
  *
  * Shape: a pure, host-testable core (index parsing, scoring,
  * instruction lookup over a caller-supplied text loader) plus a
@@ -56,8 +66,11 @@ object NovaRoster {
 
     data class Candidate(val entry: Entry, val score: Int)
 
-    /** The shipped roster size — the census law: exactly 100. */
-    const val ROSTER_SIZE = 100
+    /** The shipped library size — the census law: exactly 283
+     *  (every agent in msitarzewski/agency-agents at HEAD
+     *  dca2ec4; the 16 NEXUS framework documents under the
+     *  repo's strategy/ folder are not agents and do not ship). */
+    const val ROSTER_SIZE = 283
 
     const val INDEX_ASSET = "roster/index.json"
     const val FILE_PREFIX = "roster/"
@@ -239,9 +252,10 @@ object NovaRoster {
     }
 
     /**
-     * The worker-instruction payload for [slug]: the adapted
-     * persona file's full text, or null when the slug is not in
-     * the roster / the loader cannot read it. [loadText] maps an
+     * The agent-instruction payload for [slug]: the agent
+     * document's full text, unadapted and untrimmed, or null
+     * when the slug is not in the library / the loader cannot
+     * read it. [loadText] maps an
      * asset-relative path ("roster/<slug>.md") to its text — the
      * Android glue supplies the AssetManager version, fixtures
      * supply the filesystem version, so both run this same code.

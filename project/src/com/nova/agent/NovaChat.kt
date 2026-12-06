@@ -10303,18 +10303,49 @@ object NovaChat {
      *  never engages a specialist. */
     private const val ROSTER_MIN_SCORE = 6
 
-    /** Persona payload cap for a worker's system text: the
-     *  roster documents are carried into each worker's own
-     *  brain loop up to the first 8,000 characters (frontmatter,
-     *  role and method lead every file) and the cap says so in
-     *  the text itself when it cuts — never a silent trim. */
+    /** Persona payload cap on the WORKER road only (defined
+     *  shapes, bot seats and the swarm gate's verifiers — the
+     *  bounded runs [runRosterWorker] serves with
+     *  [AgentRoad.WORKER]): a shape's document is carried into
+     *  its brain loop up to the first 8,000 characters and the
+     *  cap says so in the text itself when it cuts — never a
+     *  silent trim. The AGENT road (roster staffing, build 144)
+     *  carries the agent's document WHOLE: no cap, no cut note. */
     private const val ROSTER_INSTRUCTIONS_CAP = 8000
 
     /** vc92 Lane I: at most this many specialists staff one job. */
     private const val ROSTER_MAX_WORKERS = 3
 
-    /** vc92 Lane I: a worker's brain loop is bounded at 4 rounds. */
+    /** vc92 Lane I: a WORKER road run's brain loop is bounded
+     *  at 4 rounds. The AGENT road has no round cap — like her
+     *  main loop (owner's word 2026-12-05), its one bound is
+     *  the 300-second deadline, [AGENT_RUN_DEADLINE_MS]. */
     private const val ROSTER_WORKER_MAX_ROUNDS = 4
+
+    /** Build 144: an agent run's deadline — the same 300 s
+     *  bound her main loop runs under, measured from the run's
+     *  start. */
+    private const val AGENT_RUN_DEADLINE_MS = 300_000L
+
+    /**
+     * The two roads a [runRosterWorker] run can take (build
+     * 144, the agency-agents wiring):
+     *  - [AGENT] — the roster agent road: the agent's document
+     *    rides WHOLE as its instructions, the run sends on her
+     *    WORKING tool seat (her full tool road), its calls
+     *    execute through her own tool funnel ([executeToolStepped])
+     *    under her standing gates exactly as her own calls do,
+     *    and the loop is bounded by the 300 s deadline alone.
+     *  - [WORKER] — the bounded worker road, unchanged from
+     *    vc92: capped instructions, the sealed read-only tool
+     *    subset through [executeWorkerTool], 4 rounds. This road
+     *    now serves only the runs whose own laws pin them
+     *    bounded — defined shapes and bot seats (the owner's
+     *    bot law: a bot is a read-only worker) and the swarm
+     *    gate's verifiers (a checker never holds the tools that
+     *    could alter what it checks).
+     */
+    private enum class AgentRoad { WORKER, AGENT }
 
     /**
      * The roster staffing path for one user turn (vc92 Lane I,
@@ -10329,6 +10360,18 @@ object NovaChat {
      * block returned for the deciding prompt is the workers'
      * folded RESULTS, in subtask order, failures named in their
      * own slots.
+     *
+     * BUILD 144 DISPOSITION (owner order 2026-12-06): the
+     * library under this path is now the agency-agents library
+     * whole (283 agents, their own documents unadapted), and
+     * the runs this path staffs take the AGENT road in
+     * [runRosterWorker] — full document, her WORKING seat, her
+     * own tool funnel, the 300 s deadline — so the block below
+     * presents the agents' work as their own work standing in
+     * the turn, not as outside reports folded in. The vc92
+     * paragraphs below stand as the history of how the path got
+     * its shape; where they say "worker", the staffing path's
+     * runs are agents now.
      *
      * FLOOR-HEAD DISPOSITION (the sharpening, 2026-11-19):
      * before vc92 this function was rosterPromptBlock — it
@@ -10373,9 +10416,9 @@ object NovaChat {
         // stashed only when staffing actually engages below.
         ctx.rosterSlug = null
         // APP-BUILD lane, D-4 (owner phone report 2026-11-23):
-        // a direct build ask is NEVER staffed. Roster workers
-        // are read-only — a worker put on a build can only
-        // gather, never build — and his interactive-calculator
+        // a direct build ask is NEVER staffed. The rule is the
+        // owner's standing order — a build ask is Nova's own
+        // work, never delegated — and his interactive-calculator
         // ask was handed to a community builder who spent its
         // rounds searching his email for a spec already
         // complete in the chat. Build asks are Nova's own
@@ -10384,7 +10427,7 @@ object NovaChat {
             try {
                 NovaJournal.write(
                     "chat", "roster",
-                    "Roster staffing skipped: a direct build ask is Nova's own work (APP-BUILD D-4) — no worker is put on a build."
+                    "Roster staffing skipped: a direct build ask is Nova's own work (APP-BUILD D-4) — no agent is put on a build."
                 )
             } catch (e: Exception) {
             }
@@ -10413,7 +10456,7 @@ object NovaChat {
             NovaJournal.write(
                 "chat", "roster",
                 "Roster shortlist for this job: ${req.shortlist.joinToString(", ") { "${it.entry.slug} (${it.score})" }} — " +
-                    "staffing ${staffed.size} worker(s): ${staffed.joinToString(", ") { "${it.entry.name} (${it.entry.slug})" }}; executing them ${if (staffed.size > 1) "in parallel" else "now"} (vc92 spawn wiring, P-14) — need: ${need.reason}."
+                    "staffing ${staffed.size} agent(s): ${staffed.joinToString(", ") { "${it.entry.name} (${it.entry.slug})" }}; executing them ${if (staffed.size > 1) "in parallel" else "now"} on the agent road (build 144) — need: ${need.reason}."
             )
             val subtasks = staffed.map { cand ->
                 RosterExecutor.Subtask(
@@ -10432,7 +10475,7 @@ object NovaChat {
                 RosterExecutor.WorkerRunner { st, entry, instructions ->
                     NovaTurnRegistry.withCurrent(ctx) {
                         NovaSteps.withOwner(ctx.turnId) {
-                            runRosterWorker(ctx, st, entry, instructions, subtasks.indexOf(st))
+                            runRosterWorker(ctx, st, entry, instructions, subtasks.indexOf(st), road = AgentRoad.AGENT)
                         }
                     }
                 },
@@ -10445,7 +10488,7 @@ object NovaChat {
                         NovaSteps.withOwner(ctx.turnId) {
                             stepsBySlug[st.slug] = NovaSteps.emit(
                                 "tool", "agents", RosterExecutor.stepTitle(entry), entry.division,
-                                tell = "I'm putting ${entry.name} on this job now — they work their part and report back to me.",
+                                tell = "I'm putting ${entry.name} on this job now — they take their part on as an agent, on my own loop and my full tool road.",
                                 doing = "Putting ${entry.name} on this job"
                             )
                         }
@@ -10465,7 +10508,7 @@ object NovaChat {
             }
             NovaJournal.write(
                 "chat", "roster",
-                "Roster workers settled: ${results.count { it.ok }} of ${results.size} returned a result; failures, if any, are named in their fold slots."
+                "Roster agents settled: ${results.count { it.ok }} of ${results.size} returned a result; failures, if any, are named in their fold slots."
             )
             // LEVEL 5 Lane F (2026-11-29): THE ADVERSARIAL
             // SWARM GATE — before a staffed job's results
@@ -10517,8 +10560,8 @@ object NovaChat {
             } catch (e2: Exception) {
                 ""
             }
-            "\n\nROSTER WORKERS — this job was staffed because ${need.reason}. The workers named below have ALREADY RUN ${if (results.size > 1) "in parallel " else ""}on this phone, each under its own roster document. " +
-                "Fold their results into your answer: use what they returned, name a worker's failure plainly where its slot names one, and never claim you personally did a worker's part.\n\n" +
+            "\n\nROSTER AGENTS — this job was staffed because ${need.reason}. The agents named below have ALREADY WORKED ${if (results.size > 1) "in parallel " else ""}on this phone, each under its own agent document, on your own loop and your full tool road. " +
+                "Their work stands in this turn as their own work, under their names: present it as theirs, name an agent's failure plainly where its slot names one, and never claim you personally did an agent's part.\n\n" +
                 gatedFold + gateNote + attach
         } catch (e: Exception) {
             try {
@@ -10530,37 +10573,58 @@ object NovaChat {
     }
 
     /**
-     * One roster worker's bounded brain loop (vc92 Lane I) —
-     * the device [RosterExecutor.WorkerRunner]. The worker's
-     * system text is its specialist document ([instructions],
-     * capped at [ROSTER_INSTRUCTIONS_CAP] with the cut stated)
-     * plus the worker tool contract below; the loop runs at
-     * most [ROSTER_WORKER_MAX_ROUNDS] rounds on
-     * [NovaBrains.sendSync] (the owner's pick, no role scope —
-     * pool threads carry none). A brain error throws, so
-     * [RosterExecutor] lands it, named, in this worker's slot.
+     * One staffed run's brain loop (vc92 Lane I; build 144
+     * splits it into the two roads of [AgentRoad]) — the device
+     * [RosterExecutor.WorkerRunner]. The run's system text is
+     * its document ([instructions]) plus the road's contract
+     * below; the loop runs on [NovaBrains.sendSync] (the
+     * owner's pick, no role scope — pool threads carry none). A
+     * brain error throws, so [RosterExecutor] lands it, named,
+     * in this run's slot.
      *
-     * TOOL ACCESS — the safest honest subset, and why:
-     * [executeTool] is entangled with the LIVE turn — its gated
-     * branches park the calling thread on [NovaGate]'s latch
-     * waiting for a UI card, its steps settle the main turn's
-     * feed, and several of its tools act in the owner's name
-     * (sends, calls, shell, phone automation). A background
-     * worker must never park a pool thread on a UI gate and
-     * must never act in the owner's name on its own. So a
-     * worker may call ONLY the read-only actions routed through
-     * [executeWorkerTool]: contacts (search/list),
-     * device_calendar list_events, notifications recent/search,
-     * sms read_threads/read_thread, messenger
+     * THE AGENT ROAD ([AgentRoad.AGENT] — roster staffing,
+     * build 144, the agency-agents wiring the owner ordered):
+     * the agent's document rides WHOLE — no cap, no cut note —
+     * and the run is an agent inside Nova's own machinery, not
+     * a fenced side loop: it sends on her WORKING tool seat
+     * (her full tool road) and its calls execute through
+     * [executeAgentTool] — her own stepped tool funnel, judged
+     * by the same agent-permissions state and approval gates as
+     * her own calls, the money lock and the account lock
+     * binding it exactly as they bind her. An approval gate on
+     * this road asks the owner and the run waits for his word,
+     * exactly as her own turn does. The loop has no round cap;
+     * its one bound is the 300 s deadline her main loop runs
+     * under ([AGENT_RUN_DEADLINE_MS]), beside the parent turn's
+     * stop flag.
+     *
+     * THE WORKER ROAD ([AgentRoad.WORKER] — unchanged from
+     * vc92): capped instructions, the sealed read-only subset
+     * through [executeWorkerTool], 4 rounds. It serves the runs
+     * whose own laws pin them bounded: defined shapes and bot
+     * seats (the owner's bot law — a bot is a read-only worker
+     * and never executes) and the swarm gate's verifiers (a
+     * checker never holds tools that could alter what it
+     * checks). TOOL ACCESS on this road — the safest honest
+     * subset, and why: [executeTool] is entangled with the LIVE
+     * turn — its gated branches park the calling thread on
+     * [NovaGate]'s latch waiting for a UI card, its steps
+     * settle the main turn's feed, and several of its tools act
+     * in the owner's name (sends, calls, shell, phone
+     * automation). A bounded worker must never park a pool
+     * thread on a UI gate and must never act in the owner's
+     * name on its own. So a worker may call ONLY the read-only
+     * actions routed through [executeWorkerTool]: contacts
+     * (search/list), device_calendar list_events, notifications
+     * recent/search, sms read_threads/read_thread, messenger
      * conversations/read_thread/unread, nova_calendar
      * list/show, device_files photos/files/read_text,
-     * email_list/email_read/email_search — the
-     * branches whose shipped code paths contain no gate call
-     * and change nothing. Every other call — a tool outside the
-     * subset, or an acting action inside one of these tools —
-     * returns the named worker gate refusal as that call's
-     * result (see [executeWorkerTool]); the worker reads the
-     * refusal and works with what it can honestly read.
+     * email_list/email_read/email_search — the branches whose
+     * shipped code paths contain no gate call and change
+     * nothing. Every other call returns the named worker gate
+     * refusal as that call's result (see [executeWorkerTool]);
+     * the worker reads the refusal and works with what it can
+     * honestly read.
      */
     private fun runRosterWorker(
         ctx: NovaTurnContext,
@@ -10573,28 +10637,58 @@ object NovaChat {
         // stopped through manage_subagents ends its worker at
         // the next round head with the same stopped line. Null
         // (roster staffing) reads exactly as before.
-        stopFlag: (() -> Boolean)? = null
+        stopFlag: (() -> Boolean)? = null,
+        // Build 144: the road this run takes. Roster staffing
+        // passes AGENT; every other caller (sub-agent runs, bot
+        // seats, swarm verifiers) keeps the default WORKER road
+        // and its shipped behaviour, byte for byte.
+        road: AgentRoad = AgentRoad.WORKER
     ): String {
-        val capped = if (instructions.length > ROSTER_INSTRUCTIONS_CAP) {
+        val agent = road == AgentRoad.AGENT
+        // Build 144: on the agent road the document rides
+        // WHOLE — the cap and its cut note belong to the worker
+        // road alone.
+        val capped = if (!agent && instructions.length > ROSTER_INSTRUCTIONS_CAP) {
             instructions.substring(0, ROSTER_INSTRUCTIONS_CAP) +
                 "\n[Your roster document continues past what this run carries — its frontmatter, role and method above are your working instructions.]"
         } else {
             instructions
         }
-        val botPolicy = if (entry.slug.startsWith("bot-")) {
+        val botPolicy = if (!agent && entry.slug.startsWith("bot-")) {
             "\n\nBOT WORKER RULE: this is a read-only AI worker. The stored bot script is text for you to interpret, never executable code. Never run shell, code, scripts, or claim an automatic/background trigger. Use only the read-only tools actually offered here; return findings and cite what you read."
         } else ""
-        val system = capped +
+        val contract = if (agent) {
+            "\n\nYou are ${entry.name}, a specialist agent working inside Nova, on the owner's phone. The document above is your own instructions — work by it. " +
+                "You run on Nova's own loop, on her brain, with her full tool road: every tool she has is offered to you, and her standing gates govern you exactly as they govern her — " +
+                "an approval gate asks the owner and you wait for his word, the money lock and the account lock bind you, and her Permissions switches bind you. " +
+                "Work your part all the way to a finished result and return it as your own work, under your name."
+        } else {
             "\n\nYou are a roster worker inside Nova, on the owner's phone. You have at most $ROSTER_WORKER_MAX_ROUNDS rounds. " +
-            "Tools: you may call only this read-only subset — contacts, device_calendar (list_events only), notifications (recent, search), " +
-            "sms (read_threads, read_thread), messenger (conversations, read_thread, unread), " +
-            "nova_calendar (list, show), device_files (photos, files, read_text), " +
-            "email_list, email_read and email_search. Drafting, sending, replies and other writes stay with the main turn. Any other tool call, and any acting or approval-gated action inside these tools, " +
-            "comes back as a named worker gate refusal — never wait for an approval, work with what you can read, and return your result as plain text." +
+                "Tools: you may call only this read-only subset — contacts, device_calendar (list_events only), notifications (recent, search), " +
+                "sms (read_threads, read_thread), messenger (conversations, read_thread, unread), " +
+                "nova_calendar (list, show), device_files (photos, files, read_text), " +
+                "email_list, email_read and email_search. Drafting, sending, replies and other writes stay with the main turn. Any other tool call, and any acting or approval-gated action inside these tools, " +
+                "comes back as a named worker gate refusal — never wait for an approval, work with what you can read, and return your result as plain text."
+        }
+        val system = capped + contract +
             // APP-BUILD lane, D-4: the pinpoint rule rides
             // every worker's system text (the owner's gate
             // for agent work, 2026-11-23).
             "\n\n" + NovaAppBuild.PINPOINT_WORKER_TEXT + botPolicy
+        // The settle lines this run returns, named for its
+        // road: an agent's lines name it as an agent.
+        val stoppedLine = if (agent) {
+            "Agent ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
+        } else {
+            "Worker ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
+        }
+        val deadlineLine = "Agent ${entry.name} reached the 300-second limit without a final answer — treat its part as unfinished, not as done."
+        // Build 144: the agent road's one bound — the 300 s
+        // deadline her main loop runs under, from this run's
+        // start. The worker road never reads it (its 4-round
+        // cap below is its bound).
+        val agentDeadline = System.currentTimeMillis() + AGENT_RUN_DEADLINE_MS
+        val roundBound = if (agent) Int.MAX_VALUE else ROSTER_WORKER_MAX_ROUNDS
         // vc108 Mechanism 3: var, not val — the SAME pruning
         // seam as the main loop replaces this worker-local array
         // with its pruned copy at each round boundary (one seam,
@@ -10618,7 +10712,7 @@ object NovaChat {
                 }
             }
         }
-        while (rounds < ROSTER_WORKER_MAX_ROUNDS) {
+        while (rounds < roundBound) {
             rounds++
             // vc111: the worker loop reads the PARENT turn's
             // stop flag at its head (the context is the parent's,
@@ -10628,7 +10722,15 @@ object NovaChat {
             // the same shape as the round-limit return below.
             if (ctx.stopRequested || stopFlag?.invoke() == true) {
                 journalWorkerPrune()
-                return "Worker ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
+                return stoppedLine
+            }
+            // Build 144: the agent road's deadline, checked at
+            // the round head exactly as her main loop checks
+            // its own — a run past 300 s settles unfinished,
+            // named, never spinning on.
+            if (agent && System.currentTimeMillis() >= agentDeadline) {
+                journalWorkerPrune()
+                return deadlineLine
             }
             if (rounds >= 2) {
                 val outcome = pruneStaleToolResultsDetailed(msgs, latestRoundStartOf(msgs))
@@ -10638,14 +10740,19 @@ object NovaChat {
                     workerPruneFolded += outcome.foldedChars
                 }
             }
-            // vc108 Leg 4: the worker loop sends its OWN named
-            // set — exactly the read-only tools executeWorkerTool
-            // may execute — not the WORKING seat's set (which
-            // would advertise tools whose every call is a
-            // guaranteed worker gate refusal). The WORKER tool
-            // seat is stashed around the send; the sendSync call
-            // itself is the plain door, as before.
-            val reply = NovaBrains.withToolSeat(NovaBrains.ToolSeat.WORKER) {
+            // vc108 Leg 4 (worker road): the worker loop sends
+            // its OWN named set — exactly the read-only tools
+            // executeWorkerTool may execute — not the WORKING
+            // seat's set (which would advertise tools whose
+            // every call is a guaranteed worker gate refusal).
+            // Build 144 (agent road): the agent sends on the
+            // WORKING seat itself — her full tool road, the
+            // same seat her own working rounds send on — and
+            // its calls execute through her own funnel below,
+            // gates and all. The seat is stashed around the
+            // send; the sendSync call itself is the plain door,
+            // as before.
+            val reply = NovaBrains.withToolSeat(if (agent) NovaBrains.ToolSeat.WORKING else NovaBrains.ToolSeat.WORKER) {
                 NovaBrains.withPick(
                     NovaBrains.pickForRound(ctx.origin == TurnOrigin.CRON || ctx.origin == TurnOrigin.QUEUE_DRAIN, ctx.voiceConversation, false)
                 ) {
@@ -10657,7 +10764,7 @@ object NovaChat {
             }
             if (ctx.stopRequested || stopFlag?.invoke() == true) {
                 journalWorkerPrune()
-                return "Worker ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
+                return stoppedLine
             }
             if (reply.error != null) {
                 throw IllegalStateException("the brain did not answer the worker (${reply.error})")
@@ -10688,7 +10795,11 @@ object NovaChat {
                 // vc111: the context's chatId names it).
                 NovaSteps.beginToolCall(c.id)
                 val resultText = try {
-                    executeWorkerTool(ctx, c)
+                    // Build 144: the road decides the door — the
+                    // agent road executes through her own funnel
+                    // (executeAgentTool), the worker road through
+                    // its sealed read-only door (executeWorkerTool).
+                    if (agent) executeAgentTool(ctx, c) else executeWorkerTool(ctx, c)
                 } finally {
                     NovaSteps.endToolCall()
                 }
@@ -10724,12 +10835,18 @@ object NovaChat {
                 msgs.put(toolEntry)
                 if (ctx.stopRequested || stopFlag?.invoke() == true) {
                     journalWorkerPrune()
-                    return "Worker ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
+                    return stoppedLine
                 }
             }
         }
         journalWorkerPrune()
-        return "Worker ${entry.name} reached its $ROSTER_WORKER_MAX_ROUNDS-round limit without a final answer — treat its part as unfinished, not as done."
+        // The worker road settles here at its round cap; the
+        // agent road's loop only ever exits through its head
+        // checks (stop / deadline), so its line here is the
+        // deadline's, reached only if the bound above ever
+        // changes.
+        return if (agent) deadlineLine
+        else "Worker ${entry.name} reached its $ROSTER_WORKER_MAX_ROUNDS-round limit without a final answer — treat its part as unfinished, not as done."
     }
 
     // ---------- SISTER SET Lane A: the sub-agent runtime ----------
@@ -12117,6 +12234,31 @@ object NovaChat {
                 ctx.sentToolNames.addAll(prevSentToolNames)
             }
         }
+    }
+
+    /**
+     * THE AGENT DOOR (build 144) — the tool door a roster
+     * agent's calls take. There is no subset and no refusal
+     * door here: the call goes through [executeToolStepped] —
+     * her own stepped funnel, the same door her main turn's
+     * calls take — so it is judged by the funnel's standing
+     * machinery exactly as her own call is: the agent-permissions
+     * state for the tool's own agent kind (no background-jobs
+     * mark, and an above-state call raises the ask and waits
+     * for the owner's word, as her own calls do), the approval
+     * gates, the money lock, the account lock and her
+     * Permissions switches. The loop harness notes the executed
+     * call under its semantic signature on the way back, the
+     * same observation seam the worker door and her main loop
+     * both keep — a park line replaces the result so the run
+     * reads its blocker as the call's outcome.
+     */
+    private fun executeAgentTool(ctx: NovaTurnContext, call: NovaBrains.ToolCall): String {
+        val result = executeToolStepped(ctx, call)
+        val park = try {
+            NovaLoopHarness.afterCall(ctx.turnId, call.name, call.argsJson, result)
+        } catch (e: Exception) { null }
+        return park ?: result
     }
 
     /** vc84: the learning loop's consult hook — beside the

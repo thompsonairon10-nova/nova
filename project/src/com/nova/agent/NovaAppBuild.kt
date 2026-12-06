@@ -30,8 +30,9 @@ import java.io.File
  *  to a roster worker ("developer community builder") who
  *  spent its rounds searching his email instead of building.
  *  [isDirectBuildAsk] keeps build asks on her own road (she
- *  builds them herself; workers are read-only and can never
- *  build), and the PINPOINT RULE — [workerMailAllowed] +
+ *  builds them herself; a build ask is never delegated, by
+ *  the owner's standing rule), and the PINPOINT RULE —
+ *  [workerMailAllowed] +
  *  [PINPOINT_WORKER_TEXT] — governs any agent on a job, in
  *  the owner's refined order (2026-11-23 07:44 EST): (1) the
  *  vault first; (2) not there → create it / start the job;

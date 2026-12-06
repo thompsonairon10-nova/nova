@@ -986,10 +986,20 @@ object Vc108ToolLoadingFixture {
             chatSrc.contains("NovaBrains.toolNamesForSeat(NovaBrains.ToolSeat.WORKER, fullSet = false)") &&
                 chatSrc.contains("ctx.sentToolNames.addAll(prevSentToolNames)")
         )
+        // BUILD 144 GATE CORRECTION: both needles re-bind to the
+        // shipped shapes, neither truth changed. (i) The
+        // one-line sendSync needle drifted when the worker send
+        // grew its withPick wrapper (the call now opens on its
+        // own line, arguments on the next) — the pin was already
+        // red on the untouched base for this needle. (ii) Build
+        // 144's agent road branches the seat at this one send:
+        // WORKING for a staffed agent, WORKER for every other
+        // run of the loop — the worker road still sends under
+        // the WORKER seat through the same plain sendSync door.
         check(
             "V6 wiring: the worker loop sends under the WORKER tool seat, through the plain sendSync door",
-            chatSrc.contains("NovaBrains.withToolSeat(NovaBrains.ToolSeat.WORKER)") &&
-                chatSrc.contains("NovaBrains.sendSync(system, msgs, withTools = true)")
+            chatSrc.contains("if (agent) NovaBrains.ToolSeat.WORKING else NovaBrains.ToolSeat.WORKER") &&
+                chatSrc.contains("system, msgs, withTools = true,")
         )
 
         // ---------- the local set — RETIRED (vc212, RP-212-5) ----------
