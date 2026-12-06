@@ -9087,6 +9087,8 @@ class NovaMainActivity : Activity() {
         }
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
+        // Keep uploaded pictures and their labels centered in the chat column.
+        box.gravity = Gravity.CENTER_HORIZONTAL
         val iv = android.widget.ImageView(this)
         iv.setImageBitmap(bmp)
         iv.adjustViewBounds = true
