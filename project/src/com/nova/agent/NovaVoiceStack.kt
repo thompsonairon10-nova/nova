@@ -264,7 +264,7 @@ object NovaVoiceStack {
                 jobId
             )
             if (sent > 0) {
-                "Setting up her voice stack in her Linux — it downloads the hearing and speaking models, so it takes a while. The stack line above will say when she's ready."
+                "Setting up Whisper's local hearing model in her Linux. Speaking is served by ElevenLabs from Linux when the build's key and network are available; no second speech model is downloaded. The status line above will say when Whisper is ready."
             } else {
                 "The setup assets are in place, but the setup job would not start — her Linux may still be waking."
             }

@@ -331,6 +331,36 @@ object NovaElevenLabs {
      *  nova_eleven.py. */
     const val JOB_OUT_NAME: String = "eleven-out.json"
 
+    /** Keep the Linux bridge current with the installed app's
+     *  asset. An app update can change nova_eleven.py while the
+     *  existing Linux home still has the previous copy. */
+    private fun ensureLinuxBridgeCurrent(ctx: Context, dir: File): String? {
+        return try {
+            val bytes = ctx.assets.open("voice-stack/nova_eleven.py").use { it.readBytes() }
+            val target = File(dir, "nova_eleven.py")
+            if (target.isFile && target.readBytes().contentEquals(bytes)) {
+                null
+            } else {
+                val pending = File(dir, "nova_eleven.py.tmp")
+                pending.writeBytes(bytes)
+                if (target.exists() && !target.delete()) {
+                    pending.delete()
+                    "the previous Linux bridge file could not be replaced"
+                } else {
+                    if (!pending.renameTo(target)) {
+                        pending.copyTo(target, overwrite = true)
+                        pending.delete()
+                    }
+                    if (!target.isFile || target.length() != bytes.size.toLong()) {
+                        "the refreshed Linux bridge file did not verify"
+                    } else null
+                }
+            }
+        } catch (e: Exception) {
+            "the current ElevenLabs bridge could not be staged in her Linux"
+        }
+    }
+
     /** The Linux leg's command (run from her Linux home).
      *  Stdlib-only script, so the system python3 serves. Pure. */
     fun elevenCommand(): String =
@@ -456,6 +486,12 @@ object NovaElevenLabs {
             noteSpeakWall("her Linux is not up, so the voice stack has no home")
             return false
         }
+        val bridgeError = ensureLinuxBridgeCurrent(ctx, dir)
+        if (bridgeError != null) {
+            lastError = bridgeError
+            noteSpeakWall(bridgeError)
+            return false
+        }
         val stored = try {
             NovaStore.settings().optDouble(NovaVoice.SPEED_KEY, NovaVoice.DEFAULT_SPEED)
         } catch (e: Exception) {
@@ -474,7 +510,13 @@ object NovaElevenLabs {
             noteSpeakWall("the ElevenLabs job input could not be written in her Linux")
             return false
         }
-        val log = NovaVoiceStack.runBridge(ctx, elevenCommand(), 180_000)
+        // Each chunk has its own 60-second HTTP bound in the
+        // Linux script, so the bridge poll must cover all chunks
+        // in this one utterance rather than timing out after the
+        // first few responses.
+        val bridgeTimeoutMs = (chunks.size.toLong() * 65_000L + 20_000L)
+            .coerceIn(180_000L, 600_000L)
+        val log = NovaVoiceStack.runBridge(ctx, elevenCommand(), bridgeTimeoutMs)
         // The transient job file (it carried the key) dies
         // on this side too, whatever the job did with it.
         try {
