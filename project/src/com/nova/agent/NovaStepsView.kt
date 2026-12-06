@@ -2426,39 +2426,48 @@ object NovaStepsView {
      *  whole query, the full path, the whole command)
      *  stands where it stood, inside the line's dropdown
      *  and the record ([stepDetailLines] /
-     *  [railStepBreakdown]). A record carrying no
-     *  formable object falls back to the action's own
-     *  plain words, compressed the same way
-     *  ([steadyFallback]). A failed step's line is its
-     *  shipped failure form, which already stands at two
-     *  words. */
+     *  [railStepBreakdown]).
+     *
+     *  THE COMPOSITION (owner's implementation rule,
+     *  2026-12-06 — build 141, his words: "Make every
+     *  step producer record a kind and a specific
+     *  target, then build the live line from both: kind
+     *  supplies the deed and target supplies what it
+     *  acts on"): the line is built from the record's
+     *  two stamped fields ONLY — the KIND (the
+     *  producer's icon/type stamp, resolved by
+     *  [stepKindOf], §KIND-REGISTRY below) supplies the
+     *  deed word, and the TARGET (the producer's
+     *  target/detail/sites stamps) supplies what it acts
+     *  on. When a target genuinely isn't available on
+     *  the record, the line is [WORKING_LINE] — his
+     *  fallback word, used only in that case. A failed
+     *  step's line is its shipped failure form, which
+     *  already stands at two words. */
     fun stepLineText(e: JSONObject): String {
         val state = e.optString("state", "done")
         if (state == "fail") return railStepText(e)
         val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
         val target = NovaSteps.cleanStepText(e.optString("target")).trim()
-        return when (railFamilyOf(e)) {
+        return when (stepKindOf(e)) {
             "SEARCH" -> steadySearchText(e, detail, target)
             "FETCH" -> {
                 val site = steadySiteWord(
                     hostOf(railUrlOf(e)).ifEmpty { hostOf(detail) }
                 )
                 if (site.isNotEmpty()) "Fetching $site page"
-                else steadyFallback(e)
+                else WORKING_LINE
             }
             "READ" -> {
                 val path = codexStepPathOf(e).ifEmpty {
                     if (looksLikePath(detail)) detail else ""
                 }
-                if (path.isEmpty()) steadyFallback(e)
-                else steadyFileText(
-                    if (searchNamedStep(e)) "Searching" else "Reading",
-                    fileNameOf(path)
-                )
+                if (path.isEmpty()) WORKING_LINE
+                else steadyFileText("Reading", fileNameOf(path))
             }
             "LIST" -> {
                 val path = target.ifEmpty { detail }
-                if (path.isEmpty() || !looksLikePath(path)) steadyFallback(e)
+                if (path.isEmpty() || !looksLikePath(path)) WORKING_LINE
                 else steadyFileText("Listing", fileNameOf(path), "folder")
             }
             "TERMINAL" -> {
@@ -2470,7 +2479,58 @@ object NovaStepsView {
                 else "Running terminal command"
             }
             "EDIT" -> steadyEditText(e)
-            else -> steadyFallback(e)
+            else -> WORKING_LINE
+        }
+    }
+
+    /** The fallback line (owner's implementation rule,
+     *  2026-12-06): "Working" — used ONLY when a step's
+     *  record carries no target the line can name. */
+    const val WORKING_LINE = "Working"
+
+    /** §KIND-REGISTRY — the ONE shared registry the
+     *  steps read their kind from (owner's
+     *  implementation rule, 2026-12-06: "Keep the kind's
+     *  icon and color mapping in one shared registry").
+     *  It stands in this one place, in three legs that
+     *  never scatter: the KIND leg — [stepKindOf], the
+     *  producer's icon/type stamp resolved to the step's
+     *  kind (the deed [stepLineText] composes from); the
+     *  ICON leg — [stepIconRes] / [stepIconResFor], the
+     *  kind's stamp resolved to its drawable; the COLOUR
+     *  leg — the render rule in [stepRowView] (a kind's
+     *  glyph wears its artwork's own colours; a failed
+     *  step's glyph tints danger) — one rule for every
+     *  kind, applied in one place, never a per-producer
+     *  mapping. [railFamilyOf] keeps its own wider
+     *  formation for the SETTLED record's text; the LIVE
+     *  line composes from this registry only.
+     *
+     *  The kind from the producer's stamps alone: the
+     *  record's icon (or its type where the icon defers
+     *  to it), matched exactly as the producers stamp
+     *  them; an edit's change fields (adds/dels/diff
+     *  with a target) stamp EDIT as they do in the
+     *  settled formation; the LIST deed is the
+     *  producer's own titled deed on a folder record.
+     *  No title/doing prose is mined for a kind — a
+     *  record whose producer stamped no kind is OTHER,
+     *  and its live line is [WORKING_LINE]. */
+    fun stepKindOf(e: JSONObject): String {
+        val type = e.optString("type")
+        val icon = e.optString("icon").ifEmpty { type }
+        fun has(vararg keys: String): Boolean = keys.any { it == type || it == icon }
+        val carriesChange = e.has("adds") || e.has("dels") ||
+            (e.optJSONArray("diff")?.length() ?: 0) > 0
+        return when {
+            has("terminal", "shell") -> "TERMINAL"
+            has("edit", "write") || (carriesChange && e.optString("target").isNotEmpty()) -> "EDIT"
+            has("fetch", "webfetch", "web_fetch") -> "FETCH"
+            has("search", "web") -> "SEARCH"
+            type != "reminder" && has("wait") -> "WAIT"
+            has("folder", "file", "read", "book") ->
+                if (stepDisplayTitle(e.optString("title")).startsWith("List", ignoreCase = true)) "LIST" else "READ"
+            else -> "OTHER"
         }
     }
 
@@ -2483,6 +2543,27 @@ object NovaStepsView {
      *  first, then the joiner, and a line never ends on
      *  the joiner. */
     private fun steadySearchText(e: JSONObject, detail: String, target: String): String {
+        // The producer-stamped TARGET phrase (the owner's
+        // example of record, verbatim: a Search step
+        // targeting "GitHub automation" becomes
+        // "Searching GitHub for automation") — the
+        // phrase's first word names the site, its last
+        // word the topic it closes on.
+        if (target.isNotEmpty() && !looksLikePath(target) && !target.contains("://")) {
+            val words = target.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            if (words.size >= 2) {
+                val site = steadyTargetSiteWord(words.first())
+                val parts = ArrayList<String>()
+                parts.add("Searching")
+                if (site.isNotEmpty()) parts.addAll(site.split(" "))
+                parts.add("for")
+                parts.add(words.last())
+                if (parts.size > 4) parts.remove("for")
+                while (parts.size > 4) parts.removeAt(parts.lastIndex)
+                if (parts.lastOrNull() == "for") parts.removeAt(parts.lastIndex)
+                return parts.joinToString(" ")
+            }
+        }
         if (searchIsWebShaped(e)) {
             val site = steadySiteWord(searchHostOf(e))
             val word = steadyLastWord(detail)
@@ -2496,13 +2577,25 @@ object NovaStepsView {
             while (parts.size > 4) parts.removeAt(parts.lastIndex)
             if (parts.lastOrNull() == "for") parts.removeAt(parts.lastIndex)
             return if (parts.size > 1) parts.joinToString(" ")
-            else steadyFallback(e)
+            else WORKING_LINE
         }
         val obj = target.ifEmpty { detail }
-        if (obj.isEmpty()) return steadyFallback(e)
+        if (obj.isEmpty()) return WORKING_LINE
         if (looksLikePath(obj)) return steadyFileText("Searching", fileNameOf(obj))
         val word = steadyLastWord(obj)
-        return if (word.isNotEmpty()) "Searching for $word" else steadyFallback(e)
+        return if (word.isNotEmpty()) "Searching for $word" else WORKING_LINE
+    }
+
+    /** A target phrase's first word as the site word it
+     *  names: a word already carrying its display casing
+     *  ("GitHub") stands as written; a plain word reads
+     *  through the host display names ("github" →
+     *  "GitHub", as the shipped site names stand). */
+    private fun steadyTargetSiteWord(word: String): String {
+        val w = word.trim().trim('"', '\'', ',', '.')
+        if (w.isEmpty()) return ""
+        if (w.drop(1).any { it.isUpperCase() }) return w
+        return siteDisplayName(w.lowercase())
     }
 
     /** The steady EDIT form (his example of record:
@@ -2519,7 +2612,7 @@ object NovaStepsView {
         return when {
             part.isNotEmpty() -> "Editing the $part file"
             name.isNotEmpty() -> steadyFileText("Editing", name)
-            else -> steadyFallback(e)
+            else -> WORKING_LINE
         }
     }
 
@@ -2568,29 +2661,6 @@ object NovaStepsView {
         s.trim().trim('"', '\'', '‘', '’', '“', '”')
             .split(Regex("\\s+")).lastOrNull()
             ?.trim('"', '\'', ',', '.', '…', ':', ';') ?: ""
-
-    /** The steady line's fallback: the action's own
-     *  plain words — the step's authored doing phrase
-     *  (the [railFallbackText] chain), compressed to
-     *  four words at most by standing its head words and
-     *  never ending on a joiner ("No engine-held plan
-     *  for this turn" → "No engine-held plan"). A phrase
-     *  already at four words or fewer stands whole. */
-    private fun steadyFallback(e: JSONObject): String {
-        val phrase = railFallbackText(e).trim()
-        if (phrase.isEmpty()) return ""
-        val words = phrase.split(Regex("\\s+")).filter { it.isNotEmpty() }
-        if (words.size <= 4) return words.joinToString(" ")
-        val kept = words.take(4).toMutableList()
-        val joiners = setOf(
-            "the", "a", "an", "for", "to", "of", "in", "on",
-            "and", "or", "that", "with"
-        )
-        while (kept.size > 1 && kept.last().lowercase() in joiners) {
-            kept.removeAt(kept.lastIndex)
-        }
-        return kept.joinToString(" ")
-    }
 
     /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the SHORT
      *  specific the in-chat line joins to its generic

@@ -21,6 +21,13 @@ import org.json.JSONObject
  *    and the in-chat live line), formed from the
  *    record's own deed + object, capped at four words;
  *    his examples of record stand as the table.
+ *  - THE COMPOSITION RULE (owner, 2026-12-06): the
+ *    line builds from the record's stamped KIND +
+ *    TARGET only (stepKindOf, §KIND-REGISTRY); his
+ *    example stands verbatim ("GitHub automation" →
+ *    "Searching GitHub for automation"); a record with
+ *    no target genuinely available reads "Working",
+ *    and only then.
  *  - NO FADE: no alpha drive stands on the live step
  *    in either place (the up-top swap's animation and
  *    the in-chat icon pulse are gone); step changes
@@ -139,11 +146,33 @@ object StepsSteadyFixture {
         check("STEADY a failed step keeps its shipped failure form",
             NovaStepsView.stepLineText(failRun) == "\"Run\" failed")
 
-        // ---------- fallbacks: the action's own plain words ----------
-        check("STEADY no formable object: the doing phrase, compressed, no joiner ending",
-            NovaStepsView.stepLineText(planBare) == "No engine-held plan")
-        check("STEADY a running search with no site yet: its own words stand",
-            NovaStepsView.stepLineText(bareSearch) == "Searching the web")
+        // ---------- the owner's implementation rule ----------
+        // (2026-12-06: kind + target compose the line; one
+        // shared registry; "Working" only when a target
+        // genuinely isn't available.)
+        val kindTarget = rec(
+            "k1", "search", "Search the web", "Searching the web",
+            target = "GitHub automation"
+        )
+        check("RULE kind + target compose the line (his example, verbatim)",
+            NovaStepsView.stepLineText(kindTarget) == "Searching GitHub for automation")
+        check("RULE the kind resolves from the producer's stamp alone",
+            NovaStepsView.stepKindOf(searchGitHub) == "SEARCH" &&
+                NovaStepsView.stepKindOf(readCanon) == "READ" &&
+                NovaStepsView.stepKindOf(terminalLs) == "TERMINAL" &&
+                NovaStepsView.stepKindOf(editDisplay) == "EDIT" &&
+                NovaStepsView.stepKindOf(fetchTube) == "FETCH" &&
+                NovaStepsView.stepKindOf(planBare) == "OTHER")
+        check("RULE the registry's icon leg agrees with the kind leg on the same stamp",
+            NovaStepsView.stepIconResFor("tool", "search") == "ic_step_search" &&
+                NovaStepsView.stepIconResFor("tool", "book") == "ic_step_book" &&
+                NovaStepsView.stepIconResFor("tool", "terminal") == "ic_step_terminal" &&
+                NovaStepsView.stepIconResFor("tool", "edit") == "ic_line_pencil")
+        check("RULE no target genuinely available: the line is Working, and only then",
+            NovaStepsView.stepLineText(planBare) == NovaStepsView.WORKING_LINE &&
+                NovaStepsView.stepLineText(planBare) == "Working")
+        check("RULE a search stamped with no target yet: Working, not an invented object",
+            NovaStepsView.stepLineText(bareSearch) == "Working")
 
         // ---------- the cap is hard, whatever the record carries ----------
         val longQuery = rec(
