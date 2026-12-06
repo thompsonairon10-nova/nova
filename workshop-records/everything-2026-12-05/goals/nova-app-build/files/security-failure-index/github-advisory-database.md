@@ -1,0 +1,11 @@
+# GitHub Advisory Database — the signpost layer (rejected as a source)
+
+- **Link:** `github.com/github/advisory-database` (counts below from a full read of the repo at a November 2026 snapshot: https://rya-sge.github.io/access-denied/2026/11/05/github-advisory-database-what-the-data-says/)
+- **What it holds:** GitHub's public advisory catalogue in OSV-format JSON — **37,522 GitHub-reviewed advisory files** (36,266 live after withdrawals) plus **362,041 unreviewed files** that are essentially an NVD mirror, at the November 2026 snapshot; the reviewed set is what powers Dependabot alerts. Each reviewed record: GHSA id, CVE aliases, prose summary and details, severity/CVSS, CWE ids, affected package + version ranges with `introduced` / `fixed` events, and reference links. Sources feeding it include repository advisories, the NVD, and the ecosystem databases (npm, PyPA, RustSec, Go vulndb, FriendsOfPHP, RubySec).
+- **Pass evidence:** None. No record carries a test, a reproducer, or any check that the fixed version actually closes the hole.
+- **WHY detail:** The best prose layer in this index — human-reviewed summaries for the reviewed set — plus CWE labels. This is genuinely useful *context*.
+- **HOW detail:** Fails the clause. "Fixed in version X" is a pointer, not a fix: no patch, no diff, no fixed code ships in the record. Reference links sometimes lead to a fix commit, but finding and verifying it is the miner's job, from scratch, per record.
+- **Record shape:** One OSV JSON file per advisory under `advisories/github-reviewed/<year>/<month>/<GHSA-id>/` — perfectly index-shaped files, which is what makes the rejection worth stating carefully: the shape is right, the payload is an advisory, not a failure-with-fix.
+- **Size / format:** ~400k JSON files total across both trees; the reviewed tree alone is the usable subset (~37.5k records) and is under 10% of the repo by file count.
+- **Licence / maintenance:** CC-BY-4.0. Maintained continuously by GitHub — the freshest thing in this index, and the layer every miner above ultimately starts from.
+- **Verdict: REJECT** — a catalogue of advisories, not of failures-with-fixes: records carry prose, CWE ids and fixed-version strings but no code, no patch and no test — it is the signpost the miners start from, not a source to mine.

@@ -1,0 +1,11 @@
+# gDefects4DL
+
+- **Link:** https://github.com/llmhyy/defects4dl
+- **What it holds:** 64 general real-world deep learning program bugs from TensorFlow/Keras and PyTorch projects, in six categories: API misuse, shape mismatch, number error, type mismatch, violation of architecture convention, and performance bug. Per the paper, each bug maintains (1) its buggy and fixed versions with the isolated fix change, (2) an isolated environment to replicate the defect, and (3) the whole code evolution history from buggy to fixed. Bugs with similar root causes and fix solutions are grouped together for reference. The GitHub repo is the access tool (command line and web service): its README exposes per-bug `info <bugId>`, `diff <bugId>` (buggy vs fixed diff), and `test <bugId> <version>` commands; the general bug list itself lives in a linked Google spreadsheet, and the bug environments are pulled as Docker images.
+- **Pass evidence:** each bug ships with a test case runnable against the buggy or the fixed version — the fail/pass pair is built into the tool's own commands.
+- **Why:** the strongest why in this index — each bug is described in words (why it is general), and bugs are grouped by shared root cause and fix solution across the six categories.
+- **How:** the isolated fix change is a first-class part of the record, viewable as a diff per bug.
+- **Record shape:** per-bug ids with info/diff/test access — exactly her entry shape in content. The friction is delivery: the records ride a spreadsheet plus externally hosted Docker images, not files in the repo.
+- **Size / format:** 64 bugs; repo is a Java/Maven tool (89 commits); data external (spreadsheet + Docker images, only 10 images were hosted on the authors' cloud demo).
+- **Licence / maintenance:** no licence shown on the repo page read. Repo created 2020-09-10; the JunoBench authors report that the download links for gDefects4DL's buggy programs and replication environments are no longer active — harvest while the repo and sheet still answer.
+- **Verdict:** **TAKE THE KNOW** — 64 general DL program bugs with buggy/fixed versions, the isolated fix and grouped root causes — exactly her entry shape, but the data rides external Docker images and a spreadsheet whose links later authors report dead, so it must be harvested while it lasts.

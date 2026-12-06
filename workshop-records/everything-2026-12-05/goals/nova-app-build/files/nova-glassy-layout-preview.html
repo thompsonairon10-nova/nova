@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Nova Glassy Layout Preview</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #04060A;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    padding: 10px 0;
+  }
+  body.qa-busy {
+    background: repeating-conic-gradient(#FF00C8 0% 25%, #19E62E 0% 50%) 0 0 / 52px 52px;
+  }
+  #measureOut {
+    display: none;
+    margin: 10px 12px 0; max-width: 412px; width: calc(100% - 24px);
+    background: #0C1018; color: #B9FBC0; border: 1px solid #30394A; border-radius: 10px;
+    padding: 10px 12px; font-family: Consolas, monospace; font-size: 11.5px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  body.measure #measureOut { display: block; }
+
+  /* ============ GLASSY FINISH — every fill below is a solid, opaque colour
+     or a gradient between solid colours. No blur-through anywhere,
+     no translucent surface fills. Glass is faked with light: a sheen stop
+     across the top of each gradient, an inset 1px top highlight, a rim
+     border one step lighter than the base border token, a soft drop
+     shadow, and a faint accent-tinted inner edge glow (box-shadow). === */
+  #nv{
+    --rad:18px;
+    font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    position:relative;
+    width:min(412px,100vw);
+    height:min(892px,calc(100dvh - 20px));
+    min-height:560px;
+    border-radius:22px;overflow:hidden;display:flex;flex-direction:column;
+  }
+  #nv *{box-sizing:border-box;margin:0;padding:0}
+  #nv[data-t="dark"]{
+    --bg:#090B10; --bgHi:#101623;
+    --card:#141923; --cardHi:#202A3D;
+    --panel2:#1A2130; --panel2Hi:#273248;
+    --input:#0C1018; --inputHi:#16202F;
+    --border:#30394A; --rim:#48587A;
+    --text:#F1F4FA; --muted:#929DB1;
+    --acc:#6E97E8; --accHi:#9BB8F2;
+    --success:#43B98B; --warning:#E6B65F;
+    --pri:#6E97E8; --priHi:#93B4F2; --priInk:#0A1120;
+    --meBg:#22335C; --meBgHi:#2E4472;
+    --micHi:#FFFFFF; --micLo:#C9D2E2; --micInk:#0C1018;
+    --hiLine:rgba(255,255,255,.16);
+    --glow:rgba(110,151,232,.14);
+    --shadowCol:rgba(0,0,0,.5);
+    --winBg:#2C4069; --winBgHi:#47619B; --winLine:#5E7BC0;
+    color:#F1F4FA;
+  }
+  #nv[data-t="light"]{
+    --bg:#F4F6F8; --bgHi:#FBFCFD;
+    --card:#FFFFFF; --cardHi:#FFFFFF;
+    --panel2:#EEF1F5; --panel2Hi:#FAFBFC;
+    --input:#F8FAFC; --inputHi:#FFFFFF;
+    --border:#E1E5EB; --rim:#D3DAE2;
+    --text:#171B22; --muted:#667085;
+    --acc:#3E6FB2; --accHi:#5E8AC4;
+    --success:#1E7D5A; --warning:#A87B1F;
+    --pri:#252B35; --priHi:#414B59; --priInk:#F5F7FA;
+    --meBg:#D9E5F7; --meBgHi:#EDF3FC;
+    --micHi:#39424F; --micLo:#171B22; --micInk:#FFFFFF;
+    --hiLine:rgba(255,255,255,.85);
+    --glow:rgba(62,111,178,.10);
+    --shadowCol:rgba(23,27,34,.16);
+    --winBg:#2C4069; --winBgHi:#47619B; --winLine:#5E7BC0;
+    color:#171B22;
+  }
+  #nv{background:linear-gradient(180deg,var(--bgHi),var(--bg) 34%)}
+  body.qa-busy #nv{background:repeating-conic-gradient(#FF00C8 0% 25%, #19E62E 0% 50%) 0 0 / 52px 52px}
+
+  /* shared glass recipe */
+  #nv .glass{
+    border:1px solid var(--rim);
+    box-shadow: inset 0 1px 0 var(--hiLine), inset 0 0 16px var(--glow), 0 8px 20px var(--shadowCol);
+  }
+  #nv .gc{background:linear-gradient(180deg,var(--cardHi) 0%,var(--card) 58%)}
+  #nv .gp{background:linear-gradient(180deg,var(--panel2Hi) 0%,var(--panel2) 58%)}
+  #nv .gi{background:linear-gradient(180deg,var(--inputHi) 0%,var(--input) 58%)}
+  #nv .primary{
+    background:linear-gradient(180deg,var(--priHi) 0%,var(--pri) 62%);
+    color:var(--priInk); border:1px solid var(--rim);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 0 14px var(--glow), 0 5px 14px var(--shadowCol);
+  }
+
+  #nv .sbar{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:12.5px;font-weight:600;color:var(--text)}
+  #nv .hdr{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;position:relative;z-index:30}
+  #nv .hbtn{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text);cursor:pointer;flex:none}
+  #nv .hbtn svg{width:16px;height:16px}
+  #nv .main{flex:1;display:flex;min-height:0;position:relative}
+  #nv aside{overflow:hidden;flex:none;display:flex;flex-direction:column;transition:width .28s ease;
+    background:linear-gradient(180deg,var(--cardHi) 0%,var(--card) 26%);
+    box-shadow: inset 0 1px 0 var(--hiLine), inset 0 0 22px var(--glow), 10px 0 26px var(--shadowCol)}
+  #nv aside.closed > *{display:none !important}
+  #nv #drawer{border-right:1px solid var(--rim)}
+  #nv #preview{border-left:1px solid var(--rim);box-shadow: inset 0 1px 0 var(--hiLine), inset 0 0 22px var(--glow), -10px 0 26px var(--shadowCol)}
+  #nv .grab{width:0;flex:none;position:relative;z-index:20}
+  #nv .grab.on{width:26px;cursor:ew-resize;touch-action:none}
+  #nv .grab.on::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4px;height:44px;border-radius:2px;background:var(--muted)}
+  #nv #stage{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
+  #nv .page{position:absolute;inset:0;display:none;flex-direction:column;padding:6px 20px;overflow-y:auto}
+  #nv .page.act{display:flex}
+  #nv .flogo{margin:22px auto 4px;text-align:center;cursor:pointer;flex:none;filter:drop-shadow(0 0 10px rgba(90,110,255,.35))}
+  #nv[data-t="light"] .flogo{filter:drop-shadow(0 4px 12px rgba(90,110,255,.35))}
+  #nv .flogo .nm{font-size:14px;color:var(--text);margin-top:-20px}
+  #nv .rows{padding-bottom:10px}
+  /* message bubbles — glassy, solid */
+  #nv .row{margin:10px 0;font-size:15px;line-height:1.45;color:var(--text);max-width:86%;width:fit-content;padding:10px 13px;border-radius:16px;border-bottom-left-radius:6px}
+  #nv .row.me{margin-left:auto;border-radius:16px;border-bottom-right-radius:6px;
+    background:linear-gradient(180deg,var(--meBgHi) 0%,var(--meBg) 58%);
+    border:1px solid var(--rim);
+    box-shadow: inset 0 1px 0 var(--hiLine), inset 0 0 16px var(--glow), 0 8px 20px var(--shadowCol)}
+  #nv .row .tm{display:block;font-size:10.5px;color:var(--muted);margin-top:3px}
+  #nv .row.steps{font-size:12.5px;color:var(--muted);border:1px dashed var(--rim);border-radius:12px;padding:8px 11px;max-width:92%;
+    background:linear-gradient(180deg,var(--panel2Hi) 0%,var(--panel2) 58%);box-shadow: inset 0 1px 0 var(--hiLine)}
+  /* composer — geometry identical to the base prototype */
+  #nv .dock{flex:none;display:flex;align-items:center;gap:9px;padding:10px 12px 24px;position:relative;z-index:30}
+  #nv .tbtn{width:28px;height:28px;border-radius:9px;color:#2FBF71;display:flex;align-items:center;justify-content:center;font-family:Consolas,monospace;font-size:11px;font-weight:700;cursor:pointer;flex:none}
+  #nv .comp{flex:1;height:50px;border-radius:25px;display:flex;align-items:center;padding:0 8px 0 15px;gap:9px;min-width:0}
+  #nv .comp input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:15px;min-width:0}
+  #nv .comp input::placeholder{color:var(--muted)}
+  #nv .comp .plus{font-size:23px;color:var(--text);cursor:pointer}
+  #nv .model{flex:none;border-radius:14px;padding:4px 10px;font-size:12px;color:var(--text);font-weight:600}
+  #nv .mic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;
+    background:linear-gradient(180deg,var(--micHi) 0%,var(--micLo) 62%);color:var(--micInk);
+    border:1px solid var(--rim);
+    box-shadow: inset 0 1px 0 var(--hiLine), inset 0 0 12px var(--glow), 0 5px 14px var(--shadowCol)}
+  #nv .mic i{width:9px;height:9px;border-radius:50%;background:currentColor;display:block}
+  #nv .hbar{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:128px;height:4px;border-radius:2px;background:var(--muted);z-index:40;pointer-events:none}
+  #nv .dh{padding:16px 16px 6px;font-size:16px;font-weight:700;color:var(--text)}
+  #nv .sec{font-size:10.5px;letter-spacing:1.2px;color:var(--muted);font-weight:700;margin:13px 16px 6px}
+  #nv .glyphs{display:flex;gap:8px;padding:2px 12px}
+  #nv .gly{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer}
+  #nv .gly svg{width:21px;height:21px}
+  #nv .gly.act{color:var(--text)}
+  #nv .ditem{margin:2px 10px;padding:9px 10px;border-radius:12px;font-size:14px;color:var(--text);cursor:pointer;line-height:1.4;border:1px solid transparent}
+  #nv .ditem:hover,#nv .ditem.act{background:linear-gradient(180deg,var(--panel2Hi) 0%,var(--panel2) 58%);border-color:var(--rim);box-shadow: inset 0 1px 0 var(--hiLine), inset 0 0 12px var(--glow)}
+  #nv .ditem small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  #nv .blue{color:var(--acc);font-weight:600}
+  #nv .drow{margin-top:auto;border-top:1px solid var(--border);padding:12px 8px 30px;display:flex;justify-content:space-around}
+  #nv .drow div{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text);cursor:pointer}
+  #nv .drow svg{width:20px;height:20px}
+  #nv .themerow{margin:4px 10px;padding:9px 10px;border-radius:12px;font-size:13.5px;color:var(--text);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+  #nv .pvtop{display:flex;align-items:center;gap:6px;padding:12px 10px 8px}
+  #nv .seg{display:flex;border-radius:11px;overflow:hidden}
+  #nv .seg button{border:none;background:none;padding:6px 12px;font-size:11.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);cursor:pointer;min-height:32px}
+  #nv .iconbtn{width:30px;height:30px;border-radius:9px;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px}
+  #nv .pvbody{flex:1;overflow-y:auto;padding:6px 14px 14px}
+  #nv .pvbody h3{font-size:16px;margin:8px 0 6px;color:var(--text)}
+  #nv .pvbody p,#nv .pvbody li{font-size:13.5px;line-height:1.5;color:var(--text)}
+  #nv .pvbody ul{padding-left:18px}
+  #nv #srcbox{flex:1;width:100%;border:none;outline:none;resize:none;color:var(--text);font-family:Consolas,monospace;font-size:12.5px;line-height:1.55;padding:12px;border-radius:0;display:none}
+  /* terminal — stays dark under both themes */
+  #nv #term{flex:none;background:linear-gradient(180deg,#0B1122,#070B18 18%);border-top:1px solid var(--rim);display:none;flex-direction:column;overflow:hidden}
+  #nv #term.on{display:flex}
+  #nv .tgrab{height:24px;flex:none;cursor:ns-resize;touch-action:none;display:flex;align-items:center;justify-content:center;position:relative}
+  #nv .tgrab::after{content:"";width:44px;height:4px;border-radius:2px;background:#3D4E7A}
+  #nv .tgrab .tx{position:absolute;right:10px;color:#8FA3D9;font-size:15px;cursor:pointer;padding:2px 6px}
+  #nv #tout{flex:1;overflow-y:auto;padding:2px 14px;font-family:Consolas,monospace;font-size:12.5px;line-height:1.55;color:#C9D6FF;white-space:pre-wrap}
+  #nv #tout .pr{color:#2FBF71}
+  #nv .tin{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px 12px;font-family:Consolas,monospace}
+  #nv .tin span{color:#2FBF71;font-size:13px}
+  #nv .tin input{flex:1;background:none;border:none;outline:none;color:#E6ECFF;font-size:13px;font-family:Consolas,monospace}
+  /* her page */
+  #nv #her{position:absolute;inset:0;z-index:60;display:none;flex-direction:column;overflow-y:auto;
+    background:linear-gradient(180deg,var(--cardHi) 0%,var(--card) 22%,var(--bg) 78%)}
+  #nv #her.on{display:flex}
+  #nv .hertop{display:flex;align-items:center;justify-content:space-between;padding:16px}
+  #nv .herx,#nv .hersh{width:34px;height:34px;border-radius:50%;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px}
+  #nv .herid{text-align:center;padding:4px 20px 10px}
+  #nv .herid .nm{font-size:21px;font-weight:700;color:var(--text);margin-top:-16px}
+  #nv .herid .st{font-size:13px;color:var(--success);margin-top:3px}
+  #nv .pill{margin:10px auto;display:flex;border-radius:20px;overflow:hidden;width:max-content}
+  #nv .pill button{border:none;background:none;padding:8px 22px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;min-height:36px}
+  /* monitor — stays dark under both themes */
+  #nv .mon{margin:8px 0 0;flex:1;min-height:300px;background:linear-gradient(140deg,#1B2A52,#0A0F24 60%,#131B3D);position:relative;overflow:hidden}
+  #nv .win{position:absolute;border-radius:8px;background:linear-gradient(180deg,var(--winBgHi) 0%,var(--winBg) 58%);border:1px solid var(--winLine);box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 22px rgba(0,0,0,.45)}
+  #nv .monpill{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:2px;background:#0A0E1E;border:1px solid #4A6396;border-radius:20px;padding:4px;box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 22px rgba(0,0,0,.5)}
+  #nv .monpill button{border:none;background:none;color:#DCE6FF;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:16px;cursor:pointer;min-height:32px}
+  #nv .monpill button.drv{background:linear-gradient(180deg,#63D6A6,#43B98B 62%);color:#04140A;box-shadow: inset 0 1px 0 rgba(255,255,255,.4)}
+  #nv .card{margin:8px 16px;border-radius:14px;padding:13px 14px;color:var(--text)}
+  #nv .card b{font-size:14px}
+  #nv .card p{font-size:13px;color:var(--muted);line-height:1.5;margin-top:4px}
+  #nv .warn{font-size:10px;letter-spacing:1px;color:var(--warning);font-weight:700}
+  #nv .namerow{display:flex;align-items:center;justify-content:space-between;margin:4px 16px;padding:11px 14px;border-radius:14px;color:var(--text);font-size:15px}
+  #nv .namerow button{border-radius:10px;padding:5px 13px;font-weight:600;cursor:pointer;color:var(--acc);min-height:32px}
+  #nv #toast{position:absolute;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);background:linear-gradient(180deg,#232936,#14161F 62%);color:#fff;font-size:13px;padding:9px 16px;border-radius:12px;border:1px solid #48587A;box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 24px rgba(0,0,0,.5);opacity:0;transition:.3s;z-index:80;pointer-events:none}
+  #nv #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  #nv .carditem{margin:6px 0;border-radius:14px;padding:12px 14px;color:var(--text)}
+  #nv .carditem b{font-size:14.5px}
+  #nv .carditem p{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.45}
+  #nv .prog{height:6px;border-radius:3px;background:var(--panel2);margin-top:9px;overflow:hidden;box-shadow: inset 0 1px 2px var(--shadowCol)}
+  #nv .prog i{display:block;height:100%;background:linear-gradient(180deg,var(--accHi),var(--acc));border-radius:3px}
+  #nv .chiprow{display:flex;gap:8px;padding:8px 2px;flex-wrap:wrap}
+  #nv .chip{border-radius:16px;padding:7px 13px;font-size:13px;cursor:pointer;color:var(--text)}
+  #nv .chev{font-size:17px;color:var(--muted);padding:4px 8px;cursor:pointer}
+  #nv .trow{display:flex;align-items:center;gap:14px;margin:2px 8px;padding:11px 12px;border-radius:14px;font-size:16px;color:var(--text);cursor:pointer;border:1px solid transparent}
+  #nv .trow svg{width:23px;height:23px;flex:none}
+  #nv .trow.act{background:linear-gradient(180deg,var(--panel2Hi) 0%,var(--panel2) 58%);border-color:var(--rim);box-shadow: inset 0 1px 0 var(--hiLine), inset 0 0 12px var(--glow)}
+  #nv .dhelp{margin:2px 16px 4px;font-size:13.5px;color:var(--muted);line-height:1.5}
+  #nv .searchpill{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;gap:9px;padding:0 16px;color:var(--muted);font-size:15px;cursor:pointer}
+  #nv .searchpill svg{width:19px;height:19px}
+  button, [role="button"] { min-height: 2rem; }
+</style>
+</head>
+<body>
+<div id="nv" data-t="dark">
+  <div class="sbar"><span id="clock">3:11</span><span>5G&nbsp;&nbsp;&#9612;</span></div>
+  <div class="hdr">
+    <div class="hbtn glass gp" id="btnDrawer" title="Chats panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+    <div class="hbtn glass gp" id="btnPreview" title="Preview panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/><rect x="16.6" y="6.4" width="2.8" height="11.2" rx="1" fill="currentColor" stroke="none"/></svg></div>
+  </div>
+  <div class="main">
+    <aside id="drawer" style="width:0">
+      <div class="dh">Chats</div>
+      <div class="sec">TABS</div>
+      <div class="trow act" data-tab="chat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5c-4.97 0-9 3.36-9 7.5 0 2.65 1.65 4.98 4.13 6.28-.11 1.05-.6 2.34-1.5 3.4 0 0 2.9.1 4.83-1.63.48.09 1 .14 1.54.14 4.97 0 9-3.36 9-7.5s-4.03-7.5-9-7.5z"/></svg>Main chat</div>
+      <div class="trow" data-tab="ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 1 3.3 11c-.7.5-1 1-1.1 2h-4.4c-.1-1-.4-1.5-1.1-2A6 6 0 0 1 12 3z"/></svg>Ideas</div>
+      <div class="trow" data-tab="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></svg>Goals</div>
+      <div class="trow" data-tab="library"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="15.5" r="3.4"/><path d="M15.5 5l3.8 6h-7.6z"/><rect x="14.8" y="13.4" width="5.6" height="5.6" rx="1"/></svg>Library</div>
+      <div class="ditem blue" id="newSpace" style="font-size:15.5px;margin-top:10px">+ Create a space</div>
+      <div class="dhelp">Make the app yours. Reorder the tabs above with a long press, or add a space for anything you care about.</div>
+      <div class="sec">SIDE CHATS</div>
+      <div class="ditem" data-gotochat>Talking to Nova<small>is ready &middot; now</small></div>
+      <div class="ditem" data-gotochat>Friday plan<small>Plan is in the preview panel</small></div>
+      <div class="themerow glass gp" id="themeRow"><span>Theme</span><b id="themeName">Midnight</b></div>
+      <div class="drow" style="align-items:center;gap:10px;padding-left:12px;padding-right:12px">
+        <div class="glass gp" id="dGear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 5.2V3M12 21v-2.2M5.2 12H3M21 12h-2.2M7.2 7.2L5.6 5.6M18.4 18.4l-1.6-1.6M16.8 7.2l1.6-1.6M5.6 18.4l1.6-1.6"/></svg></div>
+        <div class="searchpill glass gp" id="dSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Search</div>
+        <div class="glass gp" id="dNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg></div>
+      </div>
+    </aside>
+    <div class="grab" id="grabL"></div>
+    <section id="stage">
+      <div class="page act" id="page-chat">
+        <div class="flogo" id="bigLogo"></div>
+        <div class="rows" id="rows"></div>
+      </div>
+      <div class="page" id="page-ideas">
+        <div class="dh" style="padding-left:0">Ideas</div>
+        <div class="carditem glass gc"><b>A morning briefing in her voice</b><p>Overnight news, your calendar, and the one thing that matters today — read aloud while you get ready.</p></div>
+        <div class="carditem glass gc"><b>Photo of the day, captioned</b><p>She picks one shot from your library each evening and writes the caption the way you would.</p></div>
+        <div class="carditem glass gc"><b>The two-steps-ahead list</b><p>Every chat ends with the next step already prepared — tap to see it, or wave it off.</p></div>
+      </div>
+      <div class="page" id="page-goals">
+        <div class="dh" style="padding-left:0">Goals</div>
+        <div class="carditem glass gc"><b>Release Nova to the public</b><p>Firebase is set up. The doorway is built — wiring it into the app is next.</p><div class="prog"><i style="width:62%"></i></div></div>
+        <div class="carditem glass gc"><b>Nova on the desktop</b><p>Queued behind the phone fixes, in your order.</p><div class="prog"><i style="width:18%"></i></div></div>
+        <div class="carditem glass gc"><b>The cloud box</b><p>Your locked pick, waiting for your word at month-end.</p><div class="prog"><i style="width:30%"></i></div></div>
+      </div>
+      <div class="page" id="page-library">
+        <div class="dh" style="padding-left:0">Library</div>
+        <div class="carditem glass gc"><b>Friday plan</b><p>Made in chat &middot; saved from the preview panel</p></div>
+        <div class="carditem glass gc"><b>Build report — v15.2.8</b><p>The face + layout build, with the panel's verdicts</p></div>
+        <div class="carditem glass gc"><b>Emergency box notes</b><p>What the on-phone builder proved, and what is still DOWN</p></div>
+      </div>
+    </section>
+    <div class="grab" id="grabR"></div>
+    <aside id="preview" style="width:0">
+      <div class="pvtop">
+        <div class="seg glass gi"><button id="segPrev" class="act primary">PREVIEW</button><button id="segSrc">SOURCE</button></div>
+        <div style="flex:1"></div>
+        <div class="iconbtn glass gp" id="pvSave" title="Save this view">&#8681;</div>
+        <div class="chev" id="pvClose">&#8250;</div>
+      </div>
+      <div class="pvbody" id="pvBody"></div>
+      <textarea id="srcbox" class="gp" spellcheck="false"></textarea>
+    </aside>
+  </div>
+  <div id="term">
+    <div class="tgrab" id="tgrab"><span class="tx" id="termClose">&#8964;</span></div>
+    <div id="tout"></div>
+    <div class="tin"><span>&gt;_</span><input id="tin" placeholder="try: help, ls, status, echo hello" autocomplete="off"></div>
+  </div>
+  <div class="dock">
+    <div class="tbtn glass gi" id="btnTerm">&gt;_</div>
+    <div class="comp glass gi"><span class="plus">+</span><input id="msg" placeholder="Message Nova" autocomplete="off"><span class="model glass gp">Local &#9662;</span></div>
+    <div class="mic" id="btnSend"><i></i></div>
+  </div>
+  <div class="hbar"></div>
+  <div id="her">
+    <div class="hertop"><div class="herx glass gp" id="herClose">&#10005;</div><div class="hersh glass gp" id="herShare">&#8599;</div></div>
+    <div class="herid"><div id="herLogo"></div><div class="nm">Nova</div><div class="st" id="herStatus">is ready</div></div>
+    <div class="pill glass gp"><button id="pillMon" class="act primary">MONITOR</button><button id="pillId">IDENTITY</button></div>
+    <div class="mon" id="monView">
+      <div class="win" style="top:36px;left:26px;width:150px;height:104px"></div>
+      <div class="win" style="top:74px;left:120px;width:180px;height:128px"></div>
+      <div class="win" style="bottom:70px;left:44px;width:110px;height:74px"></div>
+      <div class="monpill"><button id="btnDrive">Take over</button><button id="btnCopy">Copy</button><button id="btnPaste">Paste</button></div>
+    </div>
+    <div id="idView" style="display:none">
+      <div class="namerow glass gc"><span>Name&nbsp;&nbsp;<b id="herName">Nova</b></span><button class="glass gc" id="btnEditName">Edit</button></div>
+      <div class="themerow glass gp" id="themeRow2" style="margin:8px 16px"><span>Theme</span><b id="themeName2">Midnight</b></div>
+      <div class="card glass gc"><b>SOUL</b>&nbsp;&nbsp;<span class="warn">ACCESS WITH CARE</span><p>Classy and urban, polished and professional. His employee-assistant: takes the assignment, works it through, reports back — two steps ahead, always.</p></div>
+      <div class="card glass gc"><b>MEMORY</b>&nbsp;&nbsp;<span class="warn">ACCESS WITH CARE</span><p>The same memory the Settings tab manages — one memory, two doors. She writes as she learns; he can add, edit, or delete any of it by hand.</p></div>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+<pre id="measureOut" aria-hidden="true"></pre>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var Q=new URLSearchParams(location.search);
+function logoSVG(size,gid){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 100 100"><defs><linearGradient id="'+gid+'" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C44FFF"/><stop offset=".45" stop-color="#2E7CFF"/><stop offset="1" stop-color="#4FC3FF"/></linearGradient></defs><ellipse cx="50" cy="52" rx="44" ry="15" fill="none" stroke="url(#'+gid+')" stroke-width="3.4" transform="rotate(-18 50 52)" opacity=".95"/><text x="50" y="70" font-size="56" font-weight="800" text-anchor="middle" fill="url(#'+gid+')" font-family="Arial, sans-serif">N</text><path d="M86 8l1.6 5.4L93 15l-5.4 1.6L86 22l-1.6-5.4L79 15l5.4-1.6z" fill="#BFE0FF"/></svg>'}
+$('bigLogo').innerHTML=logoSVG(128,'lgA')+'<div class="nm">Nova</div>';
+$('herLogo').innerHTML=logoSVG(118,'lgB');
+var SRC='# Friday plan\n- Morning: briefing + coffee run\n- 10:00 — call with the shop about the part\n- Afternoon: the build check, then the walkthrough\n- Evening: family time, phones down\n\nMade by Nova in chat. Edit me on the SOURCE side and watch the preview follow.';
+var DEF={theme:'dark',drawerW:0,previewW:0,termOn:false,termH:220,tab:'chat',chat:'main',pv:'preview',src:SRC,driving:false,
+msgs:{main:[{w:'her',t:'Evening, Airon. Everything from today is filed — where do you want to start?',tm:'9:41 PM'},{w:'me',t:'Just checking the new face',tm:'9:42 PM'},{w:'her',t:'Everything is one tap away — the panels, the terminal, and my page behind the logo. Nothing buried, nothing in your way.',tm:'9:42 PM'}],
+friday:[{w:'her',t:'The Friday plan is drafted — it is sitting in the preview panel on your right.',tm:'9:15 PM'}],
+build:[{w:'her',t:'Build check: every gate green, nothing carried red. The report is in your Library.',tm:'8:58 PM'}]},
+term:['Nova terminal — linked to your PC. Type "help".']};
+var S=JSON.parse(JSON.stringify(DEF));
+/* keep the demo timestamps just behind the live clock */
+function fmtT(d){var h=d.getHours(),m=('0'+d.getMinutes()).slice(-2),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
+(function(){var n=Date.now();S.msgs.main[0].tm=fmtT(new Date(n-3*60000));S.msgs.main[1].tm=fmtT(new Date(n-2*60000));S.msgs.main[2].tm=fmtT(new Date(n-1*60000));S.msgs.friday[0].tm=fmtT(new Date(n-26*60000));S.msgs.build[0].tm=fmtT(new Date(n-43*60000))})();
+/* ---- QA hooks (screenshot verification only; defaults unchanged) ---- */
+if(Q.get('theme')==='white')S.theme='light';
+if(Q.get('qa')==='busy')document.body.classList.add('qa-busy');
+var measureOn=Q.get('measure')==='1';
+if(measureOn)document.body.classList.add('measure');
+function save(){}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on')},1800)}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function now(){var d=new Date(),h=d.getHours(),m=('0'+d.getMinutes()).slice(-2),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m+' '+ap}
+$('clock').textContent=now();
+function nvW(){return $('nv').clientWidth}
+function renderTheme(){$('nv').setAttribute('data-t',S.theme);var n=S.theme==='dark'?'Midnight':'White';$('themeName').textContent=n;$('themeName2').textContent=n}
+function rectJSON(el){var r=el.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height),top:Math.round(r.top),left:Math.round(r.left),right:Math.round(r.right),bottom:Math.round(r.bottom)}}
+function updMeasure(){if(!measureOn)return;var d=document.querySelector('#nv .dock'),c=document.querySelector('#nv .comp');if(!d||!c)return;$('measureOut').textContent=JSON.stringify({dock:rectJSON(d),composer:rectJSON(c)},null,1)}
+function renderPanels(){
+ $('drawer').style.width=S.drawerW+'px';$('preview').style.width=S.previewW+'px';
+ $('drawer').classList.toggle('closed',S.drawerW===0);$('preview').classList.toggle('closed',S.previewW===0);
+ $('grabL').className='grab'+(S.drawerW>0?' on':'');$('grabR').className='grab'+(S.previewW>0?' on':'');
+ $('bigLogo').style.display=(S.drawerW>0||S.previewW>0)?'none':'block';
+ var tm=$('term');tm.className=S.termOn?'on':'';tm.style.height=S.termOn?S.termH+'px':'0';
+ updMeasure()}
+function renderRows(){var r=$('rows');r.innerHTML='';(S.msgs[S.chat]||[]).forEach(function(m){
+ if(m.steps){var d=document.createElement('div');d.className='row steps';d.textContent=m.t;r.appendChild(d);return}
+ var d2=document.createElement('div');d2.className='row '+(m.w==='me'?'me':'her glass gc');d2.innerHTML=esc(m.t)+'<span class="tm">'+m.tm+'</span>';r.appendChild(d2)});
+ var p=$('page-chat');p.scrollTop=p.scrollHeight}
+function renderPv(){var b=$('pvBody');if(S.pv==='preview'){b.style.display='block';$('srcbox').style.display='none';var h='',inUl=false;
+ S.src.split('\n').forEach(function(l){l=l.trim();if(l.indexOf('# ')===0){if(inUl){h+='</ul>';inUl=false}h+='<h3>'+esc(l.slice(2))+'</h3>'}
+ else if(l.indexOf('- ')===0){if(!inUl){h+='<ul>';inUl=true}h+='<li>'+esc(l.slice(2))+'</li>'}
+ else if(l){if(inUl){h+='</ul>';inUl=false}h+='<p>'+esc(l)+'</p>'}});if(inUl)h+='</ul>';b.innerHTML=h}
+ else{b.style.display='none';var sb=$('srcbox');sb.style.display='block';if(sb.value!==S.src)sb.value=S.src}
+ $('segPrev').className=S.pv==='preview'?'act primary':'';$('segSrc').className=S.pv==='source'?'act primary':''}
+function renderTerm(){$('tout').innerHTML=S.term.map(function(l){return esc(l)}).join('\n');var t=$('tout');t.scrollTop=t.scrollHeight}
+function renderTabs(){document.querySelectorAll('.trow').forEach(function(g){g.className='trow'+(g.getAttribute('data-tab')===S.tab?' act':'')});
+ ['chat','ideas','goals','library'].forEach(function(k){$('page-'+k).className='page'+(S.tab===k?' act':'')});
+ document.querySelectorAll('[data-chat]').forEach(function(c){c.className='ditem'+(c.getAttribute('data-chat')===S.chat?' act':'')})}
+function renderAll(){renderTheme();renderPanels();renderRows();renderPv();renderTerm();renderTabs();requestAnimationFrame(updMeasure)}
+function toggleDrawer(){S.drawerW=S.drawerW>0?0:Math.min(272,Math.round(nvW()*0.8));save();renderPanels()}
+function togglePreview(){S.previewW=S.previewW>0?0:Math.min(300,Math.round(nvW()*0.84));save();renderPanels()}
+function toggleTerm(){S.termOn=!S.termOn;save();renderPanels();if(S.termOn)setTimeout(function(){$('tin').focus()},60)}
+$('btnDrawer').onclick=toggleDrawer;$('btnPreview').onclick=togglePreview;$('btnTerm').onclick=toggleTerm;
+$('termClose').onclick=function(){S.termOn=false;save();renderPanels()};
+$('pvClose').onclick=function(){S.previewW=0;save();renderPanels()};
+$('segPrev').onclick=function(){S.pv='preview';save();renderPv()};
+$('segSrc').onclick=function(){S.pv='source';save();renderPv()};
+$('srcbox').addEventListener('input',function(){S.src=$('srcbox').value;save()});
+$('pvSave').onclick=function(){toast(S.pv==='preview'?'Preview saved to your Library':'Source saved to your Library')};
+function setTheme(t){S.theme=t;save();renderTheme();toast('Theme: '+(t==='dark'?'Midnight':'White')+' — the whole interface')}
+$('themeRow').onclick=function(){setTheme(S.theme==='dark'?'light':'dark')};
+$('themeRow2').onclick=function(){setTheme(S.theme==='dark'?'light':'dark')};
+document.querySelectorAll('.trow').forEach(function(g){g.onclick=function(){S.tab=g.getAttribute('data-tab');save();renderTabs();if(S.tab!=='chat')toast(S.tab.charAt(0).toUpperCase()+S.tab.slice(1)+' — straight from the left panel')}});
+document.querySelectorAll('[data-gotochat]').forEach(function(c){c.onclick=function(){S.tab='chat';save();renderTabs()}});
+document.querySelectorAll('[data-chat]').forEach(function(c){c.onclick=function(){S.chat=c.getAttribute('data-chat');S.tab='chat';save();renderTabs();renderRows()}});
+$('dNew').onclick=function(){S.chat='main';S.tab='chat';save();renderTabs();renderRows();toast('New chat — she is listening')};
+$('newSpace').onclick=function(){toast('Spaces live with your tabs — long-press a tab in the real app')};
+$('dSearch').onclick=function(){toast('Search covers chats, files, and memory')};
+$('dGear').onclick=function(){$('her').classList.add('on')};
+$('bigLogo').onclick=function(){$('her').classList.add('on')};
+$('herClose').onclick=function(){$('her').classList.remove('on')};
+$('herShare').onclick=function(){toast('Her page, shared')};
+$('pillMon').onclick=function(){$('pillMon').className='act primary';$('pillId').className='';$('monView').style.display='block';$('idView').style.display='none'};
+$('pillId').onclick=function(){$('pillId').className='act primary';$('pillMon').className='';$('monView').style.display='none';$('idView').style.display='block'};
+$('btnDrive').onclick=function(){S.driving=!S.driving;$('btnDrive').textContent=S.driving?"You're driving — hand back":'Take over';$('btnDrive').className=S.driving?'drv':'';$('herStatus').textContent=S.driving?'you are driving':'is ready';save();toast(S.driving?'She paused — the PC is yours':'She has the wheel again')};
+$('btnCopy').onclick=function(){toast('Copied from the PC')};
+$('btnPaste').onclick=function(){toast('Pasted to the PC')};
+$('btnEditName').onclick=function(){var n=$('herName');if(n.contentEditable==='true'){n.contentEditable='false';$('btnEditName').textContent='Edit';toast('Name saved')}else{n.contentEditable='true';n.focus();$('btnEditName').textContent='Done'}};
+function push(w,t,steps){S.msgs[S.chat].push({w:w,t:t,tm:now(),steps:!!steps});save();renderRows()}
+function herReply(userText){
+ if(/make|plan|build|write|create/i.test(userText)){
+  push('her','On it — two steps, then it lands in the panel.',true);
+  setTimeout(function(){S.msgs[S.chat].pop();push('her','Done. Your Friday plan is in the preview panel — it opened itself, like always. Drag its edge if you want it wider; the SOURCE side is yours to edit.');
+   S.previewW=Math.min(300,Math.round(nvW()*0.84));save();renderAll()},1100);return}
+ var replies=['Got it — filed, and the next step is already warming up.','Heard. I will take it from here and report back.','On the list. Anything else before I start?','Noted — that is exactly the kind of thing I keep two steps ahead of.'];
+ push('her',replies[Math.floor(Math.random()*replies.length)])}
+function send(){var i=$('msg'),v=i.value.trim();if(!v)return;i.value='';S.tab='chat';push('me',v);setTimeout(function(){herReply(v)},450)}
+$('btnSend').onclick=send;
+$('msg').addEventListener('keydown',function(e){if(e.key==='Enter')send()});
+$('tin').addEventListener('keydown',function(e){if(e.key!=='Enter')return;var v=$('tin').value.trim();$('tin').value='';if(!v)return;
+ S.term.push('>_ '+v);var c=v.toLowerCase();
+ if(c==='clear'){S.term=[]}
+ else if(c==='help'){S.term.push('help — this list');S.term.push('ls — what is in the workshop');S.term.push('status — the link, in one line');S.term.push('echo <words> — say it back');S.term.push('clear — wipe the screen')}
+ else if(c==='ls'){S.term.push('friday-plan.md   build-report.md   nova/   tools/')}
+ else if(c==='status'){S.term.push('link: connected (her own tunnel) · pc: awake · outbox: empty')}
+ else if(c.indexOf('echo ')===0){S.term.push(v.slice(5))}
+ else{S.term.push('preview terminal: "'+v+'" would run on your PC — try help')}
+ save();renderTerm()});
+function drag(el,fn){if(!el)return;el.addEventListener('pointerdown',function(e){e.preventDefault();el.setPointerCapture(e.pointerId);
+ function mv(ev){fn(ev)}function up(){el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);save();renderPanels()}
+ el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up)})}
+drag($('grabL'),function(e){var r=$('nv').getBoundingClientRect();S.drawerW=Math.max(180,Math.min(Math.round(nvW()*0.86),Math.round(e.clientX-r.left)));renderPanels()});
+drag($('grabR'),function(e){var r=$('nv').getBoundingClientRect();S.previewW=Math.max(200,Math.min(Math.round(nvW()*0.88),Math.round(r.right-e.clientX)));renderPanels()});
+drag($('tgrab'),function(e){var r=$('nv').getBoundingClientRect();S.termH=Math.max(120,Math.min(430,Math.round(r.bottom-e.clientY-96)));renderPanels()});
+/* QA open-state hooks, applied before first paint of state */
+if(Q.get('open')==='left')S.drawerW=Math.min(272,Math.round(412*0.8));
+if(Q.get('open')==='work')S.previewW=Math.min(300,Math.round(412*0.84));
+renderAll();
+if(Q.get('her')==='1')$('her').classList.add('on');
+window.addEventListener('resize',updMeasure);
+})();
+</script>
+</body>
+</html>

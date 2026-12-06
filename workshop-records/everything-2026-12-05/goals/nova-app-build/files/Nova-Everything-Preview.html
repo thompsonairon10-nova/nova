@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova — The VS Code look</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#07080C; color:#E8EAF2; font-family:"Optimistic AI VF",system-ui,sans-serif; padding:22px 14px 40px; }
+  .cap { text-align:center; font-size:12px; letter-spacing:.22em; color:#8f96ad; text-transform:uppercase; }
+  .cap b { color:#E8EAF2; }
+  .hint { text-align:center; color:#8f96ad; font-size:13.5px; margin:9px auto 16px; max-width:520px; line-height:1.5; }
+  .phone { max-width:430px; margin:0 auto; background:#0B0C10; border:1px solid #232839; border-radius:30px; overflow:hidden; }
+  .hdr { display:flex; flex-direction:column; align-items:center; padding:20px 0 4px; position:relative; }
+  .logo { width:76px; height:76px; }
+  .wordmark { font-size:15px; letter-spacing:.42em; color:#7FA8F5; margin-top:2px; font-weight:600; padding-left:.42em; }
+  .hdr .ext { position:absolute; right:16px; top:26px; color:#c9cede; font-size:17px; }
+  .uptop { min-height:25px; display:flex; align-items:center; justify-content:center; padding:4px 18px 6px; font-size:13px; }
+  .uptop .bubble { display:flex; align-items:center; gap:8px; background:#232733; border:1px solid #2E3242; border-radius:17px; padding:7px 14px; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .uptop .txt { transition:opacity .45s ease; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#A78BFA; font-weight:600; }
+  .thread { padding:10px 16px 4px; display:flex; flex-direction:column; gap:12px; min-height:440px; }
+  .mineRow { display:flex; justify-content:flex-end; align-items:flex-start; gap:9px; }
+  .mine { background:#1E9E4A; color:#fff; padding:12px 16px; border-radius:14px; font-size:15.5px; line-height:1.45; max-width:82%; }
+  .avatar { width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#3a4a6b,#141824); border:1px solid #2a2f45; flex:none; }
+  .mineStamp { text-align:right; font-size:12.5px; color:#69718c; }
+  .actions { display:flex; gap:8px; justify-content:flex-end; }
+  .actions span { font-size:13px; color:#c9cede; background:#1A1C22; border:1px solid #2a2f45; padding:5px 14px; border-radius:999px; }
+  /* ===== THE VS CODE RAIL ===== */
+  .rail { position:relative; margin-left:6px; padding-left:24px; display:flex; flex-direction:column; gap:12px; font-family:"Segoe UI","Optimistic AI VF",system-ui,sans-serif; }
+  .rs { position:relative; font-size:14.5px; color:#CCCCCC; line-height:1.45; }
+  .rs .ic { position:absolute; left:-31px; top:1px; width:16px; text-align:center; color:#9D9D9D; font-size:13px; background:#0B0C10; }
+  .rs .secs { color:#9D9D9D; }
+  .rs .plus { color:#89D185; } .rs .minus { color:#F48771; }
+  .rs .fail { color:#F48771; }
+  .rs.thought { color:#CCCCCC; }
+  .prose { font-size:15px; line-height:1.55; color:#FFFFFF; position:relative; }
+  .fchip { display:inline-flex; align-items:center; gap:6px; background:#1F1F1F; border:1px solid #3A3A3A; border-radius:6px; padding:1.5px 8px; font-size:13px; color:#CCCCCC; vertical-align:1px; }
+  .fchip .badge { font-size:9.5px; font-weight:700; color:#A074C4; letter-spacing:.02em; }
+  .fchip .plus { color:#89D185; } .fchip .minus { color:#F48771; }
+  .pchip { display:inline-block; background:#2A2A2A; border-radius:5px; padding:1px 7px; font-family:Consolas,ui-monospace,monospace; font-size:12.5px; color:#D4D4D4; word-break:break-all; }
+  .detail { display:none; margin-top:6px; font-size:12.5px; color:#9D9D9D; line-height:1.65; word-break:break-all; }
+  .detail.open { display:block; }
+  .rs .arr { font-size:9px; color:#9D9D9D; margin-left:7px; vertical-align:2px; }
+  .paths { display:none; margin-top:6px; font-size:12.5px; color:#9D9D9D; line-height:1.65; word-break:break-all; }
+  .paths.open { display:block; }
+  .tappable { cursor:pointer; }
+  .live { display:flex; align-items:center; gap:9px; font-size:14.5px; color:#CCCCCC; position:relative; }
+  .live .ic { position:absolute; left:-31px; top:1px; width:16px; text-align:center; background:#0B0C10; }
+  .spin { font-family:ui-monospace,Menlo,monospace; font-size:14px; display:inline-block; }
+  .chips { display:flex; gap:8px; margin-top:2px; flex-wrap:wrap; }
+  .bchip { display:inline-flex; align-items:center; gap:7px; background:#1F1F1F; border:1px solid #3A3A3A; border-radius:8px; padding:7px 12px; font-size:13.5px; color:#CCCCCC; cursor:pointer; }
+  .bchip .plus { color:#89D185; } .bchip .minus { color:#F48771; }
+  .bchip .arr { font-size:11px; color:#9D9D9D; }
+  .breakdown { display:none; font-size:12.5px; line-height:1.65; color:#9D9D9D; word-break:break-all; }
+  .breakdown.open { display:block; }
+  .modelWrap { position:relative; margin-top:10px; }
+  .modelLine { display:flex; justify-content:space-between; font-size:14.5px; }
+  .modelPick { color:#7FA8F5; font-weight:600; cursor:pointer; }
+  .modelPick .arr { font-size:8.5px; vertical-align:3px; }
+  .tok { color:#8f96ad; }
+  .drop { display:none; margin-top:8px; background:#12141d; border:1px solid #2a2f45; border-radius:12px; overflow:hidden; }
+  .drop.open { display:block; }
+  .drop div { padding:10px 14px; font-size:14.5px; color:#c9cede; cursor:pointer; border-top:1px solid #1b1f2d; }
+  .drop div:first-child { border-top:none; }
+  .drop div.sel { color:#7FA8F5; font-weight:600; }
+  .answer { font-size:15px; line-height:1.55; color:#E8EAF2; }
+  .bar { margin:12px 14px 0; background:#1A1C22; border-radius:26px; padding:14px 18px; color:#69718c; font-size:15.5px; display:flex; justify-content:space-between; align-items:center; }
+  .bar .plus2 { color:#E8EAF2; font-size:20px; }
+  .bar .stop { width:15px; height:15px; background:#E8EAF2; border-radius:2px; }
+  .underbar { display:flex; justify-content:space-between; align-items:center; padding:12px 20px 16px; font-size:14.5px; color:#E8EAF2; }
+  .pill { width:48px; height:27px; border-radius:14px; background:#123524; position:relative; cursor:pointer; flex:none; }
+  .pill::after { content:""; position:absolute; width:21px; height:21px; border-radius:50%; background:#2FD67A; top:3px; right:3px; }
+  .pill.off { background:#2a2f45; }
+  .pill.off::after { right:auto; left:3px; background:#8f96ad; }
+  .controls { max-width:430px; margin:18px auto 0; display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .replay { font:inherit; font-size:14px; color:#E8EAF2; background:#12141d; border:1px solid #8B7CF6; border-radius:999px; padding:9px 18px; cursor:pointer; }
+  .lbl { font-size:11.5px; letter-spacing:.18em; color:#565e75; text-transform:uppercase; text-align:center; }
+</style></head>
+<body>
+  <div class="cap">Interactive preview — <b>the VS Code look</b></div>
+  <p class="hint">Your pics, faithfully: Thought head, timed lines, batch counts, per-file chips with their +/− counts, read lines with their line ranges, the failed read standing on its own line, Evaluating at the foot, and the file chips under it all. Your braille spinner stands inside the chat on every step while it runs — turning through her logo colours — and settles to the step's mark when the step is done. Tap any tool line for its dropdown.</p>
+  <div class="phone">
+    <div class="hdr">
+      <svg class="logo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#8B7CF6" stroke-width="5"/><path d="M34 68 V32 L66 68 V32" fill="none" stroke="#E8EAF2" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="50" r="7" fill="#8B7CF6"/></svg>
+      <div class="wordmark">NOVA</div>
+      <span class="ext">⧉</span>
+    </div>
+    <div class="uptop" id="uptop"></div>
+    <div class="thread">
+      <div class="mineRow"><div class="mine">You ready to finish the patch</div><div class="avatar"></div></div>
+      <div class="mineStamp">Dec 1 · 5:44 PM</div>
+      <div class="actions"><span>Copy</span><span>Share</span><span>Reply</span><span>Delete</span></div>
+      <div id="chatHome"></div>
+      <div class="answer" id="answer" style="display:none">Patched — the struck lines are out, both files verified, and the check holds. Nothing else in her source was touched.</div>
+    </div>
+    <div class="bar"><span class="plus2">+</span><span style="flex:1;padding-left:14px">Message Nova</span><span class="stop"></span></div>
+    <div class="underbar"><span>Show her work live</span><span class="pill" id="tglPill"></span></div>
+  </div>
+  <div class="controls">
+    <span class="lbl">Watch the spinner ride each step · tap a tool line for its dropdown · flip the toggle</span>
+    <button class="replay" id="replay">↻ Replay the job</button>
+  </div>
+<script>
+  const LOGO_COLORS = ['#8B7CF6','#A78BFA','#C4B5FD','#E8EAF2','#6D5DF0'];
+  const BRAILLE = ['⠋','⠙','⠹','⠸','⠼','⠴','⠦','⠧','⠇','⠏'];
+  const uptop = document.getElementById('uptop');
+  const chatHome = document.getElementById('chatHome');
+  const answer = document.getElementById('answer');
+  let home = 'chat';
+  let timers = []; const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const clearAll = () => { timers.forEach(clearTimeout); timers = []; };
+  let spinTimer = null, spinHost = null, tick = 0;
+  function startSpin(host) { stopSpin(); spinHost = host; tick = 0;
+    const paint = () => { if (spinHost) { spinHost.textContent = BRAILLE[tick % 10]; spinHost.style.color = LOGO_COLORS[tick % 5]; } tick++; };
+    paint(); spinTimer = setInterval(paint, 90); }
+  function stopSpin() { if (spinTimer) clearInterval(spinTimer); spinTimer = null; spinHost = null; }
+
+  const SRC = 'project/src/main/java/com/nova/app/';
+  const PATHS = [SRC + 'NovaSelfMaintain.kt', SRC + 'NovaSelfMaintainDoor.kt', SRC + 'NovaGate.kt', SRC + 'NovaChat.kt', 'files/uploads/Nova-Workshop-Patch/'];
+  const STEPS = [
+    { ic:'◔', html:'Thought for 6s', cls:'thought' },
+    { ic:'▦', html:'Edited 2 files <span class="plus">+0</span> <span class="minus">−14</span>', detail:'NovaSelfMaintain.kt · +0 −9<br>NovaSelfMaintainDoor.kt · +0 −5<br>Struck lines only — nothing else touched' },
+    { ic:'◔', html:'Planning file inspection <span class="secs">- 2s</span>', detail:'Planning which files the patch touches, from the patch itself:<br>' + 'files/uploads/Nova-Workshop-Patch/' },
+    { prose:'I\'ve read your patch first, before anything moves — it strikes two files in my source. Next I\'m reading those files and searching for anything else striking the same gate, then I\'ll take the struck lines out and verify the 2-file case compiles clean.' },
+    { ic:'▦', html:'<span class="tappable" id="batch">Read 5 files, searched for 4 phrases, listed 1 directory</span>', detail:'Read from:<br>' + PATHS.join('<br>') },
+    { ic:'◔', html:'Inspecting NovaSelfMaintain.kt <span class="secs">- 2s</span>', detail:'Inspecting: ' + SRC + 'NovaSelfMaintain.kt<br>Its imports, its callers, and the gate at line 211' },
+    { ic:'▦', html:'Read 3 files', detail:'Read from:<br>' + SRC + 'NovaGate.kt<br>' + SRC + 'NovaChat.kt<br>' + SRC + 'NovaSelfMaintainDoor.kt' },
+    { ic:'◔', html:'Inspecting the self-maintain door <span class="secs">- 1s</span>', detail:'Inspecting: ' + SRC + 'NovaSelfMaintainDoor.kt<br>The return check at line 230' },
+    { ic:'▦', html:'Read 4 files, <span class="fail">1 tool call failed</span>', detail:'Read from:<br>' + SRC + 'NovaSelfMaintain.kt (lines 180–260)<br>' + SRC + 'NovaSelfMaintainDoor.kt (lines 200–245)<br>' + SRC + 'NovaGate.kt<br><span class="fail">Failed:</span> ' + SRC + 'NovaBlockerLog.kt — not in this build\'s tree' },
+    { ic:'◔', html:'Analyzing the struck lines <span class="secs">- 5s</span>', detail:'Comparing the struck lines against her carried source, line by line — they match' },
+    { ic:'▦', html:'Searched for 3 phrases', detail:'Searched in her source files:<br><span class="pchip">refuseOwnPackage\\(</span><br><span class="pchip">selfMaintain|self_evolve|ownPackage</span><br><span class="pchip">NovaSelfMaintain</span>' },
+    { ic:'◔', html:'Fixing the struck gate <span class="secs">- 1s</span>', detail:'Preparing the two edits below — struck lines only' },
+    { ic:'✎', html:'Edited <span class="fchip"><span class="badge">Kt</span> NovaSelfMaintain.kt <span class="plus">+0</span> <span class="minus">−9</span></span>', detail:'Struck lines 211–219 — the refuseOwnPackage check and its callers in this file' },
+    { ic:'✎', html:'Edited <span class="fchip"><span class="badge">Kt</span> NovaSelfMaintainDoor.kt <span class="plus">+0</span> <span class="minus">−5</span></span>', detail:'Struck lines 230–234 — the door\'s return check' },
+    { ic:'▤', html:'Read <span class="fchip"><span class="badge">Kt</span> NovaGate.kt</span>, lines 40 to 96', detail:'Read from: ' + SRC + 'NovaGate.kt, lines 40 to 96<br>Checking the approval gate still stands whole' },
+    { ic:'⊗', html:'<span class="fail">"Read" failed</span>', detail:'Tried: ' + SRC + 'NovaBlockerLog.kt<br>Not in this build\'s tree — the read failed and stands here on its own line' },
+    { ic:'▤', html:'Read <span class="fchip"><span class="badge">Kt</span> NovaChat.kt</span>, lines 210 to 260', detail:'Read from: ' + SRC + 'NovaChat.kt, lines 210 to 260<br>Checking the chat funnel still steps every tool once' }
+  ];
+  const FLAT = ['Thought for 6s','Planning file inspection','Reading 5 files…','Inspecting NovaSelfMaintain.kt','Reading 3 files','Reading 4 files…','Analyzing the struck lines','Searching 3 phrases…','Editing 2 files +0 −14','Evaluating'];
+  const SEATS = ['Muse Ember','GLM 5.3 Flash','MiniMax M3.1 Flash','GPT-6 Sol','ERNIE 5.5 Flash'];
+  let seat = 'GLM 5.3 Flash';
+
+  function play() {
+    clearAll(); stopSpin();
+    answer.style.display = 'none';
+    uptop.innerHTML = ''; chatHome.innerHTML = '';
+    if (home === 'chat') {
+      const wrap = document.createElement('div');
+      const rail = document.createElement('div'); rail.className = 'rail';
+      wrap.appendChild(rail); chatHome.appendChild(wrap);
+      let t = 800;
+      let liveSlot = null, liveIcon = '';
+      const settleLive = () => { if (liveSlot) { stopSpin(); liveSlot.textContent = liveIcon; liveSlot.style.color = ''; liveSlot = null; } };
+      STEPS.forEach(s => {
+        later(() => {
+          settleLive();
+          const d = document.createElement('div');
+          if (s.prose) { d.className = 'prose'; d.textContent = s.prose; }
+          else { d.className = 'rs' + (s.cls ? ' ' + s.cls : ''); d.innerHTML = '<span class="ic">' + s.ic + '</span>' + s.html + (s.detail ? '<span class="arr">⌄</span><span class="detail">' + s.detail + '</span>' : ''); if (s.detail) { d.style.cursor = 'pointer'; d.addEventListener('click', () => d.querySelector('.detail').classList.toggle('open')); } }
+          rail.appendChild(d);
+          if (!s.prose) { liveSlot = d.querySelector('.ic'); liveIcon = s.ic; liveSlot.classList.add('spin'); startSpin(liveSlot); }
+        }, t);
+        t += 1150;
+      });
+      later(() => {
+        settleLive();
+        const w = document.createElement('div'); w.className = 'live';
+        w.innerHTML = '<span class="ic"><span class="spin" id="wspin"></span></span>Evaluating';
+        rail.appendChild(w); startSpin(w.querySelector('#wspin'));
+      }, t);
+      t += 2200;
+      later(() => {
+        stopSpin();
+        const chips = document.createElement('div'); chips.className = 'chips';
+        chips.innerHTML = '<span class="bchip">▤ 7 Files <span class="plus">+0</span> <span class="minus">−14</span></span><span class="bchip" id="bdchip">▦ Breakdown <span class="arr">⌄</span></span>';
+        wrap.appendChild(chips);
+        const bd = document.createElement('div'); bd.className = 'breakdown'; bd.id = 'bd';
+        bd.innerHTML = PATHS.join('<br>') + '<br>Search: 4 matches, all inside the struck files<br>Edits: +0 −14, struck lines only<br>Check: passed';
+        wrap.appendChild(bd);
+        chips.querySelector('#bdchip').addEventListener('click', () => bd.classList.toggle('open'));
+        const mw = document.createElement('div'); mw.className = 'modelWrap';
+        mw.innerHTML = '<div class="modelLine"><span class="modelPick" id="mpick">' + seat + ' <span class="arr">⌄</span></span><span class="tok">4,377 tokens</span></div>'
+          + '<div class="drop" id="drop">' + SEATS.map(s => '<div data-seat="' + s + '"' + (s === seat ? ' class="sel"' : '') + '>' + s + '</div>').join('') + '</div>';
+        wrap.appendChild(mw);
+        const drop = mw.querySelector('#drop');
+        mw.querySelector('#mpick').addEventListener('click', () => drop.classList.toggle('open'));
+        drop.addEventListener('click', e => { const d = e.target.closest('[data-seat]'); if (!d) return; seat = d.dataset.seat;
+          mw.querySelector('#mpick').innerHTML = seat + ' <span class="arr">⌄</span>';
+          drop.querySelectorAll('div').forEach(x => x.classList.toggle('sel', x.dataset.seat === seat)); drop.classList.remove('open'); });
+        answer.style.display = 'block';
+      }, t);
+    } else {
+      const bub = document.createElement('span'); bub.className = 'bubble';
+      const sp = document.createElement('span'); sp.className = 'spin';
+      const tx = document.createElement('span'); tx.className = 'txt';
+      bub.appendChild(sp); bub.appendChild(tx); uptop.appendChild(bub);
+      startSpin(sp);
+      let t = 500;
+      FLAT.forEach((s, i) => {
+        if (i === 0) later(() => { tx.textContent = s; }, t);
+        else { later(() => { tx.style.opacity = '0'; }, t - 260); later(() => { tx.textContent = s; tx.style.opacity = '1'; }, t); }
+        t += 1400;
+      });
+      later(() => { tx.style.opacity = '0'; }, t - 260);
+      later(() => { stopSpin(); uptop.innerHTML = ''; answer.style.display = 'block'; }, t);
+    }
+  }
+  const pill = document.getElementById('tglPill');
+  pill.addEventListener('click', () => {
+    if (home === 'chat') { home = 'top'; pill.classList.add('off'); }
+    else { home = 'chat'; pill.classList.remove('off'); }
+    play();
+  });
+  document.getElementById('replay').addEventListener('click', play);
+  play();
+</script>
+</body></html>

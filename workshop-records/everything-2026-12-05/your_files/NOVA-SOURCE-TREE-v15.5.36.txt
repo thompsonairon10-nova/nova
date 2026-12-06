@@ -1,0 +1,1281 @@
+nova/  (her full entire source tree — frozen build v15.5.36, versionCode 128)
+(1067 files in 212 folders — her Linux box travels as one asset, linux-payload.zip, with 19,169 entries inside it)
+├── build-out/
+│   ├── fx-legacyface/
+│   │   └── dex/
+│   │       ├── classes.dex
+│   │       ├── classes2.dex
+│   │       └── classes3.dex
+│   └── fx.sdXYdi/
+│       ├── attachments/
+│       │   ├── a1795261675156-1
+│       │   ├── a1795261675328-2
+│       │   ├── a1795261675381-3
+│       │   ├── a1795261675469-4
+│       │   ├── a1795261675673-5
+│       │   ├── a1795261675886-6
+│       │   ├── a1795261679126-7
+│       │   ├── a1795261688570-8
+│       │   ├── a1795261688583-9
+│       │   ├── a1795261689095-10
+│       │   ├── a1795261691274-11
+│       │   ├── a1795261693073-12
+│       │   └── a1795261693249-13
+│       └── seed-text
+├── gates/
+│   ├── bridge_census.py
+│   ├── gen_source_bundle.py
+│   ├── needed_census.py
+│   ├── source_scan.py
+│   └── source_scan_exemptions.txt
+├── project/
+│   ├── assets/
+│   │   ├── connectors/
+│   │   │   ├── agentmail.md
+│   │   │   ├── dropbox.md
+│   │   │   ├── facebook.md
+│   │   │   ├── github.md
+│   │   │   ├── instagram.md
+│   │   │   ├── messenger.md
+│   │   │   ├── plaid.md
+│   │   │   ├── spotify.md
+│   │   │   └── zoom.md
+│   │   ├── docs/
+│   │   │   ├── app-building.md
+│   │   │   ├── book-skills-docs.md
+│   │   │   ├── book.md
+│   │   │   ├── browser.md
+│   │   │   ├── chat.md
+│   │   │   ├── coding-loop.md
+│   │   │   ├── connection.md
+│   │   │   ├── connectors.md
+│   │   │   ├── data-and-privacy.md
+│   │   │   ├── debugging.md
+│   │   │   ├── direct-route.md
+│   │   │   ├── documents-home.md
+│   │   │   ├── engineering-standard.md
+│   │   │   ├── feeds.md
+│   │   │   ├── help-and-support.md
+│   │   │   ├── ide.md
+│   │   │   ├── image-generation.md
+│   │   │   ├── index.md
+│   │   │   ├── legal.md
+│   │   │   ├── link.md
+│   │   │   ├── linux.md
+│   │   │   ├── local-personality.md
+│   │   │   ├── logging.md
+│   │   │   ├── memory-and-documents.md
+│   │   │   ├── memory-import.md
+│   │   │   ├── models-and-picker.md
+│   │   │   ├── monitor.md
+│   │   │   ├── phone-settings.md
+│   │   │   ├── rl-and-training.md
+│   │   │   ├── router.md
+│   │   │   ├── routines-and-proactive.md
+│   │   │   ├── self-healing-and-recovery.md
+│   │   │   ├── snapshots-and-exports.md
+│   │   │   ├── soul.md
+│   │   │   ├── steps-and-thinking.md
+│   │   │   ├── themes.md
+│   │   │   ├── updates.md
+│   │   │   ├── voice.md
+│   │   │   ├── wallet.md
+│   │   │   └── workers-and-roster.md
+│   │   ├── marketplace/
+│   │   │   └── catalogue.json
+│   │   ├── roster/
+│   │   │   ├── accessibility-auditor.md
+│   │   │   ├── agentic-identity-trust-architect.md
+│   │   │   ├── agents-orchestrator.md
+│   │   │   ├── ai-data-remediation-engineer.md
+│   │   │   ├── ai-engineer.md
+│   │   │   ├── ai-generated-code-security-auditor.md
+│   │   │   ├── analytics-reporter.md
+│   │   │   ├── api-platform-engineer.md
+│   │   │   ├── api-tester.md
+│   │   │   ├── app-store-optimizer.md
+│   │   │   ├── appsec-engineer.md
+│   │   │   ├── automation-governance-architect.md
+│   │   │   ├── autonomous-optimization-architect.md
+│   │   │   ├── backend-architect.md
+│   │   │   ├── brand-guardian.md
+│   │   │   ├── business-strategist.md
+│   │   │   ├── chief-of-staff.md
+│   │   │   ├── cloud-security-architect.md
+│   │   │   ├── code-reviewer.md
+│   │   │   ├── codebase-archaeologist.md
+│   │   │   ├── codebase-onboarding-engineer.md
+│   │   │   ├── content-creator.md
+│   │   │   ├── customer-success-manager.md
+│   │   │   ├── data-engineer.md
+│   │   │   ├── data-privacy-officer.md
+│   │   │   ├── data-visualization-engineer.md
+│   │   │   ├── database-optimizer.md
+│   │   │   ├── database-reliability-engineer.md
+│   │   │   ├── desktop-app-engineer.md
+│   │   │   ├── developer-advocate.md
+│   │   │   ├── developer-community-builder.md
+│   │   │   ├── developer-tooling-engineer.md
+│   │   │   ├── devops-automator.md
+│   │   │   ├── dx-engineer.md
+│   │   │   ├── email-intelligence-engineer.md
+│   │   │   ├── evidence-collector.md
+│   │   │   ├── executive-summary-generator.md
+│   │   │   ├── feedback-synthesizer.md
+│   │   │   ├── finance-tracker.md
+│   │   │   ├── financial-analyst.md
+│   │   │   ├── finops-engineer.md
+│   │   │   ├── frontend-developer.md
+│   │   │   ├── git-workflow-master.md
+│   │   │   ├── growth-hacker.md
+│   │   │   ├── identity-access-engineer.md
+│   │   │   ├── image-prompt-engineer.md
+│   │   │   ├── incident-responder-security.md
+│   │   │   ├── incident-response-commander.md
+│   │   │   ├── index.json
+│   │   │   ├── infrastructure-maintainer.md
+│   │   │   ├── knowledge-graph-engineer.md
+│   │   │   ├── language-translator.md
+│   │   │   ├── legal-compliance-checker.md
+│   │   │   ├── llm-post-training-engineer.md
+│   │   │   ├── master-plan-architect.md
+│   │   │   ├── mcp-builder.md
+│   │   │   ├── meeting-notes-specialist.md
+│   │   │   ├── minimal-change-engineer.md
+│   │   │   ├── mobile-app-builder.md
+│   │   │   ├── mobile-release-engineer.md
+│   │   │   ├── model-qa.md
+│   │   │   ├── multi-agent-systems-architect.md
+│   │   │   ├── network-engineer.md
+│   │   │   ├── operations-manager.md
+│   │   │   ├── penetration-tester.md
+│   │   │   ├── performance-benchmarker.md
+│   │   │   ├── persona-walkthrough-specialist.md
+│   │   │   ├── platform-engineer.md
+│   │   │   ├── pricing-analyst.md
+│   │   │   ├── privacy-engineer.md
+│   │   │   ├── product-manager.md
+│   │   │   ├── project-shepherd.md
+│   │   │   ├── prompt-engineer.md
+│   │   │   ├── rag-pipeline-engineer.md
+│   │   │   ├── rapid-prototyper.md
+│   │   │   ├── reality-checker.md
+│   │   │   ├── research-synthesist.md
+│   │   │   ├── secrets-credential-engineer.md
+│   │   │   ├── security-architect.md
+│   │   │   ├── senior-project-manager.md
+│   │   │   ├── senior-secops.md
+│   │   │   ├── seo-specialist.md
+│   │   │   ├── social-media-strategist.md
+│   │   │   ├── software-architect.md
+│   │   │   ├── sprint-prioritizer.md
+│   │   │   ├── sre.md
+│   │   │   ├── support-responder.md
+│   │   │   ├── technical-writer.md
+│   │   │   ├── test-automation-engineer.md
+│   │   │   ├── test-results-analyzer.md
+│   │   │   ├── threat-detection-engineer.md
+│   │   │   ├── tool-evaluator.md
+│   │   │   ├── trend-researcher.md
+│   │   │   ├── ui-designer.md
+│   │   │   ├── ui-finish-gate-reviewer.md
+│   │   │   ├── ux-architect.md
+│   │   │   ├── ux-researcher.md
+│   │   │   ├── visual-storyteller.md
+│   │   │   ├── voice-ai-integration-engineer.md
+│   │   │   ├── workflow-architect.md
+│   │   │   └── workflow-optimizer.md
+│   │   ├── skills/
+│   │   │   ├── autonomous-ai-agents/
+│   │   │   │   ├── agent-merge-conflict-arbiter/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── dynamic-workflow/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── blockchain/
+│   │   │   │   ├── evm/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── hyperliquid/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── solana/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── communication/
+│   │   │   │   ├── messaging/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── one-three-one-rule/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── translation/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── creative/
+│   │   │   │   ├── anatomy/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── archify/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── architecture-diagram/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── ascii-art/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── ascii-video/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── auteur/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── baoyu-infographic/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── claude-design/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── concept-diagrams/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── creative-ideation/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── design-md/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── excalidraw/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── humanizer/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── impeccable/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── ip-as-logo/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── meme-generation/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── mono-color/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── p5js/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── pixel-art/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── popular-web-designs/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── pretext/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── simple-english/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── sketch/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── social-media-content-calendar/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── songwriting-and-ai-music/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── system-atlas/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── devops/
+│   │   │   │   ├── sdlc-review/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── setup-wizard-generator/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── watchers/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── dogfood/
+│   │   │   │   └── adversarial-ux-test/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── email/
+│   │   │   │   ├── agentmail/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── customer-outreach/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── email-inbox-triage/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── finance/
+│   │   │   │   ├── 3-statement-model/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── business-finance/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── comps-analysis/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── dcf-model/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── excel-author/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── financial-planning/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── lbo-model/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── merger-model/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── mortgage-comparison/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── polymarket/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── pptx-author/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── stocks/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── health/
+│   │   │   │   ├── fitness-nutrition/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── health-review/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── mcp/
+│   │   │   │   └── fastmcp/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── media/
+│   │   │   │   ├── gif-search/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── media-library/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── songsee/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── transcribe-recordings/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── youtube-content/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── mlops/
+│   │   │   │   ├── inference/
+│   │   │   │   │   └── llama-cpp/
+│   │   │   │   │       └── SKILL.md
+│   │   │   │   └── research/
+│   │   │   │       └── dspy/
+│   │   │   │           └── SKILL.md
+│   │   │   ├── note-taking/
+│   │   │   │   └── obsidian/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── nova/
+│   │   │   │   ├── accounts-and-mail/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── browser-and-web/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── builds-and-delivery/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── forget/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── goals/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── intake/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── media-and-voice/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── motionsites-web-builder/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── share-ideas/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── workshop/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── productivity/
+│   │   │   │   ├── decision-questionnaire/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── device-data/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── document-to-action-items/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── file-hosting/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── form-design/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── live-dashboard/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── maps/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── meeting-action-items/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── memento-flashcards/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── microsoft-office/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── pdf/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── product-price-monitor/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── property-listings/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── remember-products/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── task-management/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── weekly-review-planning/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── research/
+│   │   │   │   ├── arxiv/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── blogwatcher/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── competitor-news-monitor/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── darwinian-evolver/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── domain-intel/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── drug-discovery/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── flight-tracking/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── grounded-citations/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── home-search/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── image-search/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── llm-wiki/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── osint-investigation/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── place-discovery/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── qmd/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── research-paper-writing/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── rss-feeds/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── trip-planning/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── wide-research/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── security/
+│   │   │   │   ├── oss-forensics/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── sherlock/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── social-media/
+│   │   │   │   └── reddit-reading/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── software-development/
+│   │   │   │   ├── ast-grep/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── code-wiki/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── codebase-inspection/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── github/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── grill-me/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── pr-lens/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── requesting-code-review/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── rest-graphql-debug/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── simplify-code/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── skill-authoring/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── spike/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── subagent-driven-development/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   ├── systematic-debugging/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── test-driven-development/
+│   │   │   │       └── SKILL.md
+│   │   │   ├── web/
+│   │   │   │   ├── blocked-page-recovery/
+│   │   │   │   │   └── SKILL.md
+│   │   │   │   └── live-page-checks/
+│   │   │   │       └── SKILL.md
+│   │   │   └── web-development/
+│   │   │       ├── page-agent/
+│   │   │       │   └── SKILL.md
+│   │   │       ├── publish-site/
+│   │   │       │   └── SKILL.md
+│   │   │       └── scrollcraft/
+│   │   │           └── SKILL.md
+│   │   ├── third-party/
+│   │   ├── device-survival.json
+│   │   ├── linux-payload.zip
+│   │   ├── model-catalogs.json
+│   │   ├── nova-contract.txt
+│   │   ├── nova-logo.png
+│   │   ├── nova-n-top.png
+│   │   ├── nova-skills-index.json
+│   │   └── phone-core.txt
+│   ├── jniLibs/
+│   │   └── arm64-v8a/
+│   │       ├── libconscrypt_jni.so
+│   │       ├── liblitertlm_jni.so
+│   │       └── libnova_llama.so
+│   ├── libs/
+│   │   ├── activity-1.9.2.aar
+│   │   ├── android-activation-1.6.7.jar
+│   │   ├── android-mail-1.6.7.jar
+│   │   ├── collection-jvm-1.4.2.jar
+│   │   ├── concurrent-futures-1.1.0.jar
+│   │   ├── connect-client-1.1.0.aar
+│   │   ├── connect-client-external-protobuf-1.1.0.jar
+│   │   ├── connect-client-proto-1.1.0.jar
+│   │   ├── conscrypt-android-2.5.3.jar
+│   │   ├── core-1.19.1.aar
+│   │   ├── core-common-2.2.0.jar
+│   │   ├── core-runtime-2.2.0.aar
+│   │   ├── failureaccess-1.0.1.jar
+│   │   ├── gson-2.14.0.jar
+│   │   ├── guava-31.1-jre.jar
+│   │   ├── kotlin-stdlib.jar
+│   │   ├── kotlinx-coroutines-android-1.6.4.jar
+│   │   ├── kotlinx-coroutines-core-jvm-1.6.4.jar
+│   │   ├── libadb-android-3.1.1.jar
+│   │   ├── lifecycle-common-2.6.1.jar
+│   │   ├── lifecycle-livedata-core-2.6.1.aar
+│   │   ├── lifecycle-runtime-2.6.1.aar
+│   │   ├── lifecycle-viewmodel-2.6.1.aar
+│   │   ├── lifecycle-viewmodel-savedstate-2.6.1.aar
+│   │   ├── listenablefuture-9999.0-empty.jar
+│   │   ├── litertlm-android-0.19.1.aar
+│   │   ├── savedstate-1.2.1.aar
+│   │   ├── sun-security-android-1.1.jar
+│   │   ├── xz-1.10.jar
+│   │   └── zxing-core-3.5.3.jar
+│   ├── res/
+│   │   ├── drawable/
+│   │   │   ├── ic_github.xml
+│   │   │   ├── ic_line_branch.xml
+│   │   │   ├── ic_line_camera.xml
+│   │   │   ├── ic_line_chevron_down.xml
+│   │   │   ├── ic_line_chevron_left.xml
+│   │   │   ├── ic_line_chevron_right.xml
+│   │   │   ├── ic_line_chevron_up.xml
+│   │   │   ├── ic_line_download.xml
+│   │   │   ├── ic_line_edit_box.xml
+│   │   │   ├── ic_line_goals_check.xml
+│   │   │   ├── ic_line_heart.xml
+│   │   │   ├── ic_line_mic.xml
+│   │   │   ├── ic_line_open.xml
+│   │   │   ├── ic_line_paperclip.xml
+│   │   │   ├── ic_line_pencil.xml
+│   │   │   ├── ic_line_phone.xml
+│   │   │   ├── ic_line_play_circle.xml
+│   │   │   ├── ic_line_share.xml
+│   │   │   ├── ic_line_x.xml
+│   │   │   ├── ic_nova_notify.xml
+│   │   │   ├── ic_panel_dots_lines.xml
+│   │   │   ├── ic_panel_terminal.xml
+│   │   │   ├── ic_step_book.xml
+│   │   │   ├── ic_step_calendar.xml
+│   │   │   ├── ic_step_clock.xml
+│   │   │   ├── ic_step_download.xml
+│   │   │   ├── ic_step_eye.xml
+│   │   │   ├── ic_step_file.xml
+│   │   │   ├── ic_step_folder.xml
+│   │   │   ├── ic_step_grid.xml
+│   │   │   ├── ic_step_image.xml
+│   │   │   ├── ic_step_link.xml
+│   │   │   ├── ic_step_mail.xml
+│   │   │   ├── ic_step_monitor.xml
+│   │   │   ├── ic_step_package.xml
+│   │   │   ├── ic_step_phone.xml
+│   │   │   ├── ic_step_pin.xml
+│   │   │   ├── ic_step_search.xml
+│   │   │   ├── ic_step_shield.xml
+│   │   │   ├── ic_step_spark.xml
+│   │   │   ├── ic_step_swipe.xml
+│   │   │   ├── ic_step_tap.xml
+│   │   │   ├── ic_step_terminal.xml
+│   │   │   ├── ic_step_upload.xml
+│   │   │   ├── ic_step_video.xml
+│   │   │   ├── ic_step_wrench.xml
+│   │   │   ├── ic_tab_book.xml
+│   │   │   ├── ic_tab_chat.xml
+│   │   │   ├── ic_tab_chat_filled.xml
+│   │   │   ├── ic_tab_feeds.xml
+│   │   │   ├── ic_tab_feeds_filled.xml
+│   │   │   ├── ic_tab_goals.xml
+│   │   │   ├── ic_tab_goals_filled.xml
+│   │   │   ├── ic_tab_her.xml
+│   │   │   ├── ic_tab_her_filled.xml
+│   │   │   ├── ic_tab_ideas.xml
+│   │   │   └── ic_tab_ideas_filled.xml
+│   │   ├── drawable-nodpi/
+│   │   │   └── nova_logo.png
+│   │   ├── mipmap-anydpi-v26/
+│   │   │   ├── ic_launcher.xml
+│   │   │   └── ic_launcher_round.xml
+│   │   ├── mipmap-hdpi/
+│   │   │   ├── ic_launcher.png
+│   │   │   ├── ic_launcher_foreground.png
+│   │   │   └── ic_launcher_round.png
+│   │   ├── mipmap-mdpi/
+│   │   │   ├── ic_launcher.png
+│   │   │   ├── ic_launcher_foreground.png
+│   │   │   └── ic_launcher_round.png
+│   │   ├── mipmap-xhdpi/
+│   │   │   ├── ic_launcher.png
+│   │   │   ├── ic_launcher_foreground.png
+│   │   │   └── ic_launcher_round.png
+│   │   ├── mipmap-xxhdpi/
+│   │   │   ├── ic_launcher.png
+│   │   │   ├── ic_launcher_foreground.png
+│   │   │   └── ic_launcher_round.png
+│   │   ├── mipmap-xxxhdpi/
+│   │   │   ├── ic_launcher.png
+│   │   │   ├── ic_launcher_foreground.png
+│   │   │   └── ic_launcher_round.png
+│   │   ├── values/
+│   │   │   ├── ic_launcher_background.xml
+│   │   │   └── strings.xml
+│   │   └── xml/
+│   │       ├── nova_accessibility_service.xml
+│   │       └── voice_interaction_service.xml
+│   ├── src/
+│   │   └── com/
+│   │       └── nova/
+│   │           └── agent/
+│   │               ├── AppNameResolver.java
+│   │               ├── HealthBridge.kt
+│   │               ├── MainActivity.java
+│   │               ├── NovaAccessibilityService.java
+│   │               ├── NovaAgentMailCard.kt
+│   │               ├── NovaArchive.kt
+│   │               ├── NovaAttach.kt
+│   │               ├── NovaAutoRun.kt
+│   │               ├── NovaBakedClients.kt
+│   │               ├── NovaBakedKeys.kt
+│   │               ├── NovaBigDownload.java
+│   │               ├── NovaBlueprintReceiver.java
+│   │               ├── NovaBook.kt
+│   │               ├── NovaBookCard.kt
+│   │               ├── NovaBookDoor.kt
+│   │               ├── NovaBookFlow.kt
+│   │               ├── NovaBookMail.kt
+│   │               ├── NovaBookPage.kt
+│   │               ├── NovaBookTool.kt
+│   │               ├── NovaBrains.kt
+│   │               ├── NovaBridge.java
+│   │               ├── NovaBridge.java.orig
+│   │               ├── NovaBridgeHost.kt
+│   │               ├── NovaBuildLoop.kt
+│   │               ├── NovaCabinet.kt
+│   │               ├── NovaCabinetFiling.kt
+│   │               ├── NovaCalendar.kt
+│   │               ├── NovaCalendarCard.kt
+│   │               ├── NovaCalendarDoor.kt
+│   │               ├── NovaCards.kt
+│   │               ├── NovaChat.kt
+│   │               ├── NovaChatDoors.kt
+│   │               ├── NovaChatEdit.kt
+│   │               ├── NovaChatExport.kt
+│   │               ├── NovaChatReplyReceiver.java
+│   │               ├── NovaChatSummaries.kt
+│   │               ├── NovaConnectorCard.kt
+│   │               ├── NovaConnectorDoor.kt
+│   │               ├── NovaConnectors.kt
+│   │               ├── NovaConnectorTools.kt
+│   │               ├── NovaContext.kt
+│   │               ├── NovaContextWindow.kt
+│   │               ├── NovaCredStore.kt
+│   │               ├── NovaCron.kt
+│   │               ├── NovaCronDoor.kt
+│   │               ├── NovaCronGuard.java
+│   │               ├── NovaCronMath.java
+│   │               ├── NovaCronParse.java
+│   │               ├── NovaCronReceiver.java
+│   │               ├── NovaDeviceProfile.java
+│   │               ├── NovaDiagnose.kt
+│   │               ├── NovaDirectAdb.java
+│   │               ├── NovaDirectApi.java
+│   │               ├── NovaDirectBoot.java
+│   │               ├── NovaDirectCert.java
+│   │               ├── NovaDirectLink.java
+│   │               ├── NovaDirectPair.java
+│   │               ├── NovaDirectProvider.java
+│   │               ├── NovaDirectServer.java
+│   │               ├── NovaDueDate.kt
+│   │               ├── NovaEbCleanup.kt
+│   │               ├── NovaEgm.kt
+│   │               ├── NovaErrorJournal.kt
+│   │               ├── NovaFacebook.kt
+│   │               ├── NovaFallback.kt
+│   │               ├── NovaFeeds.kt
+│   │               ├── NovaFeedsDevice.kt
+│   │               ├── NovaFeedsPage.kt
+│   │               ├── NovaFileProvider.java
+│   │               ├── NovaFirstRun.kt
+│   │               ├── NovaForegroundMarker.kt
+│   │               ├── NovaGate.kt
+│   │               ├── NovaImage.kt
+│   │               ├── NovaImport.kt
+│   │               ├── NovaInsets.kt
+│   │               ├── NovaInstagram.kt
+│   │               ├── NovaJobCardDoor.kt
+│   │               ├── NovaJobCardParse.java
+│   │               ├── NovaJobCards.kt
+│   │               ├── NovaJobCardView.kt
+│   │               ├── NovaJournal.kt
+│   │               ├── NovaKeyVault.java
+│   │               ├── NovaLayout.kt
+│   │               ├── NovaLfm3Router.kt
+│   │               ├── NovaLfm3Runner.kt
+│   │               ├── NovaLfm3ToolcallGate.kt
+│   │               ├── NovaLimits.kt
+│   │               ├── NovaLink.kt
+│   │               ├── NovaLinkify.kt
+│   │               ├── NovaLinkReceiver.java
+│   │               ├── NovaLinkScan.kt
+│   │               ├── NovaLinux.kt
+│   │               ├── NovaLitertBrain.java
+│   │               ├── NovaLocalBrain.java
+│   │               ├── NovaLocalModels.java
+│   │               ├── NovaLocalPersonality.kt
+│   │               ├── NovaLocation.kt
+│   │               ├── NovaLog.java
+│   │               ├── NovaLogin.kt
+│   │               ├── NovaMail.kt
+│   │               ├── NovaMainActivity.kt
+│   │               ├── NovaMainActivity.kt.orig
+│   │               ├── NovaMark.kt
+│   │               ├── NovaMessenger.kt
+│   │               ├── NovaMigration.kt
+│   │               ├── NovaNotificationListener.java
+│   │               ├── NovaNotify.kt
+│   │               ├── NovaOAuth.kt
+│   │               ├── NovaOfficeExtract.kt
+│   │               ├── NovaPending.kt
+│   │               ├── NovaPendingCard.kt
+│   │               ├── NovaPendingCards.kt
+│   │               ├── NovaPermanentBudget.kt
+│   │               ├── NovaPermState.kt
+│   │               ├── NovaPhoneTools.kt
+│   │               ├── NovaPivot.kt
+│   │               ├── NovaProjectContext.kt
+│   │               ├── NovaRecognitionService.java
+│   │               ├── NovaRecovery.kt
+│   │               ├── NovaReminderPlanner.kt
+│   │               ├── NovaReminderReceiver.java
+│   │               ├── NovaReminderSource.kt
+│   │               ├── NovaRepoLink.kt
+│   │               ├── NovaReseal.kt
+│   │               ├── NovaRetrieval.kt
+│   │               ├── NovaRoster.kt
+│   │               ├── NovaScreens.kt
+│   │               ├── NovaScreens2.kt
+│   │               ├── NovaSecrets.kt
+│   │               ├── NovaSelfHeal.kt
+│   │               ├── NovaSelfWatch.kt
+│   │               ├── NovaSettings.kt
+│   │               ├── NovaSettings2.kt
+│   │               ├── NovaSettingsDropbox.kt
+│   │               ├── NovaSettingsEmail.kt
+│   │               ├── NovaSettingsFacebook.kt
+│   │               ├── NovaSettingsGithub.kt
+│   │               ├── NovaSettingsInstagram.kt
+│   │               ├── NovaSettingsLink.kt
+│   │               ├── NovaSettingsLook.kt
+│   │               ├── NovaSettingsMemory.kt
+│   │               ├── NovaSettingsMessenger.kt
+│   │               ├── NovaSettingsMore.kt
+│   │               ├── NovaSettingsPicker.kt
+│   │               ├── NovaSettingsPlaid.kt
+│   │               ├── NovaSettingsRollback.kt
+│   │               ├── NovaSettingsSpotify.kt
+│   │               ├── NovaSettingsVoice.kt
+│   │               ├── NovaSettingsWallet.kt
+│   │               ├── NovaSettingsZoom.kt
+│   │               ├── NovaSkillCore.kt
+│   │               ├── NovaSkills.kt
+│   │               ├── NovaSkillShelf.kt
+│   │               ├── NovaSmartReply.kt
+│   │               ├── NovaSnapshots.kt
+│   │               ├── NovaSocialDoors.kt
+│   │               ├── NovaSpake2.java
+│   │               ├── NovaSpeech.kt
+│   │               ├── NovaSteps.kt
+│   │               ├── NovaStepsView.kt
+│   │               ├── NovaStopTrigger.kt
+│   │               ├── NovaStore.kt
+│   │               ├── NovaSystemsDoor.kt
+│   │               ├── NovaTermEmu.kt
+│   │               ├── NovaTermTrigger.kt
+│   │               ├── NovaTheme.kt
+│   │               ├── NovaToolDropbox.kt
+│   │               ├── NovaToolGithub.kt
+│   │               ├── NovaToolPlaid.kt
+│   │               ├── NovaToolRecord.kt
+│   │               ├── NovaToolSpotify.kt
+│   │               ├── NovaToolZoom.kt
+│   │               ├── NovaTurnContext.kt
+│   │               ├── NovaTurnWall.kt
+│   │               ├── NovaUi.kt
+│   │               ├── NovaVault.kt
+│   │               ├── NovaVideo.kt
+│   │               ├── NovaVoice.kt
+│   │               ├── NovaVoiceCheck.kt
+│   │               ├── NovaVoiceInteractionService.java
+│   │               ├── NovaVoiceSessionService.java
+│   │               ├── NovaWeather.kt
+│   │               ├── NovaWeatherDevice.kt
+│   │               ├── NovaWeb.kt
+│   │               ├── NovaWorkService.java
+│   │               ├── OAuthRedirect.java
+│   │               ├── PhoneControlSpec.java
+│   │               └── SecureKeyStore.java
+│   └── AndroidManifest.xml
+├── tests/
+│   ├── feeds-samples/
+│   │   ├── bbc.xml
+│   │   ├── bsky-author-feed.json
+│   │   ├── dw.xml
+│   │   ├── gnews.xml
+│   │   ├── guardian.xml
+│   │   ├── hn-item-deleted.json
+│   │   ├── hn-item-story.json
+│   │   ├── hn-topstories.json
+│   │   ├── hn.xml
+│   │   ├── mastodon-tag-news.json
+│   │   └── verge.xml
+│   ├── fixtures/
+│   │   ├── ActSeamsFixture.kt
+│   │   ├── AttachFixture.kt
+│   │   ├── BatchFixture.kt
+│   │   ├── CharterFixture.kt
+│   │   ├── ChatMsgFixture.kt
+│   │   ├── ChatSeamsFixture.kt
+│   │   ├── LayoutFixture.kt
+│   │   ├── Lfm3Fixture.kt
+│   │   ├── LinkifyFixture.kt
+│   │   ├── LocationFixture.kt
+│   │   ├── LoginFixture.kt
+│   │   ├── MemoryFixture.kt
+│   │   ├── NotifyFixture.kt
+│   │   ├── NotifyInFixture.kt
+│   │   ├── NovaCalendarFixture.kt
+│   │   ├── PanelFixture.kt
+│   │   ├── RoleFixture.kt
+│   │   ├── SelfHealFixture.kt
+│   │   ├── StarFixture.kt
+│   │   ├── StepsFixture.kt
+│   │   ├── ThemeFixture.kt
+│   │   ├── ThinkingFixture.kt
+│   │   ├── UiFlatFixture.kt
+│   │   ├── Vc101RouterFixture.kt
+│   │   ├── Vc102LinkFixture.kt
+│   │   ├── Vc102ScopeCFixture.kt
+│   │   ├── Vc103ToggleFixture.kt
+│   │   ├── Vc104ChatTerminalFixture.kt
+│   │   ├── Vc105FadeFixture.kt
+│   │   ├── Vc106PivotFixture.kt
+│   │   ├── Vc107LinuxFixture.kt
+│   │   ├── Vc107RemovalFixture.kt
+│   │   ├── Vc107TargetFixture.kt
+│   │   ├── Vc108FoldCountFixture.kt
+│   │   ├── Vc108PermanentBudgetFixture.kt
+│   │   ├── Vc108SessionSearchFixture.kt
+│   │   ├── Vc108ToolLoadingFixture.kt
+│   │   ├── Vc108ToolPruneFixture.kt
+│   │   ├── Vc109ImageFixture.kt
+│   │   ├── Vc110TalkRoutingFixture.kt
+│   │   ├── Vc111TurnFixture.kt
+│   │   ├── Vc112LinuxSetupFixture.kt
+│   │   ├── Vc112StepsFixture.kt
+│   │   ├── Vc114HelperFixture.kt
+│   │   ├── Vc115ReviewFixture.kt
+│   │   ├── Vc116CabinetLabelsFixture.kt
+│   │   ├── Vc116SelfFilingFixture.kt
+│   │   ├── Vc116TieredRetrievalFixture.kt
+│   │   ├── Vc117RepoFixture.kt
+│   │   ├── Vc118BDropboxFixture.kt
+│   │   ├── Vc118BGithubFixture.kt
+│   │   ├── Vc118BMetaFixture.kt
+│   │   ├── Vc118BPlaidFixture.kt
+│   │   ├── Vc118BPlatformFixture.kt
+│   │   ├── Vc118BSpotifyFixture.kt
+│   │   ├── Vc118BZoomFixture.kt
+│   │   ├── Vc118CreatorFixture.kt
+│   │   ├── Vc118KeysFixture.kt
+│   │   ├── Vc118MailFixture.kt
+│   │   ├── Vc118PickerFixture.kt
+│   │   ├── Vc118StartFixture.kt
+│   │   ├── Vc124ApkFixture.kt
+│   │   ├── Vc125SourceFixture.kt
+│   │   ├── Vc128ChatEditFixture.kt
+│   │   ├── Vc129BookFixture.kt
+│   │   ├── Vc133BriefingRemovalFixture.kt
+│   │   ├── Vc66InsetsFixture.kt
+│   │   ├── Vc66ShellFixture.kt
+│   │   ├── Vc66ThemeFixture.kt
+│   │   ├── Vc67ChatBarFixture.kt
+│   │   ├── Vc67ThemeFixture.kt
+│   │   ├── Vc68DueDateFixture.kt
+│   │   ├── Vc68WriteBackFixture.kt
+│   │   ├── Vc69LegacyFaceFixture.kt
+│   │   ├── Vc69RemovalCensusFixture.kt
+│   │   ├── Vc69StaleTextFixture.kt
+│   │   ├── Vc70StaleTextFixture.kt
+│   │   ├── Vc71StaleTextFixture.kt
+│   │   ├── Vc73CleanupFixture.kt
+│   │   ├── Vc73DimOutFixture.kt
+│   │   ├── Vc73LookFixture.kt
+│   │   ├── Vc73PanelOutFixture.kt
+│   │   ├── Vc73RosterFixture.kt
+│   │   ├── Vc73StaleTextFixture.kt
+│   │   ├── Vc74FeedsFixture.kt
+│   │   ├── Vc75DisplayFixture.kt
+│   │   ├── Vc76CronFixture.kt
+│   │   ├── Vc77ShelfFixture.kt
+│   │   ├── Vc78RemovalCensusFixture.kt
+│   │   ├── Vc80SettingsFixture.kt
+│   │   ├── Vc81ShellToolFixture.kt
+│   │   ├── Vc81TerminalFixture.kt
+│   │   ├── Vc83ReminderSuggestFixture.kt
+│   │   ├── Vc84SkillsFixture.kt
+│   │   ├── Vc85ScrollFixture.kt
+│   │   ├── Vc85SettleFixture.kt
+│   │   ├── Vc86CredFixture.kt
+│   │   ├── Vc86MessengerFixture.kt
+│   │   ├── Vc86OfferedFixture.kt
+│   │   ├── Vc86PhoneToolsFixture.kt
+│   │   ├── Vc87JobCardFixture.kt
+│   │   ├── Vc88AgentMailFixture.kt
+│   │   ├── Vc88ApprovalCardFixture.kt
+│   │   ├── Vc88AssistantFixture.kt
+│   │   ├── Vc88CallsTextsFixture.kt
+│   │   ├── Vc88CronCasesFixture.kt
+│   │   ├── Vc88CronParityFixture.kt
+│   │   ├── Vc88DisplayFixture.kt
+│   │   ├── Vc88OpenMenuFixture.kt
+│   │   ├── Vc88PanelTabFixture.kt
+│   │   ├── Vc88PendingCardsFixture.kt
+│   │   ├── Vc88PresenceFixture.kt
+│   │   ├── Vc88RelayGateFixture.kt
+│   │   ├── Vc88RemovalFixture.kt
+│   │   ├── Vc88RenderFixture.kt
+│   │   ├── Vc88SmartReplyFixture.kt
+│   │   ├── Vc88StopFixture.kt
+│   │   ├── Vc88StreamFixture.kt
+│   │   ├── Vc88TabsFixture.kt
+│   │   ├── Vc88ThemeFixture.kt
+│   │   ├── Vc88VoiceFixture.kt
+│   │   ├── Vc89BriefVoiceFixture.kt
+│   │   ├── Vc89CatalogFixture.kt
+│   │   ├── Vc89LocalGuardFixture.kt
+│   │   ├── Vc89NotifyIconFixture.kt
+│   │   ├── Vc89PickerFixture.kt
+│   │   ├── Vc89StepsEverywhereFixture.kt
+│   │   ├── Vc89ThinkingFadeFixture.kt
+│   │   ├── Vc89VoiceFixture.kt
+│   │   ├── Vc90BuilderNarrationFixture.kt
+│   │   ├── Vc90ChatCompactFixture.kt
+│   │   ├── Vc90PersonaBlendFixture.kt
+│   │   ├── Vc90RemovalCensusFixture.kt
+│   │   ├── Vc90SettingsPagesFixture.kt
+│   │   ├── Vc90ThinkingBoxFixture.kt
+│   │   ├── Vc91RemovalCensusFixture.kt
+│   │   ├── Vc91StepsLawFixture.kt
+│   │   ├── Vc92BehaviourFixture.kt
+│   │   ├── Vc92DocsCensusFixture.kt
+│   │   ├── Vc92LaneHFixture.kt
+│   │   ├── Vc92RenderFixture.kt
+│   │   ├── Vc92RosterSpawnFixture.kt
+│   │   ├── Vc92SelfRecoveryFixture.kt
+│   │   ├── Vc92SelfWatchFixture.kt
+│   │   ├── Vc92SkillsFixture.kt
+│   │   ├── Vc92WebVoiceFixture.kt
+│   │   ├── Vc93PanelLifecycleFixture.kt
+│   │   ├── Vc93UiFixture.kt
+│   │   ├── Vc94BranchFixture.kt
+│   │   ├── Vc94ConnectorsFixture.kt
+│   │   ├── Vc94Defect3Fixture.kt
+│   │   ├── Vc94FeedsFixture.kt
+│   │   ├── Vc94Fixture.kt
+│   │   ├── Vc94HerPageFixture.kt
+│   │   ├── Vc94LocalPersonalityFixture.kt
+│   │   ├── Vc94PickerFixture.kt
+│   │   ├── Vc94ScrollFixture.kt
+│   │   ├── Vc94VoicesFixture.kt
+│   │   ├── Vc96NativeLibsFixture.kt
+│   │   ├── Vc96PanelGlowFixture.kt
+│   │   ├── Vc96PanelLayoutFixture.kt
+│   │   ├── Vc96ScrollFixture.kt
+│   │   ├── Vc96SelfHealFixture.kt
+│   │   ├── Vc97ArchiveFixture.kt
+│   │   ├── Vc97ChatSummaryFixture.kt
+│   │   ├── Vc97JournalFixture.kt
+│   │   ├── Vc97RetrievalFixture.kt
+│   │   ├── Vc97SnapshotFixture.kt
+│   │   ├── Vc98BuildLoopFixture.kt
+│   │   ├── Vc98ChatExportWireFixture.kt
+│   │   ├── Vc98DiagnoseFixture.kt
+│   │   ├── Vc98NoMuseDocsFixture.kt
+│   │   ├── Vc99ThemeCensusFixture.kt
+│   │   ├── Vc99ThemeFixture.kt
+│   │   └── WeatherFixture.kt
+│   ├── legacy-samples/
+│   │   ├── legacy-sample.doc
+│   │   ├── legacy-sample.ppt
+│   │   └── legacy-sample.xls
+│   ├── out/
+│   │   ├── classes/
+│   │   │   ├── com/
+│   │   │   │   └── nova/
+│   │   │   │       └── agent/
+│   │   │   │           ├── ActSeamsFixture.class
+│   │   │   │           ├── AttachFixture$GenStream.class
+│   │   │   │           ├── AttachFixture$main$sink$1.class
+│   │   │   │           ├── AttachFixture.class
+│   │   │   │           ├── BatchFixture$FakeDevice.class
+│   │   │   │           ├── BatchFixture.class
+│   │   │   │           ├── CharterFixture.class
+│   │   │   │           ├── ChatMsgFixture.class
+│   │   │   │           ├── ChatSeamsFixture.class
+│   │   │   │           ├── LayoutFixture$main$State.class
+│   │   │   │           ├── LayoutFixture.class
+│   │   │   │           ├── Lfm3Fixture$MemberExp.class
+│   │   │   │           ├── Lfm3Fixture$QwenExp.class
+│   │   │   │           ├── Lfm3Fixture.class
+│   │   │   │           ├── LinkifyFixture.class
+│   │   │   │           ├── LocationFixture.class
+│   │   │   │           ├── LoginFixture.class
+│   │   │   │           ├── MemoryFixture.class
+│   │   │   │           ├── NotifyFixture.class
+│   │   │   │           ├── NotifyInFixture.class
+│   │   │   │           ├── NovaCalendarFixture.class
+│   │   │   │           ├── PanelFixture.class
+│   │   │   │           ├── RoleFixture.class
+│   │   │   │           ├── SelfHealFixture$main$overTransport$1.class
+│   │   │   │           ├── SelfHealFixture$main$smallTransport$1.class
+│   │   │   │           ├── SelfHealFixture.class
+│   │   │   │           ├── StarFixture.class
+│   │   │   │           ├── StepsFixture.class
+│   │   │   │           ├── ThemeFixture.class
+│   │   │   │           ├── ThinkingFixture.class
+│   │   │   │           ├── UiFlatFixture$main$ElevHit.class
+│   │   │   │           ├── UiFlatFixture.class
+│   │   │   │           ├── Vc101RouterFixture.class
+│   │   │   │           ├── Vc102LinkFixture.class
+│   │   │   │           ├── Vc102ScopeCFixture.class
+│   │   │   │           ├── Vc103ToggleFixture$Node.class
+│   │   │   │           ├── Vc103ToggleFixture$Outcome.class
+│   │   │   │           ├── Vc103ToggleFixture$World.class
+│   │   │   │           ├── Vc103ToggleFixture.class
+│   │   │   │           ├── Vc104ChatTerminalFixture.class
+│   │   │   │           ├── Vc105FadeFixture.class
+│   │   │   │           ├── Vc106PivotFixture.class
+│   │   │   │           ├── Vc107LinuxFixture.class
+│   │   │   │           ├── Vc107RemovalFixture$main$$inlined$sortedBy$1.class
+│   │   │   │           ├── Vc107RemovalFixture.class
+│   │   │   │           ├── Vc107TargetFixture.class
+│   │   │   │           ├── Vc108FoldCountFixture.class
+│   │   │   │           ├── Vc108PermanentBudgetFixture.class
+│   │   │   │           ├── Vc108SessionSearchFixture.class
+│   │   │   │           ├── Vc108ToolLoadingFixture.class
+│   │   │   │           ├── Vc108ToolPruneFixture.class
+│   │   │   │           ├── Vc109ImageFixture.class
+│   │   │   │           ├── Vc110TalkRoutingFixture.class
+│   │   │   │           ├── Vc111TurnFixture.class
+│   │   │   │           ├── Vc112LinuxSetupFixture.class
+│   │   │   │           ├── Vc112StepsFixture.class
+│   │   │   │           ├── Vc114HelperFixture.class
+│   │   │   │           ├── Vc115ReviewFixture.class
+│   │   │   │           ├── Vc116CabinetLabelsFixture.class
+│   │   │   │           ├── Vc116SelfFilingFixture.class
+│   │   │   │           ├── Vc116TieredRetrievalFixture.class
+│   │   │   │           ├── Vc117RepoFixture.class
+│   │   │   │           ├── Vc118BDropboxFixture.class
+│   │   │   │           ├── Vc118BGithubFixture.class
+│   │   │   │           ├── Vc118BMetaFixture.class
+│   │   │   │           ├── Vc118BPlaidFixture.class
+│   │   │   │           ├── Vc118BPlatformFixture.class
+│   │   │   │           ├── Vc118BSpotifyFixture.class
+│   │   │   │           ├── Vc118BZoomFixture.class
+│   │   │   │           ├── Vc118CreatorFixture.class
+│   │   │   │           ├── Vc118KeysFixture.class
+│   │   │   │           ├── Vc118MailFixture.class
+│   │   │   │           ├── Vc118PickerFixture.class
+│   │   │   │           ├── Vc118StartFixture.class
+│   │   │   │           ├── Vc128ChatEditFixture$e7Summaries$fakePublish$1.class
+│   │   │   │           ├── Vc128ChatEditFixture.class
+│   │   │   │           ├── Vc129BookFixture.class
+│   │   │   │           ├── Vc133BriefingRemovalFixture.class
+│   │   │   │           ├── Vc66InsetsFixture.class
+│   │   │   │           ├── Vc66ShellFixture.class
+│   │   │   │           ├── Vc66ThemeFixture$Png.class
+│   │   │   │           ├── Vc66ThemeFixture.class
+│   │   │   │           ├── Vc67ChatBarFixture.class
+│   │   │   │           ├── Vc67ThemeFixture.class
+│   │   │   │           ├── Vc68DueDateFixture.class
+│   │   │   │           ├── Vc68WriteBackFixture.class
+│   │   │   │           ├── Vc69LegacyFaceFixture.class
+│   │   │   │           ├── Vc69RemovalCensusFixture.class
+│   │   │   │           ├── Vc69StaleTextFixture.class
+│   │   │   │           ├── Vc70StaleTextFixture.class
+│   │   │   │           ├── Vc71StaleTextFixture.class
+│   │   │   │           ├── Vc73CleanupFixture.class
+│   │   │   │           ├── Vc73DimOutFixture.class
+│   │   │   │           ├── Vc73LookFixture.class
+│   │   │   │           ├── Vc73PanelOutFixture.class
+│   │   │   │           ├── Vc73RosterFixture.class
+│   │   │   │           ├── Vc73StaleTextFixture.class
+│   │   │   │           ├── Vc74FeedsFixture.class
+│   │   │   │           ├── Vc75DisplayFixture.class
+│   │   │   │           ├── Vc76CronFixture.class
+│   │   │   │           ├── Vc77ShelfFixture.class
+│   │   │   │           ├── Vc78RemovalCensusFixture.class
+│   │   │   │           ├── Vc80SettingsFixture.class
+│   │   │   │           ├── Vc81ShellToolFixture.class
+│   │   │   │           ├── Vc81TerminalFixture.class
+│   │   │   │           ├── Vc83ReminderSuggestFixture.class
+│   │   │   │           ├── Vc84SkillsFixture.class
+│   │   │   │           ├── Vc85ScrollFixture.class
+│   │   │   │           ├── Vc85SettleFixture.class
+│   │   │   │           ├── Vc86CredFixture$FakeDevice.class
+│   │   │   │           ├── Vc86CredFixture.class
+│   │   │   │           ├── Vc86MessengerFixture.class
+│   │   │   │           ├── Vc86OfferedFixture.class
+│   │   │   │           ├── Vc86PhoneToolsFixture.class
+│   │   │   │           ├── Vc87JobCardFixture.class
+│   │   │   │           ├── Vc88AgentMailFixture.class
+│   │   │   │           ├── Vc88ApprovalCardFixture.class
+│   │   │   │           ├── Vc88AssistantFixture.class
+│   │   │   │           ├── Vc88CallsTextsFixture.class
+│   │   │   │           ├── Vc88CronCasesFixture.class
+│   │   │   │           ├── Vc88CronParityFixture.class
+│   │   │   │           ├── Vc88DisplayFixture.class
+│   │   │   │           ├── Vc88OpenMenuFixture.class
+│   │   │   │           ├── Vc88PanelTabFixture.class
+│   │   │   │           ├── Vc88PendingCardsFixture.class
+│   │   │   │           ├── Vc88PresenceFixture.class
+│   │   │   │           ├── Vc88RelayGateFixture.class
+│   │   │   │           ├── Vc88RemovalFixture.class
+│   │   │   │           ├── Vc88RenderFixture.class
+│   │   │   │           ├── Vc88SmartReplyFixture.class
+│   │   │   │           ├── Vc88StopFixture.class
+│   │   │   │           ├── Vc88StreamFixture.class
+│   │   │   │           ├── Vc88TabsFixture.class
+│   │   │   │           ├── Vc88ThemeFixture.class
+│   │   │   │           ├── Vc88VoiceFixture.class
+│   │   │   │           ├── Vc89BriefVoiceFixture.class
+│   │   │   │           ├── Vc89CatalogFixture.class
+│   │   │   │           ├── Vc89LocalGuardFixture.class
+│   │   │   │           ├── Vc89NotifyIconFixture.class
+│   │   │   │           ├── Vc89PickerFixture.class
+│   │   │   │           ├── Vc89StepsEverywhereFixture.class
+│   │   │   │           ├── Vc89ThinkingFadeFixture.class
+│   │   │   │           ├── Vc89VoiceFixture.class
+│   │   │   │           ├── Vc90BuilderNarrationFixture$main$$inlined$sortedBy$1.class
+│   │   │   │           ├── Vc90BuilderNarrationFixture.class
+│   │   │   │           ├── Vc90ChatCompactFixture.class
+│   │   │   │           ├── Vc90PersonaBlendFixture$main$$inlined$sortedBy$1.class
+│   │   │   │           ├── Vc90PersonaBlendFixture.class
+│   │   │   │           ├── Vc90RemovalCensusFixture$main$$inlined$sortedBy$1.class
+│   │   │   │           ├── Vc90RemovalCensusFixture.class
+│   │   │   │           ├── Vc90SettingsPagesFixture.class
+│   │   │   │           ├── Vc90ThinkingBoxFixture.class
+│   │   │   │           ├── Vc91RemovalCensusFixture.class
+│   │   │   │           ├── Vc91StepsLawFixture.class
+│   │   │   │           ├── Vc92BehaviourFixture.class
+│   │   │   │           ├── Vc92DocsCensusFixture$main$$inlined$sortedBy$1.class
+│   │   │   │           ├── Vc92DocsCensusFixture.class
+│   │   │   │           ├── Vc92LaneHFixture.class
+│   │   │   │           ├── Vc92RenderFixture.class
+│   │   │   │           ├── Vc92RosterSpawnFixture.class
+│   │   │   │           ├── Vc92SelfRecoveryFixture$HostSeam.class
+│   │   │   │           ├── Vc92SelfRecoveryFixture$main$$inlined$sortedByDescending$1.class
+│   │   │   │           ├── Vc92SelfRecoveryFixture.class
+│   │   │   │           ├── Vc92SelfWatchFixture$FakeReporter.class
+│   │   │   │           ├── Vc92SelfWatchFixture$FakeSteps.class
+│   │   │   │           ├── Vc92SelfWatchFixture$main$10$nullSrc$1.class
+│   │   │   │           ├── Vc92SelfWatchFixture$main$10$src$1.class
+│   │   │   │           ├── Vc92SelfWatchFixture$main$13$hungSrc$1.class
+│   │   │   │           ├── Vc92SelfWatchFixture.class
+│   │   │   │           ├── Vc92SkillsFixture.class
+│   │   │   │           ├── Vc92WebVoiceFixture$FakeBackend.class
+│   │   │   │           ├── Vc92WebVoiceFixture.class
+│   │   │   │           ├── Vc93PanelLifecycleFixture$Mirror.class
+│   │   │   │           ├── Vc93PanelLifecycleFixture.class
+│   │   │   │           ├── Vc93UiFixture.class
+│   │   │   │           ├── Vc94BranchFixture.class
+│   │   │   │           ├── Vc94ConnectorsFixture.class
+│   │   │   │           ├── Vc94Defect3Fixture$HostSeam.class
+│   │   │   │           ├── Vc94Defect3Fixture.class
+│   │   │   │           ├── Vc94FeedsFixture.class
+│   │   │   │           ├── Vc94Fixture$FakeReporter.class
+│   │   │   │           ├── Vc94Fixture$FakeSteps.class
+│   │   │   │           ├── Vc94Fixture.class
+│   │   │   │           ├── Vc94HerPageFixture.class
+│   │   │   │           ├── Vc94LocalPersonalityFixture.class
+│   │   │   │           ├── Vc94PickerFixture.class
+│   │   │   │           ├── Vc94ScrollFixture.class
+│   │   │   │           ├── Vc94VoicesFixture$FakeVoicesBackend.class
+│   │   │   │           ├── Vc94VoicesFixture.class
+│   │   │   │           ├── Vc96NativeLibsFixture.class
+│   │   │   │           ├── Vc96PanelGlowFixture$Mirror.class
+│   │   │   │           ├── Vc96PanelGlowFixture.class
+│   │   │   │           ├── Vc96PanelLayoutFixture.class
+│   │   │   │           ├── Vc96ScrollFixture.class
+│   │   │   │           ├── Vc96SelfHealFixture$FakeReporter.class
+│   │   │   │           ├── Vc96SelfHealFixture$FakeSteps.class
+│   │   │   │           ├── Vc96SelfHealFixture$HostSeam.class
+│   │   │   │           ├── Vc96SelfHealFixture.class
+│   │   │   │           ├── Vc97ArchiveFixture$FakePublisher.class
+│   │   │   │           ├── Vc97ArchiveFixture.class
+│   │   │   │           ├── Vc97ChatSummaryFixture$main$failingPublish$1.class
+│   │   │   │           ├── Vc97ChatSummaryFixture$main$fakePublish$1.class
+│   │   │   │           ├── Vc97ChatSummaryFixture.class
+│   │   │   │           ├── Vc97JournalFixture.class
+│   │   │   │           ├── Vc97RetrievalFixture.class
+│   │   │   │           ├── Vc97SnapshotFixture.class
+│   │   │   │           ├── Vc98BuildLoopFixture.class
+│   │   │   │           ├── Vc98ChatExportWireFixture$main$failingPublish$1.class
+│   │   │   │           ├── Vc98ChatExportWireFixture$main$recordingPublish$1.class
+│   │   │   │           ├── Vc98ChatExportWireFixture.class
+│   │   │   │           ├── Vc98DiagnoseFixture$HostSeam.class
+│   │   │   │           ├── Vc98DiagnoseFixture.class
+│   │   │   │           ├── Vc98NoMuseDocsFixture$apkMode$lambda$0$$inlined$sortedBy$1.class
+│   │   │   │           ├── Vc98NoMuseDocsFixture$sourceMode$$inlined$sortedBy$1.class
+│   │   │   │           ├── Vc98NoMuseDocsFixture.class
+│   │   │   │           ├── Vc99ThemeCensusFixture$main$$inlined$sortedBy$1.class
+│   │   │   │           ├── Vc99ThemeCensusFixture.class
+│   │   │   │           ├── Vc99ThemeFixture.class
+│   │   │   │           ├── WeatherFixture$MemCache.class
+│   │   │   │           └── WeatherFixture.class
+│   │   │   └── META-INF/
+│   │   │       └── main.kotlin_module
+│   │   ├── shims/
+│   │   │   ├── android/
+│   │   │   │   ├── graphics/
+│   │   │   │   │   └── Color.class
+│   │   │   │   ├── os/
+│   │   │   │   │   ├── Handler.class
+│   │   │   │   │   └── Looper.class
+│   │   │   │   └── util/
+│   │   │   │       └── Base64.class
+│   │   │   └── com/
+│   │   │       └── nova/
+│   │   │           └── agent/
+│   │   │               ├── NovaBridge$NativeEvents.class
+│   │   │               └── NovaBridge.class
+│   │   ├── .battery-results.tmp
+│   │   └── battery-results.json
+│   ├── shims/
+│   │   ├── android/
+│   │   │   ├── graphics/
+│   │   │   │   └── Color.java
+│   │   │   ├── os/
+│   │   │   │   ├── Handler.java
+│   │   │   │   └── Looper.java
+│   │   │   └── util/
+│   │   │       └── Base64.java
+│   │   └── com/
+│   │       └── nova/
+│   │           └── agent/
+│   │               └── NovaBridge.java
+│   ├── json-20240303.jar
+│   ├── openmeteo-live-sample-metric.json
+│   ├── openmeteo-live-sample-us.json
+│   ├── run-fixtures-parity.sh
+│   ├── run-fixtures-vc110freeze.sh
+│   ├── run-fixtures-vc111freeze.sh
+│   ├── run-fixtures-vc115freeze.sh
+│   ├── run-fixtures-vc116freeze.sh
+│   ├── run-fixtures-vc117freeze.sh
+│   ├── run-fixtures-vc118bfreeze.sh
+│   ├── run-fixtures-vc125freeze.sh
+│   ├── run-fixtures-vc127.sh
+│   ├── run-fixtures-vc128.sh
+│   ├── run-fixtures-vc129.sh
+│   ├── run-fixtures-vc133.sh
+│   ├── run-fixtures-vc83.sh
+│   ├── run-vc108-freeze.sh
+│   ├── run-vc127-part1-compile.sh
+│   ├── run-vc127-part2-suites.sh
+│   ├── verify-grudges-vc68.sh
+│   ├── verify-grudges-vc69.sh
+│   ├── verify-grudges-vc70.sh
+│   ├── verify-grudges-vc71.sh
+│   ├── verify-grudges-vc72.sh
+│   ├── verify-grudges-vc73.sh
+│   └── verify-grudges-vc75.sh
+├── work/
+│   └── qwen-pins.json
+├── build.sh
+├── finish-build-vc127-p2.sh
+├── finish-build-vc127.sh
+├── PINNED-LFM3-MANIFEST.json
+└── PINNED-QWEN-SPECIALISTS-MANIFEST.json
