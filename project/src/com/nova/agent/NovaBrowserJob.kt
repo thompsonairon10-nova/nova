@@ -158,6 +158,28 @@ object NovaBrowserJob {
             "Install ${browser.displayName}, or ask me again naming ${other.displayName}. Nothing was touched."
     }
 
+    /** Normalize a browser job's starting point for Android's
+     *  VIEW intent. Bare domains become HTTPS; only web URLs
+     *  are accepted so arbitrary schemes cannot launch apps. */
+    fun startUrl(target: String): String? {
+        val input = target.trim()
+        if (input.isEmpty() || input.any { it.isWhitespace() }) return null
+        val raw = if (input.contains("://")) input else "https://$input"
+        val uri = try { java.net.URI(raw) } catch (_: Exception) { return null }
+        val scheme = uri.scheme?.lowercase() ?: return null
+        val host = uri.host ?: return null
+        if ((scheme != "https" && scheme != "http") || host.isBlank() || uri.userInfo != null) return null
+        return uri.toASCIIString()
+    }
+
+    /** Compose a URL intent pinned to the browser the owner chose. */
+    fun browserStartIntent(browser: Browser, target: String): android.content.Intent? {
+        val url = startUrl(target) ?: return null
+        return android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            .setPackage(browser.packageName)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
     const val LEASE_KEY_PREFIX: String = "browser_session:"
     const val LEASE_TTL_SECONDS: Long = 120L
 
@@ -652,9 +674,16 @@ object NovaBrowserJob {
 
                 val (summary, _) = NovaSelfDrive.summarise(read.fields)
                 val action = planner.next(read, summary, history)
+                // The planner may be waiting on a provider request. Stop is
+                // checked again as soon as it returns, before any action or
+                // planner failure can be handled.
+                if (stopRequested?.invoke() == true) {
+                    return settle(rec, OUTCOME_STOPPED, "stopped by you while the next step was being planned — nothing further was touched")
+                }
+                val plannedAction = action
                     ?: return settle(rec, OUTCOME_BLOCKED, "the planner named no next step at step $step — the job stopped with the screen as it stands")
 
-                when (action) {
+                when (plannedAction) {
                     is PlannedAction.Done ->
                         return settle(rec, OUTCOME_DONE, action.summary)
 
@@ -1831,7 +1860,8 @@ object NovaBrowserJobTool {
         private val ctx: android.content.Context,
         private val task: String,
         private val target: String,
-        private val browserName: String
+        private val browserName: String,
+        private val stopRequested: (() -> Boolean)? = null
     ) : NovaBrowserJob.Planner {
         private var lastTargets: List<NovaSelfDrive.Target> = emptyList()
         private var lastPage: NovaAgentBrowser.Page? = null
@@ -1877,7 +1907,10 @@ object NovaBrowserJobTool {
                 JSONObject().put("role", "user").put("content", prompt.toString())
             )
             val reply = try {
-                NovaBrains.sendSyncForRole(ctx, "learner", PLANNER_SYSTEM, messages, false)
+                NovaBrains.sendSyncForRole(
+                    ctx, "learner", PLANNER_SYSTEM, messages, false,
+                    stopRequested = stopRequested
+                )
             } catch (t: Throwable) {
                 null
             } ?: return NovaBrowserJob.PlannedAction.Blocked("the driving brain could not be reached")
@@ -2095,7 +2128,36 @@ object NovaBrowserJobTool {
         } catch (e: Exception) {
             null
         }
-        NovaBrowserJob.foregroundBlock(foreground, browser)?.let { return it }
+        val startIntent = NovaBrowserJob.browserStartIntent(browser, target)
+            ?: return "BLOCKED: the starting point must be a website address such as example.com or https://example.com. Nothing was opened."
+        if (foreground != browser.packageName) {
+            val activity = NovaMainActivity.current
+                ?: return "BLOCKED: Nova needs to be open on screen to launch ${browser.displayName} for this job. Nothing was opened."
+            try {
+                activity.startActivity(startIntent)
+            } catch (_: Exception) {
+                return "BLOCKED: ${browser.displayName} could not open that website on this phone. Check that the browser is enabled, then try again. Nothing was touched."
+            }
+            val deadline = System.currentTimeMillis() + 8_000L
+            var opened = false
+            while (System.currentTimeMillis() < deadline) {
+                if (stopRequested?.invoke() == true) {
+                    return "Browser job stopped before it began."
+                }
+                val now = try { NovaAutoRun.currentPackage() } catch (_: Exception) { null }
+                if (now == browser.packageName) { opened = true; break }
+                try { Thread.sleep(200L) } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return "BLOCKED: opening ${browser.displayName} was interrupted before the page could be checked."
+                }
+            }
+            if (!opened) {
+                return "BLOCKED: Android did not confirm that ${browser.displayName} opened. Bring it forward and try the browser job again."
+            }
+        }
+        NovaBrowserJob.foregroundBlock(
+            try { NovaAutoRun.currentPackage() } catch (_: Exception) { null }, browser
+        )?.let { return it }
         val jobId = NovaSteps.currentOwnerKey() ?: ("browser-" + System.currentTimeMillis())
         val leaseKey = NovaBrowserJob.leaseKeyFor(profile)
         val lease = NovaJobLeases.acquire(
@@ -2118,7 +2180,7 @@ object NovaBrowserJobTool {
         try {
             val engine = NovaBrowserJob.Engine(
                 hands = LiveHands(browser.packageName, run, stopRequested),
-                planner = ModelPlanner(ctx, task, target, browser.displayName),
+                planner = ModelPlanner(ctx, task, target, browser.displayName, stopRequested),
                 parks = LiveParks(run, jobId, stopRequested),
                 transfers = LiveTransfers(ctx),
                 approvalKey = approvalKey(),
