@@ -510,6 +510,15 @@ class NovaMainActivity : Activity() {
     private var underLogoZone: LinearLayout? = null
     private var underLogoIconHost: FrameLayout? = null
     private var underLogoLine: TextView? = null
+    /** vc233 §STEPS-ATTACHED (owner, 2026-12-06 — build
+     *  141): the NECK joining the zone's bubble to the
+     *  mark (NovaUnderLogo's seat arithmetic) and the
+     *  mark's GLOW spilling over it onto the bubble —
+     *  root children beside the zone, standing exactly
+     *  while it stands and going with it. Only the steps
+     *  attach; nothing else wears them. */
+    private var underLogoNeck: View? = null
+    private var underLogoGlow: View? = null
     private var underLogoShownText: String = ""
     private var underLogoShownIcon: String = ""
     /** When the standing under-logo pair was shown — the
@@ -3669,6 +3678,16 @@ class NovaMainActivity : Activity() {
         }
         val zoneIconHost = FrameLayout(this)
         zone.addView(zoneIconHost, LinearLayout.LayoutParams(NovaUi.dp(this, 15), NovaUi.dp(this, 15)))
+        // vc233 §STEPS-STEADY (owner, 2026-12-06 — build
+        // 141: "take out the spinner from uptop"): the
+        // dress carries no dot now — the icon host
+        // collapses out of the bubble entirely, so the
+        // pill carries the four-word line alone, centred.
+        // (The drive's seating leg reads the same dress
+        // and seats no spinner.)
+        if (!NovaUnderLogo.doingLineDress().dot) {
+            zoneIconHost.visibility = View.GONE
+        }
         val zoneLine = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
         zoneLine.gravity = Gravity.CENTER
         // vc230 §ONE-LINE-TO-SHOW (owner's settled word,
@@ -3683,11 +3702,55 @@ class NovaMainActivity : Activity() {
         zoneLine.maxLines = 1
         zoneLine.ellipsize = android.text.TextUtils.TruncateAt.END
         val zoneLineLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        zoneLineLp.leftMargin = NovaUi.dp(this, 7)
+        zoneLineLp.leftMargin = if (NovaUnderLogo.doingLineDress().dot) NovaUi.dp(this, 7) else 0
         zone.addView(zoneLine, zoneLineLp)
         underLogoZone = zone
         underLogoIconHost = zoneIconHost
         underLogoLine = zoneLine
+        // vc233 §STEPS-ATTACHED (owner, 2026-12-06 —
+        // build 141): the GLOW and the NECK, built beside
+        // the zone and added to the root BEFORE it, so the
+        // standing order is glow behind, neck over it, the
+        // bubble in front. The glow is the mark's own
+        // colour (NovaTheme's logo cycle head) as a soft
+        // radial wash centred on the mark, wide enough to
+        // spill past the neck onto the bubble's top edge;
+        // the neck is the bubble's own dress (surfaceAlt
+        // fill, hairline edge, square) at NovaUnderLogo's
+        // seat — its top at the mark's bottom edge, its
+        // bottom flush on the bubble's top edge, touching
+        // both. Both built GONE; tickChrome stands them
+        // with the zone and clears them with it.
+        val glow = View(this)
+        val cycleHead = NovaTheme.LOGO_CYCLE.first()
+        val glowDrawable = android.graphics.drawable.GradientDrawable()
+        glowDrawable.shape = android.graphics.drawable.GradientDrawable.OVAL
+        glowDrawable.gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+        glowDrawable.colors = intArrayOf(
+            android.graphics.Color.argb(
+                100, android.graphics.Color.red(cycleHead),
+                android.graphics.Color.green(cycleHead),
+                android.graphics.Color.blue(cycleHead)
+            ),
+            android.graphics.Color.TRANSPARENT
+        )
+        glow.background = glowDrawable
+        glow.visibility = View.GONE
+        val glowLp = FrameLayout.LayoutParams(NovaUi.dp(this, 300), NovaUi.dp(this, 170))
+        glowLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        glowLp.topMargin = NovaUi.dp(this, NovaUnderLogo.neckSeatDp(84)) - NovaUi.dp(this, 62)
+        root.addView(glow, glowLp)
+        underLogoGlow = glow
+        val neck = View(this)
+        neck.background = NovaUi.rounded(NovaTheme.surfaceAlt(), 0, this, NovaTheme.hairline())
+        neck.visibility = View.GONE
+        val neckLp = FrameLayout.LayoutParams(
+            NovaUi.dp(this, NovaUnderLogo.NECK_W_DP), NovaUi.dp(this, NovaUnderLogo.NECK_H_DP)
+        )
+        neckLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        neckLp.topMargin = NovaUi.dp(this, NovaUnderLogo.neckSeatDp(84))
+        root.addView(neck, neckLp)
+        underLogoNeck = neck
         val zoneLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         zoneLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         // vc131 freeze reconciliation: the seat's first
@@ -3696,8 +3759,11 @@ class NovaMainActivity : Activity() {
         // mark) plus the gap; applyWindowInsetsToChrome
         // re-seats it exactly once the system inset is
         // known (the mark stands in the bar now, not at
-        // the old 52dp float).
-        zoneLp.topMargin = NovaUi.dp(this, 84 + NovaUnderLogo.GAP_DP)
+        // the old 52dp float). vc233 §STEPS-ATTACHED: the
+        // figure itself now comes from NovaUnderLogo's
+        // seat seam (zoneSeatDp), the one arithmetic the
+        // neck's seat derives from.
+        zoneLp.topMargin = NovaUi.dp(this, NovaUnderLogo.zoneSeatDp(84))
         root.addView(zone, zoneLp)
         // STEP LIST (step-list lane, 2026-11-29 — owner: "I
         // want the full list"; form = his screenshot of the
@@ -4064,10 +4130,37 @@ class NovaMainActivity : Activity() {
         underLogoZone?.let { zone ->
             val lp = zone.layoutParams as? FrameLayout.LayoutParams
             if (lp != null) {
-                val seat = sysTopInset + NovaUi.dp(this, 84 + NovaUnderLogo.GAP_DP)
+                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.zoneSeatDp(84))
                 if (lp.topMargin != seat) {
                     lp.topMargin = seat
                     zone.layoutParams = lp
+                }
+            }
+        }
+        // vc233 §STEPS-ATTACHED: the neck and the glow
+        // re-seat with the zone on the same inset — the
+        // neck from NovaUnderLogo's seat seam (its top at
+        // the mark's bottom edge at every inset), the
+        // glow centred on the same joint (its build seat
+        // less the same 62dp rise).
+        underLogoNeck?.let { neck ->
+            val lp = neck.layoutParams as? FrameLayout.LayoutParams
+            if (lp != null) {
+                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.neckSeatDp(84))
+                if (lp.topMargin != seat) {
+                    lp.topMargin = seat
+                    neck.layoutParams = lp
+                }
+            }
+        }
+        underLogoGlow?.let { glow ->
+            val lp = glow.layoutParams as? FrameLayout.LayoutParams
+            if (lp != null) {
+                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.neckSeatDp(84)) -
+                    NovaUi.dp(this, 62)
+                if (lp.topMargin != seat) {
+                    lp.topMargin = seat
+                    glow.layoutParams = lp
                 }
             }
         }
@@ -4533,8 +4626,19 @@ class NovaMainActivity : Activity() {
                     // / model — they never render in the thread)
                     // keep the shipped lineFor road: their line
                     // is the phase word, not a deed.
+                    // vc233 §STEPS-STEADY (owner, 2026-12-06 —
+                    // build 141): the zone's line is now the
+                    // STEADY form — the four-word line
+                    // (NovaStepsView.stepLineText), the SAME
+                    // string the in-chat live line reads, so
+                    // the two live surfaces can never name
+                    // two deeds for one step. The deep wording
+                    // stands where it stood: in the step's
+                    // dropdown and record in the chat. A step
+                    // whose record forms no steady line clears
+                    // the zone, under the same discipline.
                     runningLine = if (NovaStepsView.stepRendersInThread(running.type)) {
-                        NovaStepsView.deepStepText(running.toJson())
+                        NovaStepsView.stepLineText(running.toJson())
                     } else {
                         NovaUnderLogo.lineFor(running.doing, running.title, running.type, running.icon)
                     }
@@ -4638,9 +4742,24 @@ class NovaMainActivity : Activity() {
                 // stamps reset with the clear, so the next
                 // step's line shows at once when work resumes.
                 if (zone.visibility != View.GONE) zone.visibility = View.GONE
+                // vc233 §STEPS-ATTACHED: the neck and the
+                // glow go with the zone — the join exists
+                // only while the bubble stands.
+                underLogoNeck?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
+                underLogoGlow?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
                 // Keep the logo clearance while the work
                 // bubble is hidden; its visibility does not
                 // change the message list's resting geometry.
+                // The list's top padding stands at the
+                // resting value, chatTopInset() alone — the
+                // same value the show branch asserts under
+                // vc218 §TOP-FLOAT (the bubble floats; no
+                // band is reserved while it stands, and none
+                // lifts when it clears). (vc217 §OVERLAY-FIX:
+                // the vc216 resting growth by
+                // chatOverlayInset() is removed at BOTH
+                // resting writers — the thread returns to the
+                // very top under the floated logo.)
                 chatRecycler?.let { bandList ->
                     if (bandList.paddingTop != chatTopInset()) {
                         bandList.setPadding(
@@ -4682,8 +4801,17 @@ class NovaMainActivity : Activity() {
                     // with the new ~4 s dwell (240 ms → 600 ms)
                     // — the swap breathes at the pace the line
                     // now stands.
-                    zone.alpha = 0.3f
-                    zone.animate().alpha(1f).setDuration(600).start()
+                    // vc233 §STEPS-STEADY (owner, 2026-12-06 —
+                    // build 141: "it should do exactly like
+                    // yours does it doesn't disappear or
+                    // fade"): THE FADE IS REMOVED. The swap is
+                    // a HARD CUT — the text is set in this same
+                    // tick at full strength, the current step
+                    // standing steady until the next replaces
+                    // it in the same frame; the bubble itself
+                    // never disappears while a job runs (the
+                    // zoneLine discipline above already clears
+                    // it only when no step stands).
                     underLogoLine?.text = line
                     // THE BUBBLE ITEM (owner, 2026-11-25
                     // 23:05 EST): the swap and the zone's
@@ -4698,7 +4826,14 @@ class NovaMainActivity : Activity() {
                     if (iconRes != underLogoShownIcon) {
                         underLogoShownIcon = iconRes
                         underLogoIconHost?.removeAllViews()
-                        if (iconRes.isNotEmpty()) {
+                        // vc233 §STEPS-STEADY: the dress
+                        // carries no dot — no spinner is
+                        // seated in the under-logo slot at
+                        // all; the bubble carries the line
+                        // alone. (The seating below stands
+                        // for the dress's dot form, should
+                        // his word ever restore it.)
+                        if (iconRes.isNotEmpty() && NovaUnderLogo.doingLineDress().dot) {
                             // vc215 §ICON: the doing-line's
                             // mark is the braille spinner —
                             // the ONE working icon, turning
@@ -4719,12 +4854,26 @@ class NovaMainActivity : Activity() {
                 }
                 if (zone.visibility != View.VISIBLE) {
                     zone.visibility = View.VISIBLE
+                    // vc233 §STEPS-ATTACHED: the glow and
+                    // the neck stand with the zone, in
+                    // standing order — glow behind, neck
+                    // over it, the bubble in front.
+                    underLogoGlow?.let { if (it.visibility != View.VISIBLE) it.visibility = View.VISIBLE }
+                    underLogoNeck?.let { if (it.visibility != View.VISIBLE) it.visibility = View.VISIBLE }
                     // vc215 (the 122 clipping defect): the
                     // zone stands IN FRONT — brought to the
                     // root's front as it shows, so no root
                     // child seated after it can paint over
-                    // the line.
-                    (zone.parent as? ViewGroup)?.bringChildToFront(zone)
+                    // the line. vc233: the glow and the neck
+                    // come forward in the same pass, in
+                    // their order, so the join paints whole
+                    // and the bubble still fronts it.
+                    val rootGroup = zone.parent as? ViewGroup
+                    if (rootGroup != null) {
+                        underLogoGlow?.let { rootGroup.bringChildToFront(it) }
+                        underLogoNeck?.let { rootGroup.bringChildToFront(it) }
+                        rootGroup.bringChildToFront(zone)
+                    }
                 }
                 // vc218 §TOP-FLOAT (owner's tap, 2026-12-02
                 // 06:51 EST: "The messages have to flow
@@ -5850,6 +5999,12 @@ class NovaMainActivity : Activity() {
         // is untouched: the chrome tick restores it exactly
         // as it stood when the drawer closes.
         underLogoZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
+        // vc233 §STEPS-ATTACHED: the neck and the glow
+        // stand down with the zone (the same no-flash
+        // stand-down; tickChrome restores all three
+        // together when the drawer closes).
+        underLogoNeck?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
+        underLogoGlow?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
         NovaScreens.chatsList(this, drawer)
         // BUILD 33 §MOTIONSITES (leg D): the drawer's rows
         // stagger in behind its glide — the back circle, the

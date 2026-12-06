@@ -95,8 +95,14 @@ object NovaUnderLogo {
      *  .RAIL_CHAT_PACE_MS, 4000 ms) — one dwell, both
      *  places. The 2026-11-22 speed-dial figure stands
      *  superseded by his newest word, as this file's own
-     *  amendment discipline provides. */
-    const val MIN_HOLD_MS = 4000L
+     *  amendment discipline provides.
+     *  vc233 §STEPS-STEADY (owner's word, 2026-12-06 —
+     *  build 141: "Top should be 3 second / Bottom 3
+     *  second"): the figure moves 4000 → 3000 ms, the
+     *  in-chat dwell moving with it (NovaStepsView
+     *  .RAIL_CHAT_PACE_MS, 3000 ms) — still one clock,
+     *  both places, now at his 3-second pace. */
+    const val MIN_HOLD_MS = 3000L
 
     /** The step-line law's colours (owner, 2026-11-22
      *  09:24–09:35 EST, "Law"): the doing-line's words stand
@@ -152,8 +158,56 @@ object NovaUnderLogo {
      * surface, untouched by this word. The chat rail's
      * no-bubble form is NovaStepsView.railSpec — also a
      * different surface, also untouched.
+     * vc233 §STEPS-STEADY (owner's word, 2026-12-06 —
+     * build 141: "take out the spinner from uptop"): the
+     * DOT LEAVES the dress. The bubble stands — it is the
+     * STEP-LINE LAW's pill, and §STEPS-ATTACHED below
+     * joins it to the mark — but it now carries the
+     * four-word line ALONE: no spinner turns in the
+     * under-logo slot, and the drive seats none. The
+     * in-chat live line keeps its spinner on the left,
+     * untouched (NovaStepsView.stepRowView). The dot
+     * half of the vc216 dress stands superseded by his
+     * newest word, under this file's amendment
+     * discipline; the bubble half stands.
      */
-    fun doingLineDress(): DoingLineDress = DoingLineDress(bubble = true, dot = true)
+    fun doingLineDress(): DoingLineDress = DoingLineDress(bubble = true, dot = false)
+
+    /** vc233 §STEPS-ATTACHED (owner's word, 2026-12-06 —
+     *  build 141: "Attach the step bubble up top to the
+     *  logo"): the bubble does not float apart from the
+     *  mark — a small NECK joins it directly under the
+     *  logo, the settled attached form of build 135
+     *  (§STEPS-BOTH-WAYS), reinstated for the steady
+     *  form. The neck is a short stem in the bubble's own
+     *  dress (its fill, its edge colour), [NECK_W_DP]
+     *  wide and [NECK_H_DP] tall, standing between the
+     *  mark's bottom edge and the bubble's top edge and
+     *  touching both — no gap anywhere in the join. The
+     *  mark's glow spills over the neck onto the bubble's
+     *  top (the drive's glow view, seated behind both).
+     *  ONLY the steps attach: the neck and the glow stand
+     *  exactly while the zone stands and go with it;
+     *  every other card keeps its own place in the flow,
+     *  unattached. The seat arithmetic stands here, in
+     *  one place, so the join can never drift: the bar's
+     *  bottom (8 + the 68dp mark + 8 = 84) plus [GAP_DP]
+     *  seats the bubble's top edge; the neck's seat is
+     *  exactly [NECK_H_DP] above it — its top at the
+     *  mark's own bottom edge (84 − 8 = 76). */
+    const val NECK_W_DP = 20
+    const val NECK_H_DP = 12
+
+    /** The bubble's top-edge seat in dp, from the top
+     *  bar's own height: the bar (84dp — 8 + the mark +
+     *  8) plus the standing gap the neck now fills. */
+    fun zoneSeatDp(barHeightDp: Int): Int = barHeightDp + GAP_DP
+
+    /** The neck's top-edge seat in dp: the bubble's seat
+     *  less the neck's full height — the stem's top
+     *  stands at the mark's bottom edge and its bottom
+     *  lands flush on the bubble's top edge. */
+    fun neckSeatDp(barHeightDp: Int): Int = zoneSeatDp(barHeightDp) - NECK_H_DP
 
     /** The hold predicate, pure: a shown line may be
      *  replaced once [MIN_HOLD_MS] has passed since it was

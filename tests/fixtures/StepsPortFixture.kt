@@ -30,6 +30,14 @@ import org.json.JSONObject
  *    end of time), and the live selection stands one
  *    line at a time while the job runs (liveStepLine).
  *
+ * vc233 re-pins (owner, 2026-12-06 — build 141, the
+ * steady 4-word form): four pins below are re-formed
+ * and NAMED at their sites — the up-top drive's seam
+ * (deepStepText → stepLineText), the dwell figure
+ * (4000 → 3000, both clocks), and the up-top fade pin
+ * (the 600 ms fade → its absence). The new form's own
+ * pins live in StepsSteadyFixture, beside this one.
+ *
  * vc230 re-pins (owner's settled words, 2026-12-05 —
  * build 138, the five fixes + leg 6): the LIVE / SETTLE
  * legs below are re-pinned to the new formation —
@@ -205,9 +213,12 @@ object StepsPortFixture {
         // vc230 re-pin: NON-research steps (reads) — 2+
         // web searches fold into the one research section
         // by design (§RESEARCH-PROGRESS), so they cannot
-        // count steps here. Reveal instants under the new
-        // 4000 ms dwell: s1 at 1000, s2 at 5000 (its own
-        // 2000 held to the dwell), s3 at 9000.
+        // count steps here. Reveal instants under the
+        // dwell (3000 ms since vc233): s1 at 1000, s2 at
+        // 4000 (its own 2000 held to the dwell), s3 at
+        // 7000 — the probe instants below (2500 / 5000 /
+        // 9000) read the same standings under either
+        // figure.
         fun stepAt(id: String, ts: Long): JSONObject = rec(
             id, "book", "Read a file", "Reading the file",
             detail = "lines 1 to 9", target = "/work/$id.md",
@@ -295,19 +306,34 @@ object StepsPortFixture {
                 railSeg.contains("line.id !in standingIds"))
         check("PIN settled pill is the record's tap door",
             railSeg.contains("pill.setOnClickListener { onToggle(RAIL_RECORD_KEY) }"))
-        // up-top drive in the activity speaks deepStepText.
-        check("PIN up-top drive speaks deepStepText",
-            mainSrc.contains("NovaStepsView.deepStepText(running.toJson())"))
+        // up-top drive in the activity speaks the steady
+        // line. vc233 RE-PIN (owner, 2026-12-06 — build
+        // 141): the drive read deepStepText through build
+        // 140; the steady form reads stepLineText — the
+        // same four-word string the in-chat live line
+        // carries (the deep wording stands in the record).
+        check("PIN up-top drive speaks stepLineText (vc233 re-pin: was deepStepText)",
+            mainSrc.contains("NovaStepsView.stepLineText(running.toJson())"))
 
         // ---------- vc230 (a): the dwell, one clock both places ----------
-        check("DWELL the chat pace is ~4000 ms a step",
-            NovaStepsView.RAIL_CHAT_PACE_MS == 4000L &&
-                NovaStepsView.railSpec().paceMs == 4000L)
-        check("DWELL the up-top hold carries the same 4000 ms",
-            NovaUnderLogo.MIN_HOLD_MS == 4000L &&
+        // vc233 RE-PIN: the dwell figure itself — the
+        // owner's 2026-12-06 word ("Top should be 3
+        // second / Bottom 3 second") moves both clocks
+        // 4000 → 3000; the one-clock-both-places form of
+        // the pin stands.
+        check("DWELL the chat pace is 3000 ms a step (vc233 re-pin: was 4000)",
+            NovaStepsView.RAIL_CHAT_PACE_MS == 3000L &&
+                NovaStepsView.railSpec().paceMs == 3000L)
+        check("DWELL the up-top hold carries the same 3000 ms (vc233 re-pin: was 4000)",
+            NovaUnderLogo.MIN_HOLD_MS == 3000L &&
                 NovaUnderLogo.MIN_HOLD_MS == NovaStepsView.RAIL_CHAT_PACE_MS)
-        check("DWELL the up-top fade eased slower with it (600 ms)",
-            mainSrc.contains("zone.animate().alpha(1f).setDuration(600)"))
+        // vc233 RE-PIN: this pin read the up-top fade's
+        // 600 ms easing through build 140; the steady
+        // form REMOVES the fade — the pin now reads its
+        // absence (no alpha drive on the zone's swap).
+        check("NO-FADE the up-top swap carries no alpha animation (vc233 re-pin: was the 600 ms fade)",
+            !mainSrc.contains("zone.animate().alpha") &&
+                !mainSrc.contains("zone.alpha = 0.3f"))
 
         // ---------- vc230 (b): the showing line is ONE line ----------
         val termLine = NovaStepsView.railLines(JSONArray().put(terminal)).first()
