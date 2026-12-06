@@ -2045,8 +2045,19 @@ public class NovaBridge {
         try {
             if (hearCapturing) {
                 hearCapturing = false;
+                // AudioRecord.read may be blocked waiting for the
+                // next buffer. Stop the device here so the reader
+                // can finish and publish hearPcm before we inspect it.
+                android.media.AudioRecord active = hearRecorder;
+                if (active != null) {
+                    try { active.stop(); } catch (Exception ignored) {}
+                }
                 if (hearThread != null) {
-                    try { hearThread.join(1500); } catch (Exception ignored) {}
+                    try { hearThread.join(5000); } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        return "";
+                    }
+                    if (hearThread.isAlive()) return "";
                 }
             }
             if (hearPcm == null || hearPcm.length == 0) return "";

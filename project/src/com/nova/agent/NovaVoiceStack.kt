@@ -384,14 +384,18 @@ object NovaVoiceStack {
      * speech leaves no error word.
      */
     fun transcribe(ctx: Context, wav: File): String? {
+        latestHearFailure = null
         val rec = record(ctx)
-        if (!rec.hearReady) return null
-        val dir = stackDir(ctx) ?: return null
+        if (!rec.hearReady) return hearFailure(
+            stackDir(ctx),
+            lastSetupFailureWord(ctx) ?: "Whisper is not ready in her Linux voice stack"
+        )
+        val dir = stackDir(ctx) ?: return hearFailure(null, "her Linux voice stack has no home")
         val inFile = File(dir, "hear-in.wav")
         try {
             wav.copyTo(inFile, overwrite = true)
         } catch (e: Exception) {
-            return null
+            return hearFailure(dir, "the microphone recording could not be staged for Whisper")
         }
         // The result file is this run's own: a stale one from
         // an earlier run is deleted first, so the read-back
@@ -408,16 +412,17 @@ object NovaVoiceStack {
         // that gives up at 60 s abandons a job that lands
         // seconds later, and its transcript is deleted
         // unread by the next call's cleanup above.
-        val out = runBridge(
+        runBridge(
             ctx,
             hearCommand(File(dir, "venv/bin/python").isFile),
             120_000
-        ) ?: return null
+        ) ?: return hearFailure(dir, "the Whisper job did not finish in her Linux")
         val resultFile = File(dir, "hear-out.json")
         val text = try {
-            if (resultFile.isFile) resultFile.readText() else out
+            if (resultFile.isFile) resultFile.readText()
+            else return hearFailure(dir, "the Whisper job finished without its result file")
         } catch (e: Exception) {
-            out
+            return hearFailure(dir, "the Whisper result could not be read")
         }
         return parseTranscript(text)
     }
@@ -452,11 +457,27 @@ object NovaVoiceStack {
         return if (t.isEmpty()) null else t
     }
 
+    @Volatile
+    private var latestHearFailure: String? = null
+
+    private fun hearFailure(dir: File?, reason: String): String? {
+        latestHearFailure = reason
+        if (dir != null) {
+            try {
+                File(dir, "hear-out.json").writeText(
+                    JSONObject().put("text", "").put("error", reason).toString()
+                )
+            } catch (_: Exception) { }
+        }
+        return null
+    }
+
     /** The last hearing failure the bridge recorded in this
      *  stack (hear-out.json), or null when the last leg ran
      *  clean. Read beside a [transcribe] that came back
      *  empty: the pair tells a failed ear from no speech. */
     fun lastHearError(ctx: Context): String? {
+        latestHearFailure?.let { return it }
         val dir = stackDir(ctx) ?: return null
         val f = File(dir, "hear-out.json")
         val text = try {
@@ -519,12 +540,21 @@ object NovaVoiceStack {
             player.setDataSource(wav.absolutePath)
             player.prepare()
             val latch = java.util.concurrent.CountDownLatch(1)
+            val completed = java.util.concurrent.atomic.AtomicBoolean(false)
+            val failed = java.util.concurrent.atomic.AtomicBoolean(false)
             activeLatch = latch
-            player.setOnCompletionListener { latch.countDown() }
-            player.setOnErrorListener { _, _, _ -> latch.countDown(); true }
+            player.setOnCompletionListener {
+                completed.set(true)
+                latch.countDown()
+            }
+            player.setOnErrorListener { _, _, _ ->
+                failed.set(true)
+                latch.countDown()
+                true
+            }
             player.start()
-            latch.await(180, java.util.concurrent.TimeUnit.SECONDS)
-            val done = player.currentPosition >= 0
+            val signalled = latch.await(180, java.util.concurrent.TimeUnit.SECONDS)
+            val done = signalled && completed.get() && !failed.get()
             player.release()
             done
         } catch (e: Exception) {
