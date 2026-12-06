@@ -4123,29 +4123,13 @@ class NovaMainActivity : Activity() {
         }
         // (The F1 HER-overlay inset block that stood here is
         // DELETED with her page — owner rider 2026-11-21.)
-        // The thread's top padding is chatTopInset() — the
-        // floating logo's clearance (DP-18) expressed as the
-        // list's own top padding, the shipped form (vc94
-        // Order 13: the thread layout does not change; an
-        // interim thread-host reserve was removed before
-        // freeze on the owner's correction) — and its
-        // bottom padding stays the 8dp settle gap: the
-        // thread host is in flow above the composer now,
-        // so no stack-height padding is needed inside it.
-        // vc217 §OVERLAY-FIX (owner's phone report on 124,
-        // 2026-12-02: the resting gap deviated from the
-        // preview he approved — "messages start at the very
-        // top and scroll under her logo"): vc216 amendment
-        // 3 grew this resting writer by chatOverlayInset();
-        // that growth is REMOVED — the resting padding is
-        // chatTopInset() alone, the thread starts at the
-        // very top, and the first messages stand under the
-        // floated logo from rest, the V14 scrim in
-        // threadHost carrying readability exactly as
-        // previewed. chatOverlayInset() keeps ONE lawful
-        // use: the under-logo zone's band term in
-        // tickChrome, where it is the zone's seat offset,
-        // not a resting gap.
+        // Keep the chat background full-bleed, while the
+        // message list starts below the floating logo and a
+        // small breathing gap. Older messages can scroll
+        // beneath the translucent header scrim; the newest
+        // message is readable from its first line at rest.
+        // The bottom remains the 8dp settle gap because the
+        // thread host is bounded above the composer.
         val list = chatRecycler
         if (list != null && list.paddingTop != chatTopInset()) {
             list.setPadding(list.paddingLeft, chatTopInset(), list.paddingRight, list.paddingBottom)
@@ -4170,14 +4154,12 @@ class NovaMainActivity : Activity() {
     }
 
         /**
-     * vc131: the chat thread's top inset is the plain 12dp
-     * gap — the mark stands in the top bar's normal flow
-     * now, so the thread needs no clearance beneath a
-     * floating emblem (the old clearance geometry is
-     * retired with the overlay).
-     * Fixture-pinnable: == dp(12).
+     * The first chat row begins below the floated 84dp logo
+     * bar, the system status inset, and a 12dp breathing gap.
+     * The host and background remain full-bleed; this padding
+     * only keeps message text out from under the logo at rest.
      */
-    private fun chatTopInset(): Int = NovaUi.dp(this, 12)
+    private fun chatTopInset(): Int = chatOverlayInset() + NovaUi.dp(this, 12)
 
     /**
      * vc216 amendment 3 §OVERLAY: the floated top bar's
@@ -4656,16 +4638,9 @@ class NovaMainActivity : Activity() {
                 // stamps reset with the clear, so the next
                 // step's line shows at once when work resumes.
                 if (zone.visibility != View.GONE) zone.visibility = View.GONE
-                // The list's top padding stands at the
-                // resting value, chatTopInset() alone — the
-                // same value the show branch asserts under
-                // vc218 §TOP-FLOAT (the bubble floats; no
-                // band is reserved while it stands, and none
-                // lifts when it clears). (vc217 §OVERLAY-FIX:
-                // the vc216 resting growth by
-                // chatOverlayInset() is removed at BOTH
-                // resting writers — the thread returns to the
-                // very top under the floated logo.)
+                // Keep the logo clearance while the work
+                // bubble is hidden; its visibility does not
+                // change the message list's resting geometry.
                 chatRecycler?.let { bandList ->
                     if (bandList.paddingTop != chatTopInset()) {
                         bandList.setPadding(
@@ -4772,9 +4747,8 @@ class NovaMainActivity : Activity() {
                 // fade scrim over the thread top — not by
                 // layout reservation. So while the zone
                 // stands, this branch asserts the SAME
-                // resting value as the clear branch —
-                // chatTopInset() alone — write-only-when-
-                // different, so the float can never churn.
+                // same logo clearance as the clear branch;
+                // the bubble never changes the resting inset.
                 chatRecycler?.let { floatList ->
                     if (floatList.paddingTop != chatTopInset()) {
                         floatList.setPadding(
@@ -7082,9 +7056,9 @@ class NovaMainActivity : Activity() {
         // vc60 G7: the thread homes in the chatHost (root
         // index 0), NOT in the column's screenBox — the
         // surface is MATCH_PARENT inside the host and its
-        // content scrolls under the floating header. The
-        // list's top padding is chatTopInset() (first message
-        // readable at rest). vc62 J1: its bottom padding is
+        // background stays full-bleed behind the floating
+        // header. chatTopInset() keeps the first message
+        // readable at rest. vc62 J1: its bottom padding is
         // ONLY the 8dp settle gap — the host itself is
         // bounded at the dock's top edge (applyChatHostBound,
         // called just below), so the last message settles
