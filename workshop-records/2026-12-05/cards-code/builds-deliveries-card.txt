@@ -1,0 +1,119 @@
+<!-- Nova — Builds & Deliveries card (the card shown in the Muse chat, 2026-12-04).
+     This is the exact code. Save it as an .html file and it opens and runs as-is:
+     the small shim at the top stands in for the chat's state bridge when the
+     file is opened on its own. -->
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova — Builds &amp; Deliveries card</title>
+<style>
+  :root{
+    --hatch-widget-bg:#0b0d10;
+    --hatch-widget-surface:#15181d;
+    --hatch-widget-surface-muted:#1e2229;
+    --hatch-widget-text:#eceef0;
+    --hatch-widget-muted:#9aa3ab;
+    --hatch-widget-border:#2c313a;
+    --hatch-widget-accent:#38bdf8;
+    --hatch-widget-on-accent:#06202f;
+    --hatch-widget-focus:#38bdf8;
+    --hatch-widget-shadow:0 8px 30px rgba(0,0,0,.45);
+  }
+  body{background:var(--hatch-widget-bg);margin:0;padding:20px;font-family:"Optimistic AI VF",system-ui,sans-serif}
+  .wrap{max-width:560px;margin:0 auto}
+</style>
+<script>
+  /* Standalone shim: in the Muse chat the real bridge provides
+     window.hatchWidget; opened as a file, this local stand-in
+     keeps the card's open/close state instead. */
+  if (!window.hatchWidget) {
+    var _s = {open:'b136'};
+    window.hatchWidget = {
+      getState: function(d){ return _s; },
+      setState: function(n){ _s = n; }
+    };
+  }
+</script>
+</head>
+<body>
+<div class="wrap">
+<div style="font-family:'Optimistic AI VF',system-ui,sans-serif;color:var(--hatch-widget-text);width:100%;box-sizing:border-box">
+<style>
+.nb-row{border:1px solid var(--hatch-widget-border);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--hatch-widget-surface);cursor:pointer}
+.nb-head{display:flex;align-items:center;gap:10px}
+.nb-badge{font-size:11px;font-weight:700;letter-spacing:.4px;padding:3px 8px;border-radius:999px;background:var(--hatch-widget-accent);color:var(--hatch-widget-on-accent);white-space:nowrap}
+.nb-badge.dim{background:var(--hatch-widget-surface-muted);color:var(--hatch-widget-muted)}
+.nb-title{font-weight:700;font-size:16px;flex:1}
+.nb-chev{color:var(--hatch-widget-muted);transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.nb-body{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.22,1,.36,1),opacity .35s;opacity:0}
+.nb-body.open{opacity:1}
+.nb-line{font-size:14px;line-height:21px;color:var(--hatch-widget-text);margin-top:8px}
+.nb-sub{font-size:13px;line-height:19px;color:var(--hatch-widget-muted);margin-top:4px}
+.nb-link{display:inline-block;margin-top:10px;font-weight:700;color:var(--hatch-widget-accent);text-decoration:none;border:1px solid var(--hatch-widget-border);padding:8px 14px;border-radius:999px}
+.nb-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;animation:nbpulse 1.6s infinite}
+@keyframes nbpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+</style>
+<div style="font-size:12px;font-weight:700;letter-spacing:1.2px;color:var(--hatch-widget-muted);margin-bottom:10px">NOVA — BUILDS &amp; DELIVERIES</div>
+
+<div class="nb-row" data-row="b136">
+  <div class="nb-head"><span class="nb-dot"></span><span class="nb-title">v15.5.136 — Icon Moved Down</span><span class="nb-badge">BUILDING</span><span class="nb-chev">▾</span></div>
+  <div class="nb-body" id="body-b136">
+    <div class="nb-line">One change, your word: your icon stays on her opening face and moves <b>below her greeting</b> — out of the top bar, last piece of the face, still tapping through to Appearance.</div>
+    <div class="nb-sub">Stamp: vc228 · Lane: nova-vc234 · Diff vs 135: one file, 16 lines — checked line by line.</div>
+    <div class="nb-sub">Stage right now: proof build running — compiling and packaging in the workshop.</div>
+    <div class="nb-sub">Next: proof green → bake (lineage signer checked on the binary) → your delivery here.</div>
+  </div>
+</div>
+
+<div class="nb-row" data-row="b135">
+  <div class="nb-head"><span class="nb-title">v15.5.135 — Fade Form Build</span><span class="nb-badge dim">DELIVERED ✓</span><span class="nb-chev">▾</span></div>
+  <div class="nb-body" id="body-b135">
+    <div class="nb-line">Live steps fade one at a time, spinner on the left in her logo colours · the live step rides the bubble on her logo · every card MotionSites interactive · labeled panel with live counts · narration block only, and it stays · nothing paints raw · she does what you tell her about her messages, or says plainly she can't.</div>
+    <div class="nb-sub">Checks: 231/231 leg checks · compile green · bridge census PASS · signer on the baked binary = the lineage fingerprint · upload MD5 matches the bake.</div>
+    <div class="nb-sub">Watch for: live, map, product and flight-hotel cards are built but nothing mints them yet · the panel's Live row carries no count · “thoughts 2 lines” — she'll say plainly there's no setting.</div>
+    <a class="nb-link" href="https://gofile.io/d/0U9lMhFX">Download v15.5.135</a>
+  </div>
+</div>
+
+<div class="nb-row" data-row="gh">
+  <div class="nb-head"><span class="nb-title">GitHub — Everything Push</span><span class="nb-badge dim">DONE ✓</span><span class="nb-chev">▾</span></div>
+  <div class="nb-body" id="body-gh">
+    <div class="nb-line">450 files, 266 MB — all documents and records plus the 134 + 135 source zips — on the repo under <b>workshop-records/</b>, on top of tonight's build commits. Verified on the branch.</div>
+    <div class="nb-sub">Not in git (over its 100 MB limit, named plain): the old full-source zips and both baked APKs — those live in the workshop and on GoFile. No keys, no secrets went up.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var state = window.hatchWidget.getState({open:'b136'});
+  function render(){
+    document.querySelectorAll('.nb-body').forEach(function(b){
+      var open = b.id === 'body-' + state.open;
+      b.classList.toggle('open', open);
+      b.style.maxHeight = open ? b.scrollHeight + 'px' : '0px';
+    });
+    document.querySelectorAll('.nb-row').forEach(function(r){
+      var chev = r.querySelector('.nb-chev');
+      chev.style.transform = (r.getAttribute('data-row') === state.open) ? 'rotate(180deg)' : 'rotate(0deg)';
+    });
+  }
+  document.querySelectorAll('.nb-row').forEach(function(r){
+    r.addEventListener('click', function(e){
+      if (e.target.tagName === 'A') return;
+      var key = r.getAttribute('data-row');
+      state.open = (state.open === key) ? '' : key;
+      window.hatchWidget.setState(state);
+      render();
+    });
+  });
+  window.addEventListener('hatch-widget-state', function(e){ state = e.detail.state; render(); });
+  render();
+})();
+</script>
+</div>
+</div>
+</body>
+</html>

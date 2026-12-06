@@ -1,0 +1,155 @@
+NOVA STEPS-137 PORT — RAW COMPILER OUTPUT (production compile of the ported tree)
+Retrieved 2026-12-05 from the prior coder's saved log — NOT a re-run.
+Saved log: /tmp/steps137-build/kotlinc.log (written by the compile itself, 2026-12-05 14:06 UTC)
+
+================================================================
+(a) THE COMPILE COMMAND, AS RUN (secrets omitted — there were none)
+================================================================
+Driver script: /tmp/compile_check.sh (build.sh's road: kotlinc by DIRECT java
+invocation of the compiler jar, fence F-1, over the full source set; the
+script also ran a javac pass afterwards — its output is a separate log,
+/tmp/steps137-build/javac.log, and is not part of this deliverable).
+
+Environment: credential-free. The script sets only JAVA_HOME and PATH
+(toolchain JDK 17). No API key, token, or password is used by a compile;
+the OpenRouter bake key is NOT part of this command and appears nowhere
+in it. The generated stub sources the script creates (NovaBakedKeyData,
+NovaBakedClientData, and the *Pin files) carry zeroed placeholder values
+(0 / all-zero SHA strings) by design — no real key material exists in them.
+
+Setup lines from the driver script, verbatim:
+  TC=$HOME/workspace/nova-apk/toolchain
+  export JAVA_HOME=$TC/jdk17
+  export PATH=$JAVA_HOME/bin:$PATH
+  TREE=$HOME/workspace/nova-steps137-checkout
+  PROJ=$TREE/project
+  OUT=/tmp/steps137-build
+  ANDROID_JAR=$TC/platform-extract/android-35/android.jar
+  KOTLIN_JAR=$TC/kotlin-2.4.21/lib/kotlin-compiler.jar
+  (LIB_CP built from the 12 AAR classes.jar files under $PROJ/libs plus
+   every jar in $PROJ/libs — activity-1.9.2, connect-client-1.1.0,
+   core-1.19.1, core-runtime-2.2.0, lifecycle-livedata-core-2.6.1,
+   lifecycle-runtime-2.6.1, lifecycle-viewmodel-2.6.1,
+   lifecycle-viewmodel-savedstate-2.6.1, savedstate-1.2.1,
+   recyclerview-1.3.2, customview-1.0.0,
+   customview-poolingcontainer-1.0.0, and $PROJ/libs/*.jar)
+  Source list: every .kt and .java under $PROJ/src plus the generated
+  stubs in $OUT/gen — 350 files, listed in /tmp/steps137-build/kt-list.txt
+
+The kotlinc invocation itself, verbatim from the driver script:
+  "$JAVA_HOME/bin/java" -Xmx3g -Dkotlin.daemon.enabled=false -cp "$KOTLIN_JAR" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -cp "$ANDROID_JAR$LIB_CP" -d "$OUT/classes-kotlin" @"$OUT/kt-list.txt" 2> "$OUT/kotlinc.log"
+
+Expanded, that is:
+  /home/hatch/workspace/nova-apk/toolchain/jdk17/bin/java -Xmx3g \
+    -Dkotlin.daemon.enabled=false \
+    -cp /home/hatch/workspace/nova-apk/toolchain/kotlin-2.4.21/lib/kotlin-compiler.jar \
+    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+    -cp /home/hatch/workspace/nova-apk/toolchain/platform-extract/android-35/android.jar:<LIB_CP as above> \
+    -d /tmp/steps137-build/classes-kotlin \
+    @/tmp/steps137-build/kt-list.txt
+
+================================================================
+(b) WHERE IT RAN
+================================================================
+Working directory: /home/hatch (the paths in the raw output below are
+relative to it: workspace/nova-steps137-checkout/...)
+Tree: /home/hatch/workspace/nova-steps137-checkout
+Branch: fix/nova-selfbuild-gates
+Head: 60084c9 "Integrate saved HTML renderer work"
+Tree state at compile time: the branch as pushed, plus the uncommitted
+137 steps port in exactly two files (NovaStepsView.kt,
+NovaMainActivity.kt). Nothing else modified.
+
+================================================================
+(c) FULL RAW COMPILER OUTPUT — unedited, exactly as emitted
+    (stderr of the kotlinc invocation, saved to /tmp/steps137-build/kotlinc.log)
+================================================================
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaAgentPerms.kt:485:15: error: unresolved reference 'canonicalTool'.
+        when (canonicalTool) {
+              ^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaAgentPerms.kt:493:34: error: unresolved reference 'canonicalTool'.
+        val reads = READ_ACTIONS[canonicalTool]
+                                 ^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaAudit.kt:574:13: error: unresolved reference 'out'.
+            out.put("retained_segment_cap", SEGMENT_CAP_COUNT)
+            ^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaAudit.kt:575:13: error: unresolved reference 'out'.
+            out.put("history_truncated", firstSegmentNumber > 1)
+            ^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaBus.kt:530:51: error: too many arguments for 'fun parseBundle(json: JSONObject): Pair<JSONObject, List<NovaBus.BusNote>>?'.
+            parseBundle(JSONObject(responseText), root.optString("tokenHash", ""))
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaEngineWiring.kt:501:56: error: unresolved reference 'validateChatCreatedBot'.
+                        val problems = NovaBotRegistry.validateChatCreatedBot(design, design.script, design.trigger)
+                                                       ^^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaEngines.kt:65:9: error: no value passed for parameter 'route'.
+        EngineDescriptor(EngineId.CREATIVE, "Creative engine",
+        ^^^^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaEngines.kt:67:9: error: no value passed for parameter 'route'.
+        EngineDescriptor(EngineId.REASONING, "Reasoning engine",
+        ^^^^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaEngines.kt:69:9: error: no value passed for parameter 'route'.
+        EngineDescriptor(EngineId.PLANNING, "Planning engine",
+        ^^^^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaEngines.kt:71:9: error: no value passed for parameter 'route'.
+        EngineDescriptor(EngineId.CODEGEN, "Code generator",
+        ^^^^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaEngines.kt:76:9: error: no value passed for parameter 'route'.
+        EngineDescriptor(EngineId.DEBUGGER, "Debugger",
+        ^^^^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaEngines.kt:102:9: error: no value passed for parameter 'route'.
+        EngineDescriptor(EngineId.DEPLOYMENT, "Deployment engine",
+        ^^^^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaUpdate.kt:647:25: error: unresolved reference 'archiveInfo'.
+        val (pkg, vc) = archiveInfo(ctx, stagedFile)
+                        ^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaUpdate.kt:647:25: error: operator call 'component1()' is ambiguous for destructuring of type '??? (Unresolved name: archiveInfo)'. Applicable candidates:
+fun <T> Array<out T>.component1(): T
+fun ByteArray.component1(): Byte
+fun ShortArray.component1(): Short
+fun IntArray.component1(): Int
+fun LongArray.component1(): Long
+fun FloatArray.component1(): Float
+fun DoubleArray.component1(): Double
+fun BooleanArray.component1(): Boolean
+fun CharArray.component1(): Char
+fun <T> List<T>.component1(): T
+fun <K, V> Map.Entry<K, V>.component1(): K
+fun UIntArray.component1(): UInt
+fun ULongArray.component1(): ULong
+fun UByteArray.component1(): UByte
+fun UShortArray.component1(): UShort
+        val (pkg, vc) = archiveInfo(ctx, stagedFile)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+workspace/nova-steps137-checkout/project/src/com/nova/agent/NovaUpdate.kt:647:25: error: operator call 'component2()' is ambiguous for destructuring of type '??? (Unresolved name: archiveInfo)'. Applicable candidates:
+fun <T> Array<out T>.component2(): T
+fun ByteArray.component2(): Byte
+fun ShortArray.component2(): Short
+fun IntArray.component2(): Int
+fun LongArray.component2(): Long
+fun FloatArray.component2(): Float
+fun DoubleArray.component2(): Double
+fun BooleanArray.component2(): Boolean
+fun CharArray.component2(): Char
+fun <T> List<T>.component2(): T
+fun <K, V> Map.Entry<K, V>.component2(): V
+fun UIntArray.component2(): UInt
+fun ULongArray.component2(): ULong
+fun UByteArray.component2(): UByte
+fun UShortArray.component2(): UShort
+        val (pkg, vc) = archiveInfo(ctx, stagedFile)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+================================================================
+(d) ERROR COUNT — counted from the raw output above (lines matching ": error:")
+================================================================
+Total errors: 15
+  NovaAgentPerms.kt    2
+  NovaAudit.kt         2
+  NovaBus.kt           1
+  NovaEngineWiring.kt  1
+  NovaEngines.kt       6
+  NovaUpdate.kt        3
+Zero errors are in the two ported files (NovaStepsView.kt,
+NovaMainActivity.kt). The push stays HELD until the repaired branch
+compiles and the open, close, and settle checks pass.
