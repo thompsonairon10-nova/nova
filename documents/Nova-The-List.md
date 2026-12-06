@@ -37,7 +37,7 @@ Standing as of 2026-12-02 07:44 EST.
 ## Her key and pipeline
 - No lineage key in her.
 - Her per-app key signs eligible apps she builds; her lineage key stays outside the phone and app.
-- She can prepare and validate her source changes and produce unsigned APKs for supported project shapes. The full Nova module still needs the lineage-signing hand-off; she verifies the returned package and never claims a rebuild before evidence stands.
+- She can prepare and validate her source changes and produce unsigned APKs through her self-build road. A Nova update goes through the lineage-signing hand-off; she verifies the returned package and never claims a rebuild before evidence stands.
 
 ## Locks that stay
 - The money lock — locked.
