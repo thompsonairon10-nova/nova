@@ -22,10 +22,6 @@ Base: branch `fix/nova-selfbuild-gates` at its current head. This list is the wo
 
 8. **SPOT ITEMS** (deep dive, 2026-12-05) — A5/A7/A8/A14/A15 still caller-less; E8 (PC link discards work frames both directions); E9 (video jobs born parked at awaiting_gpu_seat, presented as work). Fix what is honestly fixable in-app; each item reported FIXED with evidence or STILL OPEN with the plain reason.
 
-9. **NO FAKE "CONNECTED"** (audit) — TikTok and WhatsApp tiles show "Connected" with no driver behind them. A connection is claimed only when a real driver answers; otherwise the tile says what is actually true. Done = no tile in the app claims a connection that does not answer, verified against the shipped source.
-
-10. **"SHOW HER WORK LIVE" HOLDS ITS STATE** (owner's phone, 2026-12-04) — The toggle read ON in one chat and OFF in a fresh chat on the same install. The switch's state is one stored fact, read the same in every chat. Done = flip it in one chat, open a fresh chat, it reads the same — pinned in source and fixture.
-
 ## Standing rules for this build
 
 - Gate family + NovaLogin.kt byte-identical to base. Money lock and account lock untouched.
