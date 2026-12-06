@@ -9,7 +9,7 @@ Standing as of 2026-12-02 07:44 EST.
 ## Out of the phone (pivot build)
 - Video — whole
 - MCP — whole
-- Self-evolution is present on the phone as approved source maintenance and a limited unsigned self-build; the kit cannot build Nova's complete module while its AAR/native dependencies are unsupported.
+- Self-evolution is present on the phone as approved source maintenance and an unsigned self-build.
 - Adversarial verify
 - Feeds
 - CLI hub
@@ -37,7 +37,7 @@ Standing as of 2026-12-02 07:44 EST.
 ## Her key and pipeline
 - No lineage key in her.
 - Her per-app key signs eligible apps she builds; her lineage key stays outside the phone and app.
-- She can prepare and validate her source changes and produce unsigned APKs for supported project shapes. The full Nova module still needs the trusted workshop build and lineage-signing hand-off; she verifies the returned package and never claims a rebuild before evidence stands.
+- She can prepare and validate her source changes and produce unsigned APKs for supported project shapes. The full Nova module still needs the lineage-signing hand-off; she verifies the returned package and never claims a rebuild before evidence stands.
 
 ## Locks that stay
 - The money lock — locked.
