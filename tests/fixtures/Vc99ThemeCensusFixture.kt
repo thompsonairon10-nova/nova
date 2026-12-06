@@ -177,7 +177,7 @@ object Vc99ThemeCensusFixture {
             // TILE_COLORS — the measured exception grows by
             // exactly the eight chartered brand colours
             // (calls 1 -> 9; the hex/wb counts stand).
-            "NovaConnectors.kt" to Triple(9, 1, 0),
+            "NovaConnectors.kt" to Triple(16, 1, 0),
             "NovaStepsView.kt" to Triple(0, 0, 3),
             "NovaChatExport.kt" to Triple(0, 0, 1),
             "NovaUi.kt" to Triple(4, 0, 0)

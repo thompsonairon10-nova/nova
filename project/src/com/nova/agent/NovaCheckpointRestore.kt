@@ -1,6 +1,5 @@
 package com.nova.agent
 
-import android.graphics.Color
 
 /**
  * NovaCheckpointRestore — vc206 Section F (owner's word,
@@ -69,10 +68,10 @@ object NovaCheckpointRestore {
      *  soft white on the dark-mode grey, charcoal on the
      *  light-mode grey. */
     fun stripFill(dark: Boolean): Int =
-        if (dark) Color.rgb(62, 66, 72) else Color.rgb(178, 183, 190)
+        NovaTheme.checkpointRestoreFill(dark)
 
     fun stripInk(dark: Boolean): Int =
-        if (dark) Color.rgb(226, 229, 233) else Color.rgb(38, 42, 48)
+        NovaTheme.checkpointRestoreInk(dark)
 
     /** The strip's text size (sp) and vertical padding (dp):
      *  a divider's measure, smaller than a message body. */

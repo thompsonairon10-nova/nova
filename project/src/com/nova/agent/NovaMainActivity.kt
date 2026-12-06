@@ -1205,11 +1205,7 @@ class NovaMainActivity : Activity() {
             boardHead.setPadding(0, 0, 0, NovaUi.dp(this, 2))
             body.addView(boardHead)
             for (job in boardJobs) {
-                val jColor = android.graphics.Color.rgb(
-                    (NovaGroupChat.colorFor(job.member) shr 16) and 0xFF,
-                    (NovaGroupChat.colorFor(job.member) shr 8) and 0xFF,
-                    NovaGroupChat.colorFor(job.member) and 0xFF
-                )
+                val jColor = NovaTheme.fromRgb24(NovaGroupChat.colorFor(job.member))
                 val card = NovaUi.text(
                     this,
                     NovaGroupChat.nameFor(job.member, shapes, botNames) + " — " + job.title + " · working",
@@ -1244,11 +1240,7 @@ class NovaMainActivity : Activity() {
         val dmRow = LinearLayout(this)
         dmRow.orientation = LinearLayout.HORIZONTAL
         for (p in dmRoster) {
-            val pColor = android.graphics.Color.rgb(
-                (p.color shr 16) and 0xFF,
-                (p.color shr 8) and 0xFF,
-                p.color and 0xFF
-            )
+            val pColor = NovaTheme.fromRgb24(p.color)
             val chip = NovaUi.text(this, p.name + " ›", 13f, pColor, bold = true)
             chip.setPadding(0, NovaUi.dp(this, 2), NovaUi.dp(this, 18), NovaUi.dp(this, 10))
             NovaUi.pressClean(chip)
@@ -1312,15 +1304,11 @@ class NovaMainActivity : Activity() {
         }
         for (m in msgs) {
             val name = NovaGroupChat.nameFor(m.speaker, shapes, botNames)
-            val color = android.graphics.Color.rgb(
-                (NovaGroupChat.colorFor(m.speaker) shr 16) and 0xFF,
-                (NovaGroupChat.colorFor(m.speaker) shr 8) and 0xFF,
-                NovaGroupChat.colorFor(m.speaker) and 0xFF
-            )
+            val color = NovaTheme.fromRgb24(NovaGroupChat.colorFor(m.speaker))
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             row.setPadding(0, NovaUi.dp(this, 5), 0, NovaUi.dp(this, 5))
-            val avatar = NovaUi.text(this, name.take(1).uppercase(), 12f, 0xFFFFFFFF.toInt(), bold = true)
+            val avatar = NovaUi.text(this, name.take(1).uppercase(), 12f, NovaTheme.iconOnAccent(), bold = true)
             avatar.gravity = Gravity.CENTER
             avatar.background = NovaUi.flatCircle(this, color)
             row.addView(avatar, LinearLayout.LayoutParams(NovaUi.dp(this, 26), NovaUi.dp(this, 26)))
@@ -1520,15 +1508,11 @@ class NovaMainActivity : Activity() {
         }
         for (m in msgs) {
             val name = NovaGroupChat.nameFor(m.speaker, shapes, botNames)
-            val color = android.graphics.Color.rgb(
-                (NovaGroupChat.colorFor(m.speaker) shr 16) and 0xFF,
-                (NovaGroupChat.colorFor(m.speaker) shr 8) and 0xFF,
-                NovaGroupChat.colorFor(m.speaker) and 0xFF
-            )
+            val color = NovaTheme.fromRgb24(NovaGroupChat.colorFor(m.speaker))
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             row.setPadding(0, NovaUi.dp(this, 5), 0, NovaUi.dp(this, 5))
-            val avatar = NovaUi.text(this, name.take(1).uppercase(), 12f, 0xFFFFFFFF.toInt(), bold = true)
+            val avatar = NovaUi.text(this, name.take(1).uppercase(), 12f, NovaTheme.iconOnAccent(), bold = true)
             avatar.gravity = Gravity.CENTER
             avatar.background = NovaUi.flatCircle(this, color)
             row.addView(avatar, LinearLayout.LayoutParams(NovaUi.dp(this, 26), NovaUi.dp(this, 26)))
@@ -3789,7 +3773,7 @@ class NovaMainActivity : Activity() {
         // 66% of the display high. Both start GONE; the
         // open/close motion drives them.
         val gScrim = View(this)
-        gScrim.setBackgroundColor(0x47000000)
+        gScrim.setBackgroundColor(NovaTheme.argb(0x47, 0, 0, 0))
         gScrim.visibility = View.GONE
         gScrim.setOnClickListener { closeGroupPanel() }
         root.addView(gScrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

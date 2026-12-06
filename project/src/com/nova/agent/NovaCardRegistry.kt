@@ -1,7 +1,6 @@
 package com.nova.agent
 
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.text.InputType
 import android.view.Gravity
@@ -92,25 +91,25 @@ object NovaCardMotion {
      *  real card family. The palette changes presentation only;
      *  card payloads and their action doors stay untouched. */
     fun skinFor(kind: String): Skin = when (kind) {
-        "decision" -> Skin("CHOICE", Color.rgb(82, 145, 255))
-        "day", "calendar" -> Skin("TODAY", Color.rgb(236, 163, 67))
-        "list", "research" -> Skin("SOURCES", Color.rgb(64, 166, 220))
-        "preview", "artifact" -> Skin("PREVIEW", Color.rgb(154, 119, 239))
-        "live" -> Skin("LIVE CONTROL", Color.rgb(59, 184, 137))
-        "schedule", "job" -> Skin("SCHEDULE", Color.rgb(232, 148, 69))
-        "secure", "security" -> Skin("PRIVATE", Color.rgb(56, 178, 164))
-        "approval", "device-proof" -> Skin("REVIEW", Color.rgb(228, 119, 82))
-        "map" -> Skin("PLACES", Color.rgb(75, 174, 137))
-        "product" -> Skin("SHOPPING", Color.rgb(211, 136, 92))
-        "flight-hotel" -> Skin("TRAVEL", Color.rgb(103, 137, 230))
-        "mail" -> Skin("MAIL", Color.rgb(83, 145, 221))
-        "book" -> Skin("CONTACT", Color.rgb(203, 111, 140))
-        "book-flow" -> Skin("WORKFLOW", Color.rgb(157, 116, 218))
-        "connector" -> Skin("CONNECTION", Color.rgb(77, 157, 165))
-        "install" -> Skin("INSTALL", Color.rgb(94, 163, 117))
-        "preference" -> Skin("PREFERENCE", Color.rgb(126, 145, 176))
-        "size" -> Skin("MODEL", Color.rgb(135, 125, 219))
-        else -> Skin("NOVA CARD", Color.rgb(118, 145, 174))
+        "decision" -> Skin("CHOICE", NovaTheme.cardAccent("decision"))
+        "day", "calendar" -> Skin("TODAY", NovaTheme.cardAccent("day"))
+        "list", "research" -> Skin("SOURCES", NovaTheme.cardAccent("list"))
+        "preview", "artifact" -> Skin("PREVIEW", NovaTheme.cardAccent("preview"))
+        "live" -> Skin("LIVE CONTROL", NovaTheme.cardAccent("live"))
+        "schedule", "job" -> Skin("SCHEDULE", NovaTheme.cardAccent("schedule"))
+        "secure", "security" -> Skin("PRIVATE", NovaTheme.cardAccent("secure"))
+        "approval", "device-proof" -> Skin("REVIEW", NovaTheme.cardAccent("approval"))
+        "map" -> Skin("PLACES", NovaTheme.cardAccent("map"))
+        "product" -> Skin("SHOPPING", NovaTheme.cardAccent("product"))
+        "flight-hotel" -> Skin("TRAVEL", NovaTheme.cardAccent("flight-hotel"))
+        "mail" -> Skin("MAIL", NovaTheme.cardAccent("mail"))
+        "book" -> Skin("CONTACT", NovaTheme.cardAccent("book"))
+        "book-flow" -> Skin("WORKFLOW", NovaTheme.cardAccent("book-flow"))
+        "connector" -> Skin("CONNECTION", NovaTheme.cardAccent("connector"))
+        "install" -> Skin("INSTALL", NovaTheme.cardAccent("install"))
+        "preference" -> Skin("PREFERENCE", NovaTheme.cardAccent("preference"))
+        "size" -> Skin("MODEL", NovaTheme.cardAccent("size"))
+        else -> Skin("NOVA CARD", NovaTheme.cardAccent("unknown"))
     }
 
     /** Apply the card's family label, accent border and entrance

@@ -271,6 +271,42 @@ object NovaTheme {
     fun accent(): Int = if (dark) Color.rgb(236, 238, 240) else Color.rgb(37, 43, 53)
     /** Accent deep step: Dark #FFFFFF / Light #171B22. */
     fun accentDeep(): Int = if (dark) Color.rgb(255, 255, 255) else Color.rgb(23, 27, 34)
+
+    /** Shared semantic colors and conversions used by UI components. */
+    fun iconOnAccent(): Int = Color.WHITE
+    fun fromRgb24(rgb: Int): Int = (0xFF000000.toInt() or (rgb and 0x00FFFFFF))
+    fun withAlpha(color: Int, alpha: Int): Int =
+        Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
+    fun argb(alpha: Int, red: Int, green: Int, blue: Int): Int =
+        Color.argb(alpha.coerceIn(0, 255), red.coerceIn(0, 255), green.coerceIn(0, 255), blue.coerceIn(0, 255))
+
+    /** MotionSites-inspired card-family accents, kept in one palette. */
+    fun cardAccent(kind: String): Int = when (kind) {
+        "decision" -> Color.rgb(82, 145, 255)
+        "day", "calendar" -> Color.rgb(236, 163, 67)
+        "list", "research" -> Color.rgb(64, 166, 220)
+        "preview", "artifact" -> Color.rgb(154, 119, 239)
+        "live" -> Color.rgb(59, 184, 137)
+        "schedule", "job" -> Color.rgb(232, 148, 69)
+        "secure", "security" -> Color.rgb(56, 178, 164)
+        "approval", "device-proof" -> Color.rgb(228, 119, 82)
+        "map" -> Color.rgb(75, 174, 137)
+        "product" -> Color.rgb(211, 136, 92)
+        "flight-hotel" -> Color.rgb(103, 137, 230)
+        "mail" -> Color.rgb(83, 145, 221)
+        "book" -> Color.rgb(203, 111, 140)
+        "book-flow" -> Color.rgb(157, 116, 218)
+        "connector" -> Color.rgb(77, 157, 165)
+        "install" -> Color.rgb(94, 163, 117)
+        "preference" -> Color.rgb(126, 145, 176)
+        "size" -> Color.rgb(135, 125, 219)
+        else -> Color.rgb(118, 145, 174)
+    }
+
+    fun checkpointRestoreFill(dark: Boolean): Int =
+        if (dark) Color.rgb(62, 66, 72) else Color.rgb(178, 183, 190)
+    fun checkpointRestoreInk(dark: Boolean): Int =
+        if (dark) Color.rgb(226, 229, 233) else Color.rgb(38, 42, 48)
     /** Status inks — semantic hues KEPT; the light ok and
      *  warn inks are adjusted in vc99 to the steps the
      *  vc80 header recorded (#157D56 / #9F6108) because

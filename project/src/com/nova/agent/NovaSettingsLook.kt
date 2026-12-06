@@ -514,12 +514,7 @@ object NovaSettingsLook {
     fun fadeColor(color: Int, scale: Float): Int {
         if (scale >= 1f) return color
         val a = (android.graphics.Color.alpha(color) * scale).toInt().coerceIn(0, 255)
-        return android.graphics.Color.argb(
-            a,
-            android.graphics.Color.red(color),
-            android.graphics.Color.green(color),
-            android.graphics.Color.blue(color)
-        )
+        return NovaTheme.withAlpha(color, a)
     }
 
     fun fadeColor(color: Int): Int = fadeColor(color, fadeScale())

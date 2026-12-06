@@ -1445,7 +1445,7 @@ object NovaScreens {
             }
             tile.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 40), NovaUi.dp(act, 40))
             if (rowIcon != null) {
-                NovaUi.lineIcon(act, rowIcon, 22, android.graphics.Color.WHITE)?.let { tile.addView(it) }
+                NovaUi.lineIcon(act, rowIcon, 22, NovaTheme.iconOnAccent())?.let { tile.addView(it) }
             }
             r.addView(tile)
             val texts = LinearLayout(act)
@@ -1577,7 +1577,7 @@ object NovaScreens {
             tile.gravity = Gravity.CENTER
             tile.background = NovaUi.rounded(android.graphics.Color.parseColor(NovaPanelLogic.LIVE_TILE_HEX), 10, act)
             tile.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(act, 40), NovaUi.dp(act, 40))
-            NovaUi.lineIcon(act, "ic_line_phone", 22, android.graphics.Color.WHITE)?.let { tile.addView(it) }
+            NovaUi.lineIcon(act, "ic_line_phone", 22, NovaTheme.iconOnAccent())?.let { tile.addView(it) }
             r.addView(tile)
             val texts = LinearLayout(act)
             texts.orientation = LinearLayout.VERTICAL
