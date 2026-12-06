@@ -342,13 +342,13 @@ object NovaSettingsMore {
         // Reset card's idiom below.
         val restoreCard = NovaScreens.v14Card(act, inner)
         NovaScreens.bodyText(act, restoreCard, "Upload / restore everything", 15f)
-        NovaScreens.mutedText(act, restoreCard, "Bring back a whole Nova from an Everything export — any one, from any build, older ones included. Pick the zip and, on your confirm, it REPLACES everything Nova holds on this phone: stores, Cabinet, settings, records — nothing is kept or merged. A wrong or damaged file is refused before anything is touched. Before the replace, a save of your data as it stands is taken into Rollback, so a bad restore can be rolled back. Her provider keys stay this build's own — keys are baked, never restored. Nova restarts herself after a restore to read the restored data.")
+        NovaScreens.mutedText(act, restoreCard, "Choose an Everything export to review it before anything changes. The review shows its size, export details, the first files and data stores it contains, what would be emptied, and what stays with this installed build. After you confirm, Nova saves and verifies a full safety archive of all current data stores, including account partitions. The archive stays outside the replaced folders and can be restored with Undo last restore. Provider keys and app assets remain from this installed build. A successful restore replaces data, then restarts Nova.")
         if (NovaRestoreAll.statusLine.isNotEmpty()) NovaScreens.bodyText(act, restoreCard, NovaRestoreAll.statusLine)
         if (NovaRestoreAll.running) {
             NovaScreens.mutedText(act, restoreCard, "Working — the restore is running; this page updates as it goes.")
         } else if (NovaRestoreAll.pickedReady) {
             NovaScreens.bodyText(act, restoreCard, NovaRestoreAll.pickedReadyLine())
-            NovaScreens.secondaryButton(act, restoreCard, "Yes, replace everything") {
+            NovaScreens.secondaryButton(act, restoreCard, "Replace Nova’s data with this backup") {
                 NovaRestoreAll.runRestore(act) { refresh() }
                 refresh()
             }
@@ -357,6 +357,13 @@ object NovaSettingsMore {
                 refresh()
             }
         } else {
+            if (NovaRestoreAll.hasVerifiedSafetyArchive(act)) {
+                NovaScreens.mutedText(act, restoreCard, NovaRestoreAll.latestSafetyLine(act))
+                NovaScreens.secondaryButton(act, restoreCard, "Undo last restore") {
+                    NovaRestoreAll.armUndoLastRestore(act)
+                    refresh()
+                }
+            }
             NovaScreens.secondaryButton(act, restoreCard, "Choose an Everything export…") {
                 act.startRestorePick()
             }
