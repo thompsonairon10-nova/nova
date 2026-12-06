@@ -88,7 +88,16 @@ object LiveCaptureFixture {
         check("capture.tick-fires-camera", mainSrc.contains("startCameraCapture()"))
         check("capture.screen-has-no-fake-success-note", !mainSrc.contains("screen-share flow completes it"))
         val capSrc = src("NovaLiveCapture.kt")
-        check("capture.screen-refuses-until-consent-flow", capSrc.contains("if (kind == \"screen\") return false"))
+        // vc235 (build 143) §LIVE-DISPLAY re-pin, by the
+        // owner's order: the blanket screen refusal stood
+        // while no MediaProjection consent flow existed.
+        // The flow is now wired (the live display's
+        // owner-granted session), so the pin re-forms to
+        // the new rule — the refusal stands in every state
+        // except that consented path. The behavioural
+        // checks above (refused + never queued with no
+        // session standing) are unmoved.
+        check("capture.screen-refuses-without-consented-display", capSrc.contains("if (kind == \"screen\" && !NovaLiveDisplay.screenCaptureAllowed()) return false"))
         check("capture.src-no-hidden", capSrc.contains("No hidden") || capSrc.contains("no capture without"))
         check("capture.src-revoke-stops", capSrc.contains("revoke"))
 

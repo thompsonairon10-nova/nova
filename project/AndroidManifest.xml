@@ -172,6 +172,17 @@
          RECORD_AUDIO above is the runtime grant the mic road already
          asks for at the session's start. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- vc235 (build 143, §LIVE-DISPLAY): the live phone
+         display's MediaProjection foreground service
+         (NovaLiveDisplayService) declares the mediaProjection
+         FGS type; FOREGROUND_SERVICE_MEDIA_PROJECTION is its
+         matching normal (install-time) permission. The
+         capture itself needs Android's per-session consent
+         dialog every time — this permission grants nothing
+         on its own, and the service starts only after the
+         owner's tap on the live display card AND the system
+         grant that follows it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- CALL AUDIO LANE (BUILD 90, 2026-11-27): the
          reconnect wake lock — a PARTIAL_WAKE_LOCK the call
          service holds ONLY through a network drop's
@@ -336,6 +347,21 @@
             android:name=".NovaLiveService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- vc235 (build 143, §LIVE-DISPLAY): the live phone
+             display's projection service. mediaProjection FGS
+             type; not exported; started ONLY by NovaMainActivity
+             after the owner taps Start sharing on the live
+             display card and Android's own consent dialog
+             returns his grant — never on boot, never silently,
+             and it stops the moment the session ends (Stop
+             sharing, revoke, or Nova's Stop). Its persistent
+             notification names the sharing and carries the
+             stop action. -->
+        <service
+            android:name=".NovaLiveDisplayService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- v11 (SCHED-01): reminder alarms + post-reboot rescheduling.
              v12 (leg 14 / organ 3): the same receiver also carries the

@@ -60,6 +60,11 @@ class NovaMainActivity : Activity() {
         // retired — its only door was the Settings Data page's
         // recovery-restore button, deleted with Settings.
         const val CAMERA_REQUEST = 3004
+        // vc235 (build 143) §LIVE-DISPLAY: the MediaProjection
+        // consent request — fired ONLY from the live display
+        // card's Start sharing tap (startLiveDisplayConsent),
+        // answered in onActivityResult below.
+        const val LIVE_DISPLAY_CONSENT_REQUEST = 9317
         // vc92 Lane H (P-24): the Memory page's import file pick.
         const val IMPORT_PICK_REQUEST = 3005
         // Appearance build: the Settings › Appearance
@@ -4529,13 +4534,17 @@ class NovaMainActivity : Activity() {
         // refused), it closes; it can never pose as live.
         // The same tick consumes a pending consented capture
         // request (Leg 5): a camera request fires the
-        // existing camera road. Screen capture refuses until
-        // a MediaProjection consent flow exists.
+        // existing camera road. A screen request fires the
+        // live display's held frame — vc235 (build 143)
+        // wired the MediaProjection consent flow it waited
+        // for, and NovaLiveCapture admits the request only
+        // while that consented session is capturing.
         try {
             if (callPillOpen && (screen != "chat" || !NovaLiveService.isLive())) closeCallPill()
             val pendingCapture = NovaLiveCapture.takePending()
             if (pendingCapture != null) {
                 if (pendingCapture.optString("kind", "") == "camera") startCameraCapture()
+                else if (pendingCapture.optString("kind", "") == "screen") deliverLiveDisplayCapture()
             }
         } catch (e: Exception) { }
         // The under-logo step line rides the same tick (lane
@@ -9485,6 +9494,12 @@ class NovaMainActivity : Activity() {
                 // card renders under the note's words.
                 val noteJob = m.optJSONObject("jobCard")
                 if (noteJob != null) wrap.addView(styledCard("job", NovaJobCardView.jobCard(this, noteJob)))
+                // vc235 (build 143) §LIVE-DISPLAY: the live
+                // phone display card rides a note the same way
+                // (NovaLiveDisplayCard.postCard) — the card is
+                // the display's control surface in the thread.
+                val noteLiveDisplay = m.optJSONObject(NovaLiveDisplayCard.RIDER_KEY)
+                if (noteLiveDisplay != null) wrap.addView(styledCard("livedisplay", NovaLiveDisplayCard.view(this, noteLiveDisplay)))
                 // vc88: the AgentMail connect card rides a note
                 // the same way (NovaAgentMailDoor.postCard — she
                 // drives setup in chat, owner 2026-11-18 13:35 EST).
@@ -9903,6 +9918,11 @@ class NovaMainActivity : Activity() {
                     val cv = NovaCardRegistry.render(this, herUni.optString("kind", ""), herUni.optJSONObject("payload") ?: JSONObject(), m)
                     if (cv != null) wrap.addView(cv)
                 }
+                // vc235 (build 143) §LIVE-DISPLAY: the live
+                // phone display card under her words too — same
+                // rider, same renderer as the note seat above.
+                val herLiveDisplay = m.optJSONObject(NovaLiveDisplayCard.RIDER_KEY)
+                if (herLiveDisplay != null) wrap.addView(styledCard("livedisplay", NovaLiveDisplayCard.view(this, herLiveDisplay)))
                 if (NovaChat.showsMessageActions(kind)) addMessageActionsRow(wrap, m)
             }
         }
@@ -11475,6 +11495,80 @@ class NovaMainActivity : Activity() {
     @Volatile private var pendingCameraUri: Uri? = null
     @Volatile private var pendingCameraName: String = ""
 
+    /**
+     * vc235 (build 143) §LIVE-DISPLAY: the consent door.
+     * Called ONLY from the live display card's Start
+     * sharing tap (the owner's visible action — the
+     * machine's ownerStart is the one road in, and it
+     * refuses while a session stands). Android's own
+     * MediaProjection consent dialog is what opens; the
+     * grant starts the foreground service in
+     * onActivityResult, a denial lands on the machine as
+     * the exact DENIED state. No other caller may fire
+     * this: capture never begins from a background road.
+     */
+    fun startLiveDisplayConsent() {
+        if (!NovaLiveDisplay.ownerStart()) return
+        val mpm = try {
+            getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as? android.media.projection.MediaProjectionManager
+        } catch (e: Exception) {
+            null
+        }
+        if (mpm == null) {
+            NovaLiveDisplay.consentUnavailable("this phone has no screen-capture service")
+            return
+        }
+        try {
+            startActivityForResult(mpm.createScreenCaptureIntent(), LIVE_DISPLAY_CONSENT_REQUEST)
+        } catch (e: Exception) {
+            NovaLiveDisplay.consentUnavailable("Android could not open the sharing prompt: ${e.message}")
+        }
+    }
+
+    /** vc235 §LIVE-DISPLAY: deliver a consented screen
+     *  capture (NovaLiveCapture's screen kind, admitted
+     *  only while the display session captures): the
+     *  session's current real frame, saved to his
+     *  pictures by the camera road's own MediaStore
+     *  shape. No frame standing → the note says so —
+     *  a capture is never faked from a stale still. */
+    private fun deliverLiveDisplayCapture() {
+        val frame = NovaLiveDisplayFrames.latest()
+        if (frame == null) {
+            NovaChat.surfaceNote("The screen capture couldn't run — the live display isn't showing a frame right now.")
+            return
+        }
+        val name = "Nova-screen-" + System.currentTimeMillis() + ".jpg"
+        var uri: Uri? = null
+        try {
+            val cv = ContentValues()
+            cv.put(MediaStore.Images.Media.DISPLAY_NAME, name)
+            cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            if (Build.VERSION.SDK_INT >= 29) {
+                cv.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Nova")
+                cv.put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv)
+            if (uri != null) {
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    frame.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, out)
+                }
+                if (Build.VERSION.SDK_INT >= 29) {
+                    val done = ContentValues()
+                    done.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    contentResolver.update(uri, done, null, null)
+                }
+            }
+        } catch (e: Exception) {
+            uri = null
+        }
+        if (uri != null) {
+            NovaChat.surfaceNote("Captured the screen from the live display — saved to your pictures as $name.")
+        } else {
+            NovaChat.surfaceNote("The screen capture couldn't be saved on this phone.")
+        }
+    }
+
     private fun startCameraCapture() {
         val name = "Nova-" + System.currentTimeMillis() + ".jpg"
         var uri: Uri? = null
@@ -11802,6 +11896,34 @@ class NovaMainActivity : Activity() {
         // requests VPN consent any more.
         if (requestCode == CAMERA_REQUEST) {
             handleCameraResult(resultCode, data)
+        }
+        // vc235 (build 143) §LIVE-DISPLAY: Android's
+        // MediaProjection consent result. A grant starts
+        // the projection foreground service with the
+        // grant's own data (the service registers the
+        // revoke callback and creates the display); the
+        // machine accepts the grant only from its
+        // AWAITING_CONSENT state, so a stray result can
+        // never start a capture nobody asked for. A
+        // denial lands as the exact DENIED state on the
+        // card — nothing retries, nothing hides it.
+        if (requestCode == LIVE_DISPLAY_CONSENT_REQUEST) {
+            if (resultCode == RESULT_OK && data != null) {
+                if (NovaLiveDisplay.consentGranted()) {
+                    try {
+                        val svcIntent = NovaLiveDisplayService.startIntent(this, resultCode, data)
+                        if (Build.VERSION.SDK_INT >= 26) {
+                            startForegroundService(svcIntent)
+                        } else {
+                            startService(svcIntent)
+                        }
+                    } catch (e: Exception) {
+                        NovaLiveDisplay.onServiceFailed("the sharing service could not start: ${e.message}")
+                    }
+                }
+            } else {
+                NovaLiveDisplay.consentDenied()
+            }
         }
         // vc102 Scope A: the link pairing's photo-pick result
         // (the scan-from-photo door) lands in NovaLinkScan.

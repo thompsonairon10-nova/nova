@@ -637,6 +637,11 @@ object NovaAutoRun {
             NovaJournal.write("automation", "run-stop", "Chat stop fanned out to $n unsettled automation run(s) — each halts at its next action boundary")
             changed()
         }
+        // vc235 §LIVE-DISPLAY: the chat STOP also ends a
+        // standing live-display session — capture never
+        // outlives the stopped work it was watching, and
+        // no session is left running behind a stopped job.
+        try { NovaLiveDisplay.stopFromChatStop() } catch (e: Exception) { }
         return n
     }
 
@@ -2150,6 +2155,26 @@ object NovaAutoRun {
         return JSONObject().put("status", status).put("run", run.toJson())
     }
 
+    /** vc235 (build 143) §LIVE-DISPLAY: park while the
+     *  owner holds the phone (the live display's Take
+     *  over). True when the caller may proceed — the
+     *  block lifted (Return's fresh-read window counts:
+     *  the caller's own structured read completes the
+     *  hand-back), false when the run's stop or the
+     *  account switch landed during the park. Polls in
+     *  slices so both fences are re-read while parked;
+     *  the releases are the owner's Return, Stop
+     *  sharing, a revoke, or the run's own stop — a
+     *  parked run is a designed state, never a hang. */
+    private fun parkForTakeover(run: Run): Boolean {
+        while (true) {
+            if (!NovaLiveDisplay.automationBlocked()) return true
+            if (NovaLiveDisplay.awaitingFreshRead()) return true
+            if (isRunStale(run) || run.isStopRequested()) return false
+            try { Thread.sleep(200) } catch (e: InterruptedException) { return false }
+        }
+    }
+
     // ------------------------------------------------------------------
     // Action execution with differential accessibility (INV-340)
     // ------------------------------------------------------------------
@@ -2187,6 +2212,19 @@ object NovaAutoRun {
         // stops honestly (it re-checks the stop itself and
         // settles the run STOPPED).
         if (run.isStopRequested()) {
+            return ActionRecord(action.tool, action.label).apply {
+                outcome = "REFUSED"
+                detail = "run stopped — stopped by you (chat stop)"
+            }
+        }
+        // vc235 (build 143) §LIVE-DISPLAY: the owner's
+        // takeover parks the run at this same fence seat —
+        // while he holds the phone, nothing is gated, read
+        // for action, or invoked for this run. The park
+        // polls the run's own stop/stale fences, so a stop
+        // landing during takeover ends the park in the
+        // stopped shape above, never in a hang.
+        if (!parkForTakeover(run)) {
             return ActionRecord(action.tool, action.label).apply {
                 outcome = "REFUSED"
                 detail = "run stopped — stopped by you (chat stop)"
@@ -2276,6 +2314,25 @@ object NovaAutoRun {
             return rec
         }
         val before = hands.structured()
+        // vc235 §LIVE-DISPLAY hand-back: when this action
+        // is the first after the owner's Return to Nova,
+        // the structured read above IS the fresh read the
+        // hand-back stands on — noted here, before the
+        // invoke, so the invoke is the first action taken
+        // off the current screen, never a replayed blind
+        // sequence. An unreadable screen completes no
+        // hand-back: the action refuses and her hands
+        // stay paused.
+        if (NovaLiveDisplay.awaitingFreshRead()) {
+            if (before == null) {
+                rec.outcome = "REFUSED"
+                rec.detail = "hand-back paused — the screen could not be re-read after you handed control back, so nothing ran"
+                try { step?.fail(rec.detail) } catch (ignored: Exception) {}
+                changed()
+                return rec
+            }
+            NovaLiveDisplay.noteFreshRead()
+        }
         val result = hands.invoke(action)
         // Switch fence, post-invoke: an action already in flight
         // at the switch instant completes on the device (it ran

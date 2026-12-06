@@ -2129,10 +2129,15 @@ object NovaChatDoors {
         }
 
         // Live view door (INV-335): watch a phone run's progress.
-        if (low in listOf("live view", "show live view", "open live view", "watch the run", "watch her work")) {
-            val act = NovaMainActivity.current
-            act?.runOnUiThread { act.show("autolive") }
-            note("Opening the live view — the current phone run's progress, and the screen-capture consent for it, live there.")
+        // vc235 (build 143) §LIVE-DISPLAY: the display now
+        // pops open INTO the chat as its card (the owner's
+        // placement direction, 2026-12-06) — the card below
+        // is the control surface (frames, Take over, Return,
+        // Stop sharing); the live view page still stands as
+        // its second home and carries the run's progress.
+        if (low in listOf("live view", "show live view", "open live view", "watch the run", "watch her work", "live display", "show live display", "open live display", "watch her phone", "show me her phone")) {
+            NovaLiveDisplayCard.postCard()
+            note("The live display card is below — it shows the phone while I work on it. The run's progress also stands on the live view page.")
             return true
         }
 

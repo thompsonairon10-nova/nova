@@ -236,14 +236,34 @@ public class NovaAccessibilityService extends AccessibilityService {
         catch (Throwable t) { return null; }
     }
 
+    // ---------- vc235 (build 143) §LIVE-DISPLAY takeover gate ----------
+    // While the owner holds the phone (the live display's
+    // Take over), every MUTATING entry point in this service
+    // refuses: no gesture, no click, no typing, no global
+    // action is dispatched until he hands control back and
+    // Nova's roads re-read the screen (NovaLiveDisplay's
+    // RETURNING discipline — the block stands through the
+    // hand-back until the fresh read lands). Reads
+    // (readScreen, textAtPoint, peek*, screenshot) are NOT
+    // gated: her eyes stay open; only her hands stop.
+    private boolean handsPaused() {
+        try { return NovaLiveDisplay.automationBlocked(); }
+        catch (Throwable t) { return false; }
+    }
+
+    private static final String HANDS_PAUSED_LINE =
+        "BLOCKED: You have taken over the phone — Nova's hands are paused until control is handed back (Return to Nova on the live display card).";
+
     // ---------- Global actions (hands) ----------
     public boolean global(int action) {
+        if (handsPaused()) return false;
         try { return performGlobalAction(action); }
         catch (Throwable t) { return false; }
     }
 
     // ---------- Gestures (hands) ----------
     public boolean tap(int x, int y) {
+        if (handsPaused()) return false;
         try {
             Path p = new Path();
             p.moveTo(x, y);
@@ -258,6 +278,7 @@ public class NovaAccessibilityService extends AccessibilityService {
     }
 
     public boolean swipe(int x1, int y1, int x2, int y2, int durationMs) {
+        if (handsPaused()) return false;
         try {
             Path p = new Path();
             p.moveTo(x1, y1);
@@ -443,6 +464,7 @@ public class NovaAccessibilityService extends AccessibilityService {
     }
 
     public String clickText(String text) {
+        if (handsPaused()) return HANDS_PAUSED_LINE;
         AccessibilityNodeInfo root = rootOrNull();
         if (root == null) return "BLOCKED: No active window. Enable Nova hands and eyes first.";
         traversalFailed = false;
@@ -459,6 +481,7 @@ public class NovaAccessibilityService extends AccessibilityService {
     // (case-insensitive) — never a substring. 0 matches -> NOTFOUND:,
     // more than one -> AMBIGUOUS: (nothing tapped), exactly one -> tap.
     public String clickTextExact(String text) {
+        if (handsPaused()) return HANDS_PAUSED_LINE;
         AccessibilityNodeInfo root = rootOrNull();
         if (root == null) return "BLOCKED: No active window. Enable Nova hands and eyes first.";
         if (text == null || text.trim().isEmpty()) return "BLOCKED: Tell me what text to tap, e.g. 'tap on Settings'.";
@@ -611,6 +634,7 @@ public class NovaAccessibilityService extends AccessibilityService {
     // findByText already matches that way). Used by the phone-control
     // toggle engine, whose tiles/switches carry OEM-varying labels.
     public String clickTextAny(String csv) {
+        if (handsPaused()) return HANDS_PAUSED_LINE;
         AccessibilityNodeInfo root = rootOrNull();
         if (root == null) return "BLOCKED: No active window. Enable Nova hands and eyes first.";
         if (csv != null) {
@@ -719,6 +743,7 @@ public class NovaAccessibilityService extends AccessibilityService {
 
     public Boolean clickSwitchNear(String csv) {
         try {
+            if (handsPaused()) return Boolean.FALSE;
             AccessibilityNodeInfo root = getRootInActiveWindow();
             if (root == null || csv == null) return null;
             traversalFailed = false;
@@ -741,6 +766,7 @@ public class NovaAccessibilityService extends AccessibilityService {
     // failed, so absence cannot honestly be claimed).
     public String actuateSwitchInCurrentWindow(String csv) {
         try {
+            if (handsPaused()) return HANDS_PAUSED_LINE;
             if (csv == null) return "none";
             traversalFailed = false;
             AccessibilityNodeInfo active = null;
@@ -1345,6 +1371,7 @@ public class NovaAccessibilityService extends AccessibilityService {
     }
 
     private String setTextImpl(String label, String text, boolean scoped, String scope) {
+        if (handsPaused()) return HANDS_PAUSED_LINE;
         String scopeName = scope == null ? "" : scope;
         AccessibilityNodeInfo root = rootOrNull();
         if (root == null) return "BLOCKED: No active window. Enable Nova hands and eyes first.";
