@@ -26,6 +26,31 @@ function readConnection() {
   }
 }
 
+function savedAddress() {
+  try {
+    const saved = JSON.parse(readFileSync(CONFIG_FILE, 'utf8'));
+    const url = new URL(String(saved.url || ''));
+    if (['http:', 'https:'].includes(url.protocol) && url.pathname.endsWith('/mcp') && !url.username && !url.password && !url.search && !url.hash) {
+      return url.toString();
+    }
+  } catch {}
+  return '';
+}
+
+export function saveDroidAddress(address) {
+  let url;
+  try { url = new URL(String(address || '').trim()); }
+  catch { return { ok: false, error: 'Enter a valid Droid MCP address.' }; }
+  if (!['http:', 'https:'].includes(url.protocol) || !url.pathname.endsWith('/mcp') || url.username || url.password || url.search || url.hash) {
+    return { ok: false, error: 'The Droid MCP address must be a plain http(s) URL ending in /mcp.' };
+  }
+  let token = '';
+  try { token = String(JSON.parse(readFileSync(CONFIG_FILE, 'utf8')).token || ''); } catch {}
+  mkdirSync(STORE, { recursive: true });
+  writeFileSync(CONFIG_FILE, `${JSON.stringify({ name: 'Droid phone', url: url.toString(), token }, null, 2)}\n`, { mode: 0o600 });
+  return { ok: true, configFile: CONFIG_FILE };
+}
+
 export function saveDroidConnection(address, key) {
   let url;
   try { url = new URL(String(address || '').trim()); }
@@ -128,7 +153,9 @@ export async function droidPhone(action = 'status', { name = '', arguments: tool
 export async function configureDroidFromPrompt(rl) {
   if (!rl || typeof rl.question !== 'function') return { ok: false, error: 'Run Droid setup from the interactive Nova-Powers terminal.' };
   const ask = prompt => new Promise(resolve => rl.question(prompt, resolve));
-  const address = (await ask('Droid MCP address (use the phone Tailscale address, ending /mcp): ')).trim();
+  const previousAddress = savedAddress();
+  const enteredAddress = (await ask(`Droid MCP address${previousAddress ? ` [${previousAddress}]` : ''}: `)).trim();
+  const address = enteredAddress || previousAddress;
   if (!address) return { ok: false, error: 'No address entered; nothing was changed.' };
   try {
     const url = new URL(address);
