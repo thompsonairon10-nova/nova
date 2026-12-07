@@ -16,7 +16,9 @@ Approve the pairing on the phone if requested. The official CLI stores its crede
 
 ### Use it
 
-In Nova-Powers, ask it to check the Droid phone connection, list the phone tools, or perform a specific phone task. Internally it uses `droid_phone` with `status`, then `tools`, then `call` with the advertised tool name and schema. The official bridge is launched as `npx -y @withaster/droid mcp`. On Windows, the current local Nova-Powers source is wired to the same adapter.
+In Nova-Powers, type `droid pair <phone Tailscale IP>` for the interactive one-time pairing, `droid status` to check the connection, or `droid tools` to list phone actions. The pairing prompt runs in the Nova-Powers terminal so the MCP key is entered locally and never sent to chat. For USB, use `droid pair --adb`.
+
+For normal requests, ask Nova-Powers to check the Droid phone connection, list phone tools, or perform a specific phone task. Internally it uses `droid_phone` with `status`, then `tools`, then `call` with the advertised tool name and schema. The official bridge is launched as `npx -y @withaster/droid mcp`. On Windows, the current local Nova-Powers source is wired to the same adapter.
 
 If pairing has not been completed, the connection check reports the official pairing command. Droid and Android confirmation prompts remain in force; the adapter does not bypass them.
 

@@ -148,3 +148,33 @@ export async function droidPhone(action = 'status', { name = '', arguments: tool
     return { ok: false, connected: false, error: error?.message || String(error) };
   }
 }
+
+export async function pairDroidPhone(target) {
+  const destination = String(target || '').trim();
+  let args;
+  if (destination === '--adb') {
+    args = ['-y', '@withaster/droid', 'pair', '--adb'];
+  } else {
+    const octets = destination.split('.');
+    if (octets.length !== 4 || octets.some(part => !/^\d{1,3}$/.test(part) || Number(part) > 255)) {
+      return { ok: false, error: 'Use the phone Tailscale IPv4 address, or use --adb when the phone is connected by USB.' };
+    }
+    args = ['-y', '@withaster/droid', 'pair', '--lan', destination];
+  }
+
+  return new Promise(resolve => {
+    const child = process.platform === 'win32'
+      ? spawn('npx.cmd', args, { shell: true, stdio: 'inherit', windowsHide: false })
+      : spawn('npx', args, { stdio: 'inherit' });
+    let settled = false;
+    const finish = (code, error = null) => {
+      if (settled) return;
+      settled = true;
+      resolve(error
+        ? { ok: false, error: `Droid pairing could not start: ${error.message}` }
+        : { ok: code === 0, exitCode: code });
+    };
+    child.once('error', error => finish(null, error));
+    child.once('exit', code => finish(code));
+  });
+}
