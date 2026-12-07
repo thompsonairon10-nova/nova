@@ -1,0 +1,707 @@
+=== compile shims ===
+=== kotlinc fixtures ===
+workspace/nova-vc242/tree/tests/fixtures/MultiJobFixture.kt:284:67: warning: expression is unused.
+        val sa = SimJob(ja) { latchA.await(20, TimeUnit.SECONDS); Unit }
+                                                                  ^^^^
+workspace/nova-vc242/tree/tests/fixtures/MultiJobFixture.kt:285:68: warning: expression is unused.
+        val sb = SimJob(jb) { latchBC.await(20, TimeUnit.SECONDS); Unit }
+                                                                   ^^^^
+workspace/nova-vc242/tree/tests/fixtures/MultiJobFixture.kt:286:68: warning: expression is unused.
+        val sc = SimJob(jc) { latchBC.await(20, TimeUnit.SECONDS); Unit }
+                                                                   ^^^^
+workspace/nova-vc242/tree/tests/fixtures/MultiJobFixture.kt:325:106: warning: expression is unused.
+        val sd = SimJob(jd) { NovaSteps.emit("work", "tool", "the fourth job runs", detail = "drained"); Unit }
+                                                                                                         ^^^^
+workspace/nova-vc242/tree/tests/fixtures/MultiJobFixture.kt:411:13: warning: expression is unused.
+            Unit
+            ^^^^
+workspace/nova-vc242/tree/tests/fixtures/MultiJobFixture.kt:416:13: warning: expression is unused.
+            Unit
+            ^^^^
+=== SearchOrderFixture ===
+PASS the general plan is the sweep in his exact order
+PASS files first: the cabinet step opens the plan and names the problem
+PASS the GitHub door returns the same sweep
+PASS the YouTube door returns the same sweep
+PASS a study problem rides the same sweep
+PASS the OpenAI stop stands after Google, before GitHub
+PASS the OpenAI step names the seat, GPT-6 Sol
+PASS the OpenAI step labels its answer a MODEL ANSWER
+PASS the OpenAI step is never dressed as a web result
+PASS the seat of record is the OpenAI model id
+PASS the seat truly stands in her MAIN router chain
+PASS her router names the seat GPT-6 Sol
+PASS the repo law rides the sweep whole
+PASS the whole-video road rides the sweep whole
+PASS cross-check, take-the-know, proceed, file close the sweep in order
+PASS the use step proceeds to the next step with the know in hand
+PASS the stop rule rides the cabinet step
+PASS the quick look is her files plus one website stop
+PASS the quick look closes at the one stop when it answers
+PASS the quick look owes the sweep only on empty or fighting stops
+PASS the distill files a model answer as a MODEL ANSWER, its own source kind
+PASS a lone model answer never rides, however primary it claims
+PASS two agreeing model answers never ride
+PASS a real primary source rides beside a model answer
+PASS a model answer never breaks a real fight into a ride
+PASS NovaContext carries the search-order teaching
+PASS the teaching runs files ? Google ? OpenAI ? GitHub ? YouTube ? know ? proceed
+PASS the teaching labels the OpenAI answer a model answer
+PASS the teaching names the turn-gate boundary
+PASS the teaching states the stop rule
+PASS the teaching states the scale rule
+PASS the teaching files model answers as their own kind, never primary
+PASS NovaAnswerStraight.kt byte-identical to the vc213 base (gate untouched)
+PASS GATE_BLOCK stands with its standing text
+SearchOrderFixture: ALL PASS
+--- SearchOrderFixture exit: 0
+=== ResearchProgressFixture ===
+PASS progress.first-search-shows
+PASS progress.first-search-live-progress
+PASS progress.same-source-one-section
+PASS progress.same-source-named
+PASS progress.new-source-still-found
+PASS progress.js-page-limitation
+PASS progress.fetch-checking
+PASS progress.records-untouched
+PASS progress.members-in-breakdown
+PASS progress.live-settled-agree
+PASS progress.meaningful-steps-separate
+PASS progress.file-search-not-grouped
+PASS guard.query-first-new
+PASS guard.query-repeat-first-notice
+PASS guard.query-repeat-silent
+PASS guard.query-varied-still-new
+PASS guard.fetch-first-new
+PASS guard.fetch-repeat-first-notice
+PASS guard.fetch-repeat-silent
+PASS guard.fetch-other-url-new
+PASS trail.first-search-not-repeat
+PASS trail.same-source-again
+PASS trail.new-source-not-repeat
+PASS trail.known-source-again
+PASS wire.fetch-guard-before-dispatch
+PASS wire.search-guard-before-dispatch
+PASS wire.trail-note-rides-search
+PASS wire.engine-suppresses-refused-fetch
+PASS wire.ctx-carries-trail-and-guard
+ResearchProgressFixture: 29 checks, 0 failures
+--- ResearchProgressFixture exit: 0
+=== StepsPortFixture ===
+PASS DEEP web search settled: site + query
+PASS DEEP web search running: query form, no host yet
+PASS DEEP fetch: the real page
+PASS DEEP read: the real file
+PASS DEEP file search: the path
+PASS DEEP terminal: the recorded command
+PASS DEEP edit: the part and the file
+PASS DEEP no specific target: empty, never a category word
+PASS CHAT both wordings joined
+PASS CHAT specific already named: generic alone
+PASS CHAT no specific: generic alone
+PASS CHAT formation carries deepText / specific / sourceDetail
+PASS DROP detail lines stand exactly once, in order
+PASS DROP no line doubles the title or the joined chat text
+PASS DROP a step with no detail wears no dropdown
+PASS LIVE nothing revealed yet: no live line
+PASS LIVE mid-job: only the current (last revealed) step stands
+PASS LIVE first instant: the first step stands
+PASS LIVE formation stands exactly one line while 3 steps exist
+PASS RECORD formation holds every step exactly once
+PASS RECORD end-of-time read: all steps, each once
+PASS SETTLE formation stands no step lines (record closed)
+PASS SETTLE record stands whole behind the pill's tap (record open)
+PASS PIN stepRowView found
+PASS PIN spinner rides the LEFT of the running step
+PASS PIN dropdown row carries no preview copy (label + chevron only)
+PASS PIN detail stands only inside the open branch
+PASS PIN tap toggles through onToggle(line.id)
+PASS PIN expansion stamp folds membership (tap again closes)
+PASS PIN live rail shows one step line at a time
+PASS PIN settled pill is the record's tap door
+PASS PIN up-top drive speaks stepLineText (vc233 re-pin: was deepStepText)
+PASS DWELL the chat pace is 3000 ms a step (vc233 re-pin: was 4000)
+PASS DWELL the up-top hold carries the same 3000 ms (vc233 re-pin: was 4000)
+PASS NO-FADE the up-top swap carries no alpha animation (vc233 re-pin: was the 600 ms fade)
+PASS ONE-LINE a long command stands whole on the formed line
+PASS ONE-LINE the full command stands in the dropdown detail
+PASS ONE-LINE the chat title is single-line + ellipsized
+PASS ONE-LINE the up-top line is single-line + ellipsized
+PASS BOUNDS the header tells the truth (300 s, no round cap)
+PASS BOUNDS no round-count stop remains in the loop
+PASS BOUNDS the 300 s deadline stands as a hard stop
+StepsPortFixture: 42 checks, 0 failures
+--- StepsPortFixture exit: 0
+=== StepsSteadyFixture ===
+PASS STEADY web search: Searching GitHub for automation
+PASS STEADY read: Reading android automation file
+PASS STEADY terminal: Running terminal ls command
+PASS STEADY edit: Editing the display file
+PASS STEADY fetch: the site word and the page
+PASS STEADY a failed step keeps its shipped failure form
+PASS RULE kind + target compose the line (his example, verbatim)
+PASS RULE the kind resolves from the producer's stamp alone
+PASS RULE the registry's icon leg agrees with the kind leg on the same stamp
+PASS RULE no target genuinely available: the line is Working, and only then
+PASS RULE a search stamped with no target yet: Working, not an invented object
+PASS STEADY every formed line stands at four words or fewer
+PASS STEADY formation carries the line on the RailLine
+PASS STEADY the live standing line carries the same string
+PASS PIN stepRowView found
+PASS PIN the live row's title is the line's steady text
+PASS PIN no alpha animation stands in the live row
+PASS PIN the formation carries no fade drive (no live-slot alpha seam)
+PASS STEADY the dress: the bubble stands, the dot is gone
+PASS PIN tickChrome found
+PASS PIN the drive seats the spinner only under the dress's dot
+PASS PIN the zone's icon host collapses at build under the dot-less dress
+PASS STEADY pace is 3000 ms on both clocks
+PASS ATTACH the anchor is the word: its baseline inside the frame reads 62
+PASS ATTACH the bubble itself is pulled up to the word: its seat is the baseline less the 2 dp tuck
+PASS PIN no connector piece exists in the activity (no neck, no stub, no tab)
+PASS PIN the activity seats the bubble itself at the seam's seat
+PASS PIN the activity builds the glow beside the zone
+PASS SETTLE the zone line is the running line or nothing (no closing park)
+PASS RESEARCH two searches form the one section
+PASS RESEARCH the section's text is the latest progress sentence
+PASS RESEARCH the section's live line is four words
+PASS RESEARCH the full progress text stands in the section's breakdown
+PASS RESEARCH the live dropdown carries the progress sentence; the settled row's does not double it
+PASS STEADY the whole command stands in the live line's dropdown
+StepsSteadyFixture: 35 checks, 0 failures
+--- StepsSteadyFixture exit: 0
+=== PanelLabelsFixture ===
+PASS the tab set is the six of record
+PASS labels stand as the preview names them
+PASS every tab carries a one-line description
+PASS the descriptions are each their own
+PASS every tab carries a tile colour
+PASS the tile colours are each their own
+PASS an unknown tab has no tile colour
+PASS the Live tile colour stands
+PASS the Live description stands
+PASS a row's count is its store's number
+PASS a tab with no countable store gets NO count
+PASS a zero from a real store is a real count
+PASS the panel defaults to labeled rows
+PASS the toggle honours the stored flip both ways
+PASS the preview is the last message's text
+PASS the preview collapses whitespace
+PASS the preview clips with an ellipsis
+PASS an empty chat previews as nothing
+PASS a blank last message falls back to the last real text
+PASS today's time label is a clock time
+PASS an older time label is a short date
+PASS an unknown time labels as nothing
+PASS the counts builder stands in NovaScreens
+PASS the counts read the chats store live
+PASS the counts read the store's ideas + goals arrays live
+PASS the counts read the feeds cache live
+PASS the counts read the book's customers live
+PASS the counts read the video jobs live
+PASS the toggle persists as panelLabeled and rebuilds
+PASS the labeled tab row draws tile + label + description + count
+PASS the Live row is labeled from the same seams
+PASS the Live row's tap stays build 34's call pill
+PASS the side-chat row draws preview + time from the seams
+PanelLabelsFixture: 33 checks, 0 failures
+--- PanelLabelsFixture exit: 0
+=== TaskContextFixture ===
+PASS TC1 a plain research ask carries no background authorization
+PASS TC1 the failure is resumable in the old sense
+PASS TC1 but it is NOT auto-resumable ? no re-entry without his word
+PASS TC1 the parked chain reads parked
+PASS TC1 a parked chain never auto-resumes
+PASS TC1 the park line says she won't pick it back up on her own
+PASS TC1 the park line names his resume word
+PASS TC1 the park line names what stopped it, in plain words
+PASS TC1 the parked report heads with the park line and carries the try
+PASS TC1 the parked report says it stays parked until he tells her
+PASS TC1 the parked report carries NO raw error text
+PASS TC2 A's claim made A the active task
+PASS TC2 B's claim supersedes: the latest instruction is the active task
+PASS TC2 A's parked record preserves its completed steps (the unfinished project stands)
+PASS TC2 A's parked record preserves its ask whole
+PASS TC3 a finished chain never resumes, auto or otherwise
+PASS TC3 a stale clear in A's name never touches B's stamp
+PASS TC3 B's own settle clears the stamp ? no task stands active
+PASS TC4 an unrelated new instruction is no resume request
+PASS TC4 'continue' is his explicit resume word
+PASS TC4 'please resume the job' is his explicit resume word
+PASS TC4 'Continue!' is his explicit resume word
+PASS TC4 'finish the build' is his explicit resume word
+PASS TC4 a message merely containing a resume word is a NEW instruction, not a pickup
+PASS TC4 a longer instruction starting with a resume verb is not a pickup
+PASS TC4 a plain research ask carries no background authorization
+PASS TC4 an explicit background clause IS authorization
+PASS TC5 the restart sweep parks both chains that stood active
+PASS TC5 after the restart task A stands parked, not active
+PASS TC5 after the restart task A cannot restart ? nothing about it is auto-resumable
+PASS TC5 even an authorized chain parks at a restart ? authorization re-enters within a run, never across one
+PASS TC5 the already-parked chain is untouched by the sweep
+PASS TC5 the sweep preserves the ask and the completed steps whole
+PASS TC5 the sweep is idempotent ? a second start parks nothing
+PASS TC6 a history brief quoting his old words is not a resume request
+PASS TC6 history briefs still ride framed reference-only, NOT instructions
+PASS TC6 the resume note is composed at exactly two sites ? the settle road and his explicit pickup
+PASS TC7 the authorized chain records its authorization
+PASS TC7 an authorized chain auto-resumes after an error
+PASS TC7 an authorized chain auto-resumes on the wall road too
+PASS TC7 the owner's 100 bound still ends an authorized chain
+PASS TC8 a parked chain reopens to active on his word
+PASS TC8 the reopened chain keeps its tries and completed steps
+PASS TC8 reopen leaves a finished chain exactly as it stands
+PASS TC9 the settle hook reads the supersede flag BEFORE the stop flag
+PASS TC9 the hook's enqueue verdict reads shouldAutoResume
+PASS TC9 the hook's park road closes chains parked-owner and keeps them in the map
+PASS TC9 chain creation reads the background-authorization matcher
+PASS TC9 the stop door reaches pending contexts and settles drain contexts where they stand
+PASS TC9 the drain judges queued commands through the stale-reason seam
+PASS TC9 the ORDER lane supersedes the running work (flag beside stop)
+PASS TC9 the ORDER lane names the switch in the chat
+PASS TC9 the idle road picks a parked chain up only through the explicit-resume matcher
+PASS TC9 a claimed owner work turn stamps the chat's active task
+PASS TC9 the startup chain reconcile is called beside the durable-jobs reconcile
+PASS TC9 the context carries the supersede flag
+TASK-CONTEXT SUMMARY: 56 checks, 0 failures
+--- TaskContextFixture exit: 0
+=== MultiJobFixture ===
+PASS MJ0 the process-wide work bound stands at 3
+PASS MJ0 admission QUEUE_CAPs at the global bound
+PASS MJ0 admission CLAIMs below the global bound
+PASS MJ0 the shipped default form keeps its per-chat meaning
+PASS MJ0 talk CLAIMs at a full global cap
+PASS MJ1 both jobs CLAIM under the caps
+PASS MJ1 two jobs RUNNING at once across the registry
+PASS MJ1 each job's live diffs stand in its own registry mid-run
+PASS MJ1 the rendezvous tripped ? both bodies were inside at the same time
+PASS MJ1 both jobs reached their finish lines
+PASS MJ1 each job's step ledger holds only its own steps
+PASS MJ1 each job's diff consumed into only its own settle rider
+PASS MJ2 three work jobs run at once across three chats
+PASS MJ2 the fourth work job QUEUE_CAPs at the global bound
+PASS MJ2 the queued job's record says so ? reason cap, status queued, place 1
+PASS MJ2 a running job's record reads running
+PASS MJ2 a talk turn CLAIMs while the work lanes are full ? the chat stays answerable
+PASS MJ2 the settled job freed its lane
+PASS MJ2 the drain's pick is the queued job
+PASS MJ2 the drained job CLAIMs and its record clears the queue reason
+PASS MJ2 the drained job ran on its own thread and finished
+PASS MJ2 the other two jobs ran untouched throughout
+PASS MJ2 all jobs settled at the end
+PASS MJ3 the holder takes its lease
+PASS MJ3 the queue stands in FIFO order
+PASS MJ3 the blocked head reads QUEUE_LEASE with its record stamped
+PASS MJ3 the drain SKIPS the blocked head for the later runnable job
+PASS MJ3 the skipped job keeps its place and is not failed or claimed
+PASS MJ3 once the lease frees, the drain's pick is the formerly blocked job
+PASS MJ4 job A's first wall hit is a singe, not a park
+PASS MJ4 job B beginning its run does NOT reset job A's singed combination
+PASS MJ4 job B's identical first hit is its own singe, not A's park
+PASS MJ4 job A's second wall hit parks A
+PASS MJ4 A's park leaves B's fuse and flow untouched
+PASS MJ4 A's settle retires A's harness state only
+PASS MJ5 the failed job settled on its own thread
+PASS MJ5 the surviving job is still RUNNING, its ledger byte-identical
+PASS MJ5 the surviving job's harness state is untouched by the failure
+PASS MJ5 the surviving job ran on to its own finish
+PASS MJ6 the forbidden call is stopped cold at the funnel
+PASS MJ6 the stop is written to the watchdog log naming the job
+PASS MJ6 a permitted call on the sanctioned road flows untouched
+PASS MJ7 NovaChat keys the harness by the job at every seam
+PASS MJ7 the settle funnel ends the job's harness run
+PASS MJ7 admission reads the global count and the drain is the one drain
+PASS MJ7 the idle road passes admission too ? a work-shaped fresh send cannot jump the bound or the queue
+PASS MJ7 the live-diff registry is keyed per owner
+PASS MJ7 the registry carries the global cap, the queue and the drain pick
+PASS MJ8 a sibling job's take reads nulls ? the delivery is not its to consume
+PASS MJ8 the producing job's own take hands the pair over
+PASS MJ8 the pair is consumed exactly once ? a second take reads nulls
+PASS MJ8 a sibling's shell-delta take reads nulls and the slot stands
+PASS MJ8 the producing job's shell-delta take hands the pair over
+PASS MJ8 the settle seam takes both slots by the settling turn's id
+PASS MJ9 a job's evidence holds its own completed steps
+PASS MJ9 a job's evidence never carries a sibling's steps
+PASS MJ9 the whole-list form still reads every job's steps
+PASS MJ9 the settle-seam reviewers read the keyed evidence
+MULTIJOB CHECKS: 58, FAILURES: 0
+--- MultiJobFixture exit: 0
+=== PersistentJobsFixture ===
+PASS jobs.create-ok
+PASS jobs.idempotent-same-id
+PASS jobs.idempotent-same-payload
+PASS jobs.blank-key-refused
+PASS jobs.blank-kind-refused
+PASS jobs.list-one
+PASS jobs.illegal-queued-succeeded
+PASS jobs.still-queued
+PASS jobs.queued-running
+PASS jobs.running-attempts
+PASS jobs.running-waiting
+PASS jobs.waiting-running
+PASS jobs.running-succeeded
+PASS jobs.terminal-frozen
+PASS jobs.unknown-id
+PASS jobs.evidence-kept
+PASS jobs.events-exist
+PASS jobs.events-monotonic
+PASS jobs.events-after-none
+PASS jobs.event-shape
+PASS jobs.event-envelope
+PASS jobs.reconcile-interrupted-one
+PASS jobs.reconcile-running-interrupted
+PASS jobs.reconcile-review-named
+PASS jobs.reconcile-queued-kept
+PASS jobs.reconcile-waiting-kept
+PASS jobs.reconcile-kept-counts
+PASS jobs.reconcile-no-replay
+PASS jobs.src-states
+PASS jobs.src-no-room
+PASS jobs.src-store-backed
+PASS jobs.src-startup-reconcile-after-account-store-load
+PASS jobs.src-seeded
+PersistentJobsFixture: 33 checks, 0 failures
+--- PersistentJobsFixture exit: 0
+=== LiveDisplayFixture ===
+PASS display.rest-idle
+PASS display.rest-label
+PASS display.rest-not-capturing
+PASS display.rest-not-blocked
+PASS display.rest-screen-capture-refused
+PASS display.grant-without-tap-refused
+PASS display.grant-without-tap-state-held
+PASS display.deny-without-tap-refused
+PASS display.stop-at-rest-refused
+PASS display.owner-start
+PASS display.awaiting-consent
+PASS display.awaiting-label
+PASS display.double-start-refused
+PASS display.frame-before-grant-refused
+PASS display.deny
+PASS display.denied-state
+PASS display.denied-label
+PASS display.denied-not-capturing
+PASS display.denied-frame-refused
+PASS display.restart-after-denial
+PASS display.new-session-id
+PASS display.grant
+PASS display.starting-not-live-yet
+PASS display.takeover-before-live-refused
+PASS display.first-frame
+PASS display.live-after-frame
+PASS display.frames-counted
+PASS display.screen-capture-allowed-on-consented-path
+PASS display.return-before-takeover-refused
+PASS display.takeover
+PASS display.taken-over-state
+PASS display.taken-over-label
+PASS display.taken-over-blocks-automation
+PASS display.taken-over-still-capturing
+PASS display.frames-continue-under-takeover
+PASS display.return
+PASS display.returning-state
+PASS display.returning-still-blocked
+PASS display.returning-label
+PASS display.fresh-read-completes-handback
+PASS display.live-again
+PASS display.fresh-read-twice-refused
+PASS display.takeover-again
+PASS display.stop-from-takeover
+PASS display.stopped-state
+PASS display.stopped-label
+PASS display.stopped-unblocks
+PASS display.frame-after-stop-refused
+PASS display.revoke
+PASS display.revoked-state
+PASS display.revoked-label
+PASS display.service-failure
+PASS display.failed-state
+PASS display.failed-label-names-reason
+PASS display.restart-after-failure
+PASS display.unavailable
+PASS display.unavailable-label
+PASS display.unavailable-not-capturing
+PASS display.card-starts-detached
+PASS display.card-open
+PASS display.card-default-size
+PASS display.card-resize-cycles
+PASS display.card-resize-clamps
+PASS display.card-exit-detaches
+PASS display.card-exit-drops-view-frames
+PASS display.card-exit-keeps-session
+PASS display.card-exit-is-not-stop
+PASS display.stop-after-exit-still-works
+PASS pin.manifest-projection-permission
+PASS pin.manifest-service-declared
+PASS pin.manifest-service-not-exported
+PASS pin.service-registers-revoke-callback
+PASS pin.service-revoke-ends-session
+PASS pin.service-creates-virtual-display
+PASS pin.service-foreground-typed
+PASS pin.service-never-restarts-itself
+PASS pin.service-frames-not-persisted
+PASS pin.consent-intent-single-door
+PASS pin.activity-consent-from-card-tap
+PASS pin.activity-result-leg
+PASS pin.activity-renders-card
+PASS pin.activity-screen-capture-delivers-frame
+PASS pin.card-controls
+PASS pin.card-posts-note-rider
+PASS pin.card-frames-never-text
+PASS pin.accessibility-gate-covers-mutators
+PASS pin.accessibility-reads-ungated
+PASS pin.batch-parks-on-takeover
+PASS pin.batch-fresh-read-before-invoke
+PASS pin.chat-stop-ends-session
+PASS pin.drive-parks-on-takeover
+PASS pin.drive-fresh-read-noted
+PASS pin.dispatch-gate-before-gesture
+PASS pin.dispatch-gate-before-global
+PASS pin.resume-read-precedes-first-dispatch
+PASS pin.capture-screen-only-on-consented-path
+PASS pin.door-posts-card
+PASS pin.liveview-page-opens-card
+LiveDisplayFixture: 98 checks, 0 failures
+--- LiveDisplayFixture exit: 0
+=== LiveCaptureFixture ===
+PASS capture.fresh-nothing
+PASS capture.unknown-kind-never
+PASS capture.grant-one-kind
+PASS capture.grant-immutable
+PASS capture.allow-live-consented
+PASS capture.deny-dead-session
+PASS capture.deny-unconsented-kind
+PASS capture.revoke-stops
+PASS capture.deny-after-revoke
+PASS capture.revoke-all
+PASS capture.no-live-no-capture
+PASS capture.request-refused-dead
+PASS capture.request-refused-kind
+PASS capture.no-pending
+PASS capture.session-live
+PASS capture.request-granted
+PASS capture.pending-recorded
+PASS capture.pending-once
+PASS capture.screen-refused-without-mediaprojection
+PASS capture.screen-refusal-does-not-queue
+PASS capture.end-clears
+PASS capture.session-ended
+PASS capture.request-refused-ended
+PASS capture.tick-consumes
+PASS capture.tick-fires-camera
+PASS capture.screen-has-no-fake-success-note
+PASS capture.screen-refuses-without-consented-display
+PASS capture.src-no-hidden
+PASS capture.src-revoke-stops
+LiveCaptureFixture: 29 checks, 0 failures
+--- LiveCaptureFixture exit: 0
+=== StepsRailFixture ===
+PASS rail.read-names-file
+PASS rail.read-line-range
+PASS rail.edit-file-and-counts
+PASS rail.edit-totals-at-foot
+PASS rail.search-shows-pattern
+PASS rail.fetch-shows-url
+PASS rail.failure-own-line
+PASS rail.wait-seconds
+PASS rail.timed-head-seconds
+PASS rail.breakdown-plain-lines
+PASS rail.brain-model-excluded
+PASS rail.batch-one-line
+PASS rail.batch-honest-counts
+PASS rail.batch-tap-names
+PASS rail.batch-failure-counted-and-standing
+PASS rail.all-failed-no-batch
+PASS rail.thought-first
+PASS rail.thought-seconds
+PASS rail.thought-plan-complete
+FAIL rail.thought-open
+PASS rail.pace-spaced
+PASS rail.pace-visible-count
+PASS rail.pace-next-reveal
+FAIL pace.chat-named-4000
+PASS pace.standing-1200-kept
+PASS pace.chat-dwell-slower-than-standing
+PASS rail.totals-line
+PASS rail.totals-per-file
+PASS rail.spec-no-bubble
+PASS rail.spec-no-connector
+PASS rail.spec-breakdown-unboxed
+PASS rail.spec-pace
+PASS rail.spec-toggle-key
+FAIL rail.doingline-bubble-with-dot
+PASS rail.model-on-stands
+PASS rail.model-off-mid-job
+PASS rail.model-settled-no-tail
+PASS rail.wire-steps-arm
+PASS rail.wire-railview-calls
+PASS rail.wire-settled-stands-as-record
+PASS rail.wire-live-gated-by-toggle
+PASS rail.wire-toggle-row
+PASS rail.wire-doingline-spinner
+PASS rail.wire-no-boxed-breakdown
+STEPSRAIL FIXTURE: 3 FAILURES
+--- StepsRailFixture exit: 1
+=== StepsCodexFixture ===
+== formation: every step its own line ==
+PASS no batch/edits/totals lines form
+PASS six step lines stand (one per step)
+PASS settled thinking forms a prose line with her words
+FAIL open thinking forms the thought line
+== titles: the doing phrase, main thing + deeper part ==
+PASS terminal line wears its doing phrase
+PASS edit line wears its doing phrase
+PASS running line wears its doing phrase
+== the failure stands on its own line ==
+PASS failed step's line names the failure
+PASS failed step's state is fail
+PASS failed step's sheet is titled by its deed
+== kind icons: one per line, Codex's three ==
+Exception in thread "main" java.util.NoSuchElementException: Collection contains no element matching the predicate.
+	at com.nova.agent.StepsCodexFixture.main(StepsCodexFixture.kt:224)
+--- StepsCodexFixture exit: 1
+=== StepsStayRealFixture ===
+PASS real.live-rail-stands
+PASS real.live-rail-holds-the-turn
+PASS real.sweep-settles-nothing-still-running
+PASS real.extras-are-the-idle-episodes
+PASS real.record-stands
+PASS real.record-in-ledger-order
+PASS real.formation-every-step-stands
+PASS real.formation-prose-lines-stand
+PASS real.failure-own-line
+PASS real.no-line-left-running
+PASS real.visible-at-end-of-time
+PASS real.pill-as-settled
+PASS real.pill-text
+PASS real.live-keeps-only-wire-and-other-turn
+PASS real.taken-episodes-left-live
+PASS real.model-live-has-steps-item
+PASS real.model-settled-has-no-steps-item
+PASS real.model-settled-has-the-message
+PASS real.model-diff-removes-steps-inserts-message
+PASS real.reload-record-stands
+PASS real.reload-formation-whole
+PASS real.reload-pill-whole
+FAIL real.reload-still-tappable
+PASS real.settled-rail-present
+PASS real.settled-rail-no-switch-gate
+StepsStayRealFixture: 25 checks, 1 failures
+--- StepsStayRealFixture exit: 1
+=== AutoResumeFixture ===
+PASS AR1 the attempt bound is the owner's 100
+PASS AR2 one failed try is noted as try 1
+PASS AR2 the chain resumes after one error
+PASS AR2 the note names try 2 of 100
+PASS AR2 the note names the completed step as already done
+PASS AR2 the note names the stopped step and the plain failure
+PASS AR2 the note is code-attached, not his message
+PASS AR2 a closed chain never resumes
+PASS AR2 the finished report names the error's step
+PASS AR2 the finished report carries try 1 and the finishing try 2
+PASS AR2 the finished report names the outcome
+PASS AR2 the report carries NO raw error text
+PASS AR2 the attempt RECORD keeps the exact settle line
+PASS AR3 the 99th failure still resumes
+PASS AR3 100 tries stand used
+PASS AR3 the 100th failure never resumes
+PASS AR3 the park line names the bound and the stop
+PASS AR3 the park line says she stopped trying
+PASS AR3 the parked report heads with the park line
+PASS AR3 the parked report carries the tries, first and last
+PASS AR3 the parked report names why she stopped
+PASS AR4 the watchdog guard stands at the funnel head, before dispatch
+PASS AR4 the agent-permissions ask stands at the funnel head, before dispatch
+PASS AR4 the resume try is created through the registry on the queue-drain road
+PASS AR4 the resume note is composed in the settle hook, from NovaAutoResume
+PASS AR4 no resume road runs the turn body or the funnel directly
+PASS AR5 completed steps accumulate across tries, deduped, in order
+PASS AR5 the resume note names them all already-done
+PASS AR6 the wall kind stands in the resumable set
+PASS AR6 the chain resumes after the error
+PASS AR6 a wall-marked try resumes ? the park no longer ends the job
+PASS AR6 the wall try spends none of the error bound
+PASS AR6 the wall resume note names try 3 and the no-limit road
+PASS AR6 the wall resume note names the wall step and the plain failure
+PASS AR6 101 wall tries stand noted
+PASS AR6 a job walling past 100 tries is STILL going ? no park at 100
+PASS AR6 the error bound stands untouched by wall tries
+PASS AR6 a wall try after 99 errors still resumes ? the wall road does not spend the bound
+PASS AR6 the 100th ERROR try ends the chain even past 100 total tries
+PASS AR6 the finished report names the wall try, its step, and the finishing try
+PASS AR6 a stopped chain never resumes, even on the wall road
+PASS AR6 the stopped report names the stop and the wall tries
+PASS AR6 his stop is read in the hook before the resume verdict
+PASS AR6 no park stands for a wall resume to lift (SO-168-2: the park is deleted entire)
+PASS AR6 the watchdog guard stands at the funnel head, and no park refusal follows it (SO-168-2)
+PASS AR6 a watchdog guard stop classifies to no wall kind ? it stops cold, outside the chain
+PASS AR7 the KIND_EXCEPTION exit is marked in NovaChat
+PASS AR7 the KIND_TIMEOUT exit is marked in NovaChat
+FAIL AR7 the KIND_CAP exit is marked in NovaChat KIND_CAP
+PASS AR7 the KIND_BLANK exit is marked in NovaChat
+PASS AR7 the KIND_NO_PROGRESS exit is marked in NovaChat
+PASS AR7 the KIND_HARNESS_PARK exit is marked in NovaChat
+PASS AR7 the wall is marked at its one settle (SO-168-2: the park settle is deleted)
+FAIL AR7 the brain road's two settles are marked 1
+PASS AR7 the settle hook is called from the finally
+PASS AR7 the context carries the chain fields
+PASS AR8 the four job kinds stand with their values
+PASS AR8 a watchdog entry round-trips
+PASS AR8 error, resume and done entries read back in order
+AUTO-RESUME SUMMARY: 59 checks, 2 failures
+--- AutoResumeFixture exit: 1
+=== ConcurrentFixture ===
+PASS sort: a new order mid-work is ORDER
+PASS sort: DEFECT WITNESS ? the shipped midWorkSort folds the same order (BEND)
+PASS sort: the widened order heads sort ORDER (write / schedule / create)
+PASS sort: a referential edit is BEND
+PASS sort: a question about the running work is STATE_ANSWER
+PASS sort: a general question is QUESTION
+PASS sort: a question carrying a bend word stays in the question family (never BEND)
+PASS sort: a bare statement is TALK
+PASS sort: a stop shape is STOP
+PASS bendRoute: 0 work jobs NO_TARGET, 1 STEER, 2 ASK_WHICH
+PASS turnClassOf: ORDER?NEW_JOB, QUESTION?QUERY, BEND+ASK?AMBIGUOUS, BEND+STEER?JOB_CONTROL, STOP?JOB_CONTROL
+PASS registry: two turns of one chat RUNNING at once
+PASS registry: runningTurnFor reads the primary (the earliest RUNNING)
+PASS registry: settling the first leaves the second RUNNING and primary
+PASS registry: anyOpen holds while a PENDING stands
+PASS registry: anyOpen clears when the set empties
+PASS admission: talk always CLAIMs (a QUERY never queues)
+PASS admission: work at the cap QUEUE_CAPs
+PASS admission: a held lease QUEUE_LEASEs below the cap; free road CLAIMs
+PASS ?5: the talk turn is SEND_READ_ONLY by construction
+PASS ?5 test 1: job_1 goal + steps BYTE-IDENTICAL after a QUESTION and a NEW_JOB arrive
+PASS ?5 test 1: job_1's steer inbox is still empty (nothing folded)
+PASS ?5 test 1: job_2 is a distinct record with its own goal
+PASS ?5 test 2: job_1 still RUNNING, undisturbed by the question
+PASS isolation: job_1's scratchpad namespace is its own
+PASS bend: the steer lands exactly once in the target job's inbox, never the sibling's
+PASS ?5 test 4: job_2 settling leaves job_1 RUNNING with its ledger byte-identical
+PASS steps: the UI read is the composite over the running set (both owners)
+PASS steps: with one owner left in the set, only its steps read
+PASS steps: the empty set falls back to the shipped whole-list read
+PASS leases: the first exclusive_write acquires
+PASS leases: contention ? job_B is Blocked, naming job_A and the resource
+PASS leases: contention leaves job_A's lease record untouched
+PASS leases: shared_read rides alongside shared_read, never an exclusive_write
+PASS leases: release unblocks the waiter
+PASS leases: past TTL without a heartbeat the lease is expired
+PASS leases: a heartbeat renews (not expired at the same later instant)
+PASS leases: the expired lease is reclaimed and a waiter then acquires
+PASS leases: release is idempotent (double release / unknown id are no-ops)
+PASS cap: two work jobs running + one queued ? the third work admission QUEUE_CAPs
+PASS cap: a QUERY sorts and CLAIMs while a queue + running set stand (never queued)
+PASS display ?5 test 3: job_1 done + job_2 running stays pinned, running first
+PASS display ?5 test 4: a failed job_1 never alters job_2's line
+PASS display: running + blocked first (input order), queued FIFO after
+PASS display: settled items inside the retention window hold the pin alone
+PASS display: the empty set unpins
+PASS audit: every event her runtime emits validates clean against EVENT_SCHEMAS
+PASS audit: the schema map carries all 11 reference events (incl. the un-emitted job_superseded)
+PASS audit: the validator rejects folded / missing-key / unknown / mutated records
+FAIL source: the steer-inbox write occurs EXACTLY ONCE in the send path (the BEND arm)
+PASS source: the sort branch keys on the running SET and the talk road is read-only by override
+PASS source: the audit emits at the routing, creation, control, lease, finish and display seats
+ConcurrentFixture: 52 checks, 1 failures
+--- ConcurrentFixture exit: 1
