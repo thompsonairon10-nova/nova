@@ -90,7 +90,7 @@ export async function runNovaGitHub(act = {}) {
       ]);
       const failed = [status, remote, branch, log, diff].find(item => !item.ok);
       if (failed) throw new Error(failed.error);
-      return { ok: true, repo: root, remote: clean(remote.stdout).replace(/(?:https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, '$1[REDACTED]@'), branch: branch.stdout, status: status.stdout, recentCommits: log.stdout, unstagedDiff: diff.stdout };
+      return { ok: true, repo: root, remote: clean(remote.stdout).replace(/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, '$1[REDACTED]@'), branch: branch.stdout, status: status.stdout, recentCommits: log.stdout, unstagedDiff: diff.stdout };
     }
     if (action === 'diff') {
       const result = await run('git', ['diff', '--', ...(Array.isArray(act.files) ? act.files.map(String) : [])], root, 30000);
