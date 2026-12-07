@@ -5004,6 +5004,34 @@ object NovaChat {
         //    doors' own pages, and the burn law's secure tab
         //    (vc80) stands unchanged for them.
         val trimmedText = text.trim()
+        if (!machine && attachment == null) {
+            val command = when {
+                trimmedText.equals("/sister", ignoreCase = true) -> "/sister"
+                trimmedText.equals("/powers", ignoreCase = true) -> "/powers"
+                trimmedText.startsWith("/sister ", ignoreCase = true) ||
+                    trimmedText.startsWith("/sister:", ignoreCase = true) -> "/sister"
+                trimmedText.startsWith("/powers ", ignoreCase = true) ||
+                    trimmedText.startsWith("/powers:", ignoreCase = true) -> "/powers"
+                else -> ""
+            }
+            if (command.isNotEmpty() || (NovaLink.isConnected() && !trimmedText.startsWith("/"))) {
+                val request = if (command.isNotEmpty()) {
+                    trimmedText.substring(command.length).trimStart(' ', ':').trim()
+                } else trimmedText
+                if (request.isEmpty()) {
+                    surfaceNote("Type a message to send to the shared PC conversation.")
+                    return
+                }
+                val chatId = activeChat().optString("id", "")
+                appendMessage("user", request, null, chatId)
+                NovaLink.sendPcJob(request, chatId) { result ->
+                    if (!result.ok) {
+                        appendMessage("note", "Could not send this to Nova Powers: ${result.reason}", null, chatId)
+                    }
+                }
+                return
+            }
+        }
         if (trimmedText.lowercase() == "/compress") {
             // vc90 Change 9 UPGRADE (item 10): /compress is the
             // manual compact path in a word — the same
@@ -12516,7 +12544,22 @@ object NovaChat {
         return "Your PC finished that job (${status.ifEmpty { "done" }})."
     }
 
-    fun surfaceResult(result: JSONObject, road: String) {
+    fun hasPcJobResult(jobId: String): Boolean {
+        if (jobId.isBlank() || !NovaStore.isLoaded()) return false
+        val allChats = chats()
+        for (i in 0 until allChats.length()) {
+            val chat = allChats.optJSONObject(i) ?: continue
+            val messages = messagesOf(chat)
+            for (j in 0 until messages.length()) {
+                if (messages.optJSONObject(j)?.optString("pcJobId") == jobId) return true
+            }
+        }
+        return false
+    }
+
+    fun surfaceResult(result: JSONObject, road: String, chatId: String? = null) {
+        val jobId = result.optString("jobId", "").ifEmpty { result.optString("id", "") }
+        if (jobId.isNotEmpty() && hasPcJobResult(jobId)) return
         // vc59 (F7, 2026-11-16): a PC answer is one of her
         // replies and honours the same reaction directive as
         // every other leg (cloud, local, fallback). On the
@@ -12579,9 +12622,11 @@ object NovaChat {
             // carry the steps already — no duplicate `steps`
             // key is stored beside them.
             val extra = JSONObject().put("episodes", frozen)
-            appendMessage("nova", "From your PC: $text", extra)
+            if (jobId.isNotEmpty()) extra.put("pcJobId", jobId)
+            appendMessage("nova", "From Nova Powers: $text", extra, chatId)
         } else {
-            appendMessage("nova", "From your PC: $text")
+            val extra = if (jobId.isNotEmpty()) JSONObject().put("pcJobId", jobId) else null
+            appendMessage("nova", "From Nova Powers: $text", extra, chatId)
         }
     }
 
