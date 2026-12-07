@@ -3970,9 +3970,20 @@ object NovaStepsView {
         } else {
             chatLineText(line)
         }
+        // BUILD 149 §STEP-NO-GREY (owner order 2026-12-07
+        // 13:24 EST — "I don't want Grey at all", from his
+        // phone on build 148: a step stood white while it
+        // ran, then turned grey once it settled): the step
+        // line holds the answer text's near-white ink in
+        // EVERY state — running and settled alike. The
+        // settled-dim that stood here (else -> t.muted) is
+        // removed; nothing else about the line's form
+        // moves (the running line still stands bold, the
+        // kind icon keeps its settled colours, a failed
+        // step's icon still tints danger).
         val titleTv = NovaUi.text(
             act, shownText, 14.5f,
-            if (line.state == "running") t.text else t.muted,
+            t.text,
             bold = line.state == "running"
         )
         // vc230 §ONE-LINE-TO-SHOW (owner's settled word,
@@ -4017,8 +4028,13 @@ object NovaStepsView {
             dropRow.orientation = LinearLayout.HORIZONTAL
             dropRow.gravity = Gravity.CENTER_VERTICAL
             dropRow.setPadding(NovaUi.dp(act, 22), 0, 0, 0)
-            dropRow.addView(NovaUi.text(act, "Details", 12f, t.faint))
-            val chev = NovaUi.text(act, if (open) "▴" else "▾", 12f, t.faint)
+            // BUILD 149 §STEP-NO-GREY: the "Details" label
+            // and its chevron hold the same near-white ink
+            // as the step line — no grey on the step at any
+            // point of its life (they stood t.faint in every
+            // state before this leg).
+            dropRow.addView(NovaUi.text(act, "Details", 12f, t.text))
+            val chev = NovaUi.text(act, if (open) "▴" else "▾", 12f, t.text)
             val chevLp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
