@@ -202,8 +202,25 @@ object NovaUnderLogo {
      *  a step stands and clears with it; every other card
      *  keeps its own place in the flow, unattached. The
      *  seat arithmetic stands here, in one place, so the
-     *  join can never drift. */
-    const val ZONE_WORD_TUCK_DP = 2
+     *  join can never drift.
+     * vc237 §STEPS-DROP (owner's word, 2026-12-06 —
+     *  build 145: "Build it — drop the up-top steps in
+     *  the app"; the look settled on his preview the
+     *  same night, approved "Perfectly"; his reason in
+     *  his words: "right now its covering the logo"):
+     *  THE SEAT DROPS. The bubble no longer tucks into
+     *  the lettering — on his phone the tucked seat
+     *  covered the logo. The seat is now the word's
+     *  baseline PLUS [ZONE_WORD_GAP_DP]: the bubble's
+     *  top edge hangs 6 dp BELOW the word's bottom
+     *  edge, a small clear gap under the word, the
+     *  emblem and the word fully visible, never
+     *  covered. The tuck half of the vc233 form stands
+     *  superseded by his newest word; the rest of the
+     *  form stands — no connector piece, the bubble
+     *  steady under the logo zone, only the steps
+     *  attach, the seat arithmetic in this one place. */
+    const val ZONE_WORD_GAP_DP = 6
 
     /** The mark's seat within the bar, as the drive
      *  builds it (NovaMainActivity's header mark: an
@@ -226,12 +243,14 @@ object NovaUnderLogo {
     fun wordBottomDp(): Int = MARK_TOP_DP + (MARK_DP * 205) / 256
 
     /** The bubble's top-edge seat in dp: the word's
-     *  baseline less the tuck — the bubble is pulled UP
-     *  from its old float (the bar's bottom + [GAP_DP])
-     *  until its own surface meets the word. (No
-     *  bar-height term: the anchor is the word, whose
-     *  seat inside the bar is fixed.) */
-    fun zoneSeatDp(): Int = wordBottomDp() - ZONE_WORD_TUCK_DP
+     *  baseline PLUS the gap (vc237 §STEPS-DROP) — the
+     *  bubble hangs just below the word, its top edge
+     *  clear of the lettering's bottom edge by
+     *  [ZONE_WORD_GAP_DP], so the logo stands fully
+     *  visible above it. (No bar-height term: the
+     *  anchor is the word, whose seat inside the bar
+     *  is fixed.) */
+    fun zoneSeatDp(): Int = wordBottomDp() + ZONE_WORD_GAP_DP
 
     /** The hold predicate, pure: a shown line may be
      *  replaced once [MIN_HOLD_MS] has passed since it was

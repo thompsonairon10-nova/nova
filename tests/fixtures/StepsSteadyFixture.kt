@@ -47,6 +47,19 @@ import org.json.JSONObject
  *    EST: "The bubble should attach to the word nova";
  *    his join detail 05:36 EST: no visible connector —
  *    the bubble's own surface meets the word).
+ *  - DROPPED (vc237, build 145 — owner, 2026-12-06
+ *    22:56 EST: "Build it — drop the up-top steps in
+ *    the app"; his reason in his words: "right now
+ *    its covering the logo"): the seat DROPS — the
+ *    bubble's top edge hangs 6 dp BELOW the word's
+ *    baseline (seat 68 = wordBottomDp 62 +
+ *    ZONE_WORD_GAP_DP 6), so the emblem and the word
+ *    stand fully visible, never covered. The 2 dp
+ *    tuck of the vc233 form stands superseded by
+ *    this word; the ATTACH pin below is re-pinned to
+ *    the dropped seat for this reason. No connector
+ *    piece stands anywhere in the activity, as
+ *    before.
  *  - RESEARCH: the progress section is one of the
  *    steps for the rule — its live line is four words
  *    and its full progress sentence stands in its
@@ -239,13 +252,15 @@ object StepsSteadyFixture {
             NovaStepsView.RAIL_CHAT_PACE_MS == 3000L &&
                 NovaUnderLogo.MIN_HOLD_MS == 3000L)
 
-        // ---------- attached: the neck joins bubble to mark ----------
+        // ---------- dropped: the bubble hangs below the word ----------
         check("ATTACH the anchor is the word: its baseline inside the frame reads 62",
             NovaUnderLogo.wordBottomDp() == 62)
-        check("ATTACH the bubble itself is pulled up to the word: its seat is the baseline less the 2 dp tuck",
-            NovaUnderLogo.ZONE_WORD_TUCK_DP == 2 &&
-                NovaUnderLogo.zoneSeatDp() == 60 &&
-                NovaUnderLogo.zoneSeatDp() < NovaUnderLogo.wordBottomDp() &&
+        check("DROP the bubble hangs below the word: its seat is the baseline plus the 6 dp gap, top edge clear of the word's bottom so the logo cannot be covered",
+            NovaUnderLogo.ZONE_WORD_GAP_DP == 6 &&
+                NovaUnderLogo.zoneSeatDp() == 68 &&
+                NovaUnderLogo.zoneSeatDp() ==
+                    NovaUnderLogo.wordBottomDp() + NovaUnderLogo.ZONE_WORD_GAP_DP &&
+                NovaUnderLogo.zoneSeatDp() > NovaUnderLogo.wordBottomDp() &&
                 NovaUnderLogo.zoneSeatDp() < 84)
         check("PIN no connector piece exists in the activity (no neck, no stub, no tab)",
             !mainSrc.contains("underLogoNeck") && !mainSrc.contains("NECK_"))
