@@ -55,14 +55,15 @@ object NovaStepPayload {
                 pics.isEmpty() && adds == null && dels == null && target.isEmpty()
     }
 
-    /** One item of the turn's results set (the linksCard's
-     *  shape, DESIGN §2.4): title + url + snippet, image only
-     *  where the source returned one. */
+    /** One item of the turn's results set: title + url +
+     *  snippet, an optional source thumbnail, and a host-only
+     *  site icon for the result card. */
     data class ResultItem(
         val title: String,
         val url: String,
         val snippet: String = "",
-        val image: String = ""
+        val image: String = "",
+        val icon: String = ""
     )
 
     // ---------- scrub + clip primitives ----------
@@ -363,8 +364,7 @@ object NovaStepPayload {
         return v?.toList()
     }
 
-    /** The linksCard rider JSON for a results set (≤5 items;
-     *  image only where the source returned one). */
+    /** The linksCard rider JSON for a results set (≤5 items). */
     fun linksCardJson(items: List<ResultItem>): JSONObject {
         val arr = JSONArray()
         for (it in items.take(5)) {
@@ -373,6 +373,7 @@ object NovaStepPayload {
                 .put("url", it.url)
                 .put("snippet", clipLine(it.snippet, 240))
             if (it.image.isNotEmpty()) o.put("image", it.image)
+            if (it.icon.isNotEmpty()) o.put("icon", it.icon)
             arr.put(o)
         }
         return JSONObject().put("items", arr)

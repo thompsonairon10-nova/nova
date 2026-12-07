@@ -124,8 +124,9 @@ object NovaCards {
      * unless it warms — never a placeholder) + title bold 14
      * + snippet muted (<=2 lines) + host muted 11.5. The
      * whole row taps to ACTION_VIEW on the item's URL. An
-     * item carries an image only where its source returned
-     * one (plain search items carry none).
+     * item carries its source thumbnail when available, with
+     * a small host icon overlaid; plain web results use the
+     * host icon as their only image.
      */
     fun linksCard(act: NovaMainActivity, rider: JSONObject): View {
         val t = act.theme
@@ -144,18 +145,35 @@ object NovaCards {
             row.orientation = LinearLayout.HORIZONTAL
             row.setPadding(0, NovaUi.dp(act, 4), 0, NovaUi.dp(act, 4))
             val image = item.optString("image", "")
-            if (image.startsWith("http")) {
-                val bmp = act.cachedThreadImage("url:" + image)
-                if (bmp != null) {
-                    val iv = android.widget.ImageView(act)
-                    iv.setImageBitmap(bmp)
-                    iv.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                    val ivLp = LinearLayout.LayoutParams(NovaUi.dp(act, 56), NovaUi.dp(act, 56))
-                    ivLp.rightMargin = NovaUi.dp(act, 10)
-                    row.addView(iv, ivLp)
-                } else {
-                    act.warmThreadImageUrl(image)
+            val icon = item.optString("icon", "")
+            if (image.startsWith("https://")) {
+                val frame = android.widget.FrameLayout(act)
+                val size = NovaUi.dp(act, 56)
+                val frameLp = LinearLayout.LayoutParams(size, size)
+                frameLp.rightMargin = NovaUi.dp(act, 10)
+                val thumb = android.widget.ImageView(act)
+                thumb.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                act.cachedThreadImage("url:" + image)?.let { thumb.setImageBitmap(it) } ?: act.warmThreadImageUrl(image)
+                frame.addView(thumb, android.widget.FrameLayout.LayoutParams(size, size))
+                if (icon.startsWith("https://")) {
+                    val badge = android.widget.ImageView(act)
+                    badge.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    badge.background = NovaUi.rounded(t.surface, 4, act, t.borderStrong)
+                    act.cachedThreadImage("url:" + icon)?.let { badge.setImageBitmap(it) } ?: act.warmThreadImageUrl(icon)
+                    val badgeSize = NovaUi.dp(act, 20)
+                    val badgeLp = android.widget.FrameLayout.LayoutParams(badgeSize, badgeSize, android.view.Gravity.BOTTOM or android.view.Gravity.END)
+                    frame.addView(badge, badgeLp)
                 }
+                row.addView(frame, frameLp)
+            } else if (icon.startsWith("https://")) {
+                val badge = android.widget.ImageView(act)
+                badge.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                badge.background = NovaUi.rounded(t.surface, 4, act, t.borderStrong)
+                val iconSize = NovaUi.dp(act, 36)
+                val iconLp = LinearLayout.LayoutParams(iconSize, iconSize)
+                iconLp.rightMargin = NovaUi.dp(act, 10)
+                row.addView(badge, iconLp)
+                act.cachedThreadImage("url:" + icon)?.let { badge.setImageBitmap(it) } ?: act.warmThreadImageUrl(icon)
             }
             val col = LinearLayout(act)
             col.orientation = LinearLayout.VERTICAL

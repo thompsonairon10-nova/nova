@@ -1,7 +1,7 @@
-# Nova-Powers GitHub access for both Nova endpoints
+# Nova-Powers search icons for both Nova endpoints
 
-Nova Phone and Nova-Powers use the same PC-side GitHub capability. When the phone is paired to the authenticated Nova-Powers MCP service, its chat request is handled by the PC's shared `runSisterRequest` router. The router invokes `nova-github.mjs`; GitHub authentication stays in the PC's `gh` keyring and is not sent to the phone or model.
+Nova Phone and Nova-Powers show a site icon beside each web or GitHub search result. The phone's result cards carry a host-only favicon alongside a result thumbnail; GitHub repository cards keep each repository owner's avatar and overlay the GitHub site icon. Nova-Powers parses DuckDuckGo results into the same title, URL, snippet, host and favicon shape, then renders small PNG favicon thumbnails in ANSI-capable terminals with a site badge fallback.
 
-Available actions are `auth`, `repos`, `clone`, `status`, `diff`, `branch`, `commit`, `push`, `pull`, `issues`, and `prs`. Commits stage only explicitly named files. Credential and signing-key paths are refused. Pushes are ordinary non-force pushes and stop if remote history is not already included locally. Nova should push only when the owner asks.
+The favicon request contains only the result host, never the search query or page path. Nova-Powers keeps the search helper in `nova-terminal/nova-search-results.mjs`; its shared route returns the structured result set to the paired phone task service as well as the terminal display.
 
-The PC runtime imports this helper from `nova-terminal/nova-github.mjs`; `nova-powers.mjs` exposes it as the `github` action. Phone jobs use that same PC runtime through the authenticated MCP task endpoint, so no GitHub token or private key is stored in Nova Phone.
+GitHub credentials remain on the PC. No search result grants the page content authority; results remain links for the user to open.
