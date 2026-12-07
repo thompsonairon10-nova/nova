@@ -294,6 +294,74 @@ object NovaUnderLogo {
     ): String = runningLine
 
     /**
+     * BUILD 149 §UPTOP-BUBBLE-STAYS + §UPTOP-SPECIFIC
+     * (owner, 2026-12-07 13:26 EST, from his phone on
+     * build 148: "when it goes to the next step the whole
+     * bubble disappears... it should act like urs uptop"
+     * and "the top doesn't show my steps at all only
+     * generics"). The traced seams, both in tickChrome's
+     * zone drive:
+     *
+     *  - THE GAP: between two tool steps of one job (a
+     *    model round, a settle) NO step is running, so
+     *    the shipped drive's line was the thinking
+     *    feeder's generic phase line — or, with no feeder
+     *    step standing either, "" — and a "" line GONEs
+     *    the zone: the whole bubble vanished at every
+     *    step transition and the next step's bubble came
+     *    in after. And where the feeder's generic did
+     *    stand, the swap hold ([MIN_HOLD_MS]) ran from
+     *    IT, so a short tool step's own specific line —
+     *    [NovaStepsView.stepLineText] of its record, the
+     *    same string the in-chat live line reads — could
+     *    live and settle entirely inside the feeder's
+     *    hold and never stand up top at all.
+     *
+     * [gapLine] is the drive's one choice of the tick's
+     * line, in standing order: a running step's own line
+     * first; then, while the job is still open, THE LINE
+     * ALREADY STANDING (the bubble persists across the
+     * gap on the last step's words — it never leaves the
+     * screen between steps, and no generic takes its
+     * place); the feeder's phase line only when nothing
+     * has stood yet in this job (the job's first breath,
+     * before its first step). When the job closes, the
+     * gap leg falls through to the feeder (which is ""
+     * with no thinking step standing), so the zone
+     * clears at the finish exactly as settled.
+     */
+    fun gapLine(
+        stepLine: String,
+        shownLine: String,
+        workOpen: Boolean,
+        feederLine: String
+    ): String = when {
+        stepLine.isNotEmpty() -> stepLine
+        workOpen && shownLine.isNotEmpty() -> shownLine
+        else -> feederLine
+    }
+
+    /**
+     * BUILD 149 §UPTOP-SPECIFIC: whether this tick's swap
+     * may land. The anti-flicker hold ([holdExpired])
+     * still governs step-to-step swaps — one step's words
+     * never chase another's inside the hold — but a real
+     * step's line never waits out a hold that a feeder
+     * (phase) line imposed: when the standing line is not
+     * a step's own line and the incoming line IS one, the
+     * swap is due at once, so the specific words stand
+     * for the step's own life instead of being starved
+     * by the generic that stood before it.
+     */
+    fun swapDue(
+        shownSinceMs: Long,
+        nowMs: Long,
+        incomingStepLine: Boolean,
+        shownStepLine: Boolean
+    ): Boolean =
+        holdExpired(shownSinceMs, nowMs) || (incomingStepLine && !shownStepLine)
+
+    /**
      * Whether the settled answer stands in the chat, from
      * message ids alone (pure): the newest of her messages
      * is a different message than the one that stood newest
