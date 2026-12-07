@@ -70,6 +70,14 @@ object NovaSettingsLink {
                 openPcDisplay(act)
             }
         }
+        // BUILD 150 §MCP-DOOR (owner order 2026-12-07 16:33
+        // EST): the MCP server connection stands on this page
+        // as a door after the OpenCode and Tailscale doors —
+        // NovaSettingsMore's door, rendering the same MCP
+        // servers section the Connectors page carries (one
+        // list, one store; nothing of the two doors above or
+        // the paired-only button moves).
+        NovaSettingsMore.mcpDoorSection(act, inner, refresh)
     }
 
     private fun openPcDisplay(act: NovaMainActivity) {

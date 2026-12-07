@@ -212,6 +212,32 @@ object NovaSettingsMore {
         }
     }
 
+    // ---------- Build 150 §MCP-DOOR: the Connection page's MCP door ----------
+
+    /** The MCP door's one plain status line, pure: how many
+     *  servers stand on her list. */
+    fun mcpDoorStatusLine(count: Int): String = when {
+        count <= 0 -> "No servers on her list."
+        count == 1 -> "1 server on her list."
+        else -> "$count servers on her list."
+    }
+
+    /** BUILD 150 §MCP-DOOR (owner order 2026-12-07 16:33 EST:
+     *  the MCP server connection put on the Connection tab):
+     *  the MCP server connection as a door on Settings ›
+     *  Connection, standing after the OpenCode and Tailscale
+     *  doors. The door is a heading, ONE plain status line
+     *  (how many servers are on her list), and THE SAME
+     *  mcpServersSection the Connectors page carries above —
+     *  one list, one store (NovaMcp's standing "mcpServers"
+     *  array), edits writing through NovaMcp.saveServers
+     *  from both pages. No second editor, no second list. */
+    fun mcpDoorSection(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        NovaScreens.section(act, inner, "MCP servers")
+        NovaScreens.bodyText(act, inner, mcpDoorStatusLine(NovaMcp.loadServers().size))
+        mcpServersSection(act, inner, refresh)
+    }
+
 
     // ---------- Devices (live device read) ----------
 
