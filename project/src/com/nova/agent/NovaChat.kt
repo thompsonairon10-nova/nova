@@ -6628,11 +6628,13 @@ object NovaChat {
             // at each round boundary (the store is never touched).
             var msgs = trimmed.messages
             // vc108 W1 (memory limits): the demotion quiet line — when the
-            // assembly above demoted, its one line lands here as a note, in
-            // the compactedLine idiom. Placed AFTER historyMessages() was
-            // materialised into `trimmed`, so the note can never enter this
-            // turn's sent history or shift its last-message exclusion.
-            NovaContext.consumeDemotionLine()?.let { line -> try { appendMessage("note", line, chatId = ctx.chatId) } catch (e: Exception) { } }
+            // assembly above demoted, its one line used to land here as a note.
+            // §NO-HOUSEKEEPING (owner, 2026-12-06, pulled into build 147):
+            // housekeeping notes do NOT render in the chat. The line is still
+            // consumed at this same seam so it never lingers, and the demotion
+            // itself plus its journal record still stand in NovaContext — only
+            // the in-chat painting stops. Pinned by NoHousekeepingFixture.
+            NovaContext.consumeDemotionLine()
             // The unified loop (beat (a)): a read-only send's
             // turn carries the code-attached SEND note in this
             // turn-local copy — the STEER annotation's mould.

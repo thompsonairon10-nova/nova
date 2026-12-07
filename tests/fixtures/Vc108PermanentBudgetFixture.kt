@@ -441,8 +441,9 @@ object Vc108PermanentBudgetFixture {
             ctxSrc.indexOf("if (demotedCount > 0)") in 0 until ctxSrc.indexOf("\"memory\", \"demote\""))
         val chatSrc = File(root, "project/src/com/nova/agent/NovaChat.kt").readText()
         // vc111 re-pin 2026-11-20: the demotion note lands in the turn's chat — the shipped append carries chatId = ctx.chatId (NovaChat.kt:3905).
-        check("fa4.chat-seam-consumes-the-line-as-a-note",
-            chatSrc.contains("NovaContext.consumeDemotionLine()") && chatSrc.contains("appendMessage(\"note\", line, chatId = ctx.chatId)"))
+        // §NO-HOUSEKEEPING re-pin 2026-12-07 (build 147; owner's order 2026-12-06: no housekeeping notes in the chat): the seam now DRAINS the line and paints NOTHING — the demotion and its journal stand (pinned above), only the in-chat note stops. The full rule is pinned by NoHousekeepingFixture.
+        check("fa4.chat-seam-drains-the-line-without-painting",
+            chatSrc.contains("NovaContext.consumeDemotionLine()") && !chatSrc.contains("appendMessage(\"note\", line, chatId = ctx.chatId)"))
     }
 
     // ---------- F-A5: no loss; export/import round-trip ----------
