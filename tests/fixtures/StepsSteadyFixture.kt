@@ -47,6 +47,16 @@ import org.json.JSONObject
  *    EST: "The bubble should attach to the word nova";
  *    his join detail 05:36 EST: no visible connector —
  *    the bubble's own surface meets the word).
+ *  - REGISTRY (vc238, build 146 — owner, 2026-12-07:
+ *    "So u need to update the registry right" / "Add
+ *    this to this build"): the kind registry widened
+ *    to every producer stamp; two pins here are
+ *    re-pinned for that reason, each named at its
+ *    check — the bare plan record resolves PLAN and
+ *    reads its kind's bare deed. The standing six
+ *    kinds' example lines are unmoved, word for word.
+ *    The widened registry's own checks stand in
+ *    StepsRegistryFixture.
  *  - DROPPED (vc237, build 145 — owner, 2026-12-06
  *    22:56 EST: "Build it — drop the up-top steps in
  *    the app"; his reason in his words: "right now
@@ -175,15 +185,31 @@ object StepsSteadyFixture {
                 NovaStepsView.stepKindOf(terminalLs) == "TERMINAL" &&
                 NovaStepsView.stepKindOf(editDisplay) == "EDIT" &&
                 NovaStepsView.stepKindOf(fetchTube) == "FETCH" &&
-                NovaStepsView.stepKindOf(planBare) == "OTHER")
+                // vc238 §REGISTRY re-pin (build 146 — owner,
+                // 2026-12-07, the registry update he ordered):
+                // plan is a stamped kind now, so the bare plan
+                // record resolves PLAN, not OTHER. The pin's
+                // old form pinned the pre-registry resolution.
+                NovaStepsView.stepKindOf(planBare) == "PLAN")
         check("RULE the registry's icon leg agrees with the kind leg on the same stamp",
             NovaStepsView.stepIconResFor("tool", "search") == "ic_step_search" &&
                 NovaStepsView.stepIconResFor("tool", "book") == "ic_step_book" &&
                 NovaStepsView.stepIconResFor("tool", "terminal") == "ic_step_terminal" &&
                 NovaStepsView.stepIconResFor("tool", "edit") == "ic_line_pencil")
-        check("RULE no target genuinely available: the line is Working, and only then",
-            NovaStepsView.stepLineText(planBare) == NovaStepsView.WORKING_LINE &&
-                NovaStepsView.stepLineText(planBare) == "Working")
+        // vc238 §REGISTRY re-pin (build 146 — owner,
+        // 2026-12-07): this check pinned the bare plan
+        // record's line as "Working". Under the widened
+        // registry the record carries a kind (PLAN), and a
+        // kinded record reads its kind's bare deed — its
+        // doing field is a status sentence, not a deed
+        // phrase, and it names no target, so the deed
+        // stands alone. "Working" is reserved for a record
+        // with no kind, no deed phrase and no target (the
+        // bare search below, and StepsRegistryFixture's
+        // unstamped record).
+        check("RULE a plan with no target and no deed phrase reads its kind's bare deed (re-pinned, build 146)",
+            NovaStepsView.stepLineText(planBare) == "Planning" &&
+                NovaStepsView.stepLineText(planBare) != NovaStepsView.WORKING_LINE)
         check("RULE a search stamped with no target yet: Working, not an invented object",
             NovaStepsView.stepLineText(bareSearch) == "Working")
 

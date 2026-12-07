@@ -2064,6 +2064,25 @@ object NovaStepsView {
         if (has("speak", "speaker", "voice", "talk")) return "speak"
         if (has("voicenote")) return "listen"
         if (has("think", "thinking", "brain", "model")) return "think"
+        // vc238 §REGISTRY (build 146): the widened icon
+        // leg — the service and phone families wear their
+        // own glyphs on the rail, as they already do on
+        // the pill through stepIconResFor; every drawable
+        // named here already ships in res/drawable.
+        if (has("calendar")) return "calendar"
+        if (has("mail")) return "mail"
+        if (has("call")) return "call"
+        if (has("tap", "clickText", "hand")) return "tap"
+        if (has("swipe")) return "swipe"
+        if (has("eye", "readScreen")) return "eye"
+        if (has("screen", "monitor")) return "screen"
+        if (has("apps", "openApp")) return "apps"
+        if (has("photo", "image")) return "image"
+        if (has("video")) return "video"
+        if (has("location", "pin")) return "pin"
+        if (has("phone")) return "phone"
+        if (has("pc", "link")) return "link"
+        if (has("keyboard", "typeText")) return "terminal"
         return when (railFamilyOf(e)) {
             "EDIT" -> "edit"
             "TERMINAL" -> "terminal"
@@ -2105,6 +2124,22 @@ object NovaStepsView {
         "listen" -> "ic_line_mic"
         "list" -> "ic_step_folder"
         "wait" -> "ic_step_clock"
+        // vc238 §REGISTRY (build 146): the widened kinds'
+        // glyphs — drawables already shipped in
+        // res/drawable, the same marks stepIconRes names
+        // for the pill.
+        "calendar" -> "ic_step_calendar"
+        "mail" -> "ic_step_mail"
+        "call" -> "ic_line_phone"
+        "tap" -> "ic_step_tap"
+        "swipe" -> "ic_step_swipe"
+        "eye" -> "ic_step_eye"
+        "screen" -> "ic_step_monitor"
+        "apps" -> "ic_step_grid"
+        "image" -> "ic_step_image"
+        "video" -> "ic_step_video"
+        "pin" -> "ic_step_pin"
+        "phone" -> "ic_step_phone"
         "other" -> "ic_step_wrench"
         else -> null
     }
@@ -2443,7 +2478,16 @@ object NovaStepsView {
      *  the record, the line is [WORKING_LINE] — his
      *  fallback word, used only in that case. A failed
      *  step's line is its shipped failure form, which
-     *  already stands at two words. */
+     *  already stands at two words.
+     *  (vc238 §REGISTRY, build 146 — owner, 2026-12-07:
+     *  the registry widened to the producers' whole
+     *  stamp vocabulary, so the kinds below the standing
+     *  six compose here too — from the record's stamped
+     *  deed phrase, then the kind's bare deed; and the
+     *  OTHER fallback composes from the record's deed
+     *  phrase and target before it may read "Working".
+     *  The standing six legs above are unmoved, word for
+     *  word.) */
     fun stepLineText(e: JSONObject): String {
         val state = e.optString("state", "done")
         if (state == "fail") return railStepText(e)
@@ -2479,13 +2523,150 @@ object NovaStepsView {
                 else "Running terminal command"
             }
             "EDIT" -> steadyEditText(e)
-            else -> WORKING_LINE
+            // vc238 §REGISTRY (build 146 — owner, 2026-12-07:
+            // "So u need to update the registry right" /
+            // "Add this to this build"): the widened
+            // registry's kinds. Each composes from its own
+            // record the same honest way: the record's
+            // stamped deed phrase first (steadyDoingLine),
+            // then the kind's bare deed — the deed word the
+            // kind stands for, in the app's standing
+            // doing-word vocabulary. A kinded record never
+            // reads the bare "Working".
+            "DOWNLOAD" -> steadyDoingLine(e).ifEmpty {
+                val obj = target.ifEmpty { detail }
+                val f = if (obj.isNotEmpty()) steadyFileText("Downloading", fileNameOf(obj)) else ""
+                f.ifEmpty { "Downloading your file" }
+            }
+            "UPLOAD" -> steadyDoingLine(e).ifEmpty {
+                val obj = target.ifEmpty { detail }
+                val f = if (obj.isNotEmpty()) steadyFileText("Uploading", fileNameOf(obj)) else ""
+                f.ifEmpty { "Uploading your file" }
+            }
+            "PLAN" -> steadyDoingLine(e).ifEmpty { "Planning" }
+            "THINK" -> steadyDoingLine(e).ifEmpty { "Thinking" }
+            "SPEAK" -> steadyDoingLine(e).ifEmpty { "Speaking" }
+            "REMINDER" -> steadyDoingLine(e).ifEmpty { "Setting your reminder" }
+            "CALENDAR" -> steadyDoingLine(e).ifEmpty { "Checking your calendar" }
+            "MAIL" -> steadyDoingLine(e).ifEmpty { "Working on your mail" }
+            "CALL" -> steadyDoingLine(e).ifEmpty { "Making the call" }
+            "PHONE" -> steadyDoingLine(e).ifEmpty { "Working on your phone" }
+            "VERIFY" -> steadyDoingLine(e).ifEmpty { "Checking at the gate" }
+            "AGENTS" -> steadyDoingLine(e).ifEmpty { "Putting agents to work" }
+            "VIDEO" -> steadyDoingLine(e).ifEmpty { "Working on your video" }
+            "IMAGE" -> steadyDoingLine(e).ifEmpty { "Making your picture" }
+            "BUILD" -> steadyDoingLine(e).ifEmpty { "Building it" }
+            "CODE" -> steadyDoingLine(e).ifEmpty { "Working on the code" }
+            "PC" -> steadyDoingLine(e).ifEmpty { "Working with your computer" }
+            "WEB" -> steadyDoingLine(e).ifEmpty { "Working on the web" }
+            "BANK" -> steadyDoingLine(e).ifEmpty { "Checking your bank" }
+            else -> steadyFallbackLine(e, detail, target)
         }
+    }
+
+    /** vc238 §REGISTRY: a record's own deed phrase as the
+     *  steady line — its stamped `doing` phrase when that
+     *  phrase is a deed phrase (a gerund-led doing, the
+     *  shape every producer stamps: "Reading your
+     *  calendar", "Putting Nova Coder on this job"), else
+     *  its title when the title itself is a deed phrase.
+     *  A status sentence standing in the doing field
+     *  ("No engine-held plan for this turn") is NOT a
+     *  deed phrase and never composes a line. "" when the
+     *  record carries no deed phrase at all. */
+    private fun steadyDoingLine(e: JSONObject): String {
+        val doing = NovaSteps.cleanStepText(e.optString("doing")).trim()
+        if (isDeedPhrase(doing)) return steadyCompressPhrase(doing)
+        val title = stepDisplayTitle(e.optString("title"))
+        if (isDeedPhrase(title)) return steadyCompressPhrase(title)
+        return ""
+    }
+
+    /** A deed phrase leads with its gerund — the doing
+     *  word itself ("Reading", "Putting", "Working",
+     *  "Saving" ...). Anything else standing in the
+     *  field is prose about the step, not its deed. */
+    private fun isDeedPhrase(p: String): Boolean {
+        val first = p.trim().split(Regex("\\s+")).firstOrNull() ?: return false
+        return first.length >= 4 && first.endsWith("ing", ignoreCase = true)
+    }
+
+    /** Compress a deed phrase to the four-word form,
+     *  honestly: the phrase whole when it already fits;
+     *  over the cap, the deed word leads and the phrase's
+     *  own content words close it (the joiner words —
+     *  "the", "your", "on", "of" — yield first, as the
+     *  search form's joiner yields). Every word comes
+     *  from the phrase; nothing is invented. */
+    private fun steadyCompressPhrase(phrase: String): String {
+        val words = phrase.split(Regex("\\s+"))
+            .map { it.trim() }.filter { it.isNotEmpty() }
+        if (words.isEmpty()) return ""
+        if (words.size <= 4) return words.joinToString(" ")
+        val stop = setOf(
+            "a", "an", "the", "your", "my", "own", "on", "of",
+            "for", "to", "into", "with", "in", "at", "by",
+            "her", "his", "this", "that", "it"
+        )
+        val kept = ArrayList<String>()
+        kept.add(words.first())
+        for (w in words.drop(1)) {
+            val bare = w.lowercase().trim('"', '\'', '‘', '’', '“', '”', ',', '.')
+            if (bare !in stop) kept.add(w)
+        }
+        return when {
+            kept.size in 2..4 -> kept.joinToString(" ")
+            kept.size > 4 ->
+                (listOf(kept.first()) + kept.takeLast(3)).joinToString(" ")
+            else -> listOf(words.first(), words.last()).joinToString(" ")
+        }
+    }
+
+    /** vc238 §REGISTRY: the fallback line for a record
+     *  whose stamp maps to no kind — the brief's order:
+     *  the record's own deed phrase first (with its
+     *  target's closing word joined where it fits and
+     *  is not already named), then a line built on the
+     *  target alone, and [WORKING_LINE] ONLY when the
+     *  record carries no kind, no deed phrase and no
+     *  target — nothing it does or touches can be
+     *  named from the record. */
+    private fun steadyFallbackLine(e: JSONObject, detail: String, target: String): String {
+        val doing = steadyDoingLine(e)
+        if (doing.isNotEmpty()) {
+            val dw = doing.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            if (dw.size <= 3 && target.isNotEmpty() &&
+                !looksLikePath(target) && !target.contains("://")
+            ) {
+                val tw = target.split(Regex("\\s+"))
+                    .map { it.trim() }.filter { it.isNotEmpty() }
+                val word = tw.lastOrNull() ?: ""
+                if (tw.size <= 2 && word.isNotEmpty() &&
+                    word.all { it.isLetter() } &&
+                    !doing.contains(word, ignoreCase = true)
+                ) {
+                    return "$doing $word"
+                }
+            }
+            return doing
+        }
+        if (target.isNotEmpty()) {
+            if (looksLikePath(target)) {
+                val f = steadyFileText("Working", fileNameOf(target))
+                if (f.isNotEmpty()) return f
+            }
+            val word = steadyLastWord(target)
+            if (word.isNotEmpty()) return "Working on $word"
+        }
+        return WORKING_LINE
     }
 
     /** The fallback line (owner's implementation rule,
      *  2026-12-06): "Working" — used ONLY when a step's
-     *  record carries no target the line can name. */
+     *  record carries no target the line can name.
+     *  (vc238 §REGISTRY, build 146: the reservation is
+     *  narrower still — only a record with no kind, no
+     *  deed phrase and no target reads it.) */
     const val WORKING_LINE = "Working"
 
     /** §KIND-REGISTRY — the ONE shared registry the
@@ -2514,8 +2695,15 @@ object NovaStepsView {
      *  settled formation; the LIST deed is the
      *  producer's own titled deed on a folder record.
      *  No title/doing prose is mined for a kind — a
-     *  record whose producer stamped no kind is OTHER,
-     *  and its live line is [WORKING_LINE]. */
+     *  record whose producer stamped no kind is OTHER.
+     *  (vc238 §REGISTRY, build 146: the legs below the
+     *  standing six are the widened census legs — every
+     *  stamp the producers use maps to a kind; and an
+     *  OTHER record's line no longer falls straight to
+     *  [WORKING_LINE]: it composes from the record's own
+     *  deed phrase and target first (steadyFallbackLine),
+     *  and "Working" stands only for a record carrying
+     *  no kind, no deed phrase and no target.) */
     fun stepKindOf(e: JSONObject): String {
         val type = e.optString("type")
         val icon = e.optString("icon").ifEmpty { type }
@@ -2530,6 +2718,52 @@ object NovaStepsView {
             type != "reminder" && has("wait") -> "WAIT"
             has("folder", "file", "read", "book") ->
                 if (stepDisplayTitle(e.optString("title")).startsWith("List", ignoreCase = true)) "LIST" else "READ"
+            // vc238 §REGISTRY (build 146 — owner, 2026-12-07):
+            // the widened legs. The census of record (the
+            // freeze report for this build) counted every
+            // producer stamp in the tree — the emit /
+            // emitTool / emitOwned sites, the step engine's
+            // iconFor table, the phone tools' and hands'
+            // runTool icons, the doors' icons: at the base,
+            // 30 of the 38 distinct literal stamp pairs —
+            // 55 of 72 literal sites, and most engine-stamped
+            // steps besides — resolved to OTHER and read the
+            // bare "Working" on the owner's phone. Every
+            // stamped pair now maps to a kind here, in this
+            // one leg of the one registry; the tokens that
+            // stand for her tool road in general (generic /
+            // tool / call_mcp_tool) stay OTHER, whose line
+            // composes from the record itself
+            // (steadyFallbackLine) — no stamped pair reaches
+            // the bare "Working" unless its record carries
+            // nothing at all.
+            has("download") -> "DOWNLOAD"
+            has("upload") -> "UPLOAD"
+            has("plan", "planning") -> "PLAN"
+            has("brain", "model", "think", "thinking") -> "THINK"
+            has("voicenote", "speak", "speaker", "voice", "talk") -> "SPEAK"
+            has("reminder") -> "REMINDER"
+            has("calendar") -> "CALENDAR"
+            has("mail") -> "MAIL"
+            has("call") -> "CALL"
+            has("shield", "gate", "lock", "verify", "check") -> "VERIFY"
+            has("agents") -> "AGENTS"
+            has("video") -> "VIDEO"
+            has("photo", "image") -> "IMAGE"
+            has("package", "build", "self_maintain", "self_evolve") -> "BUILD"
+            has("github", "code") -> "CODE"
+            has("pc") -> "PC"
+            has("globe", "link", "snaga_bridge") -> "WEB"
+            has("bank") -> "BANK"
+            has("search_marketplace") -> "SEARCH"
+            has("rewrite_doc") -> "EDIT"
+            has("read_resource") -> "READ"
+            has("list_resources") -> "LIST"
+            has("tap", "clickText", "swipe", "keyboard", "typeText",
+                "hand", "automation", "apps", "openApp", "eye",
+                "readScreen", "screen", "monitor", "flash",
+                "flashlight", "location", "pin", "phone",
+                "wrench", "call_mcp_tool") -> "PHONE"
             else -> "OTHER"
         }
     }
@@ -2699,7 +2933,13 @@ object NovaStepsView {
      *  detail is rendered ONLY inside the line's folded
      *  dropdown ([stepDetailLines]) — it is never printed
      *  under the line (owner, 2026-12-05: one dropdown,
-     *  not double). */
+     *  not double).
+     *  (vc238 §DEEP-PARTS, build 146: TERMINAL and EDIT
+     *  gain their legs below — the command and the path
+     *  stand in the dropdown as the source detail, not
+     *  only down the breakdown; the dedupe in
+     *  [stepDetailLines] keeps either from doubling a
+     *  line or path already standing.) */
     fun stepSourceDetail(e: JSONObject): String {
         if (e.optString("state", "done") == "fail") return ""
         val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
@@ -2722,6 +2962,27 @@ object NovaStepsView {
                 val path = NovaSteps.cleanStepText(e.optString("target")).trim()
                     .ifEmpty { detail }
                 if (path.isNotEmpty() && path != railFileNameOf(e)) path else ""
+            }
+            // vc238 §DEEP-PARTS (build 146 — owner, 2026-12-07):
+            // the two families that carried no source detail
+            // at all. A terminal step's source detail is its
+            // full command — the detail's first line, whole
+            // (the dropdown wraps; it is not the one-line
+            // surface, so nothing here is cut to the line's
+            // four words). An edit step's is its full path,
+            // formed as READ forms its own — from the
+            // record's target / read documents, else a
+            // path-shaped detail; it stands in the dropdown
+            // whenever it is not already the path standing
+            // under the row's title (stepDetailLines dedupes
+            // the two, so it never doubles).
+            "TERMINAL" -> detail.lineSequence()
+                .firstOrNull { it.isNotBlank() }?.trim() ?: ""
+            "EDIT" -> {
+                val full = codexStepPathOf(e).ifEmpty {
+                    if (looksLikePath(detail)) detail else ""
+                }
+                if (full.isNotEmpty() && full != specificStepName(e)) full else ""
             }
             else -> ""
         }

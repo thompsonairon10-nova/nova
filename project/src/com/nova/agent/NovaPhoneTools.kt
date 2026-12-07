@@ -147,6 +147,15 @@ object NovaPhoneTools {
         } catch (t: Throwable) {
             null
         }
+        // vc238 §DEEP-PARTS (build 146): every call site of
+        // this seam passes the call's own named object as
+        // [detail] (the address, target, query, title,
+        // path, name or kind the tool itself defines) —
+        // stamp it as the step's target, so the record
+        // names what the call acted on.
+        if (detail.isNotEmpty()) {
+            try { step?.target = detail } catch (t: Throwable) { }
+        }
         val r = try {
             leg()
         } catch (t: Throwable) {

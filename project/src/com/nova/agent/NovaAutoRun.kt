@@ -2233,7 +2233,11 @@ object NovaAutoRun {
         val rec = ActionRecord(action.tool, action.label)
         run.actions.add(rec)
         val step = try {
-            NovaSteps.emitTool("tool", iconFor(action.tool), stepTitleFor(action), detail = "Running on your phone", tell = tellFor(action), doing = doingFor(action))
+            // vc238 §DEEP-PARTS (build 146): the action's own
+            // label — the element text or app the action
+            // names — rides as the step's target, so the
+            // record names what the action acted on.
+            NovaSteps.emitTool("tool", iconFor(action.tool), stepTitleFor(action), target = action.label, detail = "Running on your phone", tell = tellFor(action), doing = doingFor(action))
         } catch (e: Exception) { null }
         changed()
         // AGENT PERMISSIONS (the owner's build, 2026-11-25):

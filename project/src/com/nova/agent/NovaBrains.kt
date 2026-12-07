@@ -3911,6 +3911,34 @@ object NovaBrains {
         modelHasSizes(e) && modelSize(e.id).isEmpty()
 
     /**
+     * vc238 §PICKER-LEVELS (owner's order, 2026-12-07): the
+     * level suffix the chat-bar seat line carries for the
+     * model it names — " · Medium" — formed from the model's
+     * STORED size (modelSize), named by modelSizeName. A
+     * model whose catalogue entry carries no sizes, or with
+     * no size stored, gets "" — the seat line shows the model
+     * name alone, exactly as before; a level is never
+     * invented. The chat-bar picker only: the Settings
+     * picker is untouched, and the standing first-serve size
+     * card reads and writes this same stored size.
+     */
+    fun seatLevelSuffix(entry: ModelEntry?): String {
+        if (entry == null || !modelHasSizes(entry)) return ""
+        val size = modelSize(entry.id)
+        return if (size.isEmpty()) "" else " · " + modelSizeName(size)
+    }
+
+    /**
+     * vc238 §PICKER-LEVELS: the levels the chat-bar picker
+     * drop's strip offers under the ON model's row —
+     * MODEL_SIZES for a model whose catalogue entry carries
+     * sizes, nothing otherwise, so an unsized model shows no
+     * strip at all.
+     */
+    fun sizeStripSizes(entry: ModelEntry?): List<String> =
+        if (entry != null && modelHasSizes(entry)) MODEL_SIZES else emptyList()
+
+    /**
      * Whether the serving door carries a size control for
      * the wire: the OpenRouter door takes the reasoning
      * effort on the request (the senders below put the

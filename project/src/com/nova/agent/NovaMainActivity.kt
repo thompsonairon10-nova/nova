@@ -10232,12 +10232,26 @@ class NovaMainActivity : Activity() {
      *  chat reads NovaBrains.barLabels exactly as
      *  shipped. Read fresh at every label site, so a pick
      *  change and a chat switch both land at once. */
-    private fun seatBarLabels(): Pair<String, String> =
+    private fun seatBarLabels(): Pair<String, String> {
         if (NovaChat.chatProviderOpenCode(NovaChat.activeChat().optString("id"))) {
-            "Nova · OpenCode (provider)" to "OpenCode"
-        } else {
-            NovaBrains.barLabels(this)
+            return "Nova · OpenCode (provider)" to "OpenCode"
         }
+        val labels = NovaBrains.barLabels(this)
+        // vc238 §PICKER-LEVELS (owner's order, 2026-12-07):
+        // the named model's stored level rides the seat line
+        // ("Ember · Medium") — the entry resolved by the same
+        // candidate walk the standing size card uses (the
+        // serving pick, then the main head). The suffix is ""
+        // when the model carries no sizes or none stands
+        // stored, so the line reads the model name alone,
+        // exactly as before; the provider line above carries
+        // no level. Chat-bar picker only — the Settings
+        // picker is untouched, and no bubble or card is added.
+        val entry = listOf(NovaBrains.servingModel, NovaBrains.pickSlot(NovaBrains.Pick.MAIN, 0))
+            .firstNotNullOfOrNull { NovaSettingsPicker.slotEntry(this, it) }
+        val level = NovaBrains.seatLevelSuffix(entry)
+        return if (level.isEmpty()) labels else (labels.first + level) to (labels.second + level)
+    }
 
     /** vc215 §STEPS-VSCODE: the seat line's dropdown — her
      *  router chain (NovaBrains.pickChain of Pick.MAIN, in
@@ -10292,6 +10306,59 @@ class NovaMainActivity : Activity() {
                 drop.visibility = View.GONE
             }
             drop.addView(rowTv)
+            // vc238 §PICKER-LEVELS: under the ON model's row
+            // only, its Low / Medium / High strip — PLAIN TEXT
+            // levels, no chips, no pills, no bubble background
+            // around any level (owner's word, 2026-12-07
+            // 05:28 EST); the picked level is marked by colour
+            // alone. The strip reads and writes the same stored
+            // size the standing size card does (NovaBrains
+            // .setModelSize / modelSize). A tap stores the pick
+            // for THIS model, re-marks the strip, and re-labels
+            // the seat line; the drop stays open. An entry with
+            // no sizes gets no strip — levels are never
+            // invented — and no bubble or card is added anywhere
+            // for this.
+            if (head) {
+                val headEntry = NovaSettingsPicker.slotEntry(this, id)
+                val sizes = NovaBrains.sizeStripSizes(headEntry)
+                if (headEntry != null && sizes.isNotEmpty()) {
+                    val strip = LinearLayout(this)
+                    strip.orientation = LinearLayout.HORIZONTAL
+                    strip.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 2), NovaUi.dp(this, 8), NovaUi.dp(this, 8))
+                    val chips = ArrayList<TextView>()
+                    fun markStrip() {
+                        val cur = NovaBrains.modelSize(headEntry.id)
+                        for ((ci, chip) in chips.withIndex()) {
+                            chip.setTextColor(
+                                if (sizes[ci] == cur) NovaTheme.logoLabel() else NovaTheme.muted()
+                            )
+                        }
+                    }
+                    for (size in sizes) {
+                        val chip = NovaUi.text(this, NovaBrains.modelSizeName(size), 14f, NovaTheme.muted(), bold = true)
+                        val lp = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+                        lp.rightMargin = NovaUi.dp(this, 16)
+                        chip.layoutParams = lp
+                        chip.setOnClickListener {
+                            NovaBrains.setModelSize(headEntry.id, size)
+                            markStrip()
+                            if (::modelBtn.isInitialized) {
+                                val labels = seatBarLabels()
+                                modelBtn.text = labels.second
+                                modelBtn.contentDescription = labels.first
+                            }
+                        }
+                        chips.add(chip)
+                        strip.addView(chip)
+                    }
+                    markStrip()
+                    drop.addView(strip)
+                }
+            }
         }
         drop.visibility = View.VISIBLE
         // vc222: the provider row's liveness half — probed

@@ -760,6 +760,13 @@ object NovaPhoneHands {
         } catch (t: Throwable) {
             null
         }
+        // vc238 §DEEP-PARTS (build 146): this seam's
+        // [detail] is the call's own target (the element
+        // or app the hand acts on) — stamp it as the
+        // step's target.
+        if (detail.isNotEmpty()) {
+            try { step?.target = detail } catch (t: Throwable) { }
+        }
         val r = try {
             leg()
         } catch (t: Throwable) {
