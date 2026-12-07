@@ -312,8 +312,16 @@ object StepsPortFixture {
         // 140; the steady form reads stepLineText — the
         // same four-word string the in-chat live line
         // carries (the deep wording stands in the record).
-        check("PIN up-top drive speaks stepLineText (vc233 re-pin: was deepStepText)",
-            mainSrc.contains("NovaStepsView.stepLineText(running.toJson())"))
+        // BUILD 149 RE-PIN (named, with reason): the
+        // §UPTOP-SPECIFIC fix separated tickChrome's step
+        // read from the thinking feeder — the running step
+        // is now read as `stepStep` and its line composed
+        // in a `let`, so the pinned string names `it`
+        // instead of `running`. Same function, same record,
+        // same string on both live surfaces — the pin's
+        // substance is unchanged.
+        check("PIN up-top drive speaks stepLineText (vc233 re-pin: was deepStepText; build-149 re-pin: separated step read)",
+            mainSrc.contains("NovaStepsView.stepLineText(it.toJson())"))
 
         // ---------- vc230 (a): the dwell, one clock both places ----------
         // vc233 RE-PIN: the dwell figure itself — the

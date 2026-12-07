@@ -204,10 +204,17 @@ object VcUnderLogoFixture {
             act.contains("NovaUnderLogo.lineFor("),
             "the zone's line comes from the pure seam"
         )
+        // BUILD 149 RE-PIN (named, with reason): the
+        // §UPTOP-SPECIFIC fix separated tickChrome's step
+        // read from the thinking feeder — lineFor is now
+        // fed from the feeder read (`it`), not the folded
+        // `running`. The pin's substance is unchanged:
+        // lineFor still receives ONLY the phrase fields —
+        // no target, no site is woven into the line.
         ok(
-            act.contains("NovaUnderLogo.lineFor(running.doing, running.title, running.type, running.icon)") &&
-                !act.contains("lineFor(running.doing, running.title, running.type, running.icon, running.target"),
-            "SHORT-STANDARD WIRING (2026-11-22, owner 10:03 EST): the drive passes ONLY the phrase fields into lineFor - no target, no site: the step's object is never woven into the line (the floor wiring of 04:36 EST is superseded)"
+            act.contains("NovaUnderLogo.lineFor(it.doing, it.title, it.type, it.icon)") &&
+                !act.contains("lineFor(it.doing, it.title, it.type, it.icon, it.target"),
+            "SHORT-STANDARD WIRING (2026-11-22, owner 10:03 EST): the drive passes ONLY the phrase fields into lineFor - no target, no site: the step's object is never woven into the line (the floor wiring of 04:36 EST is superseded) (build-149 re-pin: feeder read separated)"
         )
         // RE-PIN (2026-11-22) — OWNER'S STEP-LINE LAW
         // (2026-11-22 09:24–09:35 EST, closed with his word
@@ -337,10 +344,20 @@ object VcUnderLogoFixture {
                 NovaUnderLogo.holdExpired(1000L, 1000L + 9000L) && NovaUnderLogo.holdExpired(0L, 123L),
             "TOP-LINE HOLD (2026-11-22, owner 04:32 EST): holdExpired - not expired before 5000 ms, expired at/after 5000 ms, and no wait when nothing stands (shownSinceMs <= 0)"
         )
+        // BUILD 149 RE-PIN (named, with reason): the
+        // §UPTOP-SPECIFIC fix routes the swap through
+        // NovaUnderLogo.swapDue, whose governing first
+        // term IS holdExpired(shownSinceMs, nowMs) — the
+        // hold still governs step-to-step swaps; swapDue
+        // only adds that a step's own line never waits
+        // out a feeder line's hold (the DUE behaviour is
+        // pinned purely in UptopBubbleFixture). The
+        // stamp-at-swap and reset-on-hide assertions
+        // stand exactly as pinned.
         ok(
-            act.contains("private var underLogoShownSince") && act.contains("NovaUnderLogo.holdExpired(underLogoShownSince, nowMs)") &&
+            act.contains("private var underLogoShownSince") && act.contains("NovaUnderLogo.swapDue(") &&
                 act.contains("underLogoShownSince = nowMs") && act.contains("underLogoShownSince = 0L"),
-            "TOP-LINE HOLD (2026-11-22, owner 04:32 EST): the under-logo drive swaps the shown (text, icon) pair only when holdExpired(underLogoShownSince) passes, stamps underLogoShownSince at the swap, and resets it when the zone hides"
+            "TOP-LINE HOLD (2026-11-22, owner 04:32 EST): the under-logo drive swaps the shown (text, icon) pair only when holdExpired(underLogoShownSince) passes, stamps underLogoShownSince at the swap, and resets it when the zone hides (build-149 re-pin: swap routed through swapDue, holdExpired its governing term)"
         )
         // SHARPENING FREEZE re-pin + legs (owner, 2026-11-22
         // 17:47 EST — "But it disappears fast"): the finish is

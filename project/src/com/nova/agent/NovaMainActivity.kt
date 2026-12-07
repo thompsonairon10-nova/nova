@@ -542,6 +542,13 @@ class NovaMainActivity : Activity() {
      *  else wears it. */
     private var underLogoGlow: View? = null
     private var underLogoShownText: String = ""
+    // BUILD 149 §UPTOP-SPECIFIC: whether the standing
+    // up-top line is a step's OWN line (stepLineText of
+    // its record) as opposed to the thinking feeder's
+    // phase line — the swap's due rule (NovaUnderLogo
+    // .swapDue) reads it: a step's line never waits out
+    // a feeder line's hold.
+    private var underLogoShownStepLine: Boolean = false
     private var underLogoShownIcon: String = ""
     /** When the standing under-logo pair was shown — the
      *  minimum-hold stamp (NovaUnderLogo.MIN_HOLD_MS). */
@@ -4621,6 +4628,7 @@ class NovaMainActivity : Activity() {
             // INVISIBLE), off the chat it does not.
             val logoUp = headerMarkImg?.visibility != View.GONE
             var runningLine = ""
+            var runningStepLine = false
             var runningIcon = ""
             if (logoUp) {
                 // STEPS-FEED FIX (2026-11-25, monitor Episode
@@ -4650,43 +4658,51 @@ class NovaMainActivity : Activity() {
                 // work is live. A real deed from either read
                 // above always outranks the phase.
                 val zoneChatId = NovaChat.activeChat().optString("id")
-                val running = NovaChat.zoneStepFor(zoneChatId)
+                // BUILD 149 §UPTOP-BUBBLE-STAYS + §UPTOP-SPECIFIC
+                // (owner, 2026-12-07 13:26 EST): the step read
+                // and the thinking feeder are taken SEPARATELY
+                // from here on. The shipped chain folded them
+                // into one `running`, so every gap between two
+                // tool steps handed the bubble to the feeder's
+                // generic phase line — or, with no feeder step
+                // standing, cleared the zone outright — and
+                // the swap hold ran from the feeder's line, so
+                // a short step's own line could live and
+                // settle without ever standing up top. The
+                // tick's line is now chosen by NovaUnderLogo
+                // .gapLine from the separated reads: the
+                // running step's own line (vc233 §STEPS-STEADY
+                // stands — NovaStepsView.stepLineText of the
+                // step's record, the SAME string the in-chat
+                // live line reads); the standing line held
+                // across the gap while the job is open (the
+                // bubble never leaves the screen between
+                // steps); the feeder's phase line (the shipped
+                // lineFor road — brain/model steps never
+                // render in the thread; their line is the
+                // phase word, not a deed) only before the
+                // job's first step has stood.
+                val stepStep = NovaChat.zoneStepFor(zoneChatId)
                     ?: NovaSteps.steps().lastOrNull {
                         it.state == "running" && NovaStepsView.stepRendersInThread(it.type)
                     }
-                    ?: NovaChat.zoneThinkingStepFor(zoneChatId)
-                if (running != null) {
-                    // vc235 §STEPS-UPTOP-DEEP, ported onto this
-                    // branch on the owner's word (2026-12-05):
-                    // the zone is the steps' up-top home in
-                    // this drive — a thread-rendering step's
-                    // line is its DEEP wording (the specific
-                    // target its record carries), and a step
-                    // whose record carries none clears the
-                    // zone (the zoneLine discipline below)
-                    // rather than stand a generic phrase up
-                    // top. The thinking feeder's steps (brain
-                    // / model — they never render in the thread)
-                    // keep the shipped lineFor road: their line
-                    // is the phase word, not a deed.
-                    // vc233 §STEPS-STEADY (owner, 2026-12-06 —
-                    // build 141): the zone's line is now the
-                    // STEADY form — the four-word line
-                    // (NovaStepsView.stepLineText), the SAME
-                    // string the in-chat live line reads, so
-                    // the two live surfaces can never name
-                    // two deeds for one step. The deep wording
-                    // stands where it stood: in the step's
-                    // dropdown and record in the chat. A step
-                    // whose record forms no steady line clears
-                    // the zone, under the same discipline.
-                    runningLine = if (NovaStepsView.stepRendersInThread(running.type)) {
-                        NovaStepsView.stepLineText(running.toJson())
-                    } else {
-                        NovaUnderLogo.lineFor(running.doing, running.title, running.type, running.icon)
-                    }
-                    if (runningLine.isNotEmpty()) {
-                        runningIcon = NovaStepsView.stepIconResFor(running.type, running.icon) ?: ""
+                val stepLine = stepStep?.let { NovaStepsView.stepLineText(it.toJson()) } ?: ""
+                val feederStep = if (stepStep == null) NovaChat.zoneThinkingStepFor(zoneChatId) else null
+                val feederLine = feederStep?.let {
+                    NovaUnderLogo.lineFor(it.doing, it.title, it.type, it.icon)
+                } ?: ""
+                runningLine = NovaUnderLogo.gapLine(
+                    stepLine, underLogoShownText, NovaChat.workOpen, feederLine
+                )
+                runningStepLine = stepLine.isNotEmpty() && runningLine == stepLine
+                if (runningLine.isNotEmpty()) {
+                    runningIcon = when {
+                        runningStepLine ->
+                            stepStep?.let { NovaStepsView.stepIconResFor(it.type, it.icon) } ?: ""
+                        runningLine == underLogoShownText && underLogoShownText.isNotEmpty() ->
+                            underLogoShownIcon
+                        else ->
+                            feederStep?.let { NovaStepsView.stepIconResFor(it.type, it.icon) } ?: ""
                     }
                 }
             }
@@ -4812,6 +4828,7 @@ class NovaMainActivity : Activity() {
                 }
                 if (!overlayUp) {
                     underLogoShownText = ""
+                    underLogoShownStepLine = false
                     underLogoShownIcon = ""
                     underLogoShownSince = 0L
                     underLogoTurnAnchor = ""
@@ -4830,8 +4847,15 @@ class NovaMainActivity : Activity() {
                 // already expired); this chrome tick revisits
                 // the swap until it lands.
                 val nowMs = System.currentTimeMillis()
+                // BUILD 149 §UPTOP-SPECIFIC: the swap's due
+                // rule is NovaUnderLogo.swapDue — the hold
+                // above still governs step-to-step swaps,
+                // but a step's own line never waits out a
+                // hold the feeder's phase line imposed.
                 if ((line != underLogoShownText || iconRes != underLogoShownIcon) &&
-                    NovaUnderLogo.holdExpired(underLogoShownSince, nowMs)
+                    NovaUnderLogo.swapDue(
+                        underLogoShownSince, nowMs, runningStepLine, underLogoShownStepLine
+                    )
                 ) {
                     // vc215 §STEPS-VSCODE: the up-top line
                     // FADES through each step (his settled
@@ -4864,6 +4888,7 @@ class NovaMainActivity : Activity() {
                     // sentence, never of the line before it.
                     zone.requestLayout()
                     underLogoShownText = line
+                    underLogoShownStepLine = runningStepLine
                     underLogoShownSince = nowMs
                     if (iconRes != underLogoShownIcon) {
                         underLogoShownIcon = iconRes
