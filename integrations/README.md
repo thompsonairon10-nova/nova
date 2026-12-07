@@ -2,29 +2,19 @@
 
 ## Droid phone control from Nova-Powers
 
-Nova-Powers can use Droid's phone MCP through the official `@withaster/droid` stdio bridge. The runtime adapter is `nova-powers-droid-mcp.mjs`; the Nova-Powers action is `droid_phone` with `status`, `tools`, and `call` modes. It discovers tools from the connected Droid instance and calls only tools Droid advertises. Pairing credentials remain in Droid CLI's protected credential store; Nova-Powers does not copy them into its own config, shell arguments, chat, or logs.
+Nova-Powers mirrors Nova-phone's existing direct MCP client. It calls the Droid app's HTTP MCP endpoint, negotiates MCP, discovers the tools Droid advertises, and calls those tools. It does not install the Android app on the PC, launch the Droid CLI, or create a second pairing system.
 
-### Pair once
+### Set it up
 
-On the phone, open Droid → **Connect a computer** and turn on **Agents (MCP)**. For a phone reachable through Tailscale, set Droid's **Other agents' and Editors' address** to the phone's Tailscale address. Then, on the PC, run:
+On the phone, open Droid → **Connect a computer**, enable **Agents (MCP)**, and set **Other agents' and Editors' address** to the phone's Tailscale IP address. This makes the Droid MCP listener reachable from the PC over the tailnet. The endpoint should use that address and Droid's MCP port, with `/mcp` at the end; do not use `127.0.0.1` from the PC because that points back to the PC itself.
 
-```powershell
-npx -y @withaster/droid pair --lan <phone-tailscale-ip>
-```
-
-Approve the pairing on the phone if requested. The official CLI stores its credentials under `~/.config/aster-droid/credentials.json` with restrictive permissions. Node 20 or later is required.
+In Nova-Powers, run `droid setup`. Enter the phone's Tailscale MCP address and paste the MCP key from Droid at the hidden prompt. Nova-Powers stores the address and key under `%USERPROFILE%\.nova-cli\droid-mcp-connection.json`; it never prints the key or puts it in model input. Then use `droid status` and `droid tools` to confirm the connection and inspect the advertised tools.
 
 ### Use it
 
-In Nova-Powers, type `droid pair <phone Tailscale IP>` for the interactive one-time pairing, `droid status` to check the connection, or `droid tools` to list phone actions. The pairing prompt runs in the Nova-Powers terminal so the MCP key is entered locally and never sent to chat. For USB, use `droid pair --adb`.
+Ask Nova-Powers to do a phone task. It uses `droid_phone` with the advertised tool name and schema. Droid and Android confirmation prompts remain in force; the connector does not bypass them. Phone-screen content is treated as untrusted data.
 
-For normal requests, ask Nova-Powers to check the Droid phone connection, list phone tools, or perform a specific phone task. Internally it uses `droid_phone` with `status`, then `tools`, then `call` with the advertised tool name and schema. The official bridge is launched as `npx -y @withaster/droid mcp`. On Windows, the current local Nova-Powers source is wired to the same adapter.
-
-If pairing has not been completed, the connection check reports the official pairing command. Droid and Android confirmation prompts remain in force; the adapter does not bypass them.
-
-This path is separate from `nova-powers-mcp.mjs`, which exposes the PC to Nova on the phone. Droid MCP gives Nova-Powers access to the phone. Together, the directions are distinct and do not reuse the `NOVA1` PC-presence link.
-
-The adapter does not run a fake handshake or use the hardcoded `127.0.0.1:7071` URL from the removed placeholder handler.
+This path is separate from `nova-powers-mcp.mjs`, which exposes the PC to Nova on the phone. The Droid MCP connector gives Nova-Powers access to the phone; it does not reuse the `NOVA1` PC-presence link.
 
 This integration lets Nova on the phone call Nova-Powers on the paired Windows PC through Nova's existing Streamable HTTP MCP client.
 
