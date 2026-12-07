@@ -474,6 +474,23 @@ class NovaMainActivity : Activity() {
                 sp.layoutParams = lp
             }
         }
+        // BUILD 149 §GREETING-CENTERED: the thread host
+        // yields its weight while the banner stands, so
+        // the banner (and the greeting centred in it)
+        // takes the chat column's full height on the
+        // opening; the banner's retirement at the first
+        // message restores the thread's standing weight
+        // on the same render. The thread is empty for
+        // exactly the opening's life, so nothing rendered
+        // moves.
+        threadHost?.let { th ->
+            val lp = th.layoutParams as? LinearLayout.LayoutParams
+            val w = if (face.bannerShown) 0f else 1f
+            if (lp != null && lp.weight != w) {
+                lp.weight = w
+                th.layoutParams = lp
+            }
+        }
     }
 
     /** BUILD 29 LEG 3: the one seam that renders the top
@@ -2757,9 +2774,31 @@ class NovaMainActivity : Activity() {
         // it lives and dies with the opening.
         val obGreeting = NovaUi.text(this, "", 17f, theme.text)
         obGreeting.gravity = Gravity.CENTER
-        obGreeting.setPadding(0, NovaUi.dp(this, 10), 0, 0)
         openingGreeting = obGreeting
-        ob.addView(obGreeting)
+        // BUILD 149 §GREETING-CENTERED (owner order
+        // 2026-12-07 12:57 EST — the greeting should be in
+        // the middle of the screen for every new session;
+        // the look settled by him on the preview): the
+        // greeting stands in its own middle host — a
+        // weight-1 frame between the name above and his
+        // icon's row below — centred in that host, so on
+        // the opening face the greeting stands in the
+        // middle of the screen. The name stays at the top
+        // of the banner and his icon keeps its settled
+        // seat below the greeting; the greeting still
+        // lives and dies with the opening (refreshOpeningFace
+        // re-derives its text from his account record and
+        // retires the whole banner at the first message).
+        val obMid = android.widget.FrameLayout(this)
+        obMid.addView(
+            obGreeting,
+            android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
+        ob.addView(obMid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         // Owner order 2026-12-04 22:17 EST: his icon stays
         // on the opening face but moves DOWN — its row now
         // stands BELOW the greeting, last in the banner,
@@ -2769,7 +2808,16 @@ class NovaMainActivity : Activity() {
         ob.addView(obTopRow, obTopLp)
         ob.visibility = View.GONE
         openingBanner = ob
-        cc.addView(ob, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // BUILD 149 §GREETING-CENTERED: while the banner
+        // stands it takes the chat column's full height
+        // (weight 1), so its middle host — and the greeting
+        // centred in it — stands in the middle of the
+        // screen. The banner is GONE off the opening, so a
+        // running chat's measure is untouched; the thread
+        // host yields its own weight to the banner for
+        // exactly the opening's life (refreshOpeningFace
+        // drives both from the one opening state).
+        cc.addView(ob, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         val th = FrameLayout(this)
         // vc67 (THEME track, Professional law): the thread
         // host's ground is the mode ground painter —
