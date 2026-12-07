@@ -659,7 +659,8 @@ object NovaToolGithub {
         val url = p.sites.firstOrNull() ?: return null
         return NovaStepPayload.ResultItem(
             o.optString("full_name", ""), url,
-            o.optString("description", ""), p.pics.firstOrNull()?.image ?: ""
+            o.optString("description", ""), p.pics.firstOrNull()?.image ?: "",
+            NovaWeb.siteIconUrl(url)
         )
     }
 
@@ -683,7 +684,8 @@ object NovaToolGithub {
     }
 
     /** search (repositories): found + first ≤5 sites/docs +
-     *  the first item's avatar. Pure over the search root. */
+     *  the first item's avatar for the step payload. Pure over
+     *  the search root; result cards carry each repo's avatar. */
     fun searchReposStepPayload(root: JSONObject): NovaStepPayload.Payload {
         val items = root.optJSONArray("items") ?: return NovaStepPayload.Payload()
         if (items.length() == 0) return NovaStepPayload.Payload()
@@ -1004,15 +1006,52 @@ object NovaToolGithub {
                                 val itemsList = ArrayList<NovaStepPayload.ResultItem>()
                                 for (i in 0 until minOf(5, items.length())) {
                                     val it = items.optJSONObject(i) ?: continue
+                                    val repoUrl = it.optString("html_url", "")
+                                    val avatar = it.optJSONObject("owner")?.optString("avatar_url", "") ?: ""
                                     itemsList.add(NovaStepPayload.ResultItem(
                                         it.optString("full_name", ""), it.optString("html_url", ""),
                                         it.optString("description", ""),
-                                        if (i == 0) (p.pics.firstOrNull()?.image ?: "") else ""
+                                        avatar,
+                                        NovaWeb.siteIconUrl(repoUrl)
                                     ))
                                 }
                                 if (itemsList.isNotEmpty()) NovaStepPayload.stashResults(itemsList)
-                            } else if (kind == "users") {
-                                setStepPayload(searchUsersStepPayload(root))
+                            } else {
+                                val itemsList = ArrayList<NovaStepPayload.ResultItem>()
+                                for (i in 0 until minOf(5, items.length())) {
+                                    val it = items.optJSONObject(i) ?: continue
+                                    val url = it.optString("html_url", it.optString("url", ""))
+                                    val repo = it.optJSONObject("repository")
+                                    val owner = it.optJSONObject("owner") ?: repo?.optJSONObject("owner")
+                                    val user = it.optJSONObject("user")
+                                    val author = it.optJSONObject("author")
+                                    val avatar = when (kind) {
+                                        "users" -> it.optString("avatar_url", "")
+                                        "commits" -> author?.optString("avatar_url", "") ?: ""
+                                        else -> user?.optString("avatar_url", "") ?: owner?.optString("avatar_url", "") ?: ""
+                                    }
+                                    val title = when (kind) {
+                                        "users" -> it.optString("login", "")
+                                        "issues" -> it.optString("title", "")
+                                        "code" -> it.optString("path", "")
+                                        "commits" -> it.optJSONObject("commit")?.optString("message", "")?.substringBefore("\n") ?: ""
+                                        else -> it.optString("name", "")
+                                    }
+                                    val snippet = when (kind) {
+                                        "issues" -> it.optString("body", "")
+                                        "code" -> repo?.optString("full_name", "") ?: ""
+                                        "commits" -> it.optString("sha", "").take(7)
+                                        else -> ""
+                                    }
+                                    if (title.isNotEmpty() && url.startsWith("https://")) {
+                                        itemsList.add(NovaStepPayload.ResultItem(
+                                            title, url, snippet, avatar,
+                                            NovaWeb.siteIconUrl(url)
+                                        ))
+                                    }
+                                }
+                                if (kind == "users") setStepPayload(searchUsersStepPayload(root))
+                                if (itemsList.isNotEmpty()) NovaStepPayload.stashResults(itemsList)
                             }
                             formatList("Search ($kind) for \"$query\" — ${root.optInt("total_count", items.length())} total", items) { o ->
                             when (kind) {
