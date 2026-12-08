@@ -4370,6 +4370,18 @@ object NovaBrains {
                         .put("output_modalities", arch?.optJSONArray("output_modalities") ?: JSONArray())
                     val pricing = m.optJSONObject("pricing")
                     if (pricing != null) o.put("pricing", pricing)
+                    // vc244 §REFRESH-CARRIES-FLAGS (owner's order,
+                    // 2026-12-07): the API object's own
+                    // supported_parameters array rides into the
+                    // rich entry verbatim when the API carries
+                    // one — the field the catalogue parser reads
+                    // the model's reasoning report (and so its
+                    // Low / Medium / High sizes) from. Before this
+                    // build the refresh dropped it, so every
+                    // refreshed cache entry read as a model the
+                    // catalogue says nothing about.
+                    val sp = m.optJSONArray("supported_parameters")
+                    if (sp != null) o.put("supported_parameters", sp)
                     rich.put(o)
                 }
                 if (rich.length() == 0) throw IllegalStateException("empty reply")
