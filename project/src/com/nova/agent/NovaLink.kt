@@ -362,6 +362,9 @@ object NovaLink {
 
         @Volatile var onDropped: ((String) -> Unit)? = null
 
+        /** Post-hello text frames from the PC (envelope jobs), when wired. */
+        @Volatile var onFrame: ((String) -> Unit)? = null
+
         @Volatile var dropReason: String? = null
             private set
 
@@ -595,6 +598,8 @@ object NovaLink {
         private fun startWatcher(inp: BufferedInputStream) {
             val t = Thread {
                 var reason = "the PC closed the connection."
+                val fragments = ByteArrayOutputStream()
+                var fragOpcode = -1
                 try {
                     while (openFlag && !closedByUs) {
                         val frame = readFrame(inp) ?: break
@@ -606,7 +611,20 @@ object NovaLink {
                                 reason = "the PC closed the connection."
                                 break
                             }
-                            else -> { /* text/binary after hello: held, not carried in this build */ }
+                            0x1, 0x0 -> {
+                                if (frame.opcode == 0x1) { fragments.reset(); fragOpcode = 0x1 }
+                                if (fragOpcode == 0x1) {
+                                    fragments.write(frame.payload)
+                                    if (fragments.size() > MAX_FRAME_BYTES) {
+                                        fragments.reset(); fragOpcode = -1
+                                    } else if (frame.fin) {
+                                        val text = String(fragments.toByteArray(), Charsets.UTF_8)
+                                        fragments.reset(); fragOpcode = -1
+                                        try { onFrame?.invoke(text) } catch (ignored: Exception) { }
+                                    }
+                                }
+                            }
+                            else -> { /* binary/other frames after hello are not carried */ }
                         }
                     }
                 } catch (e: Exception) {
@@ -968,6 +986,7 @@ object NovaLink {
         val old = heldSession
         heldSession = session
         session.onDropped = { reason -> onHeldSessionDropped(session, reason) }
+        session.onFrame = { frame -> onLinkFrame(appCtx, frame) }
         old?.close()
         val result = "Connected — the PC at $host:$port accepted Nova's proof and greeted her."
         recordOutcome(true, result, true)
@@ -978,6 +997,49 @@ object NovaLink {
             onHeldSessionDropped(session, session.dropReason ?: "the PC closed the connection.")
         }
         finish(true, result)
+    }
+
+    /**
+     * One post-hello frame from the PC. Envelope jobs are the PC link's
+     * work road: a phone-task becomes a queued machine turn in chat
+     * (NovaChat.sendUserQueued — the cron door's own seam), so Nova
+     * herself decides and answers. Every other kind is journalled by
+     * name and NOT executed here — never silently dropped. Non-envelope
+     * frames (steps/notices) are ignored by design.
+     */
+    private fun onLinkFrame(ctx: Context, text: String) {
+        val root = try { JSONObject(text) } catch (e: Exception) { return }
+        if (root.optString("type", "") != "envelope") return
+        val job = root.optJSONObject("job") ?: return
+        val kind = job.optString("kind", "")
+        when (kind) {
+            "phone-task" -> {
+                val task = job.optString("text", "").trim()
+                if (task.isEmpty()) return
+                NovaJournal.logAction("PC link task received: ${task.take(120)}", "done")
+                val deliver = {
+                    try {
+                        NovaChat.sendUserQueued("PC task via Nova Powers link: $task", false)
+                    } catch (e: Exception) { }
+                }
+                val act = NovaMainActivity.current
+                if (act != null) act.runOnUiThread { deliver() } else deliver()
+            }
+            "phone-tap" -> {
+                val svc = NovaAccessibilityService.getInstance()
+                val x = job.optInt("x", -1); val y = job.optInt("y", -1)
+                val ok = svc != null && x >= 0 && y >= 0 && svc.tap(x, y)
+                NovaJournal.logAction("PC link tap " + (if (ok) "done" else "failed (accessibility unavailable or tap refused)") + " at $x,$y", if (ok) "done" else "failed")
+            }
+            "phone-swipe" -> {
+                val svc = NovaAccessibilityService.getInstance()
+                val ok = svc != null && svc.swipe(job.optInt("x1", 0), job.optInt("y1", 0), job.optInt("x2", 0), job.optInt("y2", 0), 300)
+                NovaJournal.logAction("PC link swipe " + (if (ok) "done" else "failed (accessibility unavailable or swipe refused)"), if (ok) "done" else "failed")
+            }
+            else -> {
+                NovaJournal.logAction("PC link job received (kind=$kind) — recorded, not executed in this build", "done")
+            }
+        }
     }
 
     /** Close the held session and clear the verified flag.

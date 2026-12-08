@@ -69,6 +69,9 @@ object NovaMcp {
      *  the truncation note names this cap when it cuts. */
     const val MAX_RESULT_CHARS: Int = 12_000
 
+    /** Read timeout for MCP calls: PC workshop tasks (builds/tests/deploys) routinely exceed the shared 30s connector timeout. */
+    const val MCP_TIMEOUT_MS: Int = 120_000
+
     /** The line every MCP tool answers when her list is
      *  empty — the door to filling it, named. */
     const val EMPTY_LIST_LINE: String =
@@ -107,7 +110,7 @@ object NovaMcp {
         val bearer = headers[HEADER_BEARER]
         val rest = headers - HEADER_BEARER
         try {
-            val (code, body) = ConnectorHttp.request(method, url, jsonBody, bearer, rest)
+            val (code, body) = ConnectorHttp.request(method, url, jsonBody, bearer, rest, timeoutMs = MCP_TIMEOUT_MS)
             Response(code, body, ConnectorHttp.lastHeaders())
         } catch (e: Exception) {
             null
@@ -460,6 +463,43 @@ object NovaMcp {
     }
 
     // ---------- the tools ----------
+
+    /** Tools that only read/discover on the PC — no approval gate (mirrors the server's own read-only set). */
+    val READ_ONLY_TOOLS = setOf(
+        "nova_powers_status", "nova_powers_models", "nova_powers_list_tools",
+        "nova_powers_read_file", "nova_powers_read_window", "nova_powers_list_dir",
+        "nova_powers_glob", "nova_powers_grep", "nova_powers_parse_errors",
+        "nova_powers_doctor", "nova_powers_find_app", "nova_powers_last_run",
+        "nova_powers_web_fetch", "nova_powers_search_web", "nova_powers_research_workaround",
+        "nova_powers_list_skills", "nova_powers_load_skill", "nova_powers_diagnose_error",
+        "nova_powers_audit_code", "nova_powers_debug_note"
+    )
+
+    /**
+     * The PC-workshop approval gate for one MCP tool call: null when the
+     * call may proceed (read-only tool, the caller already carries
+     * approved=true from an explicit owner yes, or the gate allows);
+     * otherwise the refusal line the call answers with — the tool is
+     * NOT run. Consequential PC actions gate under the pcjobs cap
+     * ("PC workshop jobs") in Settings › Permissions, the same gate
+     * every other acting door in this app answers to.
+     */
+    fun approvalRefusal(serverName: String, tool: String, args: JSONObject): String? {
+        if (tool in READ_ONLY_TOOLS) return null
+        val a = argumentsOf(args) ?: JSONObject()
+        if (a.optBoolean("approved", false)) return null
+        val act = a.optString("action", "").lowercase()
+        if (tool == "nova_powers_plan" && act in setOf("", "get", "show", "list", "status")) return null
+        if (tool == "nova_powers_memory" && act in setOf("", "recap", "last", "session", "live", "current", "recall", "get", "search", "find", "notes", "list-notes", "read", "read-note", "stats", "digest", "status")) return null
+        val label = "Nova Powers (PC) wants to run $tool" + if (serverName.isNotBlank()) " on \"$serverName\"" else ""
+        return when (NovaGate.awaitApproval("pcjobs", label)) {
+            NovaGate.Verdict.ALLOW -> null
+            NovaGate.Verdict.DENY_NEVER -> "Approval refused for \"$tool\": PC workshop jobs are set to never in Settings > Permissions - nothing was run."
+            NovaGate.Verdict.DENY_STOPPED -> "Approval stopped for \"$tool\": the turn was stopped at the gate - nothing was run."
+            NovaGate.Verdict.GATE_ERROR -> "Approval gate error for \"$tool\" - nothing was run."
+            else -> "Approval declined by the owner for \"$tool\" - nothing was run."
+        }
+    }
 
     const val LIST_RESOURCES_DESC =
         "List what one of my MCP servers offers: its tools and its resources, in one answer — the way to learn a server's shape before reaching into it. The server argument names an entry on my MCP server list (Settings › Connectors › MCP servers). A server I cannot reach is named with the reason, never a silent empty."

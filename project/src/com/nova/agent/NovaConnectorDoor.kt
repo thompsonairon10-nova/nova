@@ -296,12 +296,12 @@ object ConnectorHttp {
      * its response headers land in [lastHeaders] like every
      * other call's.
      */
-    fun request(method: String, url: String, body: String?, bearer: String?, headers: Map<String, String>): Pair<Int, String> =
+    fun request(method: String, url: String, body: String?, bearer: String?, headers: Map<String, String>, timeoutMs: Int = 30_000): Pair<Int, String> =
         requestBytes(
             method, url,
             body?.toByteArray(Charsets.UTF_8),
             if (body != null) "application/json" else null,
-            bearer, headers
+            bearer, headers, timeoutMs
         )
 
     /** Response headers of the MOST RECENT call through
@@ -333,13 +333,14 @@ object ConnectorHttp {
         body: ByteArray?,
         contentType: String?,
         bearer: String?,
-        headers: Map<String, String>
+        headers: Map<String, String>,
+        timeoutMs: Int = 30_000
     ): Pair<Int, String> {
         callCountForTests++
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.requestMethod = method
         conn.connectTimeout = 30_000
-        conn.readTimeout = 30_000
+        conn.readTimeout = timeoutMs
         if (bearer != null) conn.setRequestProperty("Authorization", "Bearer $bearer")
         conn.setRequestProperty("Accept", "application/json")
         for ((k, v) in headers) conn.setRequestProperty(k, v)

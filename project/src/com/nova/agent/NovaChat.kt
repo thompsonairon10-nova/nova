@@ -8920,16 +8920,22 @@ object NovaChat {
                     tell = "I'm running the tool $tool on the MCP server $server now.",
                     doing = "Running an MCP tool"
                 )
-                val out = NovaMcp.runCallMcpToolTool(args)
-                if (out.startsWith("MCP call failed") || out.startsWith("The MCP tool") ||
-                    out.startsWith("No MCP servers") || out.startsWith("No MCP server named") ||
-                    out.startsWith("Name the") || out.startsWith("The arguments for")
-                ) {
-                    step.fail(NovaFailureTell.clip(out, 240))
+                val gateRefusal = NovaMcp.approvalRefusal(server, tool, args)
+                if (gateRefusal != null) {
+                    step.fail(NovaFailureTell.clip(gateRefusal, 240))
+                    gateRefusal
                 } else {
-                    step.done()
+                    val out = NovaMcp.runCallMcpToolTool(args)
+                    if (out.startsWith("MCP call failed") || out.startsWith("The MCP tool") ||
+                        out.startsWith("No MCP servers") || out.startsWith("No MCP server named") ||
+                        out.startsWith("Name the") || out.startsWith("The arguments for")
+                    ) {
+                        step.fail(NovaFailureTell.clip(out, 240))
+                    } else {
+                        step.done()
+                    }
+                    out
                 }
-                out
             }
             "read_resource" -> {
                 // SISTER SET Lane B (2026-11-29): one resource
