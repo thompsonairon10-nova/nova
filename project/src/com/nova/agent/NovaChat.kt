@@ -4810,6 +4810,26 @@ object NovaChat {
             }
             return
         }
+        // THE SISTER DOOR: a line starting with the word Sister addresses
+        // Nova Powers on the PC directly. Her own words never reach Nova's
+        // brain as a turn: a worker thread runs the ask on Nova-Powers PC
+        // (nova_powers_task, chat or workshop by verb) and the answer lands
+        // as her message, attributed to Sister. Bare "Sister" just names
+        // the door. Everything without the prefix stays Nova's own road.
+        val sisterRest = NovaMcp.sisterRest(trimmedText)
+        if (sisterRest != null) {
+            val act = NovaMainActivity.current
+            if (sisterRest.isEmpty()) {
+                surfaceNote("Sister (Nova Powers PC) is listening — type Sister followed by your message, like: Sister pull up hermes")
+                return
+            }
+            Thread {
+                val out = try { NovaMcp.runSisterTask(sisterRest) } catch (e: Exception) { "Sister (Nova Powers PC) could not be reached: ${e.message ?: "no answer"}" }
+                val deliver = { appendMessage("nova", "Sister (Nova Powers PC):\n$out") }
+                if (act != null) act.runOnUiThread { deliver() } else deliver()
+            }.start()
+            return
+        }
         // vc104 Scope B: "/term" — chat's door into the SAME
         // terminal the panel owns (one terminal, two doors).
         // The matcher (NovaTermTrigger, pure) is the whole

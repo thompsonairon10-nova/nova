@@ -118,3 +118,20 @@ envelope kinds (no safe generic door in the accessibility service yet).
 - `documents/`, `prep/`, `kb/`, `indexes/` — specs, handoff bundles, knowledge bases
 - `tests/`, `run-fixtures-*.sh` — host fixtures for pure seams (pairing parsers,
   transports over injected stubs, picker rules)
+
+
+## "Sister" addressing + automatic Nova-Powers use
+
+- A chat line whose first word is **Sister** routes straight to Nova-Powers on the PC
+  (`NovaMcp.sisterRest` + the door in `NovaChat`): the prefix is stripped, the rest runs
+  as `nova_powers_task` (workshop when it carries a task verb, else chat) with
+  `approved:true` (the owner's line is the instruction), and the answer lands as a
+  Sister-attributed message. Bare `Sister` names the door. Everything else stays
+  Nova's own road — she remains the assistant the owner talks to.
+- Nova uses Nova-Powers **automatically**: the `call_mcp_tool` description instructs her
+  to reach for the Nova-Powers PC workshop (full tool set, find-before-launch,
+  `install_repo`, `auto_learn`, `set_model`, `gather_phone_source` before touching her
+  own source) whenever she needs something beyond the phone — owners never name tools,
+  and she never claims inability where a Powers tool can install/learn/build it.
+  Consequential calls still pass the `pcjobs` approval gate unless already approved.
+

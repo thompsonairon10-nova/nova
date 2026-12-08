@@ -501,6 +501,57 @@ object NovaMcp {
         }
     }
 
+    /** The Sister door's server of record: the Nova-Powers PC entry. */
+    const val SISTER_SERVER: String = "Nova-Powers PC"
+
+    private val SISTER_TASK_WORDS = setOf(
+        "open", "pull", "run", "launch", "fix", "build", "install", "clone", "edit", "create", "make", "delete", "search", "find", "check", "list", "write", "download", "upload", "restart", "kill", "send", "call", "turn", "start", "bring", "show"
+    )
+
+    /**
+     * The Sister prefix: a chat line whose first word is "Sister"
+     * (case-insensitive, followed by space/comma/colon or end of line)
+     * addresses Nova Powers on the PC directly, not Nova's own brain.
+     * Returns the rest of the line ("" for a bare "Sister"), or null
+     * when the line is not Sister-addressed.
+     */
+    fun sisterRest(text: String): String? {
+        val trimmed = text.trim()
+        if (trimmed.length < 6) return null
+        if (!trimmed.substring(0, 6).equals("sister", ignoreCase = true)) return null
+        val next = trimmed.getOrNull(6) ?: return ""
+        if (next != ' ' && next != ',' && next != ':' && next != '\t') return null
+        return trimmed.substring(6).trim().trimStart(',', ':').trim()
+    }
+
+    /** workshop (do PC work) when the ask carries a task verb, else chat. Pure. */
+    fun sisterMode(rest: String): String {
+        val words = rest.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        return if (words.any { it in SISTER_TASK_WORDS }) "workshop" else "chat"
+    }
+
+    /**
+     * Run one Sister-addressed request on Nova-Powers PC and return its
+     * answer text (failures named, never empty). The owner's own
+     * "Sister ..." line IS the explicit instruction, so the call
+     * carries approved:true to the server's own gate; the pcjobs
+     * approval card still governs everything Nova initiates herself.
+     * Worker thread only (network).
+     */
+    fun runSisterTask(rest: String): String {
+        val servers = loadServers()
+        val server = findServer(servers, SISTER_SERVER)
+            ?: return "Sister (Nova Powers PC) is not set up yet - add \"Nova-Powers PC\" in Settings > Connectors > MCP servers (URL https://desktop-tsl2l30.tail90a916.ts.net/mcp with the token from the PC), then ask me again with Sister."
+        val args = JSONObject()
+            .put("server", server.name)
+            .put("tool", "nova_powers_task")
+            .put("arguments", JSONObject()
+                .put("task", rest)
+                .put("mode", sisterMode(rest))
+                .put("approved", true))
+        return runCallMcpToolTool(args)
+    }
+
     const val LIST_RESOURCES_DESC =
         "List what one of my MCP servers offers: its tools and its resources, in one answer — the way to learn a server's shape before reaching into it. The server argument names an entry on my MCP server list (Settings › Connectors › MCP servers). A server I cannot reach is named with the reason, never a silent empty."
 
@@ -508,7 +559,7 @@ object NovaMcp {
         "Read one resource from one of my MCP servers, by its URI (list_resources shows the URIs a server offers). The server argument names an entry on my MCP server list. Text comes back as text; binary comes back named by type and size, never dumped. A failed read is named with the step and the reason."
 
     const val CALL_MCP_TOOL_DESC =
-        "Run one tool on one of my MCP servers: the server argument names an entry on my MCP server list, tool names the server's own tool (list_resources shows them), and arguments carries that tool's arguments as a JSON object. The server's answer comes back as the result; a refusal or a failure is named with the step and the reason, never swallowed."
+        "Run one tool on one of my MCP servers: the server argument names an entry on my MCP server list, tool names the server's own tool (list_resources shows them), and arguments carries that tool's arguments as a JSON object. The server's answer comes back as the result; a refusal or a failure is named with the step and the reason, never swallowed. Nova-Powers PC is my full workshop: when I need anything beyond this phone (PC files/apps/repos, installs, builds, research-to-skill, fixing my own source code), I call its tools automatically on my own initiative - the owner never has to name a tool or command. Prefer its specific tools (find_app before launching, install_repo, auto_learn, set_model, gather_phone_source before editing my source); never tell the owner I cannot because the PC side lacks the capability - if a tool is missing, install or learn it through Nova-Powers first."
 
     private fun strOa(desc: String): JSONObject = NovaToolSchema.strOa(desc)
     private fun strG(): JSONObject = NovaToolSchema.strG()
