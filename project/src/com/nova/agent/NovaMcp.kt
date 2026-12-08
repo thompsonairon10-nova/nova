@@ -302,11 +302,38 @@ object NovaMcp {
             ?: throw McpFail("the $step step answered with no result in it")
     }
 
-    /** The handshake + one call, whole: initialize, the
+        /**
+     * Auto-reconnect: run [block] (the whole handshake + call) with
+     * bounded retries on McpFail — 2s, 4s, 8s, 16s backoff, then give
+     * up honestly. Covers internet drops, VPN re-keys, and PC sleep:
+     * when the road comes back, the next call succeeds on its own —
+     * no re-pairing, no restart needed anywhere.
+     */
+    private fun <T> withReconnect(server: Server, step: String, block: () -> T): T {
+        var last: McpFail? = null
+        val delays = listOf(2_000L, 4_000L, 8_000L, 16_000L)
+        for (attempt in 0..delays.size) {
+            try {
+                return block()
+            } catch (e: McpFail) {
+                last = e
+                if (attempt >= delays.size) break
+                try {
+                    Thread.sleep(delays[attempt])
+                } catch (ie: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    break
+                }
+            }
+        }
+        throw McpFail("could not reach the MCP server after reconnect retries — $step: ${last?.message ?: "no answer"}")
+    }
+
+/** The handshake + one call, whole: initialize, the
      *  initialized courtesy, then [method] with [params].
      *  Returns the call's result object. Every failure is a
      *  named [McpFail]; nothing here returns a silent empty. */
-    fun rpc(server: Server, method: String, params: JSONObject): JSONObject {
+    private fun rpcOnce(server: Server, method: String, params: JSONObject): JSONObject {
         val initParams = JSONObject()
             .put("protocolVersion", PROTOCOL_VERSION)
             .put("capabilities", JSONObject())
@@ -345,6 +372,10 @@ object NovaMcp {
         val callResp = post(server, callPayload, sessionId, afterHandshake = true)
         return unwrap(server, method, callResp)
     }
+
+    /** Every MCP call auto-reconnects (see withReconnect). */
+    fun rpc(server: Server, method: String, params: JSONObject): JSONObject =
+        withReconnect(server, method) { rpcOnce(server, method, params) }
 
     // ---------- result composition (pure) ----------
 

@@ -135,3 +135,11 @@ envelope kinds (no safe generic door in the accessibility service yet).
   and she never claims inability where a Powers tool can install/learn/build it.
   Consequential calls still pass the `pcjobs` approval gate unless already approved.
 
+
+## Automatic reconnect (internet drop → back)
+
+Every MCP call goes through `NovaMcp.withReconnect`: on failure it retries the
+whole handshake+call with 2s/4s/8s/16s backoff (honest named failure after the
+last try). Internet drops, VPN re-keys, and PC sleep/wake recover on their own —
+when the road returns, the next attempt succeeds with no re-pairing or restarts.
+
