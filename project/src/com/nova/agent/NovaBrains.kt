@@ -3697,8 +3697,48 @@ object NovaBrains {
             val liveAt = live.optString("fetchedAt", "")
             if (liveAt > asset.optString("fetchedAt", "")) {
                 if (live.has("google")) out.put("google", live.getJSONArray("google"))
-                if (live.has("openrouter")) out.put("openrouter", live.getJSONObject("openrouter"))
+                if (live.has("openrouter")) out.put("openrouter", live.opt("openrouter"))
                 out.put("fetchedAt", liveAt)
+                // vc244 §MERGE-FILLS-FLAGS (owner's order,
+                // 2026-12-07): the winning cache's rich entries
+                // were written by refreshCatalogs, whose entries
+                // before vc244 carried no supported_parameters —
+                // so the bundled asset's flags (build 151) never
+                // reached the parser on a phone holding a cache.
+                // Fill that ONE key per entry from the bundled
+                // asset's entry with the same id, wherever the
+                // cache entry lacks it and the asset entry
+                // carries it. No cache field is overwritten, no
+                // entry is added or removed, the google half is
+                // untouched, and an id the asset does not flag
+                // stays unflagged — levels are never invented.
+                try {
+                    val assetOr = asset.optJSONArray("openrouter")
+                    val flagsById = HashMap<String, JSONArray>()
+                    if (assetOr != null) {
+                        for (i in 0 until assetOr.length()) {
+                            val ae = assetOr.optJSONObject(i) ?: continue
+                            val asp = ae.optJSONArray("supported_parameters") ?: continue
+                            val aid = ae.optString("id", "")
+                            if (aid.isNotEmpty()) flagsById[aid] = asp
+                        }
+                    }
+                    fun fillFlags(arr: JSONArray?) {
+                        if (arr == null) return
+                        for (i in 0 until arr.length()) {
+                            val ce = arr.optJSONObject(i) ?: continue
+                            if (ce.has("supported_parameters")) continue
+                            val csp = flagsById[ce.optString("id", "")] ?: continue
+                            ce.put("supported_parameters", JSONArray(csp.toString()))
+                        }
+                    }
+                    when (val half = out.opt("openrouter")) {
+                        is JSONArray -> fillFlags(half)
+                        is JSONObject -> fillFlags(half.optJSONArray("models"))
+                    }
+                } catch (e: Exception) {
+                    // A flag fill failure never breaks the merge.
+                }
             }
         }
         // vc130: the Abliteration / OpenAI / Anthropic halves
