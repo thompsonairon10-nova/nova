@@ -1,0 +1,120 @@
+# Nova Phone
+
+Android app source (`com.nova.agent`) — Nova, the phone-side assistant. It ships with its
+own on-device/on-cloud brains (Settings › Providers API model picker) and connects to the
+owner's PC three ways: her own Tailscale stream link, MCP tool servers (Nova-Powers), and
+an OpenCode server pairing.
+
+## Build
+
+```bash
+./build.sh   # requires JDK + Android SDK; signing via KS_PASS / KEY_PASS env vars
+```
+
+Signing material never lives in this repo — release signing stays on the owner's PC
+(bake road). Run the fixture lanes (`run-fixtures-*.sh`) before shipping changes to
+pure-logic seams.
+
+## Connections
+
+### 1. NovaLink — PC stream link (Connection › Tailscale link)
+
+The phone's own link to the PC's Nova face (`NovaLink.kt`, `NovaLinkScan.kt`).
+
+- Pairing: scan/paste the PC's `NOVA1-` code —
+  `NOVA1-` + base64url(no-padding) JSON `{"v":1,"h":host,"p":port,"s":secret}`.
+  Default port **17655**; the code carries the port to use.
+- Check order: resolve host → raw-socket `GET /health` (needs HTTP 200 + `{"ok":true}`) →
+  WebSocket upgrade with `x-nova-secret-hash: sha256(secret)` hex → first text frame must
+  be `{"type":"hello",...}`. Connected = that held socket (presence).
+- Secret lives only in the vault (slot `pc-link`); only its SHA-256 ever leaves the phone.
+- **Frame carrying (`59c1d51`):** post-hello text frames are reassembled and delivered —
+  `phone-task` envelopes become a queued chat turn (`NovaChat.sendUserQueued`),
+  `phone-tap`/`phone-swipe` execute via the accessibility service, everything else is
+  journalled by name instead of silently dropped.
+
+Steps: Connection screen → paste NOVA1 code → **Pair with this code** → **Check now**.
+Tailscale must be installed and its VPN up on the phone.
+
+### 2. MCP servers (Settings › Connectors › MCP servers)
+
+Nova's MCP client (`NovaMcp.kt`): Streamable HTTP, JSON-RPC per call
+(`initialize` → `notifications/initialized` → call), protocol `2025-03-26`.
+
+- Each server entry: name + http(s) URL + optional bearer token (sent only as
+  `Authorization: Bearer …`). Read live from the store on every call — edits apply next call.
+- Tools for Nova: `list_resources` (tools/list + resources/list), `read_resource`,
+  `call_mcp_tool` (server + tool + arguments object/JSON text).
+- Results capped at **12,000 chars**; failures name server, step, and reason.
+- **Approval gate (`59c1d51`):** consequential tools (anything not in the read-only set)
+  pass through `NovaGate.awaitApproval("pcjobs", …)` — the **PC workshop jobs** cap in
+  Settings › Permissions — unless the call already carries `approved:true` from an
+  explicit owner yes. Denied calls never reach the server.
+- **Timeout (`59c1d51`):** MCP calls use a 120s read timeout (`MCP_TIMEOUT_MS` via
+  `ConnectorHttp` `timeoutMs`), up from the shared 30s connector default.
+
+Nova-Powers PC server: name **Nova-Powers PC**,
+URL `https://desktop-tsl2l30.tail90a916.ts.net/mcp` (Tailscale Serve → `127.0.0.1:17658`).
+It advertises itself as a tools-only backend: Nova stays the assistant and active model;
+the server's own model choices never switch hers.
+
+### 3. OpenCode link (Connection › OpenCode link)
+
+Nova sits beside a coding session on the PC's OpenCode server (`NovaOpenCodeLink.kt`,
+`NovaOpenCodeSeat.kt`): she watches it, steers it (when her switches allow), and carries
+its approvals to the owner.
+
+Pairing on the PC:
+
+```powershell
+opencode pair --url https://<pc-tailnet-name>:28443
+```
+
+- Prints `http://<origin>/auth/connect/<code>` — **single-use, 5-minute** code, in-memory only.
+- Phone: Connection → OpenCode link → paste the link → **Pair with this link**.
+- Redeem is one GET; the returned session token (30-day, stateless, derived from the PC
+  server's password) lives **only in the vault** (slot `opencode-link`). The server
+  password itself never crosses and is never asked.
+- **Origin rules:** loopback (`localhost`/`127.0.0.1`) is refused at intake by name.
+  `.ts.net` names and `100.64.0.0/10` addresses classify as **tailnet**; private
+  addresses / `.local` as LAN; anything else public as remote tunnel.
+- **Cleartext note:** redeem/read calls are plain HTTP via `HttpURLConnection`. With
+  `targetSdk 28` and no network-security config in the manifest, Android blocks cleartext —
+  use an **HTTPS origin** (e.g. Tailscale Serve in front of the OpenCode server) or
+  plain-HTTP attempts fail as “could not be reached.”
+- Pairing alone opens nothing: the **group seat** and **steering** switches are separate
+  (both default off). Seat live = paired + seat on; steering live = seat + steering on.
+- Connected is claimed only after a live check passes (`GET /api/info` identifies an
+  OpenCode server + the session list accepts the token). A 401 usually means the PC
+  signed every session out — pair again with a fresh link.
+- No shell/command/revert verbs exist in this client by design (charter §6).
+
+### Model picker (Settings › Providers API)
+
+The one model surface: a tabbed page with search, models grouped by what they do
+(Chat & code / Image / Video / Audio), price + capability badges on every row.
+Tap a row to pick (writes through `NovaBrains` slot writers); “Show all” expands past
+the 200-row window. In chat, **`/model`** opens this same picker
+(`act.show("setpage", "keys")`), even with no working model.
+
+## Recent changes
+
+**`59c1d51` — Phone: carry PC-link frames (task/tap/swipe), MCP pcjobs approval gate, 120s MCP timeout**
+
+| File | Change |
+|---|---|
+| `NovaLink.kt` | Post-hello frames reassembled and delivered (`onFrame`); `phone-task` → queued chat turn; `phone-tap`/`phone-swipe` via accessibility service; other kinds journalled |
+| `NovaMcp.kt` | `approvalRefusal()` gate (`pcjobs` cap, read-only exemption, `approved:true` honored); `MCP_TIMEOUT_MS = 120_000` |
+| `NovaChat.kt` | `call_mcp_tool` dispatch runs the gate before executing; denial fails the step with the reason |
+| `NovaConnectorDoor.kt` | `ConnectorHttp.request/requestBytes` accept `timeoutMs` (default unchanged 30s) |
+
+Still journalled-not-executed by design: `phone-type` / `phone-screenshot` / `phone-shell`
+envelope kinds (no safe generic door in the accessibility service yet).
+
+## Layout
+
+- `project/src/com/nova/agent/` — the app (Kotlin/Java, no Gradle wrapper in-tree;
+  `build.sh` drives javac/d8)
+- `documents/`, `prep/`, `kb/`, `indexes/` — specs, handoff bundles, knowledge bases
+- `tests/`, `run-fixtures-*.sh` — host fixtures for pure seams (pairing parsers,
+  transports over injected stubs, picker rules)
