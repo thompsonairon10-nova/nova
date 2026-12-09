@@ -176,6 +176,7 @@ object NovaSettingsLook {
         // card, beside the standing sliders (his explicit
         // order, 2026-12-02 05:33 EST).
         bubblesCard(act, inner, refresh)
+        editorialChatCard(act, inner, refresh)
 
         // ---------- The honest exception ----------
         val termCard = NovaScreens.v14Card(act, inner)
@@ -558,6 +559,11 @@ object NovaSettingsLook {
     )
 
     const val BUBBLES_KEY = "messageBubbles"
+    const val EDITORIAL_CHAT_KEY = "editorialChat"
+
+    fun editorialChatShown(): Boolean = try {
+        NovaStore.settings().optString(EDITORIAL_CHAT_KEY, "on") != "off"
+    } catch (e: Exception) { true }
 
     /** vc217 §FACE-PACKAGE item 4 (owner order 2026-12-02
      *  05:33 EST): message bubbles ON/OFF — his explicit
@@ -805,6 +811,21 @@ object NovaSettingsLook {
             key = HER_BUBBLES_KEY,
             journalName = "Nova's bubbles"
         )
+    }
+
+    private fun editorialChatCard(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        val card = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, card, "Editorial workspace", 15f)
+        NovaScreens.mutedText(act, card, "A slim Search, Files, Memory and PC rail beside plain-text messages. Turn it off to use your bubble choices. Send, Stop and attachments keep working.")
+        val shown = editorialChatShown()
+        optionRow(act, card, "On", "Show the workspace rail", on = shown) {
+            setSetting(EDITORIAL_CHAT_KEY, "on")
+            refresh()
+        }
+        optionRow(act, card, "Off", "Use the full-width chat", on = !shown) {
+            setSetting(EDITORIAL_CHAT_KEY, "off")
+            refresh()
+        }
     }
 
     /** One side's bubbles card (§BUBBLES-SPLIT): the
