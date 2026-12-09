@@ -8,16 +8,16 @@ import org.json.JSONObject
  * refusals, gate decisions and failures, recorded as they happen
  * and answerable in status questions. Two rings in the store:
  *  - journal: {ts, kind, stage, text} — the detailed record
- *    (the shipped journalWrite shape), newest last, cap 300.
+ *    (the shipped journalWrite shape), newest last, cap 20.
  *  - actions: {ts, text, status} — the plain action history
- *    behind Today / approvals history, cap 200.
+ *    behind Today / approvals history, cap 20.
  * Credential values are never journalled — callers pass labels,
  * never values (the gate's labels already obey this).
  */
 object NovaJournal {
 
-    private const val JOURNAL_CAP = 300
-    private const val ACTIONS_CAP = 200
+    const val JOURNAL_CAP = 20
+    const val ACTIONS_CAP = 20
 
     @Synchronized
     fun write(kind: String, stage: String, text: String) {

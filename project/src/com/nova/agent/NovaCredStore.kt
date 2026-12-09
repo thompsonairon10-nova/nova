@@ -2,6 +2,7 @@ package com.nova.agent
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 
 /**
  * NovaCredStore — the SCOPE-KEYED credential store (vc86 W4,
@@ -38,30 +39,18 @@ import org.json.JSONObject
  *               ever fills it into a card-number field).
  *
  * Population paths (honest census):
- *  (a) NovaVault's existing Google sign-in pair (googlemail /
- *      googlepass slots) counts as the entry for Google scopes —
- *      NovaAutoRun.credEntries folds it in alongside this
- *      store's entries; it is not duplicated here.
- *  (b) SAVE-ON-CHECKPOINT — the intended second path (owner
- *      fills a credential field himself at a credential
- *      checkpoint; on successful login the entry is saved under
- *      the run's scope via [saveEntry], journalled 'saved your
- *      login for <scope>') — is DOWN in this build: the value
- *      the owner types into a reserved field is masked by the
- *      accessibility collector (J8 masking in
- *      NovaAccessibilityService.collect, shared by the
- *      structured and flat reads) in every read surface Nova
- *      has, no existing bridge method returns a reserved
- *      field's value, and adding one is outside this track's
- *      fence (NovaBridge.java is not editable in vc86 and the
- *      bridge_census gate counts its methods). [saveEntry]
- *      itself is real and fixture-proven, so the capture door
- *      can be wired the moment an approved value source exists;
- *      until then this store is populated only through (a) and
- *      any future approved door. Deliberately NOT a population
- *      path: a secret pasted in chat — the pasted-secrets law
- *      (vc80) revokes those on sight; nothing here stores or
- *      uses chat-pasted secrets.
+ *  - Entries written by [saveEntry] remain encrypted in this
+ *    scoped store and feed NovaAutoRun's owner-set credential
+ *    matching.
+ *  - Agent Browser also adapts Settings › Secure credentials'
+ *    older `logins` rows through [browserLoginEntries]. Those
+ *    passwords are decrypted only in memory and can be filled
+ *    only after exact address-bar host matching and a per-use
+ *    in-chat approval. The settings array itself is not copied
+ *    or rewritten.
+ *  - Deliberately NOT a population path: a secret pasted in chat.
+ *    The pasted-secrets law revokes those on sight; nothing here
+ *    stores or uses chat-pasted secrets.
  *
  * The pure legs ([buildEntry], [parseEntry], [upsert],
  * [credEntries] with its decrypt lambda) carry no Android or
@@ -195,6 +184,54 @@ object NovaCredStore {
      *  NovaVault's bridge machinery (fail-closed per entry). */
     fun credEntries(): List<NovaAutoRun.CredEntry> =
         credEntries(rawEntries()) { token -> NovaVault.decryptValue(token) }
+
+    /** Agent Browser's saved-login candidates. Settings › Secure
+     *  credentials predates this scoped store and keeps its
+     *  encrypted rows in NovaStore's `logins` array. Adapt those
+     *  rows in memory so the browser can use them after its own
+     *  per-use chat approval; never copy plaintext into NovaStore. */
+    fun browserLoginEntries(): List<NovaAutoRun.CredEntry> {
+        val out = credEntries().toMutableList()
+        val arr = try { NovaStore.store().optJSONArray("logins") } catch (e: Exception) { null }
+            ?: return out
+        for (i in 0 until arr.length()) {
+            val row = arr.optJSONObject(i) ?: continue
+            val site = row.optString("site", "").trim()
+            val token = row.optString("pass", "")
+            val user = row.optString("user", "").trim()
+            val host = hostFromSavedLogin(row.optString("url", ""), site) ?: continue
+            if (!token.startsWith(ENC_PREFIX)) continue
+            val secret = try { NovaVault.decryptValue(token) } catch (e: Exception) { "" }
+            if (secret.isEmpty()) continue
+            out.add(
+                NovaAutoRun.CredEntry(
+                    scopeKey = host,
+                    scopeKind = SCOPE_HOST,
+                    scopeLabel = site.ifEmpty { host },
+                    kind = KIND_LOGIN,
+                    username = user,
+                    secret = secret
+                )
+            )
+        }
+        return out
+    }
+
+    private fun hostFromSavedLogin(url: String, site: String): String? {
+        val candidate = url.trim().ifEmpty { site.trim() }
+        if (candidate.isEmpty()) return null
+        return try {
+            val withScheme = if (candidate.contains("://")) candidate else "https://$candidate"
+            val host = URI(withScheme).host?.lowercase()?.trimEnd('.') ?: return null
+            if (host.isBlank() || !host.contains('.') || host.any { it.isWhitespace() }) null else host
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Parse a host only from the browser's address-bar value. */
+    internal fun hostFromBrowserAddress(value: String): String? =
+        hostFromSavedLogin(value, "")
 
     /**
      * Save (or replace) the entry for a scope. Returns false —

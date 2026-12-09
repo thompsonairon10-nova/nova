@@ -90,6 +90,12 @@ object NovaStore {
         ensureTopLevelDefaults()
         ensureSettingsDefaults()
         loaded = true
+        val logsTrimmed = trimLogRings()
+        // Enforce the current retention limits on snapshots
+        // left by older builds as soon as this account loads.
+        try { pruneSnapshots(File(dir, "snapshots")) } catch (ignored: Exception) { }
+        try { NovaAudit.pruneSegments(dir) } catch (ignored: Exception) { }
+        if (logsTrimmed) saveSoon()
         // Memory build 52: the one-time dead-weight prune
         // (duplicate step records, duplicate attachment text)
         // runs at load, flag-guarded, never throwing.
@@ -122,6 +128,10 @@ object NovaStore {
         ensureTopLevelDefaults()
         ensureSettingsDefaults()
         loaded = true
+        val logsTrimmed = trimLogRings()
+        try { pruneSnapshots(File(f.parentFile, "snapshots")) } catch (ignored: Exception) { }
+        try { NovaAudit.pruneSegments(f.parentFile) } catch (ignored: Exception) { }
+        if (logsTrimmed) saveSoon()
         // Memory build 52: the one-time prune, as in init.
         try { NovaMemoryPrune.runOnce(root) } catch (ignored: Exception) { }
         // Message-delete fix lane (2026-11-26): the identity
@@ -521,6 +531,20 @@ object NovaStore {
         }
     }
 
+    /** Existing store rings are normalized to the same newest-20
+     *  retention rule used by their writers. */
+    private fun trimLogRings(): Boolean {
+        var changed = false
+        for (key in listOf("journal", "actions", "watchdogLog", "blockerLog", "agentPermLog", "lawLog")) {
+            val arr = root.optJSONArray(key) ?: continue
+            while (arr.length() > 20) {
+                arr.remove(0)
+                changed = true
+            }
+        }
+        return changed
+    }
+
     @Synchronized
     fun settings(): JSONObject {
         val s = root.optJSONObject("settings")
@@ -557,7 +581,17 @@ object NovaStore {
 
     @Synchronized
     fun saveNow() {
-        val f = file ?: return
+        saveNowInternal()
+    }
+
+    /** The verified sibling for callers that must report whether
+     *  the current store actually reached disk. The ordinary
+     *  [saveNow] API remains best-effort for existing callers. */
+    @Synchronized
+    fun saveNowVerified(): Boolean = saveNowInternal()
+
+    private fun saveNowInternal(): Boolean {
+        val f = file ?: return false
         try {
             mergeReceiverStatuses(f)
             val body = root.toString()
@@ -566,9 +600,20 @@ object NovaStore {
                 out.write(body.toByteArray(Charsets.UTF_8))
                 out.fd.sync()
             }
-            tmp.renameTo(f)
+            try {
+                java.nio.file.Files.move(
+                    tmp.toPath(), f.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                )
+            } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
+                java.nio.file.Files.move(
+                    tmp.toPath(), f.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                )
+            }
             lastKnownMtime = f.lastModified()
-            maybeSnapshot(f.parentFile, body)
+            try { maybeSnapshot(f.parentFile, body) } catch (ignored: Exception) { }
             // vc94 (Defect 3): the write has landed — tell the
             // manifest keeper NOW, not at the next periodic
             // check, so a verified write is recorded as one.
@@ -576,6 +621,7 @@ object NovaStore {
                 onAfterSave?.invoke(f, body)
             } catch (ignored: Exception) {
             }
+            return true
         } catch (e: Exception) {
             // Never crash the face on a save failure; in-memory root
             // is intact and the next save retries. vc66 (cleanup
@@ -586,6 +632,7 @@ object NovaStore {
             try {
                 root.put("lastSaveError", e.javaClass.simpleName + ": " + (e.message ?: "") + " @" + System.currentTimeMillis())
             } catch (ignored: Exception) { }
+            return false
         }
     }
 
@@ -629,7 +676,7 @@ object NovaStore {
 
     // ---------- snapshots (the Rollback safety net) ----------
     // The shipped discipline: a snapshot on save, minute-bucketed,
-    // newest 100 kept. A snapshot is taken only when the store
+    // newest 20 kept. A snapshot is taken only when the store
     // actually changed and at most one per minute.
 
     private var lastSnapshotBody: String = ""
@@ -660,16 +707,11 @@ object NovaStore {
         }
     }
 
-    /** The snapshot family's byte budget (memory build 52,
-     *  owner order 2026-11-22 18:43 EST — the snapshot stack
-     *  was the store's dominant bloat: full-store copies, up
-     *  to 100 kept, no byte cap, ~100× the store). The house
-     *  number: NovaArchive's snapshot family and
-     *  NovaToolRecord's family both cap at 64 MB. The count
-     *  cap (100) stands beside it — count stops death by a
-     *  thousand tiny snapshots, bytes stop the fat tail. */
+    /** Rollback retention limits: keep at most 20 snapshots
+     *  and at most 64 MB total. The byte cap bounds large
+     *  snapshots; the count cap bounds many small ones. */
     const val SNAPSHOT_CAP_BYTES: Long = 64L * 1024 * 1024
-    const val SNAPSHOT_CAP_COUNT: Int = 100
+    const val SNAPSHOT_CAP_COUNT: Int = 20
 
     /** Keep the newest [SNAPSHOT_CAP_COUNT] snapshots in
      *  [snaps] AND at most [SNAPSHOT_CAP_BYTES] of them in
@@ -678,22 +720,22 @@ object NovaStore {
      *  exceeded — with a hard floor of the newest ONE: a
      *  single snapshot larger than the cap is kept, because
      *  the rollback net must never prune itself to zero.
-     *  When the byte leg bites, the prune is journalled (the
-     *  archive family's idiom) — a silent shrink of the
+     *  Any pruning is journalled — a silent shrink of the
      *  rollback net is how a missing snapshot becomes a
      *  mystery later. Every snapshot writer funnels through
      *  this one prune (maybeSnapshot, forceSnapshot), so this
      *  one edit caps the whole family. */
     // ---------- BUILD 69: Rollback PIN (owner order
     // 2026-11-24 01:54 EST) ----------
-    // A pinned save stands at the top of the Rollback list
-    // and is EXEMPT from this family's cleanup: the prune
-    // below never counts it and never deletes it. The pin
+    // A pinned save stands at the top of the Rollback list.
+    // It is preferred over unpinned saves, but the hard caps
+    // still apply so a pin cannot leave an extra file behind.
     // set lives in a sidecar BESIDE the snapshots folder
     // (snapshot-pins.json in the store dir) — never inside
     // it, where the family's enumerators would read it as a
     // save. His hand alone pins, unpins, moves and deletes;
-    // a pin exempts the automatic cleanup, never his delete.
+    // a pin protects a save while the hard retention limits
+    // allow it, never from his own delete.
 
     private fun pinsFile(dir: File): File = File(dir, "snapshot-pins.json")
 
@@ -802,44 +844,49 @@ object NovaStore {
     }
 
     private fun pruneSnapshots(snaps: File) {
-        // BUILD 69: pinned saves are outside the prune's
-        // world entirely — not counted toward either cap,
-        // never deleted by it (see the pin block above).
-        val pins = try {
-            snaps.parentFile?.let { pinnedTsIn(it) } ?: emptySet()
-        } catch (e: Exception) {
-            emptySet()
-        }
-        val files = (snaps.listFiles()?.sortedBy { it.name } ?: return).filter { f ->
-            (f.name.removeSuffix(".json").toLongOrNull() ?: 0L) !in pins
-        }
-        var totalBytes = 0L
-        for (f in files) totalBytes += f.length()
-        var remaining = files.size
-        var i = 0
-        var prunedByBytes = 0
-        while (remaining > 1 && (remaining > SNAPSHOT_CAP_COUNT || totalBytes > SNAPSHOT_CAP_BYTES)) {
-            val f = files[i]
-            val len = f.length()
-            if (totalBytes > SNAPSHOT_CAP_BYTES && remaining <= SNAPSHOT_CAP_COUNT) prunedByBytes++
-            if (f.delete()) {
-                totalBytes -= len
-                remaining--
-                val prunedTs = f.name.removeSuffix(".json").toLongOrNull()
-                if (prunedTs != null) {
-                    try {
-                        snaps.parentFile?.let { dropSaveMetaIn(it, prunedTs) }
-                    } catch (e: Exception) {
-                    }
-                }
+        val dir = snaps.parentFile
+        val pins = try { dir?.let { pinnedTsIn(it) } ?: emptySet() }
+        catch (e: Exception) { emptySet() }
+        val files = snaps.listFiles()?.filter { it.isFile && it.name.endsWith(".json") }
+            ?.sortedBy { it.name }?.toMutableList() ?: return
+        var totalBytes = files.sumOf { it.length() }
+        var removed = 0
+        var removedPinned = 0
+        while (files.size > 1 &&
+            (files.size > SNAPSHOT_CAP_COUNT || totalBytes > SNAPSHOT_CAP_BYTES)
+        ) {
+            // Delete the oldest unpinned file first. If every
+            // remaining save is pinned, the hard cap wins and
+            // the oldest pinned save is removed too.
+            val candidate = files.firstOrNull {
+                (it.name.removeSuffix(".json").toLongOrNull() ?: 0L) !in pins
+            } ?: files.first()
+            val ts = candidate.name.removeSuffix(".json").toLongOrNull()
+            val len = candidate.length()
+            if (!candidate.delete()) {
+                try {
+                    NovaJournal.write("store", "snapshot-prune-failed", "Could not delete excess rollback save ${candidate.name}; cleanup stopped.")
+                } catch (ignored: Exception) { }
+                break
             }
-            i++
+            totalBytes -= len
+            files.remove(candidate)
+            removed++
+            if (ts != null) {
+                if (ts in pins) removedPinned++
+                try {
+                    if (dir != null) {
+                        dropSaveMetaIn(dir, ts)
+                        if (ts in pins) setPinnedIn(dir, ts, false)
+                    }
+                } catch (e: Exception) { }
+            }
         }
-        if (prunedByBytes > 0) {
+        if (removed > 0) {
             try {
                 NovaJournal.write(
                     "store", "snapshot-prune",
-                    "Pruned $prunedByBytes old snapshot(s): the rollback net is capped at ${SNAPSHOT_CAP_BYTES / (1024 * 1024)} MB (memory build 52); the newest snapshots stand."
+                    "Pruned $removed old rollback save(s)${if (removedPinned > 0) ", including $removedPinned pinned" else ""}; kept at most $SNAPSHOT_CAP_COUNT saves and ${SNAPSHOT_CAP_BYTES / (1024 * 1024)} MB."
                 )
             } catch (ignored: Exception) { }
         }
@@ -849,7 +896,7 @@ object NovaStore {
      *  [dir], bypassing the minute/dedup gates of the automatic
      *  path. The filename is collision-safe: if this millisecond
      *  is already taken, the timestamp advances until free.
-     *  Prunes to the newest 100 and updates the snapshot
+     *  Prunes to the newest 20 and updates the snapshot
      *  bookkeeping to the written body. Returns the timestamp
      *  used, or -1 if the write failed. */
     private fun forceSnapshot(dir: File, body: String, why: String? = null): Long {
@@ -919,7 +966,8 @@ object NovaStore {
         val snaps = File(dir, "snapshots")
         val pins = pinnedTsIn(dir)
         val meta = saveMetaIn(dir)
-        val files = snaps.listFiles()?.sortedByDescending { it.name } ?: return emptyList()
+        val files = snaps.listFiles()?.filter { it.isFile && it.name.endsWith(".json") }
+            ?.sortedByDescending { it.name } ?: return emptyList()
         return files.map { f ->
             val ts = f.name.removeSuffix(".json").toLongOrNull() ?: 0L
             val o = JSONObject()

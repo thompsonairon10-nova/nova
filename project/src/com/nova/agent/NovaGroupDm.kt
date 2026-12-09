@@ -7,8 +7,9 @@ import java.io.File
  * 21:11 EST: "You can have direct message to anyone
  * inside group" + "And we all can talk to each other at
  * the same time as well"): DIRECT (1:1) threads INSIDE
- * the group room, for the room's own members — Nova and
- * her agents/parallels (the defined shapes, by slug).
+ * the group room, for the room's own members — Nova, her
+ * agents/parallels (the defined shapes, by slug), and
+ * enabled read-only bots (their bot speaker ids).
  * Tapping a member in the room opens its DM thread; the
  * thread belongs to the room it was opened from and
  * lives nowhere else (no share-menu door, no separate
@@ -37,16 +38,9 @@ import java.io.File
  *
  * The OpenCode member's DM is NOT here: it is
  * NovaOpenCodeDirect (the seat's session machinery),
- * opened from the same room by the same tap. The Sister
- * stands in no DM road in this build — her placement in
- * the room is named in the build's record only, no
- * machinery (his standing word: "Don't do nothing yet"
- * on the Sister side). Her bots stand in the registry,
- * not in the room's roster, and a bot's seat
- * (NovaBotSeat) is spec-and-validation machinery with no
- * message road in the shipped source — no bot DM is
- * authored here; the gap is named in the freeze report,
- * not dressed as a thread that answers.
+ * opened from the same room by the same tap. Enabled bots
+ * use the same bounded read-only worker road as group
+ * mentions; they never execute their stored code.
  */
 object NovaGroupDm {
 
@@ -76,14 +70,19 @@ object NovaGroupDm {
         synchronized(running) { running.remove(member) }
     }
 
-    /** The members whose DM this core carries: Nova and
-     *  the agent shapes. OpenCode rides its own core; the
-     *  PC and "you" are never DM members here. */
-    fun isDmMember(member: String, shapes: List<NovaSubAgents.Shape>): Boolean {
+    /** The members whose DM this core carries: Nova, agent
+     *  shapes, and enabled read-only bots. OpenCode rides its
+     *  own core; the PC and "you" are never DM members here. */
+    fun isDmMember(
+        member: String,
+        shapes: List<NovaSubAgents.Shape>,
+        botNames: Map<String, String> = emptyMap()
+    ): Boolean {
         if (member == NovaGroupChat.SPEAKER_NOVA) return true
         if (member == NovaGroupChat.SPEAKER_YOU) return false
         if (member == NovaGroupChat.SPEAKER_PC) return false
         if (member == NovaGroupChat.SPEAKER_OPENCODE) return false
+        if (botNames.keys.any { NovaGroupChat.botSpeaker(it) == member }) return true
         return shapes.any { it.slug == member && it.name != NovaGroupChat.NOVA_SEAT_NAME }
     }
 

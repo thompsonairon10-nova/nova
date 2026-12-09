@@ -18,12 +18,8 @@ import android.widget.LinearLayout
  *    not a token its owner can hand his own assistant), so
  *    this door holds NO vault slot and NO credential, and
  *    no API door is faked for it.
- *  - [doorState] is a TWO-STATE truth over live machinery —
- *    CONNECTED when the driving road is live (the app is
- *    installed AND Nova's accessibility service is on),
- *    NOT_CONNECTED otherwise. The tri-state collapses
- *    honestly: there is no KEY_SAVED for a credential that
- *    does not exist.
+ *  - No TikTok driver is shipped. App presence and the
+ *    accessibility toggle do not count as a connection.
  *  - App presence resolves through the bridge's NOTFOUND
  *    presence check on the canonical package id
  *    (com.zhiliaoapp.musically; the regional build
@@ -37,13 +33,13 @@ object NovaSettingsTikTok {
 
     // ---------- the two-state truth (pure seam, fixture-pinned) ----------
 
-    fun doorState(appInstalled: Boolean, accessibilityOn: Boolean): String =
-        if (appInstalled && accessibilityOn) "CONNECTED" else "NOT_CONNECTED"
+    @Suppress("UNUSED_PARAMETER")
+    fun doorState(appInstalled: Boolean, accessibilityOn: Boolean): String = "NOT_CONNECTED"
 
+    @Suppress("UNUSED_PARAMETER")
     fun statusLine(appInstalled: Boolean, accessibilityOn: Boolean): String = when {
-        appInstalled && accessibilityOn -> "Connected — Nova drives TikTok in its own app"
         !appInstalled -> "Not connected — TikTok is not installed"
-        else -> "Not connected — accessibility is off; the setup card turns it on"
+        else -> "Not connected — this build has no TikTok driver; app installation and accessibility alone do not connect it"
     }
 
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
@@ -81,7 +77,7 @@ object NovaSettingsTikTok {
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
-            "One door: TikTok — driven in its own app on this phone. TikTok offers no honest owner-token API road for a personal account, so there is no credential to save here and none is asked for: Nova works TikTok the way she works Instagram — on screen, in the app itself, where what is visible is what she can read and do. Foreground only, visible only; a login wall is a stop, never something she works around."
+            "TikTok has no connected driver in this build. Installing TikTok or enabling accessibility does not give Nova a working TikTok action route; this page will stay Not connected until one is implemented."
         )
         NovaScreens.section(act, inner, "Status")
         NovaScreens.bodyText(act, inner, statusText())
@@ -99,11 +95,11 @@ object NovaSettingsTikTok {
     val CARD_SPEC: CardSpec = CardSpec(
         connectorId = "tiktok",
         title = "TikTok",
-        subtitle = "His TikTok, driven in its own app on this phone",
+        subtitle = "No TikTok driver is available in this build",
         steps = listOf(
             "TikTok installed on this phone",
-            "Nova's accessibility on — her hands in the app",
-            "Nova drives TikTok on screen"
+            "A TikTok driver is not shipped",
+            "No connection is available"
         ),
         doorState = { doorState() },
         statusText = { statusText() },

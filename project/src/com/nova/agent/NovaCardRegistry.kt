@@ -1,8 +1,13 @@
 package com.nova.agent
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.widget.EditText
@@ -84,6 +89,171 @@ object NovaCardMotion {
     const val GLIDE_DURATION_MS = NovaMotion.GLIDE_DURATION_MS
     const val FADE_DURATION_MS = NovaMotion.FADE_DURATION_MS
 
+    data class Skin(val label: String, val accent: Int)
+
+    /** Distinct MotionSites-inspired visual identity for each
+     *  real card family. The palette changes presentation only;
+     *  card payloads and their action doors stay untouched. */
+    fun skinFor(kind: String): Skin = when (kind) {
+        "decision" -> Skin("CHOICE", NovaTheme.cardAccent("decision"))
+        "day", "calendar" -> Skin("TODAY", NovaTheme.cardAccent("day"))
+        "list", "research" -> Skin("SOURCES", NovaTheme.cardAccent("list"))
+        "preview", "artifact" -> Skin("PREVIEW", NovaTheme.cardAccent("preview"))
+        "live" -> Skin("LIVE CONTROL", NovaTheme.cardAccent("live"))
+        "schedule", "job" -> Skin("SCHEDULE", NovaTheme.cardAccent("schedule"))
+        "secure", "security" -> Skin("PRIVATE", NovaTheme.cardAccent("secure"))
+        "approval", "device-proof" -> Skin("REVIEW", NovaTheme.cardAccent("approval"))
+        "map" -> Skin("PLACES", NovaTheme.cardAccent("map"))
+        "product" -> Skin("SHOPPING", NovaTheme.cardAccent("product"))
+        "flight-hotel" -> Skin("TRAVEL", NovaTheme.cardAccent("flight-hotel"))
+        "mail" -> Skin("MAIL", NovaTheme.cardAccent("mail"))
+        "book" -> Skin("CONTACT", NovaTheme.cardAccent("book"))
+        "book-flow" -> Skin("WORKFLOW", NovaTheme.cardAccent("book-flow"))
+        "connector" -> Skin("CONNECTION", NovaTheme.cardAccent("connector"))
+        "install" -> Skin("INSTALL", NovaTheme.cardAccent("install"))
+        "preference" -> Skin("PREFERENCE", NovaTheme.cardAccent("preference"))
+        "size" -> Skin("MODEL", NovaTheme.cardAccent("size"))
+        else -> Skin("NOVA CARD", NovaTheme.cardAccent("unknown"))
+    }
+
+    // ---------- build 155: the gallery card look ----------
+    // Owner order 2026-12-09 ("Build this card look into
+    // Nova's app"): the approved gallery chrome — dark
+    // liquid-glass body, family accent rim + lit left edge,
+    // icon tile, family state pill, and the card's own
+    // content seated in ONE inner block — carried into the
+    // app's real cards through this one shared skin.
+    // PRESENTATION ONLY: payloads, texts, options, taps and
+    // wiring are exactly as they were; the entrance spring
+    // and its pinned constants stand untouched below.
+
+    /** Channel-wise colour mix: [f] of the way from [a] to [b]. */
+    private fun mix(a: Int, b: Int, f: Float): Int {
+        fun ch(x: Int, y: Int): Int = (x + (y - x) * f).toInt().coerceIn(0, 255)
+        return Color.rgb(
+            ch(Color.red(a), Color.red(b)),
+            ch(Color.green(a), Color.green(b)),
+            ch(Color.blue(a), Color.blue(b))
+        )
+    }
+
+    /** The liquid-glass card body: a soft top-to-bottom
+     *  gradient in the theme's own card grounds, breathed
+     *  toward the family accent at the top, a lit accent rim,
+     *  and the family's lit left edge over it. */
+    fun galleryCard(act: NovaMainActivity, accent: Int): Drawable {
+        val base = NovaTheme.card()
+        val body = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(mix(base, accent, 0.16f), base, NovaTheme.surfaceAlt())
+        )
+        body.cornerRadius = NovaUi.dp(act, 20).toFloat()
+        body.setStroke(NovaUi.dp(act, 1), mix(base, accent, 0.55f))
+        val edge = GradientDrawable()
+        edge.setColor(accent)
+        edge.cornerRadius = NovaUi.dp(act, 2).toFloat()
+        val layers = LayerDrawable(arrayOf(body, edge))
+        layers.setLayerGravity(1, Gravity.LEFT or Gravity.FILL_VERTICAL)
+        layers.setLayerWidth(1, NovaUi.dp(act, 4))
+        layers.setLayerInsetTop(1, NovaUi.dp(act, 14))
+        layers.setLayerInsetBottom(1, NovaUi.dp(act, 14))
+        return layers
+    }
+
+    /** The inner content block's ground: one step deeper
+     *  than the card body in dark, the alt surface in light. */
+    private fun innerGround(act: NovaMainActivity): Drawable {
+        val fill = if (NovaTheme.dark) {
+            mix(NovaTheme.card(), Color.BLACK, 0.22f)
+        } else {
+            NovaTheme.surfaceAlt()
+        }
+        return NovaUi.rounded(fill, 14, act, NovaTheme.hairline())
+    }
+
+    /** Apply the card's gallery skin — glass body, icon tile,
+     *  family state pill, inner content block and the standing
+     *  entrance motion — to any existing card view without
+     *  changing its payload, texts, or click handlers. The
+     *  card's own children move, in order and with their
+     *  layout params, into the inner block; nothing is added
+     *  to or removed from the card's content. */
+    fun applySkin(act: NovaMainActivity, kind: String, view: View): View {
+        val skin = skinFor(kind)
+        val root = view as? LinearLayout ?: LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(view, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.background = galleryCard(act, skin.accent)
+        root.setPadding(
+            NovaUi.dp(act, 12), NovaUi.dp(act, 12),
+            NovaUi.dp(act, 12), NovaUi.dp(act, 12)
+        )
+        // Header: icon tile (the family's monogram in a lit
+        // tile) left, the family label as a state pill right.
+        val header = LinearLayout(act)
+        header.orientation = LinearLayout.HORIZONTAL
+        header.gravity = Gravity.CENTER_VERTICAL
+        val base = NovaTheme.card()
+        val tile = NovaUi.text(act, skin.label.substring(0, 1), 13f, skin.accent, bold = true)
+        tile.gravity = Gravity.CENTER
+        tile.background = NovaUi.rounded(
+            mix(base, skin.accent, 0.18f), 10, act, mix(base, skin.accent, 0.45f)
+        )
+        val tileLp = LinearLayout.LayoutParams(NovaUi.dp(act, 30), NovaUi.dp(act, 30))
+        tileLp.rightMargin = NovaUi.dp(act, 9)
+        header.addView(tile, tileLp)
+        header.addView(
+            View(act),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        val pill = NovaUi.text(act, skin.label, 9.5f, skin.accent, bold = true)
+        pill.letterSpacing = 0.12f
+        pill.setPadding(
+            NovaUi.dp(act, 10), NovaUi.dp(act, 4),
+            NovaUi.dp(act, 10), NovaUi.dp(act, 4)
+        )
+        pill.background = NovaUi.rounded(
+            mix(base, skin.accent, 0.16f), 999, act, mix(base, skin.accent, 0.40f)
+        )
+        header.addView(pill)
+        val headerLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        headerLp.bottomMargin = NovaUi.dp(act, 8)
+        // The card's own content, seated in the inner block.
+        if (root.childCount > 0) {
+            val inner = LinearLayout(act)
+            inner.orientation = LinearLayout.VERTICAL
+            inner.background = innerGround(act)
+            inner.setPadding(
+                NovaUi.dp(act, 10), NovaUi.dp(act, 10),
+                NovaUi.dp(act, 10), NovaUi.dp(act, 10)
+            )
+            while (root.childCount > 0) {
+                val child = root.getChildAt(0)
+                root.removeViewAt(0)
+                inner.addView(child)
+            }
+            root.addView(header, headerLp)
+            root.addView(
+                inner,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        } else {
+            root.addView(header, headerLp)
+        }
+        applyEntrance(root)
+        return root
+    }
+
     /** The spring entrance every card root takes. */
     fun applyEntrance(v: View) {
         v.scaleX = ENTER_SCALE_FROM
@@ -134,6 +304,29 @@ object NovaCardRegistry {
         }
         return out
     }
+
+    /** Build the unified decision-card rider from options
+     *  already parsed out of a real assistant message. The
+     *  caller stores it beside the message's stable id so the
+     *  renderer's tap answers that same message. */
+    fun decisionRider(question: String, options: List<String>): JSONObject? {
+        val clean = options.map { it.trim() }.filter { it.isNotEmpty() }
+        if (clean.size < 2) return null
+        return JSONObject()
+            .put("kind", "decision")
+            .put(
+                "payload",
+                JSONObject()
+                    .put("question", question.trim().ifEmpty { "Your call" })
+                    .put("options", JSONArray(clean))
+            )
+    }
+
+    /** True when this message's options are rendered by the
+     *  unified decision card; older stored messages continue
+     *  through the legacy options row. */
+    fun ownsDecisionRider(message: JSONObject): Boolean =
+        message.optJSONObject("card")?.optString("kind", "") == "decision"
 
     /** Which answer road a decision tap takes: the
      *  [[options:]] road when the card rides a host message,
@@ -388,8 +581,7 @@ object NovaCardRegistry {
             "flight-hotel" -> flightCard(act, payload)
             else -> return null
         }
-        NovaCardMotion.applyEntrance(view)
-        return view
+        return NovaCardMotion.applySkin(act, kind, view)
     }
 
     // ---------- shared card furniture (the NovaCards idiom) ----------

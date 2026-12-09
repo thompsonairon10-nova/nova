@@ -637,6 +637,11 @@ object NovaAutoRun {
             NovaJournal.write("automation", "run-stop", "Chat stop fanned out to $n unsettled automation run(s) — each halts at its next action boundary")
             changed()
         }
+        // vc235 §LIVE-DISPLAY: the chat STOP also ends a
+        // standing live-display session — capture never
+        // outlives the stopped work it was watching, and
+        // no session is left running behind a stopped job.
+        try { NovaLiveDisplay.stopFromChatStop() } catch (e: Exception) { }
         return n
     }
 
@@ -1601,6 +1606,56 @@ object NovaAutoRun {
         return null
     }
 
+    /** Agent Browser login path: use exactly one encrypted,
+     *  host/package-matched saved login only after an explicit
+     *  in-chat approval. Payment entries and inbox codes are
+     *  deliberately outside this browser-login path. */
+    internal fun attemptBrowserSavedLogin(
+        run: Run,
+        hands: Hands,
+        fields: List<FieldLine>,
+        flat: String,
+        exactHost: String,
+        approveUse: (scopeLabel: String) -> Boolean
+    ): Boolean {
+        if (run.origin != "browser_job") return false
+        val loginField = fields.firstOrNull { it.editable && it.reserved == "password" }
+        val username = usernameField(fields)
+        if (loginField == null && (username == null ||
+                !(flat.contains("sign in", ignoreCase = true) || flat.contains("log in", ignoreCase = true)))) return false
+        if (exactHost.isBlank()) return false
+        val matches = NovaCredStore.browserLoginEntries().filter {
+            it.kind == NovaCredStore.KIND_LOGIN &&
+                it.scopeKind == NovaCredStore.SCOPE_HOST &&
+                it.scopeKey.equals(exactHost, ignoreCase = true)
+        }
+        if (matches.size != 1) return false
+        val entry = matches.single()
+        if (!approveUse(entry.scopeLabel)) return false
+        if (loginField != null) {
+            val filled = hands.fillCredential(loginField.label.ifBlank { loginField.hint }, entry.secret)
+            if (!filled.startsWith("OK-SCOPED") && !filled.startsWith("OK:")) return false
+        }
+        if (entry.username.isNotEmpty() && username != null) {
+            val usernameFilled = hands.fillCredential(username.label.ifBlank { username.hint }, entry.username)
+            if (!usernameFilled.startsWith("OK-SCOPED") && !usernameFilled.startsWith("OK:")) {
+                NovaJournal.write("automation", "credential-fill", "Browser job ${run.id}: saved username for ${entry.scopeLabel} could not be confirmed; the username field was left for the owner")
+                if (loginField == null) return false
+            }
+        }
+        NovaJournal.write("automation", "credential-fill", "Browser job ${run.id}: saved login used for ${entry.scopeLabel}")
+        NovaJournal.logAction("Used a saved login for ${entry.scopeLabel} in Agent Browser", "done")
+        val step = try {
+            NovaSteps.emitTool("tool", "shield", "Use saved login for ${entry.scopeLabel}",
+                detail = "Used the encrypted login saved for this exact site; values were not shown or logged",
+                tell = "I'm using the login you approved from Secure credentials for ${entry.scopeLabel}.",
+                doing = "Signing in for ${entry.scopeLabel}")
+        } catch (e: Exception) { null }
+        try { step?.done("Filled — checking the page") } catch (ignored: Exception) {}
+        changed()
+        return true
+    }
+
     // ------------------------------------------------------------------
     // Device seam (vc60 G18) — the batch/scope path's hands
     // ------------------------------------------------------------------
@@ -2100,6 +2155,26 @@ object NovaAutoRun {
         return JSONObject().put("status", status).put("run", run.toJson())
     }
 
+    /** vc235 (build 143) §LIVE-DISPLAY: park while the
+     *  owner holds the phone (the live display's Take
+     *  over). True when the caller may proceed — the
+     *  block lifted (Return's fresh-read window counts:
+     *  the caller's own structured read completes the
+     *  hand-back), false when the run's stop or the
+     *  account switch landed during the park. Polls in
+     *  slices so both fences are re-read while parked;
+     *  the releases are the owner's Return, Stop
+     *  sharing, a revoke, or the run's own stop — a
+     *  parked run is a designed state, never a hang. */
+    private fun parkForTakeover(run: Run): Boolean {
+        while (true) {
+            if (!NovaLiveDisplay.automationBlocked()) return true
+            if (NovaLiveDisplay.awaitingFreshRead()) return true
+            if (isRunStale(run) || run.isStopRequested()) return false
+            try { Thread.sleep(200) } catch (e: InterruptedException) { return false }
+        }
+    }
+
     // ------------------------------------------------------------------
     // Action execution with differential accessibility (INV-340)
     // ------------------------------------------------------------------
@@ -2142,10 +2217,27 @@ object NovaAutoRun {
                 detail = "run stopped — stopped by you (chat stop)"
             }
         }
+        // vc235 (build 143) §LIVE-DISPLAY: the owner's
+        // takeover parks the run at this same fence seat —
+        // while he holds the phone, nothing is gated, read
+        // for action, or invoked for this run. The park
+        // polls the run's own stop/stale fences, so a stop
+        // landing during takeover ends the park in the
+        // stopped shape above, never in a hang.
+        if (!parkForTakeover(run)) {
+            return ActionRecord(action.tool, action.label).apply {
+                outcome = "REFUSED"
+                detail = "run stopped — stopped by you (chat stop)"
+            }
+        }
         val rec = ActionRecord(action.tool, action.label)
         run.actions.add(rec)
         val step = try {
-            NovaSteps.emitTool("tool", iconFor(action.tool), stepTitleFor(action), detail = "Running on your phone", tell = tellFor(action), doing = doingFor(action))
+            // vc238 §DEEP-PARTS (build 146): the action's own
+            // label — the element text or app the action
+            // names — rides as the step's target, so the
+            // record names what the action acted on.
+            NovaSteps.emitTool("tool", iconFor(action.tool), stepTitleFor(action), target = action.label, detail = "Running on your phone", tell = tellFor(action), doing = doingFor(action))
         } catch (e: Exception) { null }
         changed()
         // AGENT PERMISSIONS (the owner's build, 2026-11-25):
@@ -2226,6 +2318,25 @@ object NovaAutoRun {
             return rec
         }
         val before = hands.structured()
+        // vc235 §LIVE-DISPLAY hand-back: when this action
+        // is the first after the owner's Return to Nova,
+        // the structured read above IS the fresh read the
+        // hand-back stands on — noted here, before the
+        // invoke, so the invoke is the first action taken
+        // off the current screen, never a replayed blind
+        // sequence. An unreadable screen completes no
+        // hand-back: the action refuses and her hands
+        // stay paused.
+        if (NovaLiveDisplay.awaitingFreshRead()) {
+            if (before == null) {
+                rec.outcome = "REFUSED"
+                rec.detail = "hand-back paused — the screen could not be re-read after you handed control back, so nothing ran"
+                try { step?.fail(rec.detail) } catch (ignored: Exception) {}
+                changed()
+                return rec
+            }
+            NovaLiveDisplay.noteFreshRead()
+        }
         val result = hands.invoke(action)
         // Switch fence, post-invoke: an action already in flight
         // at the switch instant completes on the device (it ran
@@ -2741,7 +2852,7 @@ object NovaAutoRun {
      */
     @Volatile var videoReader: ((JSONObject) -> JSONObject)? = null
 
-    private val YT_ID = Regex("""(?:youtube\.com/(?:watch\?[^#]*v=|shorts/|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,})""")
+    private val YT_ID = Regex("""(?:youtube\.com/(?:watch\?[^#]*v=|shorts/|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})(?=[&#?/]|$)""")
 
     /** Normalise a video reference (URL or bare id) into the read
      *  request the existing machinery consumes: the YouTube
@@ -2750,7 +2861,7 @@ object NovaAutoRun {
     fun videoReadRequest(ref: String): JSONObject {
         val raw = ref.trim()
         val id = YT_ID.find(raw)?.groupValues?.get(1)
-            ?: if (raw.matches(Regex("[A-Za-z0-9_-]{6,}")) && !raw.contains(" ") && !raw.contains("/")) raw else ""
+            ?: if (raw.matches(Regex("[A-Za-z0-9_-]{11}"))) raw else ""
         return JSONObject()
             .put("kind", "video")
             .put("ref", raw)

@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -24,6 +26,7 @@ import java.text.SimpleDateFormat
 import java.util.Base64
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 /**
  * NovaLink — vc102 (v15.5.15): the phone half of the one
@@ -342,6 +345,8 @@ object NovaLink {
      *  the proof. */
     data class WsResult(val ok: Boolean, val hello: String, val refusal: String)
 
+    data class JobSendResult(val ok: Boolean, val jobId: String, val reason: String)
+
     /**
      * A hand-rolled RFC 6455 WebSocket client over a raw
      * Socket — pure JVM, no Android, no library. The upgrade
@@ -352,15 +357,13 @@ object NovaLink {
      * capped at 2 MB (the bridge protocol's own cap).
      *
      * After a successful [connect] the session is HELD OPEN:
-     * a watcher thread keeps reading (answering pings,
-     * discarding later frames — carrying them is a later
-     * build), and a drop (EOF / error / close frame) is
-     * reported once through [onDropped]. Presence is this
-     * held socket; there is no separate heartbeat.
+     * the watcher answers pings and carries authenticated task,
+     * progress, and result frames for Nova Powers.
      */
     class LinkSession {
 
         @Volatile var onDropped: ((String) -> Unit)? = null
+        @Volatile var onTextFrame: ((String) -> Unit)? = null
 
         /** Post-hello text frames from the PC (envelope jobs), when wired. */
         @Volatile var onFrame: ((String) -> Unit)? = null
@@ -384,6 +387,17 @@ object NovaLink {
         private val random = SecureRandom()
 
         fun isOpen(): Boolean = openFlag
+
+        fun sendTextFrame(text: String): String? {
+            if (!openFlag || !greeted) return "The authenticated PC link is not connected."
+            val payload = text.toByteArray(Charsets.UTF_8)
+            if (payload.size > MAX_FRAME_BYTES) return "The request is larger than Nova's 2 MB link limit."
+            return try {
+                if (sendFrame(0x1, payload)) null else "The PC link closed before the request could be sent."
+            } catch (e: Exception) {
+                "The request was not sent: ${e.message ?: e.javaClass.simpleName}."
+            }
+        }
 
         private data class Frame(val fin: Boolean, val opcode: Int, val payload: ByteArray)
 
@@ -559,8 +573,8 @@ object NovaLink {
         /** Send one masked client frame (RFC 6455: clients
          *  MUST mask). Synchronized — the watcher (pongs) and
          *  close() can race. */
-        private fun sendFrame(opcode: Int, payload: ByteArray) {
-            val out = output ?: return
+        private fun sendFrame(opcode: Int, payload: ByteArray): Boolean {
+            val out = output ?: return false
             synchronized(sendLock) {
                 val mask = ByteArray(4)
                 random.nextBytes(mask)
@@ -590,11 +604,11 @@ object NovaLink {
                 out.write(masked)
                 out.flush()
             }
+            return true
         }
 
-        /** The held-session watcher: answers pings, discards
-         *  later frames (carrying them is a later build), and
-         *  reports a drop exactly once. */
+        /** The held-session watcher carries server text frames
+         *  and reports a drop exactly once. */
         private fun startWatcher(inp: BufferedInputStream) {
             val t = Thread {
                 var reason = "the PC closed the connection."
@@ -620,6 +634,7 @@ object NovaLink {
                                     } else if (frame.fin) {
                                         val text = String(fragments.toByteArray(), Charsets.UTF_8)
                                         fragments.reset(); fragOpcode = -1
+                                        onTextFrame?.invoke(text)
                                         try { onFrame?.invoke(text) } catch (ignored: Exception) { }
                                     }
                                 }
@@ -665,6 +680,195 @@ object NovaLink {
     // ---------- Android-side state (NovaStore + NovaVault) ----------
 
     @Volatile private var heldSession: LinkSession? = null
+    private const val PENDING_POWER_JOBS_KEY = "linkPendingPowerJobs"
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val pendingPowerJobsLock = Any()
+    private val pendingPowerJobs = LinkedHashMap<String, String>()
+    private var pendingPowerJobsLoaded = false
+    private val seenPowerSteps = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private fun loadPendingPowerJobsLocked() {
+        if (pendingPowerJobsLoaded) return
+        if (!NovaStore.isLoaded()) throw IllegalStateException("Nova's chat store is not ready.")
+        val saved = NovaStore.settings().optJSONObject(PENDING_POWER_JOBS_KEY)
+        if (saved != null) {
+            val keys = saved.keys()
+            while (keys.hasNext()) {
+                val jobId = keys.next()
+                val chatId = saved.optString(jobId, "")
+                if (jobId.isNotBlank() && chatId.isNotBlank()) pendingPowerJobs[jobId] = chatId
+            }
+        }
+        pendingPowerJobsLoaded = true
+    }
+
+    private fun savePendingPowerJobsLocked() {
+        val saved = JSONObject()
+        for ((jobId, chatId) in pendingPowerJobs) saved.put(jobId, chatId)
+        NovaStore.settings().put(PENDING_POWER_JOBS_KEY, saved)
+        NovaStore.saveNow()
+    }
+
+    private fun pendingPowerChatId(jobId: String): String? {
+        if (jobId.isBlank()) return null
+        return try {
+            synchronized(pendingPowerJobsLock) {
+                loadPendingPowerJobsLocked()
+                pendingPowerJobs[jobId]
+            }
+        } catch (e: Exception) {
+            NovaJournal.logAction("Nova Powers delivery state could not be read: ${e.message ?: e.javaClass.simpleName}", "failed")
+            null
+        }
+    }
+
+    private fun rememberPendingPowerJob(jobId: String, chatId: String): String? {
+        return try {
+            synchronized(pendingPowerJobsLock) {
+                loadPendingPowerJobsLocked()
+                if (pendingPowerJobs.size >= 100) {
+                    throw IllegalStateException("There are already 100 PC requests awaiting results.")
+                }
+                pendingPowerJobs[jobId] = chatId
+                try {
+                    savePendingPowerJobsLocked()
+                } catch (e: Exception) {
+                    pendingPowerJobs.remove(jobId)
+                    throw e
+                }
+            }
+            null
+        } catch (e: Exception) {
+            "Nova could not save the pending request before sending it: ${e.message ?: e.javaClass.simpleName}."
+        }
+    }
+
+    private fun forgetPendingPowerJob(jobId: String): Boolean {
+        synchronized(pendingPowerJobsLock) {
+            loadPendingPowerJobsLocked()
+            val oldChatId = pendingPowerJobs.remove(jobId) ?: return false
+            try {
+                savePendingPowerJobsLocked()
+            } catch (e: Exception) {
+                pendingPowerJobs[jobId] = oldChatId
+                throw e
+            }
+            return true
+        }
+    }
+
+    fun sendPcJob(text: String, chatId: String, done: (JobSendResult) -> Unit) {
+        val thread = Thread {
+            val result = sendPcJobNow(text, chatId)
+            mainHandler.post { done(result) }
+        }
+        thread.name = "nova-powers-send"
+        thread.start()
+    }
+
+    private fun sendPcJobNow(text: String, chatId: String): JobSendResult {
+        val request = text.trim()
+        if (request.isEmpty()) return JobSendResult(false, "", "The request is empty.")
+        if (!NovaStore.isLoaded()) return JobSendResult(false, "", "Nova's chat store is not ready.")
+        val session = heldSession
+        if (session == null || !session.isOpen() || !session.greeted) {
+            return JobSendResult(false, "", "Nova is paired, but the authenticated PC link is not connected. Open Settings › Link and connect first.")
+        }
+
+        val jobId = "phone-${UUID.randomUUID().toString().replace("-", "")}"
+        val saveError = rememberPendingPowerJob(jobId, chatId)
+        if (saveError != null) return JobSendResult(false, jobId, saveError)
+
+        val frame = JSONObject()
+            .put("type", "envelope")
+            .put(
+                "job", JSONObject()
+                    .put("id", jobId)
+                    .put("text", request)
+                    .put("road", "tunnel")
+            )
+        val sendError = session.sendTextFrame(frame.toString())
+        if (sendError != null) {
+            try {
+                forgetPendingPowerJob(jobId)
+            } catch (e: Exception) {
+                NovaJournal.logAction("Unsent Nova Powers request $jobId could not be cleared: ${e.message ?: e.javaClass.simpleName}", "failed")
+            }
+            return JobSendResult(false, jobId, sendError)
+        }
+        return JobSendResult(true, jobId, "")
+    }
+
+    private fun onHeldSessionText(session: LinkSession, raw: String) {
+        val frame = try {
+            JSONObject(raw)
+        } catch (e: Exception) {
+            throw IOException("The PC sent a message Nova could not read.")
+        }
+        if (heldSession != null && heldSession !== session) return
+
+        val type = frame.optString("type", "")
+        val jobId = frame.optString("jobId", "").ifEmpty { frame.optString("id", "") }
+        when (type) {
+            "ack" -> {
+                // Transport acknowledgement is internal state, not chat content.
+            }
+            "nack" -> {
+                val chatId = pendingPowerChatId(jobId) ?: return
+                mainHandler.post {
+                    try {
+                        if (forgetPendingPowerJob(jobId)) {
+                            val reason = frame.optString("error", "The PC rejected the request.")
+                            NovaChat.appendMessage("note", "Nova Powers could not accept the request: $reason", null, chatId)
+                        }
+                    } catch (e: Exception) {
+                        NovaJournal.logAction("Rejected Nova Powers request $jobId could not be recorded: ${e.message ?: e.javaClass.simpleName}", "failed")
+                    }
+                }
+            }
+            "step" -> {
+                if (pendingPowerChatId(jobId) == null) return
+                val text = frame.optString("text", "").trim()
+                val kind = frame.optString("kind", "step")
+                val key = "$jobId|$kind|$text"
+                if (text.isNotEmpty() && seenPowerSteps.add(key)) {
+                    mainHandler.post {
+                        if (pendingPowerChatId(jobId) != null) {
+                            NovaSteps.emitRemote(frame)
+                        }
+                    }
+                }
+            }
+            "result" -> {
+                val chatId = pendingPowerChatId(jobId)
+                if (chatId == null) {
+                    if (jobId.startsWith("phone-") && NovaChat.hasPcJobResult(jobId)) {
+                        val ackError = session.sendTextFrame(JSONObject().put("type", "result-ack").put("id", jobId).toString())
+                        if (ackError != null) NovaJournal.logAction("Duplicate Nova Powers result $jobId could not be acknowledged: $ackError", "failed")
+                    }
+                    return
+                }
+                mainHandler.post {
+                    try {
+                        NovaChat.surfaceResult(frame, frame.optString("road", "tunnel"), chatId)
+                        NovaStore.saveNow()
+                        forgetPendingPowerJob(jobId)
+                        val ackError = session.sendTextFrame(JSONObject().put("type", "result-ack").put("id", jobId).toString())
+                        if (ackError != null) NovaJournal.logAction("Nova Powers result $jobId could not be acknowledged: $ackError", "failed")
+                        seenPowerSteps.removeIf { it.startsWith("$jobId|") }
+                    } catch (e: Exception) {
+                        NovaJournal.logAction("Nova Powers result $jobId could not be saved: ${e.message ?: e.javaClass.simpleName}", "failed")
+                        NovaChat.appendMessage(
+                            "note",
+                            "Nova Powers replied, but Nova could not save the result: ${e.message ?: e.javaClass.simpleName}",
+                            null,
+                            chatId
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     /** Paired means the pairing flag is set — it is only ever
      *  set by [pairFromCode], after the secret has landed in
@@ -800,7 +1004,7 @@ object NovaLink {
         val host = endpointHost()
         val port = endpointPort()
         val lead = when (doorState()) {
-            "CONNECTED" -> "Connected — the PC at $host:$port accepted Nova's proof and greeted her."
+            "CONNECTED" -> "Connected — ordinary text messages go to Nova Powers on $host:$port, and replies return to this phone chat while the link stays open."
             "PAIRED" -> "Paired with $host:$port — not connected right now."
             else -> "Not paired — scan the PC's pairing code to pair."
         }
@@ -975,6 +1179,9 @@ object NovaLink {
             return
         }
         val session = LinkSession()
+        session.onTextFrame = { text -> onHeldSessionText(session, text) }
+        session.onFrame = { frame -> onLinkFrame(appCtx, frame) }
+        session.onDropped = { reason -> onHeldSessionDropped(session, reason) }
         val ws = session.connect(host, port, secretHashHex(secret), CHECK_TIMEOUT_MS)
         if (!ws.ok) {
             val result = ws.refusal.ifEmpty { "The PC at $host:$port did not open the connection." }
@@ -985,8 +1192,6 @@ object NovaLink {
         // Hello received: hold the session (presence).
         val old = heldSession
         heldSession = session
-        session.onDropped = { reason -> onHeldSessionDropped(session, reason) }
-        session.onFrame = { frame -> onLinkFrame(appCtx, frame) }
         old?.close()
         val result = "Connected — the PC at $host:$port accepted Nova's proof and greeted her."
         recordOutcome(true, result, true)

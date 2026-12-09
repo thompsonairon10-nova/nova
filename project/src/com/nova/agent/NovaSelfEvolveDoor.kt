@@ -33,13 +33,12 @@ import java.util.Locale
  *    desk's own checks, REPORT in her own words (a pipeline
  *    output standing in its own file), deliver. A stage that
  *    cannot stand halts the pipeline by name.
- *  - build: her self-build road — she stages the run's
- *    resulting tree in her Linux and runs the full compile on
- *    the shared toolchain (Lane C's payload kit, resolved
- *    through the kit's own env contract), producing a real
- *    UNSIGNED package herself, bound into the crossing by its
- *    hashes (artifact.json). There is no signing step on her
- *    side, by construction.
+ *  - build: the dependency-limited self-build road — she stages
+ *    the run's resulting tree in her Linux and runs the kit.
+ *    AAR and JNI inputs are refused, so it cannot rebuild Nova's
+ *    current full module. Compatible projects produce an
+ *    UNSIGNED package bound into the crossing by its hashes
+ *    (artifact.json). There is no signing or install step here.
  *  - verify_return: judges the package that crossed back by
  *    its own bytes — signer certificate read from the signing
  *    block, badging read from the package — against the
@@ -57,10 +56,12 @@ import java.util.Locale
  *
  * HARD BOUNDARY (the lane's, standing): no lineage key
  * material is read, held or requested here; nothing signs
- * inside the app; no road here installs her own unsigned or
- * self-signed package as herself. The desk signs on the
- * workshop side; her install of the returned package rides
- * the ordinary update road like any delivered build.
+ * inside the app with Nova's update identity; no road here
+ * installs her own unsigned or separately-signed package as
+ * herself. The trusted build environment signs on the workshop
+ * side; installation rides the ordinary update road, which
+ * verifies the lineage signer and leaves the owner's confirm
+ * tap to Android.
  *
  * The door writes nothing into her carried library and
  * nothing into a run's record — crossings stand in their own
@@ -74,16 +75,20 @@ object NovaSelfEvolveDoor {
         "Self-evolution: the crossing, the Part 5 pipeline and the self-build road for a settled " +
             "self-maintenance run. Two layers: documents, laws, knowledge, texts and her Linux tools redo " +
             "IN PLACE inside the running app (the rewrite, vault and tool roads); compiled code crosses. " +
+            "For source fixes from inside Nova, use the source workshop: open the writable copy, edit and inspect the diff, then run its compile check and file the reviewed diff. The pristine carried source stays untouched. " +
             "Actions: 'pipeline' runs the self-maintenance workflow as named stages over a run " +
             "(build_id required): inspect, prepare, diagnostics, preserve the previous build, create the " +
             "build, validate, report in her own words, deliver — the crossing folder lands ready for the " +
             "creator's hand. 'compose' composes just the crossing for a settled run. 'build' runs her " +
-            "self-build: the full compile on the shared toolchain in her Linux, a real UNSIGNED package " +
-            "bound into the crossing by its hashes (she builds; she never signs). 'crossings' lists the " +
+            "self-build: the dependency-limited kit in her Linux; it refuses AAR and JNI inputs, so it " +
+            "cannot yet rebuild Nova's current full module. Compatible projects produce an UNSIGNED package " +
+            "bound into the crossing by its hashes; she never signs. 'crossings' lists the " +
             "crossings and their states. 'status' reads one crossing. 'verify_return' judges the package " +
             "that crossed back (build_id + apk_path, receipt_path optional): signer fingerprint read from " +
             "its own bytes against the lineage fingerprint of record, package, allocated version and the " +
-            "desk's receipt — VERIFIED only when every leg stands."
+            "desk's receipt — VERIFIED only when every leg stands. The current on-phone self-build is " +
+            "unsigned, dependency-limited, and cannot update Nova herself; only the trusted lineage build " +
+            "can produce an APK accepted by Nova's updater."
 
     /** The self_evolve tool in the OpenAI shape. */
     fun oaSelfEvolveTool(): JSONObject = JSONObject()
@@ -781,7 +786,7 @@ object NovaSelfEvolveDoor {
             append("SelfEvolve: she built the package herself. ").append(apkFile)
             append(" — ").append(apkBytes).append(" bytes, sha256 ").append(apkSha.take(16))
             append("…, badging com.nova.agent ").append(proposedVc).append(" / ").append(proposedVn)
-            append(", compiled end to end by her self-build road on the shared toolchain in her Linux.\n")
+            append(", compiled by her dependency-limited self-build kit in her Linux.\n")
             append("It is UNSIGNED — signed by no one. It is not her and installs as nothing: the ")
             append("signature is the workshop's step, the signed package crosses back by the creator's ")
             append("hand, and verify_return judges it before it is called hers. The artifact stands ")
@@ -791,6 +796,48 @@ object NovaSelfEvolveDoor {
     }
 
     // ---------- verify the return ----------
+
+    /** Verify the APK's signing schemes over its full bytes with
+     *  the bundled Android apksigner before its certificate can be
+     *  treated as trusted evidence. Certificate parsing alone is
+     *  not signature verification. */
+    internal fun verifyApkWithApksigner(ctx: Context, apk: File): Pair<String?, String?> {
+        val quoted = "'" + apk.absolutePath.replace("'", "'\\''") + "'"
+        val command = "java -cp \"\$APK_TOOLS_HOME/lib/apksigner.jar\" com.android.apksigner.ApkSignerTool verify --verbose --print-certs " + quoted
+        val jobId = "selfverify-" + System.currentTimeMillis()
+        val sent = try {
+            NovaLinux.submitTermCommand(ctx, command, NovaLinux.homeDir(ctx).absolutePath, jobId)
+        } catch (e: Exception) {
+            -1
+        }
+        if (sent <= 0) return null to "could not start apksigner verification: ${NovaLinux.lastSendRefusal ?: "no execution id returned"}"
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        var outcome: NovaLinuxCore.TermOutcome? = null
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                Thread.sleep(POLL_MS)
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return null to "apksigner verification is still running; it was not marked verified"
+            }
+            val current = try { NovaLinux.pollTerm(ctx, jobId) } catch (e: Exception) { null } ?: continue
+            if (current.state != NovaLinuxCore.TermState.RUNNING) {
+                outcome = current
+                break
+            }
+        }
+        val result = outcome ?: return null to "apksigner verification did not finish before the wait limit"
+        if (result.state != NovaLinuxCore.TermState.OK || result.exitCode != 0) {
+            val tail = try { NovaLinux.readTermLogTail(ctx, jobId, 80) } catch (e: Exception) { "" }
+            return null to ("apksigner rejected the APK (exit ${result.exitCode ?: "unknown"})" +
+                if (tail.isBlank()) "" else ": ${tail.takeLast(800)}")
+        }
+        val tail = try { NovaLinux.readTermLogTail(ctx, jobId, 80) } catch (e: Exception) { "" }
+        val certs = NovaApkRoad.signerDigestsFromVerifyOutput(tail)
+        if (certs.isEmpty()) return null to "apksigner succeeded but returned no signer certificate digest"
+        if (certs.size != 1) return null to "apksigner reported ${certs.size} signers; this update path requires exactly one signer"
+        return certs.single() to null
+    }
 
     private fun verifyReturn(
         ctx: Context,
@@ -808,11 +855,12 @@ object NovaSelfEvolveDoor {
             ?: return "SelfEvolve: no crossing stands under $buildId — a return can only be judged against its crossing."
         val apkFile = resolvePath(ctx, apkPath)
             ?: return "SelfEvolve: the returned package does not stand at $apkPath."
-        val bytes = try {
-            apkFile.readBytes()
+        val apkSha = try {
+            NovaRecovery.sha256FileStreamed(apkFile)
         } catch (e: Exception) {
             return "SelfEvolve: the returned package could not be read: ${e.message}"
         }
+        val (verifiedSigner, signatureFailure) = verifyApkWithApksigner(ctx, apkFile)
         var pkgName = ""
         var vc = -1
         var vn = ""
@@ -847,12 +895,14 @@ object NovaSelfEvolveDoor {
             }
         }
         val facts = NovaSelfEvolve.ReturnFacts(
-            certSha256 = NovaSelfEvolve.signerCertSha256(bytes),
+            certSha256 = verifiedSigner,
             packageName = pkgName,
             versionCode = vc,
             versionName = vn,
-            apkSha256 = NovaSelfEvolve.sha256Hex(bytes),
-            receipt = receipt
+            apkSha256 = apkSha,
+            receipt = receipt,
+            apkSignatureVerified = signatureFailure == null,
+            apkSignatureFailure = signatureFailure ?: ""
         )
         val problems = NovaSelfEvolve.verifyReturn(
             facts, crossing, runningVc, NovaRecovery.LINEAGE_CERT_SHA256

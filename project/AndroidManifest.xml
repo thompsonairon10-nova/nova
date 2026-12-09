@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="225"
-    android:versionName="15.5.133">
+    android:versionCode="248"
+    android:versionName="15.5.156">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
@@ -39,16 +39,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SEND_SMS" />
-    <!-- vc86 (W3): READ_SMS returns — the vc86 sms tool's read legs
-         (read_threads / read_thread) read content://sms. Without
-         this declaration the NovaConnectors "Messages (SMS)" tile,
-         which checks READ_SMS, could never be granted (a fake
-         surface). RECEIVE_SMS is declared alongside it for the SMS
-         surface's live-capture leg (census G2); honest limit: vc86
-         ships no SMS broadcast receiver, so inbound texts today
-         still reach Nova through the notification listener's
-         captured record — the declaration makes the grant
-         obtainable, it does not by itself capture anything.
+    <!-- SMS inbox read and live incoming-message capture. READ_SMS
+         serves the explicit inbox query; RECEIVE_SMS feeds the
+         account-sealed inbound monitor receiver below.
          READ_CALL_LOG is deliberately NOT declared: it was removed
          on purpose in v11.5 and vc86 builds no call-log leg
          (call_phone is place/answer/end only) — census G7. -->
@@ -179,6 +172,17 @@
          RECORD_AUDIO above is the runtime grant the mic road already
          asks for at the session's start. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- vc235 (build 143, §LIVE-DISPLAY): the live phone
+         display's MediaProjection foreground service
+         (NovaLiveDisplayService) declares the mediaProjection
+         FGS type; FOREGROUND_SERVICE_MEDIA_PROJECTION is its
+         matching normal (install-time) permission. The
+         capture itself needs Android's per-session consent
+         dialog every time — this permission grants nothing
+         on its own, and the service starts only after the
+         owner's tap on the live display card AND the system
+         grant that follows it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- CALL AUDIO LANE (BUILD 90, 2026-11-27): the
          reconnect wake lock — a PARTIAL_WAKE_LOCK the call
          service holds ONLY through a network drop's
@@ -305,6 +309,17 @@
             </intent-filter>
         </service>
 
+        <!-- Incoming SMS monitor. The protected broadcast permission
+             ensures only Android's telephony stack can deliver here. -->
+        <receiver
+            android:name=".NovaSmsReceiver"
+            android:permission="android.permission.BROADCAST_SMS"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
         <!-- v12 (leg 14, background life): the foreground service for
              queued work while Nova is closed. specialUse type with
              the required subtype property stating the use case in
@@ -332,6 +347,21 @@
             android:name=".NovaLiveService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- vc235 (build 143, §LIVE-DISPLAY): the live phone
+             display's projection service. mediaProjection FGS
+             type; not exported; started ONLY by NovaMainActivity
+             after the owner taps Start sharing on the live
+             display card and Android's own consent dialog
+             returns his grant — never on boot, never silently,
+             and it stops the moment the session ends (Stop
+             sharing, revoke, or Nova's Stop). Its persistent
+             notification names the sharing and carries the
+             stop action. -->
+        <service
+            android:name=".NovaLiveDisplayService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- v11 (SCHED-01): reminder alarms + post-reboot rescheduling.
              v12 (leg 14 / organ 3): the same receiver also carries the

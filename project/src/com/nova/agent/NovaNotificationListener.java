@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.provider.Telephony;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
@@ -335,8 +336,12 @@ public class NovaNotificationListener extends NotificationListenerService {
      *  listener process loads that partition itself; a store
      *  loaded under another scope is never switched underfoot. */
     private boolean sealOpen() {
+        return sealOpen(getApplicationContext());
+    }
+
+    private static boolean sealOpen(Context context) {
         try {
-            Context app = getApplicationContext();
+            Context app = context == null ? null : context.getApplicationContext();
             if (app == null) return false;
             NovaAccounts.INSTANCE.init(app);
             if (NovaAccounts.INSTANCE.gate() != NovaLoginLogic.Gate.UNLOCKED) return false;
@@ -351,7 +356,7 @@ public class NovaNotificationListener extends NotificationListenerService {
         }
     }
 
-    private JSONArray inbox() {
+    private static JSONArray inbox() {
         try {
             JSONObject root = NovaStore.INSTANCE.store();
             JSONArray arr = root.optJSONArray(INBOX_KEY);
@@ -374,6 +379,104 @@ public class NovaNotificationListener extends NotificationListenerService {
         } catch (Exception e) {
             return pkg;
         }
+    }
+
+    /** Capture-only SMS monitor entry. The SMS broadcast can arrive
+     *  before Nova's notification listener starts, so it opens only
+     *  the persisted signed-in account partition and fails closed
+     *  when that account is locked or the runtime grant is absent. */
+    public static void captureSms(Context context, String address, String body, long whenMs) {
+        try {
+            Context app = context == null ? null : context.getApplicationContext();
+            if (app == null || address == null || address.trim().isEmpty() ||
+                    body == null || body.trim().isEmpty()) return;
+            if (android.os.Build.VERSION.SDK_INT >= 23 &&
+                    app.checkSelfPermission(android.Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED) return;
+            if (!sealOpen(app)) return;
+            JSONArray rows = inbox();
+            if (rows == null) return;
+            String pkg = Telephony.Sms.getDefaultSmsPackage(app);
+            if (pkg == null || pkg.isEmpty()) pkg = "sms.inbox";
+            JSONObject rec = recordJson(pkg, "SMS", smsEventKey(address, body, whenMs),
+                    address.trim(), body.trim(), whenMs, "sms", false, false, false,
+                    System.currentTimeMillis());
+            rec.put("smsBroadcast", true);
+            rec.put("smsNotificationSeen", false);
+            JSONObject twin = findSmsTwin(rows, rec, false);
+            if (twin != null) {
+                // The normal notification listener may have seen
+                // this text first. Mark that same row; don't create
+                // a second inbox entry for the SMS broadcast.
+                twin.put("smsBroadcast", true);
+                NovaStore.INSTANCE.saveSoon();
+                return;
+            }
+            String outcome = captureInto(rows, rec);
+            if ("added".equals(outcome)) {
+                NovaStore.INSTANCE.saveSoon();
+                // Do not copy message bodies or phone numbers into
+                // the journal; the account-sealed inbox is the
+                // content store.
+                NovaJournal.INSTANCE.write("sms-in", "captured", "A new SMS was captured in the signed-in account inbox.");
+            } else if ("updated".equals(outcome)) {
+                NovaStore.INSTANCE.saveSoon();
+            }
+        } catch (Exception e) {
+            Log.w("NovaNotif", "incoming SMS capture failed", e);
+        }
+    }
+
+    private static String smsEventKey(String address, String body, long whenMs) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest((address.trim() + "\n" + whenMs + "\n" + body.trim()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder out = new StringBuilder("sms:");
+            for (int i = 0; i < 12; i++) out.append(String.format(java.util.Locale.ROOT, "%02x", digest[i]));
+            return out.toString();
+        } catch (Exception e) {
+            return "sms:" + address.trim() + ":" + whenMs;
+        }
+    }
+
+    /** Match the broadcast and messaging-app notification copies of
+     *  the same SMS, using exact sender/body and a small timestamp
+     *  window. The package must be the configured default SMS app. */
+    private static JSONObject findSmsTwin(JSONArray rows, JSONObject candidate, boolean requireBroadcast) {
+        if (rows == null || candidate == null) return null;
+        String pkg = candidate.optString("pkg", "");
+        String sender = candidate.optString("title", "").trim();
+        String text = candidate.optString("text", "").trim();
+        long when = candidate.optLong("when", 0L);
+        for (int i = rows.length() - 1; i >= 0; i--) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null || !pkg.equals(row.optString("pkg", ""))) continue;
+            if (requireBroadcast && !row.optBoolean("smsBroadcast", false)) continue;
+            if (!sender.equalsIgnoreCase(row.optString("title", "").trim())) continue;
+            if (!text.equals(row.optString("text", "").trim())) continue;
+            long delta = Math.abs(when - row.optLong("when", 0L));
+            if (delta <= 5L * 60L * 1000L) return row;
+        }
+        return null;
+    }
+
+    /** Merge a later SMS-app notification into a row already captured
+     *  from SMS_RECEIVED. Returns sms-added once so the existing
+     *  notification-based auto-reply route can still run exactly once. */
+    private static String mergeSmsNotification(JSONArray rows, JSONObject rec) {
+        String pkg = rec.optString("pkg", "");
+        if (pkg.isEmpty()) return null;
+        JSONObject sms = findSmsTwin(rows, rec, true);
+        if (sms == null) return null;
+        boolean firstNotification = !sms.optBoolean("smsNotificationSeen", false);
+        try {
+            sms.put("key", rec.optString("key", ""));
+            sms.put("category", rec.optString("category", ""));
+            sms.put("canReply", rec.optBoolean("canReply", false));
+            sms.put("canDismiss", rec.optBoolean("canDismiss", false));
+            sms.put("smsNotificationSeen", true);
+            sms.put("gone", false);
+        } catch (Exception ignored) { }
+        return firstNotification ? "sms-added" : "updated";
     }
 
     private void capturePosted(StatusBarNotification sbn) {
@@ -421,25 +524,35 @@ public class NovaNotificationListener extends NotificationListenerService {
             if (!sealOpen()) return; // fail-closed: signed out / sealed — not retained
             JSONArray inbox = inbox();
             if (inbox == null) return;
-            String outcome = captureInto(inbox, rec);
+            String outcome = mergeSmsNotification(inbox, rec);
+            if (outcome == null) outcome = captureInto(inbox, rec);
             // AUTONOMOUS REPLY (owner order, 2026-11-23 07:11 EST):
             // a NEW capture (never a re-post "updated") is offered
             // to the reply rule engine. The engine reads its rules
             // fresh, spawns its own thread, and is inert while its
             // master switch is off. Wrapped like every capture leg:
             // a failure in that piece never breaks capture.
-            if ("added".equals(outcome)) {
+            if ("added".equals(outcome) || "sms-added".equals(outcome)) {
                 try {
                     NovaAutoReply.INSTANCE.onCaptured(getApplicationContext(), rec, sbn.getKey());
                 } catch (Exception ignored) { }
             }
-            if ("added".equals(outcome)) {
+            if ("added".equals(outcome) || "sms-added".equals(outcome)) {
                 NovaStore.INSTANCE.saveSoon();
+            }
+            if ("added".equals(outcome)) {
                 try {
                     String line = (rec.optString("app", "").isEmpty() ? pkg : rec.optString("app", ""))
                             + " — " + title + (text.isEmpty() ? "" : ": " + text);
                     if (line.length() > 160) line = line.substring(0, 160);
                     NovaJournal.INSTANCE.write("notify-in", "captured", line);
+                } catch (Exception ignored) { }
+                // Universal bot trigger path: newly created bots
+                // bind to this typed notification event through
+                // their stored triggerRoute. The router receives
+                // metadata only and never reads/replies to content.
+                try {
+                    NovaBotRegistry.INSTANCE.onNotification(getApplicationContext(), rec);
                 } catch (Exception ignored) { }
             } else if ("updated".equals(outcome)) {
                 NovaStore.INSTANCE.saveSoon();

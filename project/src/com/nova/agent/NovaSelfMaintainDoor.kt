@@ -13,19 +13,20 @@ import java.util.zip.ZipOutputStream
  * SELF-MAINTENANCE (build 65 freeze, Master Law Book Part 5):
  * the self_maintain tool's executor — the NovaSnaga mould
  * (a gated Linux-job door over a pure core). The pure core is
- * [NovaSelfMaintain]: closure, gates, harness derivation,
+ * [NovaSelfMaintain]: closure, gates, source-candidate derivation,
  * record validation, report + delivery text. This door owns
  * only the live seams: the store/files, the NovaGate
  * "automation" ask on the mutating actions (prepare / build —
  * the snaga create/invoke precedent; inspect / status / list
  * are reads and ungated), the Linux jobs that run the core's
- * composed compile script (DONE-grammar read-back), and the
- * harness candidate through the shipped build_project road.
+ * composed compile script (DONE-grammar read-back), the
+ * compiler-input staging, and the verified source candidate.
  *
  * Source changes to Nova herself may be prepared here. This
  * door still does not sign or install an APK; its candidate
- * output is a test harness or a source package for the
- * self-evolve build road. The lineage key is never touched.
+ * output is a source package for the self-evolve build road.
+ * APK harness output is refused because it omitted changed
+ * sources. The lineage key is never touched.
  *
  * Failure lead: "SelfMaintain: " (the dispatch settles on it,
  * the snaga mould).
@@ -36,7 +37,7 @@ object NovaSelfMaintainDoor {
     private const val POLL_MS: Long = 3_000L
 
     const val SELF_MAINTAIN_DESC =
-        "Run her self-maintenance workflow (Master Law Book Part 5) over the source she carries: prepare a change set against her carried library (the library itself is never written), test it — a closed-set compile in her Linux plus the secrets / signer-shape / name-rule gates — and deliver a candidate: a test harness package under com.nova.built.selfmaintain.* or a source package for her self-evolve build road. Actions: inspect (her library + runs on record), prepare (args: source_kind, source_ref, source_text, changes = [{path, text}]), build (args: id, candidate = source|apk), status (args: id), list. Prepare and build ask his approval (automation); the reads do not. This door prepares and tests changes but does not sign or install Nova's APK; signing remains a separate, explicitly approved workshop operation."
+        "Run her self-maintenance workflow (Master Law Book Part 5) over the source she carries: prepare a change set against her carried library (the library itself is never written), test it — a closed-set compile in her Linux plus the secrets / signer-shape / name-rule gates — and deliver the verified source package for her self-evolve build road. Actions: inspect (her library + runs on record), prepare (args: source_kind, source_ref, source_text, changes = [{path, text}]), build (args: id; source package only), status (args: id), list. The old harness APK is refused because it did not contain the changed code. Prepare and build ask his approval (automation); the reads do not. This door does not sign or install Nova's APK."
 
     /** The self_maintain tool in the OpenAI shape. */
     fun oaSelfMaintainTool(): JSONObject = JSONObject()
@@ -68,7 +69,7 @@ object NovaSelfMaintainDoor {
                                         )
                                         .put("description", "Prepare only: the change set.")
                                 )
-                                .put("candidate", JSONObject().put("type", "string").put("description", "Build only: source (default) or apk (the harness test package)."))
+                                .put("candidate", JSONObject().put("type", "string").put("description", "Build only: source. APK harness candidates are not supported because they did not contain the changed code."))
                         )
                         .put("required", JSONArray().put("action"))
                 )
@@ -101,7 +102,7 @@ object NovaSelfMaintainDoor {
                                 )
                                 .put("description", "Prepare only: the change set.")
                         )
-                        .put("candidate", JSONObject().put("type", "STRING").put("description", "Build only: source (default) or apk."))
+                        .put("candidate", JSONObject().put("type", "STRING").put("description", "Build only: source; APK harness candidates are not supported."))
                 )
                 .put("required", JSONArray().put("action"))
         )
@@ -166,6 +167,47 @@ object NovaSelfMaintainDoor {
 
     private fun library(ctx: android.content.Context): File = NovaLinux.sourceDir(ctx)
 
+    /** Materialize the compiler's declared closure exactly as the
+     *  compile script expects. Changed files come from the isolated
+     *  working copy; unchanged dependencies come from the carried
+     *  library. The runtime library itself is never modified. */
+    private fun stageCompileInputs(lib: File, work: File, files: List<String>): String? {
+        if (files.isEmpty()) return "the compile closure is empty"
+        val srcRoot = File(work, "src")
+        val canonicalLib = try { lib.canonicalFile } catch (e: Exception) { return "the source library path is unreadable" }
+        val canonicalWork = try { work.canonicalFile } catch (e: Exception) { return "the work path is unreadable" }
+        val rels = files.distinct().sorted()
+        val absoluteInputs = ArrayList<String>(rels.size)
+        try {
+            for (rel in rels) {
+                if (rel.isBlank() || rel.contains('\n') || rel.contains('\r') || rel.startsWith('/') ||
+                    rel.split('/').any { it.isEmpty() || it == "." || it == ".." }) {
+                    return "the compile closure contains an unsafe path"
+                }
+                val staged = File(srcRoot, rel)
+                val canonicalStaged = staged.canonicalFile
+                if (!canonicalStaged.toPath().startsWith(srcRoot.canonicalFile.toPath())) {
+                    return "compile input escaped the staging directory"
+                }
+                val changed = File(work, rel).canonicalFile
+                val original = File(lib, rel).canonicalFile
+                val source = when {
+                    changed.isFile && changed.toPath().startsWith(canonicalWork.toPath()) -> changed
+                    original.isFile && original.toPath().startsWith(canonicalLib.toPath()) -> original
+                    else -> return "compile input is missing: $rel"
+                }
+                canonicalStaged.parentFile?.mkdirs()
+                source.copyTo(canonicalStaged, overwrite = true)
+                absoluteInputs.add(canonicalStaged.absolutePath)
+            }
+            File(work, "compile-list.txt").writeText(rels.joinToString("\n", postfix = "\n"))
+            File(work, "compile-list-abs.txt").writeText(absoluteInputs.joinToString("\n", postfix = "\n"))
+        } catch (e: Exception) {
+            return "could not stage compile inputs (${e.message ?: e.javaClass.simpleName})"
+        }
+        return null
+    }
+
     private fun markerText(ctx: android.content.Context): String {
         val lib = library(ctx)
         val marker = File(lib, "SOURCE-MARKER.txt")
@@ -198,7 +240,7 @@ object NovaSelfMaintainDoor {
             val m = markerText(ctx)
             if (m.isNotEmpty()) append(" Marker: ").append(m.replace("\n", "; ")).append(".")
             append(" Self-maintenance runs on record: ").append(recs).append(".")
-            append(" The workflow prepares changes against this library, tests them in a closed compile, and delivers a candidate test package (com.nova.built.selfmaintain.*) or a source package for her self-evolve build road.")
+            append(" The workflow prepares changes against this library, tests them in a closed compile, and delivers the verified source package for her self-evolve build road.")
         }
     }
 
@@ -353,6 +395,9 @@ object NovaSelfMaintainDoor {
         if (buildId.isEmpty()) return "SelfMaintain: no prepared run stands to build — prepare one first."
         var rec = loadRecord(ctx, buildId)
             ?: return "SelfMaintain: no record stands for run “$buildId”."
+        if (args.optString("candidate", "source").trim().lowercase() != "source") {
+            return "SelfMaintain: APK candidates are refused because the old harness did not contain the changed source. No APK was built. Use candidate=source for the verified source package; Nova's own rebuild and installation remain separate gated roads."
+        }
         if (rec.status == "FAILED_GATES") {
             return "SelfMaintain: run $buildId carries gate findings (${(rec.secretFindings + rec.signerFindings + rec.nameFindings + rec.censusProblems).joinToString("; ")}) — a gated run does not build. Prepare a clean change set."
         }
@@ -378,6 +423,16 @@ object NovaSelfMaintainDoor {
 
         // CLOSED set: run the core's composed compile script
         // as a Linux job and read back its DONE grammar.
+        stageCompileInputs(lib, work, rec.compileFiles)?.let { why ->
+            rec = rec.copy(
+                settledAt = nowText(),
+                libraryHashAtSettle = NovaSelfMaintain.treeHash(lib),
+                compileVerdict = "CLOSED_FAIL",
+                status = "FAILED_STAGE"
+            )
+            saveRecord(ctx, rec)
+            return "SelfMaintain: run $buildId could not stage its compile closure — $why. The running app and the library are untouched."
+        }
         val script = NovaSelfMaintain.compileScript(buildId, work.absolutePath)
         val scriptFile = File(work, "compile.sh")
         scriptFile.writeText(script)
@@ -432,54 +487,8 @@ object NovaSelfMaintainDoor {
             return "SelfMaintain: run $buildId failed its compile — $stepLine. The full log rides with the run's record; the running app and the library are untouched."
         }
 
-        // Compile passed. The candidate: the harness test APK
-        // through the shipped build_project road, when asked;
-        // otherwise the source package of the tested set.
-        val wantApk = args.optString("candidate", "source").trim().lowercase() == "apk"
-        if (wantApk) {
-            val harness = NovaSelfMaintain.harnessProjectFiles(
-                buildId, rec.baseVersionName, NovaSelfMaintain.reportHead(rec), null
-            ) ?: return "SelfMaintain: the harness derivation refused run $buildId — no candidate was assembled."
-            val projectName = "selfmaintain-$buildId"
-            val projectDir = File(NovaLinux.homePath(ctx), projectName)
-            for ((rel, content) in harness) {
-                val f = File(projectDir, rel)
-                f.parentFile?.mkdirs()
-                f.writeText(content)
-            }
-            val out = NovaChatDoors.buildProjectTool(
-                JSONObject().put("project", projectName)
-            )
-            val pkg = NovaSelfMaintain.harnessPackageFor(buildId) ?: ""
-            // The builder's verified success carries the
-            // APK's SHA-256 read from the file itself; its
-            // settings write names the APK it published.
-            val built = out.contains("SHA-256")
-            val apkName = if (built) {
-                try {
-                    NovaStore.settings().optString("linuxLastApk", "")
-                } catch (e: Exception) {
-                    ""
-                }
-            } else {
-                ""
-            }
-            rec = rec.copy(
-                settledAt = nowText(),
-                libraryHashAtSettle = NovaSelfMaintain.treeHash(lib),
-                compileVerdict = "CLOSED_PASS",
-                candidateKind = "TEST_APK",
-                candidatePath = apkName.ifEmpty { projectName },
-                candidatePackage = pkg,
-                status = if (built) "CANDIDATE_READY" else "FAILED_ASSEMBLE"
-            )
-            saveRecord(ctx, rec)
-            return if (rec.status == "CANDIDATE_READY") {
-                settleText(rec) + " Builder's words: " + out
-            } else {
-                "SelfMaintain: run $buildId compiled, but its candidate did not assemble — the builder said: $out The record stands as FAILED_ASSEMBLE."
-            }
-        }
+        // Compile passed. Deliver only the changed source set;
+        // the old harness APK path did not contain those sources.
         val zip = File(File(recordsDir(ctx), buildId), "candidate-source.zip")
         zipWork(work, zip)
         rec = rec.copy(
@@ -510,7 +519,12 @@ object NovaSelfMaintainDoor {
     private fun zipWork(work: File, zip: File) {
         zip.parentFile?.mkdirs()
         ZipOutputStream(zip.outputStream().buffered()).use { out ->
-            work.walkTopDown().filter { it.isFile }.forEach { f ->
+            work.walkTopDown().filter { f ->
+                if (!f.isFile) return@filter false
+                val rel = f.relativeTo(work).path.replace('\\', '/')
+                rel != "compile.sh" && rel != "compile-list.txt" && rel != "compile-list-abs.txt" &&
+                    !rel.startsWith("src/") && !rel.startsWith("compile-out/")
+            }.forEach { f ->
                 out.putNextEntry(ZipEntry(f.relativeTo(work).path))
                 f.inputStream().use { it.copyTo(out) }
                 out.closeEntry()

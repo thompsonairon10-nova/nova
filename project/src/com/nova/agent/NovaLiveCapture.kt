@@ -85,12 +85,22 @@ object NovaLiveCapture {
      * fires) when no live session is running or the kind
      * is unknown. Returns true when the request is granted
      * + recorded as the one pending capture — the
-     * activity's tick fires the real capture road from
-     * that record. [sessionId] binds the request to this
-     * session: a request from a dead session never fires.
+     * activity's tick fires the real camera road from
+     * that record. Screen capture refused outright while
+     * the app had no MediaProjection consent flow;
+     * vc235 (build 143) wires that flow (the live phone
+     * display's owner-granted session), and the refusal
+     * now lifts ONLY for that consented path: a screen
+     * request fires only while the display session is
+     * capturing — the owner's tap on the display card
+     * and Android's own grant behind it. In every other
+     * state the refusal stands, unchanged. [sessionId]
+     * binds a request to this session: a dead session
+     * never fires.
      */
     fun requestCapture(ctx: Context?, kind: String): Boolean {
         if (kind !in KINDS) return false
+        if (kind == "screen" && !NovaLiveDisplay.screenCaptureAllowed()) return false
         if (!NovaLiveService.isLive()) return false
         val sessionId = NovaRealtimeClient.state.name + "-" + System.currentTimeMillis()
         return try {

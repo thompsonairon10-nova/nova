@@ -76,6 +76,85 @@ import java.security.MessageDigest
  */
 object NovaLoop {
 
+    /** One turn's exact-query search guard. A repeated query is
+     *  refused before network dispatch; only its first refusal
+     *  gets a visible step, so a model that keeps asking the same
+     *  question cannot flood the work feed. Different queries
+     *  remain available. */
+    class SearchQueryGuard {
+        enum class Decision { NEW_QUERY, REPEAT_FIRST_NOTICE, REPEAT_SILENT }
+
+        private val attempted = HashSet<String>()
+        private val noticed = HashSet<String>()
+
+        @Synchronized
+        fun claim(query: String): Decision {
+            val key = query.trim().lowercase().replace(Regex("\\s+"), " ")
+            if (key.isEmpty() || attempted.add(key)) return Decision.NEW_QUERY
+            return if (noticed.add(key)) Decision.REPEAT_FIRST_NOTICE else Decision.REPEAT_SILENT
+        }
+    }
+
+    /** Marker kept at the tool boundary so the step engine does
+     *  not invent a second row for a search that never ran. */
+    const val REPEATED_SEARCH_REFUSAL_PREFIX = "web_search refused: this query was already searched"
+
+    fun isRepeatedSearchRefusal(result: String): Boolean =
+        result.startsWith(REPEATED_SEARCH_REFUSAL_PREFIX)
+
+    /** One turn's exact-URL page-read guard — the web_fetch
+     *  twin of [SearchQueryGuard]. A page already read in this
+     *  turn is refused before another request is sent (its
+     *  content already stands in the turn for reuse, and a page
+     *  that could not be read — JavaScript-only, unreachable —
+     *  would only fail the same way again); only the first
+     *  refusal gets a visible step, later identical retries
+     *  stay invisible. A different URL remains available. */
+    class ReadUrlGuard {
+        enum class Decision { NEW_URL, REPEAT_FIRST_NOTICE, REPEAT_SILENT }
+
+        private val attempted = HashSet<String>()
+        private val noticed = HashSet<String>()
+
+        @Synchronized
+        fun claim(url: String): Decision {
+            val key = url.trim().lowercase().trimEnd('/')
+            if (key.isEmpty() || attempted.add(key)) return Decision.NEW_URL
+            return if (noticed.add(key)) Decision.REPEAT_FIRST_NOTICE else Decision.REPEAT_SILENT
+        }
+    }
+
+    /** Marker kept at the tool boundary so the step engine does
+     *  not invent a second row for a page read that never ran. */
+    const val REPEATED_FETCH_REFUSAL_PREFIX = "web_fetch refused: this page was already read in this turn"
+
+    fun isRepeatedFetchRefusal(result: String): Boolean =
+        result.startsWith(REPEATED_FETCH_REFUSAL_PREFIX)
+
+    /** One turn's trail of the HOSTS her searches actually
+     *  returned, in order. [noteSearch] records one settled
+     *  search's result hosts and answers whether that search
+     *  brought back ONLY sources already in hand from earlier
+     *  searches of this same turn — the same-source-again
+     *  event the progress summary names and the search branch
+     *  answers with its stop note. A search returning even one
+     *  new host is never an all-repeat. */
+    class SearchSourceTrail {
+        private val seenHosts = LinkedHashSet<String>()
+        private var searches = 0
+
+        @Synchronized
+        fun noteSearch(hosts: List<String>): Boolean {
+            val fresh = hosts.map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() }.distinct()
+            val allRepeat = searches > 0 && fresh.isNotEmpty() &&
+                fresh.all { it in seenHosts }
+            seenHosts.addAll(fresh)
+            searches++
+            return allRepeat
+        }
+    }
+
     // ---------- (a) send classification ----------
 
     /** What a turn began as: an ordinary WORK turn, or a SEND

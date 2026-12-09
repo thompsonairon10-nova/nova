@@ -8,12 +8,9 @@ import org.json.JSONObject
  * 2026-11-27): every wall she hits is recorded HERE.
  *
  * THE RULE: a wall hit is ALWAYS logged — the record is not
- * optional and no display choice turns it off. What his
- * per-blocker display choice (NovaWallMechanics, the "Show
- * in chat" toggle on each blocker's Settings pad) governs is
- * only whether the wall ALSO narrates in chat as it does
- * today. Log only (the default for every blocker) keeps the
- * wall out of chat; show in chat narrates it and logs it.
+ * optional and no display choice turns it off. Blocker events
+ * are log-only; legacy display preferences cannot post them
+ * into the conversation.
  * Either way the hit lands here, whole.
  *
  * This log is the ONLY surface where wall narration shows
@@ -47,7 +44,7 @@ import org.json.JSONObject
 object NovaBlockerLog {
 
     const val STORE_KEY: String = "blockerLog"
-    const val CAP: Int = 1000
+    const val CAP: Int = 20
 
     data class Entry(
         val ts: Long,
@@ -203,12 +200,9 @@ object NovaBlockerLog {
 
     /**
      * THE SEAM the chat roads call once per wall hit: build
-     * the entry from the hit's facts, record it in the log
-     * (always — the log keeps everything regardless), and
-     * return whether this blocker's wall ALSO narrates in
-     * chat under his standing display choice. The caller
-     * narrates on true and stays out of chat on false; the
-     * record stands either way.
+     * the entry from the hit's facts and record it in the log.
+     * The Boolean return remains for existing callers and is
+     * always false: blocker events never narrate in chat.
      */
     fun recordHit(
         blockerId: String,
@@ -220,7 +214,7 @@ object NovaBlockerLog {
         display: Map<String, String>
     ): Boolean {
         record(entryFor(System.currentTimeMillis(), blockerId, road, detail, action, outcome, entries))
-        return NovaWallMechanics.showsInChat(display, blockerId)
+        return false
     }
 
     /**
@@ -233,35 +227,15 @@ object NovaBlockerLog {
      * road, the export catch, the cron arm, …): the entries
      * and display maps are loaded live here, because a
      * program funnel has no turn to load them in. The hit is
-     * recorded ALWAYS (the log keeps everything regardless),
-     * and the return is the blocker's standing display
-     * choice — true when his toggle for this blocker says
-     * the wall also narrates in chat. Fully guarded: a
+     * recorded ALWAYS (recent entries remain within its cap),
+     * and the return remains false for compatibility. Fully guarded: a
      * program failure must never take its own record down
      * with it, so any failure here answers false and the
      * caller's own journal still stands.
      *
-     * BUILD 96: the recorded entry is the program entry
-     * ([entryForProgram]) — its line is the blocker's
-     * saying from the one seam ([programSaying]): his pad
-     * text verbatim when he has written, the built-in
-     * composed line otherwise. And the narration the
-     * return has always promised is posted from here, the
-     * program road's one shared place: when his toggle
-     * says show in chat, the SAME saying string lands in
-     * chat as a note; when it says log only, nothing
-     * posts. The narration is guarded on its own — a chat
-     * failure never touches the record or the return.
-     *
-     * BLOCKER MASTER (owner order 2026-11-29): the display
-     * map loaded here is the RESOLVED one — his master
-     * (Settings › Permissions) applied in the one seam
-     * (NovaWallMechanics.loadResolvedDisplay) — so an
-     * all-log master silences this road even for a blocker
-     * whose own toggle says chat, and an all-chat master
-     * narrates even a log-only one. The gate itself is
-     * unchanged: the post happens in code, on the resolved
-     * answer, or not at all.
+     * Program events use the same log-only rule. Historical
+     * display settings are ignored, and this method never
+     * posts a note into the conversation.
      */
     fun programHit(
         blockerId: String,
@@ -272,21 +246,11 @@ object NovaBlockerLog {
     ): Boolean {
         return try {
             val entries = try { NovaWallMechanics.loadEntries() } catch (e: Exception) { emptyMap() }
-            val display = try { NovaWallMechanics.loadResolvedDisplay() } catch (e: Exception) { emptyMap() }
             val entry = entryForProgram(
                 System.currentTimeMillis(), blockerId, road, detail, action, outcome, entries
             )
             record(entry)
-            val show = NovaWallMechanics.showsInChat(display, blockerId)
-            if (show) {
-                try {
-                    NovaChat.surfaceNote(entry.line)
-                } catch (e: Exception) {
-                    // The narration is best-effort: the record
-                    // stands and the return stays his choice.
-                }
-            }
-            show
+            false
         } catch (e: Exception) {
             false
         }

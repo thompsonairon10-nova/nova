@@ -1869,8 +1869,24 @@ object NovaStepsView {
      *  readable as it lands — faster, never a blink-batch.
      *  This constant governs ONLY the chat rail (railView and
      *  the render scheduler's railNextRevealMs read ride its
-     *  default); the up-top zone reads [RAIL_PACE_MS]. */
-    const val RAIL_CHAT_PACE_MS = 600L
+     *  default); the up-top zone reads [RAIL_PACE_MS].
+     *  vc230 §STEP-DWELL (owner's settled word, 2026-12-05 —
+     *  build 138): the 600 ms landing pace is superseded —
+     *  the LIVE step now DWELLS ~4 s a step, so his eye can
+     *  read the one standing line before the next replaces
+     *  it. This constant is the dwell: the chat rail's reveal
+     *  spacing (railView / railNextRevealMs ride its default)
+     *  AND the up-top zone's hold (NovaUnderLogo.MIN_HOLD_MS
+     *  carries the same 4000 ms figure) — one clock, both
+     *  places. [RAIL_PACE_MS] stands as the slower-paced
+     *  explicit read it always was, untouched.
+     *  vc233 §STEPS-STEADY (owner's word, 2026-12-06 —
+     *  build 141: "Top should be 3 second / Bottom 3
+     *  second"): the dwell moves 4000 → 3000 ms, both
+     *  clocks together — this constant and
+     *  NovaUnderLogo.MIN_HOLD_MS read 3000, so the two
+     *  live surfaces still cut on the one clock. */
+    const val RAIL_CHAT_PACE_MS = 3000L
 
     /** The rail's render spec, pure — the form's hard terms in
      *  one read: no bubble around the work, no connecting line
@@ -1944,29 +1960,187 @@ object NovaStepsView {
          *  ("Running…" / "Completed · 4s" /
          *  "Completed · 1 file edited · +10 −3" /
          *  "Failed · 6658 ms") — [codexFooterOf]. */
-        val footer: String = ""
+        val footer: String = "",
+        /** vc232 §STEPS-FORM-RESTORE (owner's correction,
+         *  2026-12-03 13:15 EST — EACH STEP HAS ITS OWN
+         *  ICON FOR WHAT IT DOES): the step's kind word
+         *  ([codexKindFor] — thinking, planning, reading,
+         *  searching, fetching, command, edit, download,
+         *  verify, verdict, speaking, …), resolved from its
+         *  own record at formation; [codexIconKind] wears
+         *  it. "" on lines that carry no kind (prose). */
+        val iconKind: String = "",
+        /** vc235 §STEPS-UPTOP-DEEP, ported onto this branch
+         *  on the owner's word (2026-12-05): the step's
+         *  SPECIFIC DEEP-DETAIL wording — the real target
+         *  its own record carries (the site and the query,
+         *  the full path, the real page, the whole command,
+         *  the part being edited and its file), formed by
+         *  [deepStepText]. This is the up-top live line's
+         *  text and no other surface's: NO generic phrase
+         *  ever stands alone up top, and a record carrying
+         *  no specific target forms "" here — the zone then
+         *  shows nothing for that step rather than a
+         *  category word. "" on non-step lines. */
+        val deepText: String = "",
+        /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the
+         *  SHORT specific the in-chat line joins to its
+         *  generic wording ("Searching the web ·
+         *  github.com") — [specificStepName]. "" when the
+         *  record names no short specific. */
+        val specific: String = "",
+        /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the
+         *  step's SOURCE DETAIL — the query, the full path
+         *  and range, the real page's address — formed by
+         *  [stepSourceDetail] from the same record. On this
+         *  branch it stands ONLY inside the line's folded
+         *  dropdown ([stepDetailLines]) — never printed
+         *  under the line (owner, 2026-12-05: the second
+         *  line is the dropdown, one not double). */
+        val sourceDetail: String = "",
+        /** vc233 §STEPS-STEADY (owner, 2026-12-06 —
+         *  build 141): the LIVE line's text — the SAME
+         *  string on both live surfaces (the up-top bubble
+         *  under the logo and the in-chat live line),
+         *  formed by [stepLineText] from this step's own
+         *  record: its deed and its object compressed
+         *  honestly to FOUR WORDS at most. The full
+         *  specific detail stands in the dropdown and
+         *  the record ([stepDetailLines] /
+         *  [railStepBreakdown]), never on the live line.
+         *  "" on non-step lines; the settled record's
+         *  rows keep their standing formation
+         *  ([chatLineText]) — this field is the live
+         *  surfaces' text only. */
+        val lineText: String = ""
     )
 
-    /** vc223 §CODEX-STEPS: the ONE kind icon a formed line
-     *  wears, Codex's three by nature: the thought cloud
-     *  for thinking and for information work (reads,
-     *  searches, fetches, waits — her mind at work), the
-     *  pencil for edits, the terminal for command
-     *  execution. Prose wears none — it is a paragraph,
-     *  not a step. */
+    /** vc232 §STEPS-FORM-RESTORE (owner's correction,
+     *  2026-12-03 13:15 EST — EACH STEP HAS ITS OWN ICON
+     *  FOR WHAT IT DOES): the ONE kind icon a formed line
+     *  wears — one DISTINCT icon per step kind (thinking,
+     *  planning, reading, searching, fetching, command,
+     *  edit, download, verify, verdict, speaking, and the
+     *  listening / list / wait / other kinds the record
+     *  can carry), never one glyph repeated down the list.
+     *  This supersedes the vc223 "Codex's three" reading
+     *  (thought cloud / pencil / terminal for everything),
+     *  under which every information step wore the same
+     *  cloud — the old rail's same-glyph-on-every-line
+     *  defect in a new shape. Prose wears none — it is a
+     *  paragraph, not a step. A step line's kind rides its
+     *  [RailLine.iconKind] ([codexKindFor], resolved from
+     *  its own record at formation); the family fallback
+     *  below stands only for lines formed without one. */
     fun codexIconKind(line: RailLine): String = when {
         line.kind == "thought" -> "think"
         line.kind == "prose" -> ""
+        line.iconKind.isNotEmpty() -> line.iconKind
         line.family == "EDIT" -> "edit"
         line.family == "TERMINAL" -> "terminal"
-        else -> "think"
+        line.family == "READ" -> "read"
+        line.family == "SEARCH" -> "search"
+        line.family == "FETCH" -> "fetch"
+        line.family == "LIST" -> "list"
+        line.family == "WAIT" -> "wait"
+        else -> "other"
     }
 
-    /** The shipped drawable a Codex kind icon names. */
+    /** vc232 §STEPS-FORM-RESTORE: a step record's own kind
+     *  word, from its own fields — its type/icon first
+     *  (the step's own declaration of what it does), then
+     *  its family ([railFamilyOf]), then the doing-word /
+     *  title prefix a planning, verifying or speaking step
+     *  names itself by. Never invented: an unmapped record
+     *  reads "other" and wears the generic tool mark. */
+    fun codexKindFor(e: JSONObject): String {
+        val type = e.optString("type").lowercase()
+        val icon = e.optString("icon").lowercase()
+        fun has(vararg keys: String): Boolean = keys.any { it == type || it == icon }
+        if (has("plan", "planning")) return "plan"
+        if (has("download")) return "download"
+        if (has("verify", "check", "shield", "gate", "lock")) return "verify"
+        if (has("verdict", "decide", "decision")) return "verdict"
+        if (has("speak", "speaker", "voice", "talk")) return "speak"
+        if (has("voicenote")) return "listen"
+        if (has("think", "thinking", "brain", "model")) return "think"
+        // vc238 §REGISTRY (build 146): the widened icon
+        // leg — the service and phone families wear their
+        // own glyphs on the rail, as they already do on
+        // the pill through stepIconResFor; every drawable
+        // named here already ships in res/drawable.
+        if (has("calendar")) return "calendar"
+        if (has("mail")) return "mail"
+        if (has("call")) return "call"
+        if (has("tap", "clickText", "hand")) return "tap"
+        if (has("swipe")) return "swipe"
+        if (has("eye", "readScreen")) return "eye"
+        if (has("screen", "monitor")) return "screen"
+        if (has("apps", "openApp")) return "apps"
+        if (has("photo", "image")) return "image"
+        if (has("video")) return "video"
+        if (has("location", "pin")) return "pin"
+        if (has("phone")) return "phone"
+        if (has("pc", "link")) return "link"
+        if (has("keyboard", "typeText")) return "terminal"
+        return when (railFamilyOf(e)) {
+            "EDIT" -> "edit"
+            "TERMINAL" -> "terminal"
+            "SEARCH" -> "search"
+            "FETCH" -> "fetch"
+            "READ" -> "read"
+            "LIST" -> "list"
+            "WAIT" -> "wait"
+            else -> {
+                val doing = NovaSteps.cleanStepText(e.optString("doing")).lowercase()
+                val title = stepDisplayTitle(e.optString("title")).lowercase()
+                when {
+                    doing.startsWith("planning") || title.startsWith("planning") -> "plan"
+                    doing.startsWith("verifying") || doing.startsWith("checking") ||
+                        title.startsWith("verifying") || title.startsWith("checking") -> "verify"
+                    doing.startsWith("speaking") || title.startsWith("speaking") -> "speak"
+                    else -> "other"
+                }
+            }
+        }
+    }
+
+    /** The shipped drawable a Codex kind icon names — one
+     *  DISTINCT drawable per kind (see [codexIconKind]):
+     *  no two kinds share a glyph. Every drawable named
+     *  here already ships in res/drawable. */
     fun codexIconRes(kind: String): String? = when (kind) {
         "think" -> "ic_step_think"
-        "edit" -> "ic_line_pencil"
+        "plan" -> "ic_step_calendar"
+        "read" -> "ic_step_book"
+        "search" -> "ic_step_search"
+        "fetch" -> "ic_step_link"
         "terminal" -> "ic_step_terminal"
+        "edit" -> "ic_line_pencil"
+        "download" -> "ic_step_download"
+        "verify" -> "ic_step_shield"
+        "verdict" -> "ic_line_goals_check"
+        "speak" -> "ic_line_speaker"
+        "listen" -> "ic_line_mic"
+        "list" -> "ic_step_folder"
+        "wait" -> "ic_step_clock"
+        // vc238 §REGISTRY (build 146): the widened kinds'
+        // glyphs — drawables already shipped in
+        // res/drawable, the same marks stepIconRes names
+        // for the pill.
+        "calendar" -> "ic_step_calendar"
+        "mail" -> "ic_step_mail"
+        "call" -> "ic_line_phone"
+        "tap" -> "ic_step_tap"
+        "swipe" -> "ic_step_swipe"
+        "eye" -> "ic_step_eye"
+        "screen" -> "ic_step_monitor"
+        "apps" -> "ic_step_grid"
+        "image" -> "ic_step_image"
+        "video" -> "ic_step_video"
+        "pin" -> "ic_step_pin"
+        "phone" -> "ic_step_phone"
+        "other" -> "ic_step_wrench"
         else -> null
     }
 
@@ -2105,6 +2279,826 @@ object NovaStepsView {
         val detail = NovaSteps.cleanStepText(e.optString("detail"))
         return if (detail.contains("://")) detail else ""
     }
+
+    /** vc235 §STEPS-UPTOP-DEEP, ported onto this branch on
+     *  the owner's word (2026-12-05): the host of an address
+     *  — scheme, path and query stripped ("https://
+     *  github.com/a/b" → "github.com"); a bare host passes
+     *  through. "" for an empty address. */
+    fun hostOf(raw: String): String {
+        val s = raw.trim()
+        if (s.isEmpty()) return ""
+        return s.substringAfter("://", s)
+            .substringBefore("/").substringBefore("?").trim()
+    }
+
+    /** True when a step's own words name the web as its
+     *  ground (the web_search step's title / doing carry
+     *  "web"; a contacts or files search's do not) — the
+     *  search formation's web test, beside the record's
+     *  sites / site evidence. */
+    private fun searchIsWebShaped(e: JSONObject): Boolean {
+        val sites = e.optJSONArray("sites")
+        if (sites != null && sites.length() > 0) return true
+        if (NovaSteps.cleanStepText(e.optString("site")).isNotEmpty()) return true
+        val words = (e.optString("doing") + " " + e.optString("title")).lowercase()
+        return words.contains("web")
+    }
+
+    /** The host a web search step names: the host of the
+     *  first site it actually touched (its result payload's
+     *  real addresses), else its named site's display name
+     *  (the wire road's `site` field, through the shipped
+     *  [siteDisplayName] seam) — "" while neither stands
+     *  (a running search has not touched a site yet). */
+    private fun searchHostOf(e: JSONObject): String {
+        val sites = e.optJSONArray("sites")
+        if (sites != null && sites.length() > 0) return hostOf(sites.optString(0))
+        val site = NovaSteps.cleanStepText(e.optString("site")).trim()
+        return if (site.isNotEmpty()) siteDisplayName(site) else ""
+    }
+
+    /** vc235 §STEPS-UPTOP-DEEP (owner, 2026-12-05: "It
+     *  steps are deep detail not just generic. It's
+     *  detailed no more generic phrases"): ONE step's
+     *  SPECIFIC DEEP-DETAIL wording — the real target the
+     *  step's own record carries, in the owner's table:
+     *  a web search reads the site and the query
+     *  ("Searching github.com for '<query>'"); a file
+     *  search reads the path; a read reads the real file
+     *  (its full path); a fetch reads the real page; a
+     *  terminal step reads the command (its record's
+     *  detail — the command's first line, as the shipped
+     *  emit stamps it); an edit reads the part in its
+     *  plain name and the file ("Editing display ·
+     *  <file>"), the part from the step's own authored
+     *  doing phrase. Every word comes from the record —
+     *  a record carrying NO specific target forms "" (the
+     *  up-top zone then shows nothing for that step).
+     *  A failed step's deep wording is its shipped failure
+     *  form — the failure is the deed's honest name. */
+    fun deepStepText(e: JSONObject): String {
+        val state = e.optString("state", "done")
+        if (state == "fail") return railStepText(e)
+        val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
+        val target = NovaSteps.cleanStepText(e.optString("target")).trim()
+        return when (railFamilyOf(e)) {
+            "SEARCH" -> deepSearchText(e, detail, target)
+            "FETCH" -> {
+                val url = railUrlOf(e)
+                if (url.isNotEmpty()) "Fetching $url" else ""
+            }
+            "READ" -> {
+                val path = codexStepPathOf(e).ifEmpty {
+                    if (looksLikePath(detail)) detail else ""
+                }
+                when {
+                    path.isEmpty() -> ""
+                    searchNamedStep(e) -> "Searching $path"
+                    else -> "Reading $path"
+                }
+            }
+            "LIST" -> {
+                val path = target.ifEmpty { detail }
+                if (path.isNotEmpty()) "Listing $path" else ""
+            }
+            "TERMINAL" -> {
+                val cmd = detail.lineSequence()
+                    .firstOrNull { it.isNotBlank() }?.trim() ?: ""
+                if (cmd.isNotEmpty()) "Running $cmd" else ""
+            }
+            "EDIT" -> deepEditText(e)
+            else -> deepOtherText(e, detail)
+        }
+    }
+
+    /** True when [s] is shaped like a path (it carries a
+     *  separator) — the read formation's guard against
+     *  wearing a prose detail as a file's address. */
+    private fun looksLikePath(s: String): Boolean =
+        s.contains('/') || s.contains('\\')
+
+    /** True when the step's own words name searching (a
+     *  device_files search step's title is "Files:
+     *  search") — its deed is the search, whatever family
+     *  its icon keys it to. */
+    private fun searchNamedStep(e: JSONObject): Boolean {
+        val words = (e.optString("doing") + " " + e.optString("title")).lowercase()
+        return words.contains("search")
+    }
+
+    /** The SEARCH family's deep wording (see
+     *  [deepStepText]): the web form when the record is
+     *  web-shaped (its sites / named site / its own words
+     *  name the web), else the object the record names —
+     *  the path it searched, or the phrase it searched
+     *  for, as recorded. */
+    private fun deepSearchText(e: JSONObject, detail: String, target: String): String {
+        if (searchIsWebShaped(e)) {
+            val host = searchHostOf(e)
+            return when {
+                host.isNotEmpty() && detail.isNotEmpty() ->
+                    "Searching $host for '$detail'"
+                host.isNotEmpty() -> "Searching $host"
+                detail.isNotEmpty() -> "Searching for '$detail'"
+                else -> ""
+            }
+        }
+        val obj = target.ifEmpty { detail }
+        return if (obj.isNotEmpty()) "Searching $obj" else ""
+    }
+
+    /** The EDIT family's deep wording: the part in its
+     *  plain name from the step's own authored doing
+     *  phrase ("Editing display" → the part "display";
+     *  "Editing that message" → "that message") and the
+     *  file from its record — "Editing <part> · <file>".
+     *  A doing phrase that does not open with "Editing"
+     *  names no part (nothing is invented for show); the
+     *  file alone then carries the line. */
+    private fun deepEditText(e: JSONObject): String {
+        val doing = NovaSteps.cleanStepText(e.optString("doing")).trim()
+        val part = if (doing.startsWith("Editing "))
+            doing.removePrefix("Editing ").trim() else ""
+        val name = railFileNameOf(e)
+        return when {
+            part.isNotEmpty() && name.isNotEmpty() -> "Editing $part · $name"
+            part.isNotEmpty() -> "Editing $part"
+            name.isNotEmpty() -> "Editing $name"
+            else -> ""
+        }
+    }
+
+    /** The deep wording for a step outside the table's
+     *  families: its own authored doing phrase (through
+     *  the under-logo chain, as the rail's fallback reads
+     *  it) with the record's object joined when the record
+     *  carries one the phrase does not already name. The
+     *  phrase alone when the record carries no object; ""
+     *  only when the record names nothing at all. */
+    private fun deepOtherText(e: JSONObject, detail: String): String {
+        val phrase = railFallbackText(e)
+        if (phrase.isEmpty()) return ""
+        if (detail.isEmpty() || detail == phrase || phrase.contains(detail)) return phrase
+        return "$phrase · $detail"
+    }
+
+    /** vc233 §STEPS-STEADY (owner, 2026-12-06 — build
+     *  141, shaped in his previews and approved
+     *  "Perfect"): the LIVE step line's text — ONE string
+     *  for both live surfaces (the up-top bubble under the
+     *  logo and the in-chat live line read the same
+     *  words), formed from the step's own record over the
+     *  same fields [deepStepText] reads: its deed and its
+     *  object, compressed honestly to FOUR WORDS at most
+     *  ("Searching GitHub for automation" · "Reading
+     *  android automation file" · "Running terminal ls
+     *  command" · "Editing the display file" — his
+     *  examples of record). Nothing is invented: every
+     *  word comes from the record — its site, its query,
+     *  its file, its command, its authored doing phrase —
+     *  and the full specific detail (the site and the
+     *  whole query, the full path, the whole command)
+     *  stands where it stood, inside the line's dropdown
+     *  and the record ([stepDetailLines] /
+     *  [railStepBreakdown]).
+     *
+     *  THE COMPOSITION (owner's implementation rule,
+     *  2026-12-06 — build 141, his words: "Make every
+     *  step producer record a kind and a specific
+     *  target, then build the live line from both: kind
+     *  supplies the deed and target supplies what it
+     *  acts on"): the line is built from the record's
+     *  two stamped fields ONLY — the KIND (the
+     *  producer's icon/type stamp, resolved by
+     *  [stepKindOf], §KIND-REGISTRY below) supplies the
+     *  deed word, and the TARGET (the producer's
+     *  target/detail/sites stamps) supplies what it acts
+     *  on. When a target genuinely isn't available on
+     *  the record, the line is [WORKING_LINE] — his
+     *  fallback word, used only in that case. A failed
+     *  step's line is its shipped failure form, which
+     *  already stands at two words.
+     *  (vc238 §REGISTRY, build 146 — owner, 2026-12-07:
+     *  the registry widened to the producers' whole
+     *  stamp vocabulary, so the kinds below the standing
+     *  six compose here too — from the record's stamped
+     *  deed phrase, then the kind's bare deed; and the
+     *  OTHER fallback composes from the record's deed
+     *  phrase and target before it may read "Working".
+     *  The standing six legs above are unmoved, word for
+     *  word.) */
+    fun stepLineText(e: JSONObject): String {
+        val state = e.optString("state", "done")
+        if (state == "fail") return railStepText(e)
+        val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
+        val target = NovaSteps.cleanStepText(e.optString("target")).trim()
+        return when (stepKindOf(e)) {
+            "SEARCH" -> steadySearchText(e, detail, target)
+            "FETCH" -> {
+                val site = steadySiteWord(
+                    hostOf(railUrlOf(e)).ifEmpty { hostOf(detail) }
+                )
+                if (site.isNotEmpty()) "Fetching $site page"
+                else WORKING_LINE
+            }
+            "READ" -> {
+                val path = codexStepPathOf(e).ifEmpty {
+                    if (looksLikePath(detail)) detail else ""
+                }
+                if (path.isEmpty()) WORKING_LINE
+                else steadyFileText("Reading", fileNameOf(path))
+            }
+            "LIST" -> {
+                val path = target.ifEmpty { detail }
+                if (path.isEmpty() || !looksLikePath(path)) WORKING_LINE
+                else steadyFileText("Listing", fileNameOf(path), "folder")
+            }
+            "TERMINAL" -> {
+                val cmd = detail.lineSequence()
+                    .firstOrNull { it.isNotBlank() }?.trim() ?: ""
+                val tok = cmd.split(Regex("\\s+")).firstOrNull()
+                    ?.substringAfterLast('/') ?: ""
+                if (tok.isNotEmpty()) "Running terminal $tok command"
+                else "Running terminal command"
+            }
+            "EDIT" -> steadyEditText(e)
+            // vc238 §REGISTRY (build 146 — owner, 2026-12-07:
+            // "So u need to update the registry right" /
+            // "Add this to this build"): the widened
+            // registry's kinds. Each composes from its own
+            // record the same honest way: the record's
+            // stamped deed phrase first (steadyDoingLine),
+            // then the kind's bare deed — the deed word the
+            // kind stands for, in the app's standing
+            // doing-word vocabulary. A kinded record never
+            // reads the bare "Working".
+            "DOWNLOAD" -> steadyDoingLine(e).ifEmpty {
+                val obj = target.ifEmpty { detail }
+                val f = if (obj.isNotEmpty()) steadyFileText("Downloading", fileNameOf(obj)) else ""
+                f.ifEmpty { "Downloading your file" }
+            }
+            "UPLOAD" -> steadyDoingLine(e).ifEmpty {
+                val obj = target.ifEmpty { detail }
+                val f = if (obj.isNotEmpty()) steadyFileText("Uploading", fileNameOf(obj)) else ""
+                f.ifEmpty { "Uploading your file" }
+            }
+            "PLAN" -> steadyDoingLine(e).ifEmpty { "Planning" }
+            "THINK" -> steadyDoingLine(e).ifEmpty { "Thinking" }
+            "SPEAK" -> steadyDoingLine(e).ifEmpty { "Speaking" }
+            "REMINDER" -> steadyDoingLine(e).ifEmpty { "Setting your reminder" }
+            "CALENDAR" -> steadyDoingLine(e).ifEmpty { "Checking your calendar" }
+            "MAIL" -> steadyDoingLine(e).ifEmpty { "Working on your mail" }
+            "CALL" -> steadyDoingLine(e).ifEmpty { "Making the call" }
+            "PHONE" -> steadyDoingLine(e).ifEmpty { "Working on your phone" }
+            "VERIFY" -> steadyDoingLine(e).ifEmpty { "Checking at the gate" }
+            "AGENTS" -> steadyDoingLine(e).ifEmpty { "Putting agents to work" }
+            "VIDEO" -> steadyDoingLine(e).ifEmpty { "Working on your video" }
+            "IMAGE" -> steadyDoingLine(e).ifEmpty { "Making your picture" }
+            "BUILD" -> steadyDoingLine(e).ifEmpty { "Building it" }
+            "CODE" -> steadyDoingLine(e).ifEmpty { "Working on the code" }
+            "PC" -> steadyDoingLine(e).ifEmpty { "Working with your computer" }
+            "WEB" -> steadyDoingLine(e).ifEmpty { "Working on the web" }
+            "BANK" -> steadyDoingLine(e).ifEmpty { "Checking your bank" }
+            else -> steadyFallbackLine(e, detail, target)
+        }
+    }
+
+    /** vc238 §REGISTRY: a record's own deed phrase as the
+     *  steady line — its stamped `doing` phrase when that
+     *  phrase is a deed phrase (a gerund-led doing, the
+     *  shape every producer stamps: "Reading your
+     *  calendar", "Putting Nova Coder on this job"), else
+     *  its title when the title itself is a deed phrase.
+     *  A status sentence standing in the doing field
+     *  ("No engine-held plan for this turn") is NOT a
+     *  deed phrase and never composes a line. "" when the
+     *  record carries no deed phrase at all. */
+    private fun steadyDoingLine(e: JSONObject): String {
+        val doing = NovaSteps.cleanStepText(e.optString("doing")).trim()
+        if (isDeedPhrase(doing)) return steadyCompressPhrase(doing)
+        val title = stepDisplayTitle(e.optString("title"))
+        if (isDeedPhrase(title)) return steadyCompressPhrase(title)
+        return ""
+    }
+
+    /** A deed phrase leads with its gerund — the doing
+     *  word itself ("Reading", "Putting", "Working",
+     *  "Saving" ...). Anything else standing in the
+     *  field is prose about the step, not its deed. */
+    private fun isDeedPhrase(p: String): Boolean {
+        val first = p.trim().split(Regex("\\s+")).firstOrNull() ?: return false
+        return first.length >= 4 && first.endsWith("ing", ignoreCase = true)
+    }
+
+    /** Compress a deed phrase to the four-word form,
+     *  honestly: the phrase whole when it already fits;
+     *  over the cap, the deed word leads and the phrase's
+     *  own content words close it (the joiner words —
+     *  "the", "your", "on", "of" — yield first, as the
+     *  search form's joiner yields). Every word comes
+     *  from the phrase; nothing is invented. */
+    private fun steadyCompressPhrase(phrase: String): String {
+        val words = phrase.split(Regex("\\s+"))
+            .map { it.trim() }.filter { it.isNotEmpty() }
+        if (words.isEmpty()) return ""
+        if (words.size <= 4) return words.joinToString(" ")
+        val stop = setOf(
+            "a", "an", "the", "your", "my", "own", "on", "of",
+            "for", "to", "into", "with", "in", "at", "by",
+            "her", "his", "this", "that", "it"
+        )
+        val kept = ArrayList<String>()
+        kept.add(words.first())
+        for (w in words.drop(1)) {
+            val bare = w.lowercase().trim('"', '\'', '‘', '’', '“', '”', ',', '.')
+            if (bare !in stop) kept.add(w)
+        }
+        return when {
+            kept.size in 2..4 -> kept.joinToString(" ")
+            kept.size > 4 ->
+                (listOf(kept.first()) + kept.takeLast(3)).joinToString(" ")
+            else -> listOf(words.first(), words.last()).joinToString(" ")
+        }
+    }
+
+    /** vc238 §REGISTRY: the fallback line for a record
+     *  whose stamp maps to no kind — the brief's order:
+     *  the record's own deed phrase first (with its
+     *  target's closing word joined where it fits and
+     *  is not already named), then a line built on the
+     *  target alone, and [WORKING_LINE] ONLY when the
+     *  record carries no kind, no deed phrase and no
+     *  target — nothing it does or touches can be
+     *  named from the record. */
+    private fun steadyFallbackLine(e: JSONObject, detail: String, target: String): String {
+        val doing = steadyDoingLine(e)
+        if (doing.isNotEmpty()) {
+            val dw = doing.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            if (dw.size <= 3 && target.isNotEmpty() &&
+                !looksLikePath(target) && !target.contains("://")
+            ) {
+                val tw = target.split(Regex("\\s+"))
+                    .map { it.trim() }.filter { it.isNotEmpty() }
+                val word = tw.lastOrNull() ?: ""
+                if (tw.size <= 2 && word.isNotEmpty() &&
+                    word.all { it.isLetter() } &&
+                    !doing.contains(word, ignoreCase = true)
+                ) {
+                    return "$doing $word"
+                }
+            }
+            return doing
+        }
+        if (target.isNotEmpty()) {
+            if (looksLikePath(target)) {
+                val f = steadyFileText("Working", fileNameOf(target))
+                if (f.isNotEmpty()) return f
+            }
+            val word = steadyLastWord(target)
+            if (word.isNotEmpty()) return "Working on $word"
+        }
+        return WORKING_LINE
+    }
+
+    /** The fallback line (owner's implementation rule,
+     *  2026-12-06): "Working" — used ONLY when a step's
+     *  record carries no target the line can name.
+     *  (vc238 §REGISTRY, build 146: the reservation is
+     *  narrower still — only a record with no kind, no
+     *  deed phrase and no target reads it.) */
+    const val WORKING_LINE = "Working"
+
+    /** §KIND-REGISTRY — the ONE shared registry the
+     *  steps read their kind from (owner's
+     *  implementation rule, 2026-12-06: "Keep the kind's
+     *  icon and color mapping in one shared registry").
+     *  It stands in this one place, in three legs that
+     *  never scatter: the KIND leg — [stepKindOf], the
+     *  producer's icon/type stamp resolved to the step's
+     *  kind (the deed [stepLineText] composes from); the
+     *  ICON leg — [stepIconRes] / [stepIconResFor], the
+     *  kind's stamp resolved to its drawable; the COLOUR
+     *  leg — the render rule in [stepRowView] (a kind's
+     *  glyph wears its artwork's own colours; a failed
+     *  step's glyph tints danger) — one rule for every
+     *  kind, applied in one place, never a per-producer
+     *  mapping. [railFamilyOf] keeps its own wider
+     *  formation for the SETTLED record's text; the LIVE
+     *  line composes from this registry only.
+     *
+     *  The kind from the producer's stamps alone: the
+     *  record's icon (or its type where the icon defers
+     *  to it), matched exactly as the producers stamp
+     *  them; an edit's change fields (adds/dels/diff
+     *  with a target) stamp EDIT as they do in the
+     *  settled formation; the LIST deed is the
+     *  producer's own titled deed on a folder record.
+     *  No title/doing prose is mined for a kind — a
+     *  record whose producer stamped no kind is OTHER.
+     *  (vc238 §REGISTRY, build 146: the legs below the
+     *  standing six are the widened census legs — every
+     *  stamp the producers use maps to a kind; and an
+     *  OTHER record's line no longer falls straight to
+     *  [WORKING_LINE]: it composes from the record's own
+     *  deed phrase and target first (steadyFallbackLine),
+     *  and "Working" stands only for a record carrying
+     *  no kind, no deed phrase and no target.) */
+    fun stepKindOf(e: JSONObject): String {
+        val type = e.optString("type")
+        val icon = e.optString("icon").ifEmpty { type }
+        fun has(vararg keys: String): Boolean = keys.any { it == type || it == icon }
+        val carriesChange = e.has("adds") || e.has("dels") ||
+            (e.optJSONArray("diff")?.length() ?: 0) > 0
+        return when {
+            has("terminal", "shell") -> "TERMINAL"
+            has("edit", "write") || (carriesChange && e.optString("target").isNotEmpty()) -> "EDIT"
+            has("fetch", "webfetch", "web_fetch") -> "FETCH"
+            has("search", "web") -> "SEARCH"
+            type != "reminder" && has("wait") -> "WAIT"
+            has("folder", "file", "read", "book") ->
+                if (stepDisplayTitle(e.optString("title")).startsWith("List", ignoreCase = true)) "LIST" else "READ"
+            // vc238 §REGISTRY (build 146 — owner, 2026-12-07):
+            // the widened legs. The census of record (the
+            // freeze report for this build) counted every
+            // producer stamp in the tree — the emit /
+            // emitTool / emitOwned sites, the step engine's
+            // iconFor table, the phone tools' and hands'
+            // runTool icons, the doors' icons: at the base,
+            // 30 of the 38 distinct literal stamp pairs —
+            // 55 of 72 literal sites, and most engine-stamped
+            // steps besides — resolved to OTHER and read the
+            // bare "Working" on the owner's phone. Every
+            // stamped pair now maps to a kind here, in this
+            // one leg of the one registry; the tokens that
+            // stand for her tool road in general (generic /
+            // tool / call_mcp_tool) stay OTHER, whose line
+            // composes from the record itself
+            // (steadyFallbackLine) — no stamped pair reaches
+            // the bare "Working" unless its record carries
+            // nothing at all.
+            has("download") -> "DOWNLOAD"
+            has("upload") -> "UPLOAD"
+            has("plan", "planning") -> "PLAN"
+            has("brain", "model", "think", "thinking") -> "THINK"
+            has("voicenote", "speak", "speaker", "voice", "talk") -> "SPEAK"
+            has("reminder") -> "REMINDER"
+            has("calendar") -> "CALENDAR"
+            has("mail") -> "MAIL"
+            has("call") -> "CALL"
+            has("shield", "gate", "lock", "verify", "check") -> "VERIFY"
+            has("agents") -> "AGENTS"
+            has("video") -> "VIDEO"
+            has("photo", "image") -> "IMAGE"
+            has("package", "build", "self_maintain", "self_evolve") -> "BUILD"
+            has("github", "code") -> "CODE"
+            has("pc") -> "PC"
+            has("globe", "link", "snaga_bridge") -> "WEB"
+            has("bank") -> "BANK"
+            has("search_marketplace") -> "SEARCH"
+            has("rewrite_doc") -> "EDIT"
+            has("read_resource") -> "READ"
+            has("list_resources") -> "LIST"
+            has("tap", "clickText", "swipe", "keyboard", "typeText",
+                "hand", "automation", "apps", "openApp", "eye",
+                "readScreen", "screen", "monitor", "flash",
+                "flashlight", "location", "pin", "phone",
+                "wrench", "call_mcp_tool") -> "PHONE"
+            else -> "OTHER"
+        }
+    }
+
+    /** The steady SEARCH form: a web search names its
+     *  site and closes on its query's last word
+     *  ("Searching GitHub for automation"); a file search
+     *  names the folder it reads, in the file form; a
+     *  phrase search closes on the phrase's last word.
+     *  The four-word cap is hard: the query word yields
+     *  first, then the joiner, and a line never ends on
+     *  the joiner. */
+    private fun steadySearchText(e: JSONObject, detail: String, target: String): String {
+        // The producer-stamped TARGET phrase (the owner's
+        // example of record, verbatim: a Search step
+        // targeting "GitHub automation" becomes
+        // "Searching GitHub for automation") — the
+        // phrase's first word names the site, its last
+        // word the topic it closes on.
+        if (target.isNotEmpty() && !looksLikePath(target) && !target.contains("://")) {
+            val words = target.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            if (words.size >= 2) {
+                val site = steadyTargetSiteWord(words.first())
+                val parts = ArrayList<String>()
+                parts.add("Searching")
+                if (site.isNotEmpty()) parts.addAll(site.split(" "))
+                parts.add("for")
+                parts.add(words.last())
+                if (parts.size > 4) parts.remove("for")
+                while (parts.size > 4) parts.removeAt(parts.lastIndex)
+                if (parts.lastOrNull() == "for") parts.removeAt(parts.lastIndex)
+                return parts.joinToString(" ")
+            }
+        }
+        if (searchIsWebShaped(e)) {
+            val site = steadySiteWord(searchHostOf(e))
+            val word = steadyLastWord(detail)
+            val parts = ArrayList<String>()
+            parts.add("Searching")
+            if (site.isNotEmpty()) parts.addAll(site.split(" "))
+            if (word.isNotEmpty()) {
+                parts.add("for")
+                parts.add(word)
+            }
+            while (parts.size > 4) parts.removeAt(parts.lastIndex)
+            if (parts.lastOrNull() == "for") parts.removeAt(parts.lastIndex)
+            return if (parts.size > 1) parts.joinToString(" ")
+            else WORKING_LINE
+        }
+        val obj = target.ifEmpty { detail }
+        if (obj.isEmpty()) return WORKING_LINE
+        if (looksLikePath(obj)) return steadyFileText("Searching", fileNameOf(obj))
+        val word = steadyLastWord(obj)
+        return if (word.isNotEmpty()) "Searching for $word" else WORKING_LINE
+    }
+
+    /** A target phrase's first word as the site word it
+     *  names: a word already carrying its display casing
+     *  ("GitHub") stands as written; a plain word reads
+     *  through the host display names ("github" →
+     *  "GitHub", as the shipped site names stand). */
+    private fun steadyTargetSiteWord(word: String): String {
+        val w = word.trim().trim('"', '\'', ',', '.')
+        if (w.isEmpty()) return ""
+        if (w.drop(1).any { it.isUpperCase() }) return w
+        return siteDisplayName(w.lowercase())
+    }
+
+    /** The steady EDIT form (his example of record:
+     *  "Editing the display file"): the part from the
+     *  step's own authored doing phrase, in its first
+     *  word; without a part, the file in the file form. */
+    private fun steadyEditText(e: JSONObject): String {
+        val doing = NovaSteps.cleanStepText(e.optString("doing")).trim()
+        val part = if (doing.startsWith("Editing "))
+            doing.removePrefix("Editing ").trim()
+                .split(Regex("\\s+")).firstOrNull() ?: ""
+        else ""
+        val name = railFileNameOf(e)
+        return when {
+            part.isNotEmpty() -> "Editing the $part file"
+            name.isNotEmpty() -> steadyFileText("Editing", name)
+            else -> WORKING_LINE
+        }
+    }
+
+    /** The steady file form: a file's name in its first
+     *  and last components ("android-sdk-automation.md"
+     *  → "android" + "automation"), the verb ahead and
+     *  the noun behind — "Reading android automation
+     *  file", four words; a one-component name stands at
+     *  three ("Reading NovaMainActivity file"). */
+    private fun steadyFileText(verb: String, name: String, noun: String = "file"): String {
+        val parts = name.substringBeforeLast('.')
+            .split(Regex("[-_.\\s]+")).filter { it.isNotEmpty() }
+        return when {
+            parts.isEmpty() -> ""
+            parts.size == 1 -> "$verb ${parts[0]} $noun"
+            else -> "$verb ${parts.first()} ${parts.last()} $noun"
+        }
+    }
+
+    /** The ONE site word a steady line names (two for a
+     *  two-word display name like Stack Overflow): the
+     *  display name of the host's own label —
+     *  "github.com" and "m.youtube.com" read "GitHub" /
+     *  "YouTube", as his examples of record stand. A
+     *  value carrying no dot already IS a display name
+     *  (the wire road's `site` field, through
+     *  [searchHostOf]) and passes through. */
+    private fun steadySiteWord(hostOrName: String): String {
+        val s = hostOrName.trim()
+        if (s.isEmpty()) return ""
+        if (!s.contains('.')) return s
+        val labels = s.split('.').filter { it.isNotEmpty() }
+        val label = when {
+            labels.size >= 2 -> labels[labels.size - 2]
+            labels.size == 1 -> labels[0]
+            else -> return ""
+        }
+        return siteDisplayName(label)
+    }
+
+    /** The last word of a phrase, cleaned of the quoting
+     *  and punctuation the record wraps it in — the
+     *  object word a steady line closes on ("android sdk
+     *  phone automation" → "automation"). */
+    private fun steadyLastWord(s: String): String =
+        s.trim().trim('"', '\'', '‘', '’', '“', '”')
+            .split(Regex("\\s+")).lastOrNull()
+            ?.trim('"', '\'', ',', '.', '…', ':', ';') ?: ""
+
+    /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the SHORT
+     *  specific the in-chat line joins to its generic
+     *  wording — the host a search touched, a file's name,
+     *  a page's host, the command a terminal step runs, the
+     *  path a file search reads. "" when the record names
+     *  none (a running web search has touched no site yet —
+     *  its host joins the line when its result lands). */
+    fun specificStepName(e: JSONObject): String {
+        if (e.optString("state", "done") == "fail") return ""
+        val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
+        val target = NovaSteps.cleanStepText(e.optString("target")).trim()
+        return when (railFamilyOf(e)) {
+            "SEARCH" ->
+                if (searchIsWebShaped(e)) searchHostOf(e)
+                else target.ifEmpty { detail }
+            "FETCH" -> hostOf(railUrlOf(e))
+            "READ", "LIST" -> railFileNameOf(e).ifEmpty {
+                if (looksLikePath(detail)) detail else ""
+            }
+            "EDIT" -> railFileNameOf(e)
+            "TERMINAL" -> detail.lineSequence()
+                .firstOrNull { it.isNotBlank() }?.trim() ?: ""
+            else -> ""
+        }
+    }
+
+    /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the
+     *  step's SOURCE DETAIL — the search's query, the
+     *  read's full path and line range, the fetched page's
+     *  whole address. "" when the specific on the line
+     *  already carries the detail (a terminal step's
+     *  command stands on the line itself; an edit's full
+     *  path stands under its title in the shipped form,
+     *  on [RailLine.path]). On this branch the source
+     *  detail is rendered ONLY inside the line's folded
+     *  dropdown ([stepDetailLines]) — it is never printed
+     *  under the line (owner, 2026-12-05: one dropdown,
+     *  not double).
+     *  (vc238 §DEEP-PARTS, build 146: TERMINAL and EDIT
+     *  gain their legs below — the command and the path
+     *  stand in the dropdown as the source detail, not
+     *  only down the breakdown; the dedupe in
+     *  [stepDetailLines] keeps either from doubling a
+     *  line or path already standing.) */
+    fun stepSourceDetail(e: JSONObject): String {
+        if (e.optString("state", "done") == "fail") return ""
+        val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
+        return when (railFamilyOf(e)) {
+            "SEARCH" -> if (searchIsWebShaped(e)) detail else ""
+            "FETCH" -> railUrlOf(e)
+            "READ" -> {
+                val full = codexStepPathOf(e).ifEmpty {
+                    if (looksLikePath(detail)) detail else ""
+                }
+                val base = if (full.isNotEmpty() && full != specificStepName(e)) full else ""
+                val range = railRangeOf(e)
+                when {
+                    base.isNotEmpty() && range.isNotEmpty() -> "$base, $range"
+                    base.isNotEmpty() -> base
+                    else -> range
+                }
+            }
+            "LIST" -> {
+                val path = NovaSteps.cleanStepText(e.optString("target")).trim()
+                    .ifEmpty { detail }
+                if (path.isNotEmpty() && path != railFileNameOf(e)) path else ""
+            }
+            // vc238 §DEEP-PARTS (build 146 — owner, 2026-12-07):
+            // the two families that carried no source detail
+            // at all. A terminal step's source detail is its
+            // full command — the detail's first line, whole
+            // (the dropdown wraps; it is not the one-line
+            // surface, so nothing here is cut to the line's
+            // four words). An edit step's is its full path,
+            // formed as READ forms its own — from the
+            // record's target / read documents, else a
+            // path-shaped detail; it stands in the dropdown
+            // whenever it is not already the path standing
+            // under the row's title (stepDetailLines dedupes
+            // the two, so it never doubles).
+            "TERMINAL" -> detail.lineSequence()
+                .firstOrNull { it.isNotBlank() }?.trim() ?: ""
+            "EDIT" -> {
+                val full = codexStepPathOf(e).ifEmpty {
+                    if (looksLikePath(detail)) detail else ""
+                }
+                if (full.isNotEmpty() && full != specificStepName(e)) full else ""
+            }
+            else -> ""
+        }
+    }
+
+    /** vc235 §STEPS-CHAT-LINE, ported with leg 1: the
+     *  in-chat line's whole text — BOTH wordings, the
+     *  generic and the specific joined ("Searching the
+     *  web · github.com"); the generic alone when the
+     *  record names no specific or already names it. */
+    fun chatLineText(line: RailLine): String =
+        if (line.specific.isEmpty() || line.text.contains(line.specific)) line.text
+        else "${line.text} · ${line.specific}"
+
+    /** The folded dropdown's content for one step line —
+     *  the ONLY place the step's detail stands in the
+     *  chat (owner, 2026-12-05, the sealed bottom form:
+     *  the second line is ONE dropdown row carrying no
+     *  preview copy; the full detail lives only inside
+     *  it). The lines, in standing order: the source
+     *  detail, the step's findings ([RailLine.substance]),
+     *  then its breakdown (what it read / found /
+     *  changed). Each stands ONCE — a line equal to the
+     *  text the row itself shows ([shownText] — the
+     *  joined chat text by default; the LIVE row passes
+     *  its four-word line, vc233 §STEPS-STEADY, so the
+     *  full wording the live line no longer carries —
+     *  the research section's progress sentence above
+     *  all — stands here instead of doubling the row),
+     *  to the edit path under the title, or to a line
+     *  already standing is not repeated. Empty when the
+     *  step carries no detail at all — its row then
+     *  wears no dropdown. */
+    fun stepDetailLines(
+        line: RailLine,
+        shownText: String = chatLineText(line)
+    ): List<String> {
+        val out = ArrayList<String>()
+        fun add(s: String) {
+            val v = s.trim()
+            if (v.isNotEmpty() && v != shownText &&
+                v != line.path &&
+                !out.contains(v)
+            ) out.add(v)
+        }
+        add(line.sourceDetail)
+        add(line.substance)
+        for (b in line.breakdown) add(b)
+        return out
+    }
+
+    /** The ONE step line standing in the chat while a job
+     *  runs (owner, 2026-12-05: one by one, no stacking):
+     *  the LAST step line the pace has revealed at
+     *  [nowMs] — the current step. Every earlier step
+     *  waits out of the live rail; each stands once in
+     *  the settled record when the job finishes. Null
+     *  when no step has revealed yet. Prose lines are
+     *  not steps and never stand here. */
+    fun liveStepLine(episodes: JSONArray, nowMs: Long): RailLine? {
+        val records = railLineRecords(episodes)
+        val reveals = railRevealTimes(episodes)
+        var found: RailLine? = null
+        for ((idx, rec) in records.withIndex()) {
+            if (reveals[idx] <= nowMs && rec.line.kind == "step") found = rec.line
+        }
+        return found
+    }
+
+    /** vc230 §ONE-LINE-SETTLE-CLEAR (owner's settled words,
+     *  2026-12-05 — build 138, device proof against 137: the
+     *  sealed live form held only for the first step; as the
+     *  job ran, every finished step stayed standing in the
+     *  thread — 8 search rows at once): the ONE toggle key
+     *  that opens a settled job's step RECORD behind its
+     *  files-changed pill. It is not a line id — it folds no
+     *  line's expansion; [railExpansionStamp] folds it apart
+     *  so a pill tap moves the settled row's version and the
+     *  record opens or closes on the tap. */
+    const val RAIL_RECORD_KEY = "rail:record"
+
+    /** Whether a settled rail's record stands open (its
+     *  pill tapped) — a pure read of the toggle set the
+     *  rail's own tap road writes. */
+    fun railRecordOpen(expandedKeys: Set<String>): Boolean =
+        expandedKeys.contains(RAIL_RECORD_KEY)
+
+    /** vc230 §ONE-LINE-SETTLE-CLEAR: the step lines that
+     *  STAND on a surface, as opposed to the record's whole
+     *  formation ([railLines] — every step, exactly once,
+     *  which is the RECORD and never changes):
+     *  - LIVE (a real clock, the job running): exactly ONE
+     *    line — the current step ([liveStepLine]; the
+     *    research progress section is that one line while
+     *    research runs, by the §RESEARCH-PROGRESS fold).
+     *    Finished steps do NOT stand live; they live in the
+     *    record. (The seam this fixes: the settled formation
+     *    was rendered wherever a record-carrying message
+     *    stood — mid-job included — so settled episodes
+     *    stood live alongside the current line, and at the
+     *    finish the whole rail stayed standing.)
+     *  - SETTLED (the end of time, the job done): NO step
+     *    lines stand — every step line clears; her closing
+     *    words and the files-changed pill are all that stand
+     *    on the message. The record itself stands only when
+     *    [recordOpen] (the pill's tap), and then it is the
+     *    whole formation, every step exactly once. */
+    fun railStandingStepLines(
+        episodes: JSONArray, nowMs: Long, recordOpen: Boolean
+    ): List<RailLine> =
+        if (nowMs == Long.MAX_VALUE) {
+            if (recordOpen) railLines(episodes).filter { it.kind == "step" }
+            else emptyList()
+        } else {
+            listOfNotNull(liveStepLine(episodes, nowMs))
+        }
 
     /** A step's whole seconds on the wall (settle stamp less
      *  start stamp) — null while it runs or unstamped. */
@@ -2386,40 +3380,19 @@ object NovaStepsView {
             if (found.isNotEmpty()) listOf(head, found) else listOf(head)
         }
 
-    /** The thought line for one thinking episode. While the
-     *  episode is open the line is the phase word; folded, it
-     *  is "Thought for Ns" — N from the episode's start to
-     *  the first step that followed it (the moment she moved
-     *  from thinking to doing), or to the record's newest
-     *  stamp when no step followed. [index] / [episodes] give
-     *  the episode its record context. */
-    private fun railThoughtRecord(episodes: JSONArray, index: Int, e: JSONObject): RailRecord {
-        val plan = thoughtPlanLines(JSONArray().put(e))
-        if (e.optBoolean("open", false)) {
-            return RailRecord(
-                RailLine(e.optString("id"), "thought", "Thinking…", plan, "running"),
-                e.optLong("ts", 0L), listOf(e)
-            )
-        }
-        val start = e.optLong("ts", 0L)
-        var end = 0L
-        for (j in index + 1 until episodes.length()) {
-            val later = episodes.optJSONObject(j) ?: continue
-            if (later.optString("kind") == "step") {
-                end = later.optLong("ts", 0L)
-                break
-            }
-        }
-        if (end == 0L) {
-            for (j in 0 until episodes.length()) {
-                val any = episodes.optJSONObject(j) ?: continue
-                end = maxOf(end, any.optLong("ts", 0L), any.optLong("settledTs", 0L))
-            }
-        }
-        val secs = if (start > 0L && end >= start) (end - start) / 1000L else 0L
+    /** The only thinking text allowed into the chat rail:
+     *  the opening narration preview, capped at three short
+     *  sentence lines. The full episode remains internal. */
+    private fun railNarrationRecord(e: JSONObject): RailRecord? {
+        val preview = thinkingSentences(JSONArray().put(e))
+            .take(3)
+            .map { thinkingBulletLine(it) }
+            .joinToString("\n")
+        if (preview.isBlank()) return null
         return RailRecord(
-            RailLine(e.optString("id"), "thought", "Thought for ${secs}s", plan, "done"),
-            if (end > 0L) end else start, listOf(e)
+            RailLine(e.optString("id"), "prose", preview, emptyList(),
+                if (e.optBoolean("open", false)) "running" else "done"),
+            e.optLong("ts", 0L), listOf(e)
         )
     }
 
@@ -2447,7 +3420,23 @@ object NovaStepsView {
             pics = railStepPics(e),
             path = if (family == "EDIT") codexStepPathOf(e) else "",
             sheetTitle = title,
-            footer = codexFooterOf(e)
+            footer = codexFooterOf(e),
+            iconKind = codexKindFor(e),
+            // vc235 legs 1+3, ported onto this branch: the
+            // deep wording (the up-top line's text), the
+            // short specific and the source detail (the
+            // in-chat line's second wording and its folded
+            // dropdown's head) — all formed from this same
+            // record, at this same seam, so no surface ever
+            // invents its own.
+            deepText = deepStepText(e),
+            specific = specificStepName(e),
+            sourceDetail = stepSourceDetail(e),
+            // vc233 §STEPS-STEADY: the live surfaces' text,
+            // formed from this same record at this same
+            // seam — the four-word line both live homes
+            // read, so they can never name two deeds.
+            lineText = stepLineText(e)
         )
     }
 
@@ -2460,14 +3449,198 @@ object NovaStepsView {
      *  formation whole): EVERY step forms its own line —
      *  no batch line, no edits-summary line, no totals
      *  line (the tally is the rail foot's floating pill);
-     *  a settled thinking episode forms a PROSE line (her
-     *  plan as a plain paragraph), an open one the thought
-     *  line. The vc215 formation this replaces — batch
+     *  only the first three short narration lines from a
+     *  thinking episode may appear; the rest stays internal.
+     *  The vc215 formation this replaces — batch
      *  runs of settled read/search/list steps, the edits
      *  summary under the head, the closing totals line —
-     *  is retired with the VS Code form it belonged to. */
+     *  is retired with the VS Code form it belonged to.
+     *  §RESEARCH-PROGRESS exception (owner's order,
+     *  2026-12-05): the turn's WEB RESEARCH steps are the
+     *  one fold — two or more of them form the single
+     *  progress section ([researchGroupLine]) instead of a
+     *  line each; every other step still forms its own
+     *  line, and every research member stands in the
+     *  section's breakdown. */
+    /** §RESEARCH-PROGRESS (owner's order, 2026-12-05: "Make
+     *  Nova's work steps read like concise progress updates,
+     *  not a raw list of tool calls… Don't create a visible
+     *  row for every search or repeat"): true when a step
+     *  record is one of the turn's WEB RESEARCH deeds — a web
+     *  search (the SEARCH family, web-shaped by its own
+     *  record) or a page read (the FETCH family) — plus the
+     *  two guards' skip notices, whose deeds are web research
+     *  refused before it ran. A file search or a contacts
+     *  search is NOT web research and keeps its own line. */
+    private fun isWebResearchStep(e: JSONObject): Boolean {
+        val title = NovaSteps.cleanStepText(e.optString("title"))
+        if (title == "Repeated search skipped" ||
+            title == "Repeated page read skipped"
+        ) return true
+        return when (railFamilyOf(e)) {
+            "FETCH" -> true
+            "SEARCH" -> searchIsWebShaped(e)
+            else -> false
+        }
+    }
+
+    /** §RESEARCH-PROGRESS: ONE research member's progress
+     *  sentence, formed from its own record alone — what she
+     *  is checking, what she found, the limitation she hit —
+     *  read against the running [seenHosts] trail (the hosts
+     *  earlier members of this same section actually
+     *  returned), which the sentence then joins. Nothing is
+     *  claimed the record does not carry: a host is named
+     *  only when the member's own sites / address stand in
+     *  its record, a finding only when its result stands. */
+    private fun researchEventText(e: JSONObject, seenHosts: MutableSet<String>): String {
+        val title = NovaSteps.cleanStepText(e.optString("title"))
+        if (title == "Repeated search skipped")
+            return "That exact search already ran — using its results"
+        if (title == "Repeated page read skipped")
+            return "That page was already read — using it"
+        val state = e.optString("state", "done")
+        val detail = NovaSteps.cleanStepText(e.optString("detail")).trim()
+        return when (railFamilyOf(e)) {
+            "SEARCH" -> when {
+                state == "running" ->
+                    if (detail.isNotEmpty()) "Searching for '${clipProgress(detail)}'"
+                    else "Searching the web"
+                state == "fail" ->
+                    if (detail.contains("found no results")) "That search found no results"
+                    else "\"Search\" failed"
+                else -> {
+                    val hosts = ArrayList<String>()
+                    val sites = e.optJSONArray("sites")
+                    if (sites != null) for (k in 0 until sites.length()) {
+                        val h = hostOf(sites.optString(k))
+                        if (h.isNotEmpty() && h !in hosts) hosts.add(h)
+                    }
+                    val fresh = hosts.filter { it !in seenHosts }
+                    val firstResearch = seenHosts.isEmpty()
+                    seenHosts.addAll(hosts)
+                    when {
+                        hosts.isEmpty() -> "Search finished"
+                        fresh.isEmpty() ->
+                            if (hosts.size == 1) "Search returned the same source again — ${hosts[0]}"
+                            else "Search returned the same sources again"
+                        firstResearch -> "Found ${fresh[0]}"
+                        else -> "Found a new source — ${fresh[0]}"
+                    }
+                }
+            }
+            "FETCH" -> {
+                val host = hostOf(railUrlOf(e)).ifEmpty { hostOf(detail) }
+                when {
+                    state == "running" ->
+                        if (host.isNotEmpty()) "Checking $host" else "Checking that page"
+                    state == "fail" -> when {
+                        detail.contains("JavaScript") ->
+                            if (host.isNotEmpty()) "Page needs JavaScript — $host"
+                            else "Page needs JavaScript"
+                        detail.contains("could not be reached") && host.isNotEmpty() ->
+                            "Couldn't reach $host"
+                        host.isNotEmpty() -> "Couldn't read $host"
+                        else -> "\"Fetch\" failed"
+                    }
+                    else -> {
+                        if (host.isNotEmpty()) seenHosts.add(host)
+                        if (host.isNotEmpty()) "Read $host" else "Read that page"
+                    }
+                }
+            }
+            else -> railStepText(e)
+        }
+    }
+
+    /** A progress sentence's clipped object (a long query
+     *  never floods the one line — the full words stand in
+     *  the section's breakdown). */
+    private fun clipProgress(s: String, max: Int = 60): String =
+        if (s.length <= max) s else s.substring(0, max).trimEnd() + "…"
+
+    /** §RESEARCH-PROGRESS: the ONE visible line the turn's
+     *  web research forms when it holds two or more deeds.
+     *  Its text is the LATEST member's progress sentence
+     *  ([researchEventText] walked over every member in
+     *  order, so the same-source reads are the trail's, not
+     *  a guess), and it UPDATES as later members land instead
+     *  of a new row standing per search. Every member's own
+     *  formed line, its findings and the addresses it
+     *  touched stand in the breakdown, in order — the calls
+     *  that actually ran stay visible in the section's
+     *  detail, and the underlying records are untouched
+     *  (this formation folds the VIEW; it erases nothing).
+     *  Meaningful non-research deeds — a file read, an edit,
+     *  a build, a blocker — are never members and keep their
+     *  own lines. The line wears the first member's id
+     *  (stable as the section grows) and the latest member's
+     *  state, icon kind, deep wording and footer. */
+    private fun researchGroupLine(members: List<JSONObject>): RailLine {
+        val seen = LinkedHashSet<String>()
+        var text = ""
+        val breakdown = ArrayList<String>()
+        for (m in members) {
+            text = researchEventText(m, seen)
+            val head = railStepText(m)
+            if (head.isNotEmpty() && head !in breakdown) breakdown.add(head)
+            val found = railStepSubstance(m)
+            if (found.isNotEmpty() && found !in breakdown) breakdown.add(found)
+            val sites = m.optJSONArray("sites")
+            if (sites != null) for (k in 0 until sites.length()) {
+                val s = sites.optString(k)
+                if (s.isNotEmpty() && s !in breakdown) breakdown.add(s)
+            }
+        }
+        // vc233 §STEPS-STEADY: the section's full progress
+        // sentence stands in its breakdown — the live line
+        // now carries only the four-word form (below), so
+        // the sentence's home is the section's detail, as
+        // the owner's order names it ("its full progress
+        // text moves inside its breakdown").
+        if (text.isNotEmpty() && text !in breakdown) breakdown.add(text)
+        val first = members.first()
+        val last = members.last()
+        val state = when {
+            members.any { it.optString("state") == "running" } -> "running"
+            else -> last.optString("state", "done")
+        }
+        return RailLine(
+            first.optString("id"), "step", text, breakdown, state,
+            family = railFamilyOf(last),
+            substance = railStepSubstance(last),
+            pics = railStepPics(last),
+            sheetTitle = "Web research",
+            footer = codexFooterOf(last),
+            iconKind = codexKindFor(last),
+            deepText = deepStepText(last),
+            // vc233 §STEPS-STEADY: the section is ONE of
+            // the steps for the four-word rule — its live
+            // line is the latest member's steady form,
+            // formed from that member's own record like
+            // every other step's.
+            lineText = stepLineText(last)
+        )
+    }
+
     private fun railLineRecords(episodes: JSONArray): List<RailRecord> {
         val out = ArrayList<RailRecord>()
+        // §RESEARCH-PROGRESS: the turn's web-research members,
+        // gathered before the walk — two or more fold into the
+        // ONE progress section ([researchGroupLine]) standing
+        // at the LAST member's place; a lone research deed
+        // keeps its ordinary line, unchanged.
+        val researchIdx = ArrayList<Int>()
+        for (j in 0 until episodes.length()) {
+            val e = episodes.optJSONObject(j) ?: continue
+            if (e.optString("kind") == "step" &&
+                stepRendersInThread(e.optString("type")) &&
+                isWebResearchStep(e)
+            ) researchIdx.add(j)
+        }
+        val researchMembers: List<JSONObject> =
+            researchIdx.map { episodes.optJSONObject(it) }
+        val groupAt = if (researchIdx.size >= 2) researchIdx.last() else -1
         var i = 0
         while (i < episodes.length()) {
             val e = episodes.optJSONObject(i)
@@ -2477,36 +3650,33 @@ object NovaStepsView {
             }
             when (e.optString("kind")) {
                 "thinking" -> {
-                    // vc223 §CODEX-STEPS: a SETTLED thinking
-                    // episode — first or later — forms a PROSE
-                    // line: her plan in her own words, a plain
-                    // paragraph in the chat (the Codex form's
-                    // plan prose; the "Thought for Ns" head is
-                    // retired with the VS Code form). An OPEN
-                    // episode (she is thinking now) keeps the
-                    // thought line — "Thinking…" under the
-                    // cloud, its tap opening her plan so far.
-                    if (e.optBoolean("open", false)) {
-                        out.add(railThoughtRecord(episodes, i, e))
-                    } else {
-                        val words = NovaSteps.cleanStepText(e.optString("text"))
-                            .replace(Regex("\\s+"), " ").trim()
-                        if (words.isNotEmpty()) {
-                            out.add(
-                                RailRecord(
-                                    RailLine(
-                                        e.optString("id"), "prose", words, emptyList(),
-                                        "done"
-                                    ),
-                                    e.optLong("ts", 0L), listOf(e)
-                                )
-                            )
-                        }
-                    }
+                    railNarrationRecord(e)?.let { out.add(it) }
                     i++
                 }
                 "step" -> {
                     if (!stepRendersInThread(e.optString("type"))) {
+                        i++
+                        continue
+                    }
+                    if (groupAt >= 0 && i in researchIdx) {
+                        // §RESEARCH-PROGRESS: a research member
+                        // never stands as its own row — the one
+                        // section stands at the last member's
+                        // place, carrying every member in its
+                        // breakdown.
+                        if (i == groupAt) {
+                            val lastM = researchMembers.last()
+                            out.add(
+                                RailRecord(
+                                    researchGroupLine(researchMembers),
+                                    lastM.optLong(
+                                        "settledTs",
+                                        lastM.optLong("ts", 0L)
+                                    ),
+                                    researchMembers
+                                )
+                            )
+                        }
                         i++
                         continue
                     }
@@ -2597,6 +3767,12 @@ object NovaStepsView {
             v = v * 31 + line.id.hashCode()
             v = v * 31 + if (expandedKeys.contains(line.id)) 1L else 0L
         }
+        // vc230 §ONE-LINE-SETTLE-CLEAR: the settled record's
+        // open state (the pill's tap, [RAIL_RECORD_KEY]) folds
+        // in apart — it is no line's id, so without this fold a
+        // pill tap would move no version and the settled row
+        // would never rebind to open or close the record.
+        v = v * 31 + if (expandedKeys.contains(RAIL_RECORD_KEY)) 1L else 0L
         return v
     }
 
@@ -2701,6 +3877,190 @@ object NovaStepsView {
     }
 
     /**
+     * One step's row in the chat rail — the sealed form
+     * (owner, 2026-12-05), rebuilt on this branch's
+     * current form: a flat line — HIS SPINNER ON THE
+     * LEFT while the step runs (the braille spinner in
+     * her logo's colours, beside the step and nothing
+     * else; no spinner view at all once it finishes) —
+     * then the step's own kind icon ([codexIconKind];
+     * a failed step's icon tints danger, its title text
+     * never turns red), then the title, with an EDIT
+     * step's full path under its title in small dim
+     * mono, as shipped. Under the line stands ONE
+     * dropdown row — the word "Details" and its
+     * chevron, carrying NO preview copy of the detail
+     * (owner: one, not double). A tap on the line or on
+     * the dropdown row calls [onToggle] with the line's
+     * id; while the id stands in [expandedKeys], the
+     * detail itself ([stepDetailLines]) stands inline
+     * beneath the dropdown row, each of its lines once.
+     * A step carrying no detail wears no dropdown row
+     * and takes no tap.
+     * vc233 §STEPS-STEADY (owner, 2026-12-06 — build
+     * 141): the LIVE row ([live] — the one current step
+     * while the job runs) wears the four-word line
+     * ([RailLine.lineText] — the same string the up-top
+     * bubble reads), and its dropdown is formed against
+     * that shown text, so the full wording stands
+     * inside it. The settled record's rows keep the
+     * standing both-wordings title ([chatLineText]).
+     * NO FADE stands on the live step: the row is
+     * rebuilt whole at each reveal — a hard cut, the
+     * current step standing steady until the next
+     * replaces it in the same frame (the running icon's
+     * old alpha pulse is removed with the fade form).
+     */
+    private fun stepRowView(
+        act: NovaMainActivity,
+        line: RailLine,
+        expandedKeys: Set<String>,
+        onToggle: (String) -> Unit,
+        live: Boolean = false
+    ): View {
+        val t = act.theme
+        val root = LinearLayout(act)
+        root.orientation = LinearLayout.VERTICAL
+        root.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
+        val row = LinearLayout(act)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.TOP
+        if (line.state == "running") {
+            // The spinner rides the LEFT of the running
+            // step (owner's standing correction) — the
+            // braille spinner in her logo's colours, only
+            // while that step runs.
+            val spinLp = LinearLayout.LayoutParams(NovaUi.dp(act, 13), NovaUi.dp(act, 13))
+            spinLp.topMargin = NovaUi.dp(act, 2)
+            spinLp.rightMargin = NovaUi.dp(act, 8)
+            row.addView(BrailleSpinnerView(act), spinLp)
+        }
+        val iconRes = codexIconRes(codexIconKind(line))
+        val glyph = iconRes?.let {
+            NovaUi.lineIcon(
+                act, it, 14,
+                when {
+                    line.state == "fail" -> t.danger
+                    line.state == "running" -> t.text
+                    else -> t.faint
+                }
+            )
+        }
+        if (glyph != null) {
+            val gLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
+            gLp.topMargin = NovaUi.dp(act, 2)
+            gLp.rightMargin = NovaUi.dp(act, 8)
+            row.addView(glyph, gLp)
+            // vc233 §STEPS-STEADY: no alpha pulse on the
+            // running line's icon — the fade form's last
+            // in-chat alpha drive is removed with it; the
+            // live step stands steady (the spinner's own
+            // turning is the only motion, as shipped).
+        }
+        val texts = LinearLayout(act)
+        texts.orientation = LinearLayout.VERTICAL
+        // vc233 §STEPS-STEADY: the LIVE row's title is
+        // the four-word line (the same string up top);
+        // a live record that formed none keeps the
+        // standing title rather than stand blank. The
+        // settled record's rows read [chatLineText] as
+        // shipped.
+        val shownText = if (live && line.lineText.isNotEmpty()) {
+            line.lineText
+        } else {
+            chatLineText(line)
+        }
+        // BUILD 149 §STEP-NO-GREY (owner order 2026-12-07
+        // 13:24 EST — "I don't want Grey at all", from his
+        // phone on build 148: a step stood white while it
+        // ran, then turned grey once it settled): the step
+        // line holds the answer text's near-white ink in
+        // EVERY state — running and settled alike. The
+        // settled-dim that stood here (else -> t.muted) is
+        // removed; nothing else about the line's form
+        // moves (the running line still stands bold, the
+        // kind icon keeps its settled colours, a failed
+        // step's icon still tints danger).
+        val titleTv = NovaUi.text(
+            act, shownText, 14.5f,
+            t.text,
+            bold = line.state == "running"
+        )
+        // vc230 §ONE-LINE-TO-SHOW (owner's settled word,
+        // 2026-12-05 — build 138): the showing step line is
+        // a SINGLE line, never wrapped — a long specific
+        // (a whole terminal command) is cut with an ellipsis
+        // to fit the one line. The full text is not lost: it
+        // stands whole in the line's folded dropdown detail
+        // ([stepDetailLines]) and in the record breakdown.
+        titleTv.setSingleLine(true)
+        titleTv.maxLines = 1
+        titleTv.ellipsize = TextUtils.TruncateAt.END
+        texts.addView(titleTv)
+        if (line.path.isNotEmpty()) {
+            val pathTv = NovaUi.text(act, line.path, 11.5f, t.faint)
+            pathTv.typeface = Typeface.MONOSPACE
+            pathTv.setSingleLine(false)
+            val pLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            pLp.topMargin = NovaUi.dp(act, 1)
+            texts.addView(pathTv, pLp)
+        }
+        row.addView(
+            texts,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        root.addView(row)
+        // vc233 §STEPS-STEADY: the dropdown is formed
+        // against the text the row actually shows — on
+        // the live row the four-word line, so the full
+        // wording (the research section's progress
+        // sentence above all) stands inside the dropdown
+        // instead of being deduped against a title the
+        // row no longer carries.
+        val detail = if (live) stepDetailLines(line, shownText)
+        else stepDetailLines(line)
+        if (detail.isNotEmpty()) {
+            val open = expandedKeys.contains(line.id)
+            val dropRow = LinearLayout(act)
+            dropRow.orientation = LinearLayout.HORIZONTAL
+            dropRow.gravity = Gravity.CENTER_VERTICAL
+            dropRow.setPadding(NovaUi.dp(act, 22), 0, 0, 0)
+            // BUILD 149 §STEP-NO-GREY: the "Details" label
+            // and its chevron hold the same near-white ink
+            // as the step line — no grey on the step at any
+            // point of its life (they stood t.faint in every
+            // state before this leg).
+            dropRow.addView(NovaUi.text(act, "Details", 12f, t.text))
+            val chev = NovaUi.text(act, if (open) "▴" else "▾", 12f, t.text)
+            val chevLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            chevLp.leftMargin = NovaUi.dp(act, 6)
+            dropRow.addView(chev, chevLp)
+            val dropLp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            dropLp.topMargin = NovaUi.dp(act, 2)
+            root.addView(dropRow, dropLp)
+            if (open) {
+                for (d in detail) {
+                    val dv = NovaUi.text(act, d, 12.5f, t.muted)
+                    dv.setSingleLine(false)
+                    dv.setPadding(NovaUi.dp(act, 22), NovaUi.dp(act, 1), 0, 0)
+                    root.addView(dv)
+                }
+            }
+            root.setOnClickListener { onToggle(line.id) }
+        }
+        return root
+    }
+
+    /**
      * vc223 §CODEX-STEPS: the steps rail, in the owner's
      * settled Codex form — this renderer REPLACES the
      * vc215 §STEPS-VSCODE rail root-and-branch (its
@@ -2713,12 +4073,14 @@ object NovaStepsView {
      *    in the flow (formation's prose lines, no icon, no
      *    box);
      *  - each step is ONE flat line: a small kind icon at
-     *    the left ([codexIconKind] — thought cloud /
-     *    pencil / terminal), then its title (her doing
-     *    phrase; no status-word prefix); the RUNNING line
-     *    is lit with its icon pulsing, finished lines
-     *    settle dimmer, a FAILED step's icon tints danger
-     *    and its line names the failure;
+     *    the left ([codexIconKind] — one DISTINCT icon per
+     *    step kind, vc232 §STEPS-FORM-RESTORE), then its
+     *    title (her doing phrase; no status-word prefix);
+     *    the RUNNING line wears her braille spinner beside
+     *    it (vc232 §STEPS-FORM-RESTORE) and is lit, finished
+     *    lines settle dimmer, a FAILED step's icon tints
+     *    danger and its line names the failure (its title
+     *    text never turns red);
      *  - an EDIT step's full path rides under its title in
      *    small dim mono;
      *  - NO arrows anywhere: a step's tap pulls its
@@ -2735,10 +4097,26 @@ object NovaStepsView {
      *    pace ([railRevealTimes]); the chat's follow +
      *    jump-arrow machinery (the activity's) rides the
      *    list this rail stands in, unchanged.
-     * [expandedKeys] / [onToggle] stand in the signature
-     * for the standing callers; the Codex form has no
-     * inline expansion for them to govern — the sheet is
-     * the one detail door now.
+     * vc235 port (owner, 2026-12-05 — the sealed steps
+     * form, rebuilt on this branch's current form): the
+     * LIVE rail (a real clock) shows ONE step line at a
+     * time — the current step ([liveStepLine]), spinner
+     * on its LEFT, both wordings on the line — with its
+     * detail folded in ONE dropdown row under it
+     * ([stepRowView]); the SETTLED rail (the end of time)
+     * stands every step exactly ONCE as the job's saved
+     * record, each with the same folded dropdown.
+     * vc230 (owner's settled words, 2026-12-05 — build
+     * 138) supersedes the settled half: at the finish
+     * every step line CLEARS from the rail — her closing
+     * words and the files-changed pill are all that stand
+     * on her message — and the settled formation stands
+     * only behind the pill's tap, as the record
+     * ([railStandingStepLines] / [RAIL_RECORD_KEY]).
+     * [expandedKeys] / [onToggle] govern the dropdowns:
+     * a line whose id stands in the set shows its detail
+     * inline beneath it; a tap on the line or its
+     * dropdown row calls [onToggle] with its id.
      */
     fun railView(
         act: NovaMainActivity,
@@ -2755,82 +4133,56 @@ object NovaStepsView {
         col.layoutParams = LinearLayout.LayoutParams(
             episodesColumnWidthSpec(), LinearLayout.LayoutParams.WRAP_CONTENT
         )
+        // vc230 §ONE-LINE-SETTLE-CLEAR (owner's settled
+        // words, 2026-12-05 — build 138): what STANDS is
+        // [railStandingStepLines], never the whole formation:
+        // LIVE, exactly the one current step line (finished
+        // steps wait in the record — no stacking, in this
+        // chat rail and, by the same formation, wherever a
+        // record-carrying message would have rendered its
+        // settled rail mid-job); SETTLED, no step line at
+        // all — every step line clears at the finish, and
+        // the record stands only behind the files-changed
+        // pill's tap ([RAIL_RECORD_KEY] in [expandedKeys]),
+        // when the whole formation stands once, as the
+        // job's record. Prose follows the same law: live it
+        // never stands in the rail (the one line is the
+        // step's); settled it stands only inside the opened
+        // record.
+        val settled = nowMs == Long.MAX_VALUE
+        val recordOpen = settled && railRecordOpen(expandedKeys)
+        val standingIds = railStandingStepLines(episodes, nowMs, recordOpen)
+            .map { it.id }.toSet()
         for ((idx, rec) in records.withIndex()) {
             if (reveals[idx] > nowMs) continue
             val line = rec.line
             if (line.kind == "prose") {
-                // Her plan in her own words — a plain
-                // paragraph on the chat, no icon, no box.
+                if (!recordOpen) continue
+                // The short narration preview — plain text,
+                // limited to three visible lines.
                 val pv = NovaUi.text(act, line.text, 14.5f, t.text)
                 pv.setSingleLine(false)
+                pv.maxLines = 3
+                pv.ellipsize = TextUtils.TruncateAt.END
                 pv.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
                 col.addView(pv)
                 continue
             }
-            val row = LinearLayout(act)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.TOP
-            row.setPadding(NovaUi.dp(act, 2), NovaUi.dp(act, 5), NovaUi.dp(act, 2), NovaUi.dp(act, 5))
-            val iconRes = codexIconRes(codexIconKind(line))
-            val glyph = iconRes?.let {
-                NovaUi.lineIcon(
-                    act, it, 14,
-                    when {
-                        line.state == "fail" -> t.danger
-                        line.state == "running" -> t.text
-                        else -> t.faint
-                    }
-                )
+            if (line.kind != "step") continue
+            if (line.id !in standingIds) {
+                // Not the standing line: live, it is a
+                // finished (or not-yet-current) step and
+                // lives in the record; settled with the
+                // record closed, every step lives there.
+                continue
             }
-            if (glyph != null) {
-                val gLp = LinearLayout.LayoutParams(NovaUi.dp(act, 14), NovaUi.dp(act, 14))
-                gLp.topMargin = NovaUi.dp(act, 2)
-                gLp.rightMargin = NovaUi.dp(act, 8)
-                row.addView(glyph, gLp)
-                if (line.state == "running") {
-                    // The running line's pulse — the icon
-                    // breathes while its step works (the
-                    // Codex form's live signal; the in-step
-                    // braille spinner of the retired form
-                    // does not ride here).
-                    glyph.animate().alpha(0.35f).setDuration(550)
-                        .withEndAction {
-                            glyph.animate().alpha(1f).setDuration(550).start()
-                        }.start()
-                }
-            }
-            val texts = LinearLayout(act)
-            texts.orientation = LinearLayout.VERTICAL
-            val titleTv = NovaUi.text(
-                act, line.text, 14.5f,
-                when {
-                    line.state == "fail" -> t.danger
-                    line.state == "running" -> t.text
-                    else -> t.muted
-                },
-                bold = line.state == "running"
+            // vc233 §STEPS-STEADY: a row standing on a
+            // live rail is the live row (the four-word
+            // line); a row standing at the end of time is
+            // the record's (the standing formation).
+            col.addView(
+                stepRowView(act, line, expandedKeys, onToggle, live = !settled)
             )
-            titleTv.setSingleLine(false)
-            texts.addView(titleTv)
-            if (line.path.isNotEmpty()) {
-                val pathTv = NovaUi.text(act, line.path, 11.5f, t.faint)
-                pathTv.typeface = Typeface.MONOSPACE
-                pathTv.setSingleLine(false)
-                val pLp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                pLp.topMargin = NovaUi.dp(act, 1)
-                texts.addView(pathTv, pLp)
-            }
-            row.addView(
-                texts,
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            )
-            if (line.breakdown.isNotEmpty() || line.substance.isNotEmpty() || line.footer.isNotEmpty()) {
-                row.setOnClickListener { showCodexSheet(act, line) }
-            }
-            col.addView(row)
         }
         // The floating pill: the run's file tally, at the
         // rail's foot — the same accounting the retired
@@ -2865,6 +4217,17 @@ object NovaStepsView {
             delsLp.leftMargin = NovaUi.dp(act, 6)
             pill.addView(delsTv, delsLp)
             pillRow.addView(pill)
+            if (settled) {
+                // vc230 §ONE-LINE-SETTLE-CLEAR: the settled
+                // pill is the record's ONE door — its tap
+                // toggles [RAIL_RECORD_KEY], opening the
+                // job's step record (the whole formation,
+                // each step with its folded dropdown) or
+                // closing it back behind the pill. The live
+                // pill takes no tap: while the job runs it is
+                // the tally only, as shipped.
+                pill.setOnClickListener { onToggle(RAIL_RECORD_KEY) }
+            }
             val pillLp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             )

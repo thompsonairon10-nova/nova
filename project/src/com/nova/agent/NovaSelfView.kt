@@ -71,6 +71,13 @@ object NovaSelfView {
         } catch (t: Throwable) {
             null
         }
+        // vc238 §DEEP-PARTS (build 146): this seam's
+        // [detail] is the call's own named object (the
+        // screen or setting key the call names) — stamp
+        // it as the step's target.
+        if (detail.isNotEmpty()) {
+            try { step?.target = detail } catch (t: Throwable) { }
+        }
         val r = try {
             leg()
         } catch (t: Throwable) {

@@ -45,12 +45,16 @@ object NovaPromotionGate {
     fun verifyCommand(auditLogRelPath: String, profile: String): String =
         "verify ${q(auditLogRelPath)} --profile ${q(profile)}"
 
-    /** `report <case-input.json> --manifest <manifest>
-     *  --out <case dir>` — the case-relative form her
-     *  records name; the tool writes report.md and
-     *  report.json into the case directory. */
-    fun reportCommand(caseInputRelPath: String, manifestRelPath: String, outRelDir: String): String =
-        "report ${q(caseInputRelPath)} --manifest ${q(manifestRelPath)} --out ${q(outRelDir)}"
+    /** The bundled CLI contract is
+     *  `report <case-input> --out <report.md> --json-out
+     *  <report.json>`. The case input names its manifest
+     *  inline or by a path relative to its own directory. */
+    fun reportCommand(
+        caseInputRelPath: String,
+        reportMarkdownRelPath: String,
+        reportJsonRelPath: String
+    ): String =
+        "report ${q(caseInputRelPath)} --out ${q(reportMarkdownRelPath)} --json-out ${q(reportJsonRelPath)}"
 
     /**
      * Start a gate job for one case action. Returns the

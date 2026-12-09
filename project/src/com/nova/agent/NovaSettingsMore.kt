@@ -146,6 +146,18 @@ object NovaSettingsMore {
             act, inner,
             "Servers that speak MCP — the open tool protocol. She reads this list on every MCP call, so an edit here lands on her next call. A server needs an http(s) address; a token is optional and is only ever sent to that server as its sign-in."
         )
+        NovaScreens.section(act, inner, "Droid phone control")
+        NovaScreens.bodyText(
+            act, inner,
+            "Connect the Droid app on this same phone as an MCP server. In Droid, turn on Agents (MCP) and copy its MCP key. Then prepare the address below, paste that key as the token, and add the server. Droid's own Accessibility permission must also be enabled before its screen tools can act."
+        )
+        NovaScreens.secondaryButton(act, inner, "Prepare Droid connection") {
+            mcpNameDraft = NovaMcp.DROID_SERVER_NAME
+            mcpUrlDraft = NovaMcp.DROID_MCP_URL
+            mcpTokenDraft = ""
+            mcpStatus = "Droid address filled in. Paste the MCP key from Droid, then add the server."
+            refresh()
+        }
         val servers = NovaMcp.loadServers()
         if (servers.isEmpty()) {
             NovaScreens.mutedText(act, inner, "No MCP servers yet — add one below.")
@@ -198,6 +210,32 @@ object NovaSettingsMore {
                 }
             }
         }
+    }
+
+    // ---------- Build 150 §MCP-DOOR: the Connection page's MCP door ----------
+
+    /** The MCP door's one plain status line, pure: how many
+     *  servers stand on her list. */
+    fun mcpDoorStatusLine(count: Int): String = when {
+        count <= 0 -> "No servers on her list."
+        count == 1 -> "1 server on her list."
+        else -> "$count servers on her list."
+    }
+
+    /** BUILD 150 §MCP-DOOR (owner order 2026-12-07 16:33 EST:
+     *  the MCP server connection put on the Connection tab):
+     *  the MCP server connection as a door on Settings ›
+     *  Connection, standing after the OpenCode and Tailscale
+     *  doors. The door is a heading, ONE plain status line
+     *  (how many servers are on her list), and THE SAME
+     *  mcpServersSection the Connectors page carries above —
+     *  one list, one store (NovaMcp's standing "mcpServers"
+     *  array), edits writing through NovaMcp.saveServers
+     *  from both pages. No second editor, no second list. */
+    fun mcpDoorSection(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        NovaScreens.section(act, inner, "MCP servers")
+        NovaScreens.bodyText(act, inner, mcpDoorStatusLine(NovaMcp.loadServers().size))
+        mcpServersSection(act, inner, refresh)
     }
 
 
@@ -330,13 +368,13 @@ object NovaSettingsMore {
         // Reset card's idiom below.
         val restoreCard = NovaScreens.v14Card(act, inner)
         NovaScreens.bodyText(act, restoreCard, "Upload / restore everything", 15f)
-        NovaScreens.mutedText(act, restoreCard, "Bring back a whole Nova from an Everything export — any one, from any build, older ones included. Pick the zip and, on your confirm, it REPLACES everything Nova holds on this phone: stores, Cabinet, settings, records — nothing is kept or merged. A wrong or damaged file is refused before anything is touched. Before the replace, a save of your data as it stands is taken into Rollback, so a bad restore can be rolled back. Her provider keys stay this build's own — keys are baked, never restored. Nova restarts herself after a restore to read the restored data.")
+        NovaScreens.mutedText(act, restoreCard, "Choose an Everything export to review it before anything changes. The review shows its size, export details, the first files and data stores it contains, what would be emptied, and what stays with this installed build. After you confirm, Nova saves and verifies a full safety archive of all current data stores, including account partitions. The archive stays outside the replaced folders and can be restored with Undo last restore. Provider keys and app assets remain from this installed build. A successful restore replaces data, then restarts Nova.")
         if (NovaRestoreAll.statusLine.isNotEmpty()) NovaScreens.bodyText(act, restoreCard, NovaRestoreAll.statusLine)
         if (NovaRestoreAll.running) {
             NovaScreens.mutedText(act, restoreCard, "Working — the restore is running; this page updates as it goes.")
         } else if (NovaRestoreAll.pickedReady) {
             NovaScreens.bodyText(act, restoreCard, NovaRestoreAll.pickedReadyLine())
-            NovaScreens.secondaryButton(act, restoreCard, "Yes, replace everything") {
+            NovaScreens.secondaryButton(act, restoreCard, "Replace Nova’s data with this backup") {
                 NovaRestoreAll.runRestore(act) { refresh() }
                 refresh()
             }
@@ -345,6 +383,13 @@ object NovaSettingsMore {
                 refresh()
             }
         } else {
+            if (NovaRestoreAll.hasVerifiedSafetyArchive(act)) {
+                NovaScreens.mutedText(act, restoreCard, NovaRestoreAll.latestSafetyLine(act))
+                NovaScreens.secondaryButton(act, restoreCard, "Undo last restore") {
+                    NovaRestoreAll.armUndoLastRestore(act)
+                    refresh()
+                }
+            }
             NovaScreens.secondaryButton(act, restoreCard, "Choose an Everything export…") {
                 act.startRestorePick()
             }

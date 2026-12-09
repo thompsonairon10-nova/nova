@@ -2,6 +2,8 @@ package com.nova.agent
 
 import org.json.JSONArray
 import org.json.JSONObject
+import android.content.Context
+import android.provider.Telephony
 import java.io.File
 import java.time.Instant
 
@@ -45,6 +47,14 @@ object NovaBotRegistry {
     const val STATE_RUNNING = "RUNNING"
     const val STATE_PAUSED = "PAUSED"
     const val STATE_STOPPED = "STOPPED"
+
+    /** Bot event routes are names, never free-form code. New
+     *  routes are added here and connected at the event source;
+     *  an unrecognized trigger stays manual-only. */
+    const val ROUTE_MANUAL = "manual"
+    const val ROUTE_NOTIFICATION = "notification"
+    const val ROUTE_INBOUND_MESSAGE = "inbound_message"
+    const val ROUTE_SMS = "sms"
 
     data class BotRecord(
         val id: String,
@@ -236,6 +246,99 @@ object NovaBotRegistry {
         return problems
     }
 
+    /** Validation entry used when the creative engine files a
+     *  newly designed bot. Keep it aligned with the registry's
+     *  canonical validation so chat-created bots receive the
+     *  same design, script, trigger, and money-fence checks. */
+    fun validateChatCreatedBot(
+        design: NovaEngineBrains.BotDesign,
+        script: String,
+        trigger: String
+    ): List<String> = validateBot(design, script, trigger)
+
+    /** Resolve a natural-language trigger to a shipped event path.
+     *  This is deliberately conservative: only event sources that
+     *  have a real dispatcher become automatic. Everything else is
+     *  filed as manual invocation, never as a pretend watcher. */
+    fun routeForTrigger(trigger: String): String {
+        val text = trigger.lowercase()
+        return when {
+            listOf("sms", "text message", "text messages", "texts arrive", "incoming text", "watch texts").any { it in text } -> ROUTE_SMS
+            listOf("email", "missed call", "call notification", "a text", "text arrives", "incoming message", "message arrives", "message lands").any { it in text } -> ROUTE_INBOUND_MESSAGE
+            listOf("notification", "phone notification").any { it in text } -> ROUTE_NOTIFICATION
+            else -> ROUTE_MANUAL
+        }
+    }
+
+    /** Pick the trigger text for an on-the-fly bot brief. The
+     *  designer can be specific in its purpose, while the user's
+     *  event words determine whether a supported event route exists. */
+    fun triggerForBrief(brief: String): String {
+        val text = brief.lowercase()
+        return when {
+            listOf("sms", "text message", "text messages", "texts arrive", "incoming text", "watch texts").any { it in text } ->
+                "When an SMS/text-message notification arrives; notify Nova with the sender/app only, then let Nova read and decide."
+            listOf("email", "missed call", "call notification", "a text", "text arrives", "incoming message", "message arrives", "message lands").any { it in text } ->
+                "When an email, missed-call, or messaging notification arrives; notify Nova with the app/sender only."
+            listOf("notification", "phone notification").any { it in text } ->
+                "When a phone notification arrives; notify Nova with the app/sender only."
+            else -> "Manual invocation only through invoke_subagent, swarm, a workflow, or a group-room mention."
+        }
+    }
+
+    /** The one universal notification event door. New bots bind to
+     *  a named route in their stored definition; the event source
+     *  fans out only to enabled bots whose route matches. The bot
+     *  may nudge Nova, but never reads message content or replies. */
+    fun onNotification(ctx: Context, event: JSONObject) {
+        try {
+            if (!NovaStore.isLoaded()) return
+            val storeDir = NovaStore.currentFile()?.parentFile ?: return
+            ensureFounders(storeDir, System.currentTimeMillis())
+            val pkg = event.optString("pkg")
+            if (pkg.isEmpty() || pkg == NovaNotificationListener.OWN_PACKAGE) return
+            val route = when {
+                isSmsNotification(ctx, event) -> ROUTE_SMS
+                isInboundMessageNotification(event) -> ROUTE_INBOUND_MESSAGE
+                else -> ROUTE_NOTIFICATION
+            }
+            val app = event.optString("app").ifEmpty { pkg }
+            val sender = event.optString("title").take(80)
+            for (bot in bots(storeDir)) {
+                if (bot.state != STATE_RUNNING) continue
+                val configured = bot.definition.optString("triggerRoute", ROUTE_MANUAL)
+                val routeMatches = when (configured) {
+                    ROUTE_SMS -> route == ROUTE_SMS
+                    ROUTE_INBOUND_MESSAGE -> route == ROUTE_SMS || route == ROUTE_INBOUND_MESSAGE
+                    ROUTE_NOTIFICATION -> true
+                    else -> false
+                }
+                if (!routeMatches) continue
+                val detail = if (sender.isNotEmpty()) "$app — $sender" else app
+                val id = "bot-${bot.id}-${event.optString("dkey").hashCode()}"
+                val posted = NovaCronReceiver.postAlert(
+                    ctx, "Nova — ${bot.name}", "A new message/notification arrived ($detail). Open Nova to read it.", id
+                )
+                NovaJournal.write(
+                    "bots", "event",
+                    "${bot.name} matched $route from $app; ${if (posted) "Nova was nudged" else "the nudge was held by notification/foreground settings"}."
+                )
+            }
+        } catch (e: Exception) {
+            try { NovaJournal.write("bots", "event-failed", "Notification trigger routing failed: ${e.message ?: e.javaClass.simpleName}") } catch (_: Exception) { }
+        }
+    }
+
+    private fun isSmsNotification(ctx: Context, event: JSONObject): Boolean {
+        val pkg = event.optString("pkg")
+        if (pkg.isEmpty()) return false
+        return try { Telephony.Sms.getDefaultSmsPackage(ctx) == pkg } catch (_: Exception) { false }
+    }
+
+    private fun isInboundMessageNotification(event: JSONObject): Boolean {
+        return event.optString("category") in setOf("msg", "email", "call")
+    }
+
     // ---------- filing ----------
 
     /** File a designed bot under a pinned id (the founders'
@@ -252,6 +355,8 @@ object NovaBotRegistry {
         if (validateBot(design, script, trigger).isNotEmpty()) return null
         if (bot(storeDir, id) != null) return null
         return try {
+            val definition = NovaEngineBrains.botDefinitionJson(design)
+            definition.put("triggerRoute", routeForTrigger(trigger))
             val rec = BotRecord(
                 id = id,
                 name = design.name,
@@ -261,7 +366,7 @@ object NovaBotRegistry {
                 updatedMs = nowMs,
                 trigger = trigger,
                 script = script,
-                definition = NovaEngineBrains.botDefinitionJson(design)
+                definition = definition
             )
             botDir(storeDir, id).mkdirs()
             writeRecord(storeDir, rec)
@@ -383,13 +488,15 @@ object NovaBotRegistry {
         if (validateBot(design, script, trigger).isNotEmpty()) return null
         return try {
             archiveCurrent(storeDir, rec)
+            val definition = NovaEngineBrains.botDefinitionJson(design)
+            definition.put("triggerRoute", routeForTrigger(trigger))
             val next = rec.copy(
                 name = design.name,
                 version = rec.version + 1,
                 updatedMs = nowMs,
                 trigger = trigger,
                 script = script,
-                definition = NovaEngineBrains.botDefinitionJson(design)
+                definition = definition
             )
             writeRecord(storeDir, next)
             rewriteIndex(storeDir)
@@ -610,6 +717,13 @@ object NovaBotRegistry {
         for (f in FOUNDERS) {
             if (bot(storeDir, f.id) != null) continue
             if (fileBotWithId(storeDir, f.id, f.design, f.script, f.trigger, nowMs) != null) filed++
+        }
+        // The standing Nudge Bot is an event subscriber, not a
+        // manually staffed AI seat. Bring a never-configured
+        // founder online once; PAUSED/STOPPED remain owner choices.
+        val nudge = bot(storeDir, "nudge")
+        if (nudge?.state == STATE_DEFINED && routeForTrigger(nudge.trigger) != ROUTE_MANUAL) {
+            startBot(storeDir, nudge.id, nowMs)
         }
         return filed
     }

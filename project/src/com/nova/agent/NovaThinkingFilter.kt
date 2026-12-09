@@ -267,7 +267,8 @@ object NovaThinkingFilter {
     fun sanitizeActionBlock(raw: String): String {
         val kept = ArrayList<String>()
         for (unit in splitThoughtUnits(raw)) {
-            extractHowClause(unit)?.let { kept.add(it); continue }
+            val how = extractHowClause(unit)
+            if (how != null) { kept.add(how); continue }
             if (hasUserIntent(unit)) continue
             if (isVagueFiller(unit)) continue
             if (matchesHowToAction(unit)) kept.add(unit)

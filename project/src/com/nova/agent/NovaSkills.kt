@@ -36,7 +36,7 @@ import java.util.TimeZone
  * a skill when a similar job runs again (the skill_manage
  * "patch" action; creation is the skill_manage "create"
  * action), and attaches per-specialist learned skills to
- * Top-100 roster picks.
+ * roster picks.
  *
  * Shape (the NovaRoster house pattern): a pure, host-testable
  * core ([NovaSkills] — parse/validate/serialise, slug

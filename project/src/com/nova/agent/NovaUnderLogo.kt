@@ -87,8 +87,22 @@ object NovaUnderLogo {
      *  and it no longer holds a line across a gap: when no
      *  step is running the zone clears (see [zoneLine]),
      *  so the hold stamp resets with the clear and the
-     *  next step's line shows at once. */
-    const val MIN_HOLD_MS = 5000L
+     *  next step's line shows at once.
+     *  vc230 §STEP-DWELL (owner's settled word, 2026-12-05 —
+     *  build 138): the figure itself moves 5000 → 4000 ms,
+     *  so the up-top line dwells on the SAME clock as the
+     *  in-chat rail's live step (NovaStepsView
+     *  .RAIL_CHAT_PACE_MS, 4000 ms) — one dwell, both
+     *  places. The 2026-11-22 speed-dial figure stands
+     *  superseded by his newest word, as this file's own
+     *  amendment discipline provides.
+     *  vc233 §STEPS-STEADY (owner's word, 2026-12-06 —
+     *  build 141: "Top should be 3 second / Bottom 3
+     *  second"): the figure moves 4000 → 3000 ms, the
+     *  in-chat dwell moving with it (NovaStepsView
+     *  .RAIL_CHAT_PACE_MS, 3000 ms) — still one clock,
+     *  both places, now at his 3-second pace. */
+    const val MIN_HOLD_MS = 3000L
 
     /** The step-line law's colours (owner, 2026-11-22
      *  09:24–09:35 EST, "Law"): the doing-line's words stand
@@ -144,8 +158,99 @@ object NovaUnderLogo {
      * surface, untouched by this word. The chat rail's
      * no-bubble form is NovaStepsView.railSpec — also a
      * different surface, also untouched.
+     * vc233 §STEPS-STEADY (owner's word, 2026-12-06 —
+     * build 141: "take out the spinner from uptop"): the
+     * DOT LEAVES the dress. The bubble stands — it is the
+     * STEP-LINE LAW's pill, and §STEPS-ATTACHED below
+     * joins it to the mark — but it now carries the
+     * four-word line ALONE: no spinner turns in the
+     * under-logo slot, and the drive seats none. The
+     * in-chat live line keeps its spinner on the left,
+     * untouched (NovaStepsView.stepRowView). The dot
+     * half of the vc216 dress stands superseded by his
+     * newest word, under this file's amendment
+     * discipline; the bubble half stands.
      */
-    fun doingLineDress(): DoingLineDress = DoingLineDress(bubble = true, dot = true)
+    fun doingLineDress(): DoingLineDress = DoingLineDress(bubble = true, dot = false)
+
+    /** vc233 §STEPS-ATTACHED (owner's word, 2026-12-06 —
+     *  build 141: "Attach the step bubble up top to the
+     *  logo"; his correction the same morning, 05:07 EST:
+     *  "It needs to be attached"; his precision, 05:14
+     *  EST: "The bubble should attach to the word nova";
+     *  his join detail, 05:36 EST: NO connector piece —
+     *  the bubble ITSELF is pulled up to the word): the
+     *  bubble does not float apart from the logo, it does
+     *  not hang from the emblem, and NO neck, stub, tab
+     *  or patch bridges it to anything. Her logo is one
+     *  artwork (nova-header-mark.png): the N emblem
+     *  above, the word NOVA lettered beneath it. THE
+     *  BUBBLE ITSELF is pulled up until its own top edge
+     *  meets the word: the zone's seat is the word's
+     *  baseline less [ZONE_WORD_TUCK_DP], so the bubble's
+     *  surface tucks just into the lettering's bottom
+     *  edge, centred under the word — one continuous
+     *  surface, emblem → word → bubble, no gap on either
+     *  side of the join and no third piece in it. The
+     *  logo's glow is a light field behind the assembly
+     *  (the drive's glow view — a wash, not a piece of
+     *  joinery), spilling continuously across the join
+     *  onto the bubble. The settled attached form of
+     *  build 135 (§STEPS-BOTH-WAYS), reinstated for the
+     *  steady form and anchored to his precision. ONLY
+     *  the steps attach: the bubble stands exactly while
+     *  a step stands and clears with it; every other card
+     *  keeps its own place in the flow, unattached. The
+     *  seat arithmetic stands here, in one place, so the
+     *  join can never drift.
+     * vc237 §STEPS-DROP (owner's word, 2026-12-06 —
+     *  build 145: "Build it — drop the up-top steps in
+     *  the app"; the look settled on his preview the
+     *  same night, approved "Perfectly"; his reason in
+     *  his words: "right now its covering the logo"):
+     *  THE SEAT DROPS. The bubble no longer tucks into
+     *  the lettering — on his phone the tucked seat
+     *  covered the logo. The seat is now the word's
+     *  baseline PLUS [ZONE_WORD_GAP_DP]: the bubble's
+     *  top edge hangs 6 dp BELOW the word's bottom
+     *  edge, a small clear gap under the word, the
+     *  emblem and the word fully visible, never
+     *  covered. The tuck half of the vc233 form stands
+     *  superseded by his newest word; the rest of the
+     *  form stands — no connector piece, the bubble
+     *  steady under the logo zone, only the steps
+     *  attach, the seat arithmetic in this one place. */
+    const val ZONE_WORD_GAP_DP = 6
+
+    /** The mark's seat within the bar, as the drive
+     *  builds it (NovaMainActivity's header mark: an
+     *  8dp top margin, a 68dp frame) — recorded here
+     *  because the join's arithmetic stands on it. */
+    const val MARK_TOP_DP = 8
+    const val MARK_DP = 68
+
+    /** The word's baseline within the bar, in dp: the
+     *  artwork is 256x256 and the frame [MARK_DP] tall
+     *  (FIT_CENTER, square into square — the artwork
+     *  fills the frame); the word NOVA's lowest opaque
+     *  row in the artwork measures 205 of 256 (the
+     *  emblem ends at 149, a clear row stands at 167,
+     *  the lettering runs 168–205 — measured on the
+     *  shipped nova-header-mark.png). The word's bottom
+     *  edge inside the frame: [MARK_TOP_DP] + 68×205/256
+     *  ≈ 62. THIS is the join point — the bottom of the
+     *  word, not the bottom of the emblem's frame. */
+    fun wordBottomDp(): Int = MARK_TOP_DP + (MARK_DP * 205) / 256
+
+    /** The bubble's top-edge seat in dp: the word's
+     *  baseline PLUS the gap (vc237 §STEPS-DROP) — the
+     *  bubble hangs just below the word, its top edge
+     *  clear of the lettering's bottom edge by
+     *  [ZONE_WORD_GAP_DP], so the logo stands fully
+     *  visible above it. (No bar-height term: the
+     *  anchor is the word, whose seat inside the bar
+     *  is fixed.) */
+    fun zoneSeatDp(): Int = wordBottomDp() + ZONE_WORD_GAP_DP
 
     /** The hold predicate, pure: a shown line may be
      *  replaced once [MIN_HOLD_MS] has passed since it was
@@ -187,6 +292,74 @@ object NovaUnderLogo {
         turnLive: Boolean,
         answerRendered: Boolean
     ): String = runningLine
+
+    /**
+     * BUILD 149 §UPTOP-BUBBLE-STAYS + §UPTOP-SPECIFIC
+     * (owner, 2026-12-07 13:26 EST, from his phone on
+     * build 148: "when it goes to the next step the whole
+     * bubble disappears... it should act like urs uptop"
+     * and "the top doesn't show my steps at all only
+     * generics"). The traced seams, both in tickChrome's
+     * zone drive:
+     *
+     *  - THE GAP: between two tool steps of one job (a
+     *    model round, a settle) NO step is running, so
+     *    the shipped drive's line was the thinking
+     *    feeder's generic phase line — or, with no feeder
+     *    step standing either, "" — and a "" line GONEs
+     *    the zone: the whole bubble vanished at every
+     *    step transition and the next step's bubble came
+     *    in after. And where the feeder's generic did
+     *    stand, the swap hold ([MIN_HOLD_MS]) ran from
+     *    IT, so a short tool step's own specific line —
+     *    [NovaStepsView.stepLineText] of its record, the
+     *    same string the in-chat live line reads — could
+     *    live and settle entirely inside the feeder's
+     *    hold and never stand up top at all.
+     *
+     * [gapLine] is the drive's one choice of the tick's
+     * line, in standing order: a running step's own line
+     * first; then, while the job is still open, THE LINE
+     * ALREADY STANDING (the bubble persists across the
+     * gap on the last step's words — it never leaves the
+     * screen between steps, and no generic takes its
+     * place); the feeder's phase line only when nothing
+     * has stood yet in this job (the job's first breath,
+     * before its first step). When the job closes, the
+     * gap leg falls through to the feeder (which is ""
+     * with no thinking step standing), so the zone
+     * clears at the finish exactly as settled.
+     */
+    fun gapLine(
+        stepLine: String,
+        shownLine: String,
+        workOpen: Boolean,
+        feederLine: String
+    ): String = when {
+        stepLine.isNotEmpty() -> stepLine
+        workOpen && shownLine.isNotEmpty() -> shownLine
+        else -> feederLine
+    }
+
+    /**
+     * BUILD 149 §UPTOP-SPECIFIC: whether this tick's swap
+     * may land. The anti-flicker hold ([holdExpired])
+     * still governs step-to-step swaps — one step's words
+     * never chase another's inside the hold — but a real
+     * step's line never waits out a hold that a feeder
+     * (phase) line imposed: when the standing line is not
+     * a step's own line and the incoming line IS one, the
+     * swap is due at once, so the specific words stand
+     * for the step's own life instead of being starved
+     * by the generic that stood before it.
+     */
+    fun swapDue(
+        shownSinceMs: Long,
+        nowMs: Long,
+        incomingStepLine: Boolean,
+        shownStepLine: Boolean
+    ): Boolean =
+        holdExpired(shownSinceMs, nowMs) || (incomingStepLine && !shownStepLine)
 
     /**
      * Whether the settled answer stands in the chat, from

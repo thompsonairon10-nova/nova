@@ -1834,10 +1834,23 @@ object NovaBrains {
         .put(toolGEngines())
 
     /** The OpenAI-form tools array a seat sends: the seat's set, or all 35 with the valve latch open. */
+    private val heldTools = ThreadLocal<Set<String>>()
+
+    fun <T> withHeldTools(names: Set<String>, request: () -> T): T {
+        val previous = heldTools.get()
+        heldTools.set(names)
+        try {
+            return request()
+        } finally {
+            if (previous == null) heldTools.remove() else heldTools.set(previous)
+        }
+    }
+
     fun oaToolsForSeat(seat: ToolSeat, fullSet: Boolean): JSONArray {
-        if (fullSet) return allOaTools()
+        if (fullSet && heldTools.get().isNullOrEmpty()) return allOaTools()
         val out = JSONArray()
-        for (name in orderedToolNamesForSeat(seat, false)) {
+        for (name in orderedToolNamesForSeat(seat, fullSet)) {
+            if (heldTools.get()?.contains(name) == true) continue
             oaToolFor(name)?.let { out.put(it) }
         }
         return out
@@ -1845,9 +1858,10 @@ object NovaBrains {
 
     /** The Gemini-form declarations array a seat sends: the seat's set, or all 34 with the valve latch open. */
     fun gToolsForSeat(seat: ToolSeat, fullSet: Boolean): JSONArray {
-        if (fullSet) return allGTools()
+        if (fullSet && heldTools.get().isNullOrEmpty()) return allGTools()
         val out = JSONArray()
-        for (name in orderedToolNamesForSeat(seat, false)) {
+        for (name in orderedToolNamesForSeat(seat, fullSet)) {
+            if (heldTools.get()?.contains(name) == true) continue
             gToolFor(name)?.let { out.put(it) }
         }
         return out
@@ -2528,7 +2542,7 @@ object NovaBrains {
     // chat; the registry and its ledger are the machinery of
     // record (NovaEngines), the door adds no second truth.
     const val ENGINES_DESC =
-        "Her engine registry: 18 engines. Use action=list to inspect; action=start only reserves a ledger seat and does not run work. Use action=run with engine, task and operation. Planning, reasoning, creative, and debugger use their validated engine cores. Other task engines use allowlisted operations: codegen inspect/prepare/build, execution shell, browser job/search/fetch, screen phone/drive/view, API call/read/list, memory save/files, learning skills, multi-agent invoke/swarm/workflow/define/manage, deployment project/app/verify, recovery maintain/evolve/fetch/install/status/cancel, tool-factory list/create/invoke, and plugin marketplace/api/resource. Include arguments as a JSON object encoded in a string. Scheduler and router are internal services and have no standalone run operation. Existing tool permission and approval checks still apply. Use action=stop with job=<id>, engine=<name>, or job=all; action=ledger reads job states."
+        "Her engine registry: 18 engines. Use action=list to inspect. Legacy action=start is refused because a job without a task would be a false RUNNING record. Use action=run with engine and operation. Planning, reasoning, creative, and debugger use their validated engine cores; creative design files and enables a manually invoked read-only bot. Debugger accepts a problem plus optional arguments.job_id (observed Linux status/log), source_paths (up to four carried-source-relative files), work_paths (up to four relative files from a current-build marker-verified source workshop), log_text (unverified excerpt), or session_id (review or linked follow-up). Reads are bounded and likely secrets redacted; conclusions are hypotheses. For an owner-requested source fix, open the source workshop, inspect and edit its writable copy using the standing file/Linux tools, file the diff with 'file my source diff', then run 'compile check my source workshop' for a compiler-only verdict. Never claim changes or checks until their tools confirm them; no signing or installation is part of this handoff. Other task engines use allowlisted operations: codegen inspect/prepare/build, execution shell, browser job/search/fetch, screen phone/drive/view, API call/read/list, memory save/files, learning skills, multi-agent invoke/swarm/workflow/define/manage, deployment project/app/verify, recovery maintain/evolve/fetch/install/status/cancel, tool-factory list/create/invoke, and plugin marketplace/api/resource. Include arguments as a JSON object encoded in a string. Scheduler and router are internal services and have no standalone run operation. For a structured registry adapter, use action=run, engine=registry, and operation=files.list, memory.search, calls.list, or live.capture; pass its arguments as JSON text. Capture asks for owner approval and requires an active live camera session. Existing tool permission and approval checks still apply. Use action=stop with job=<id>, engine=<name>, or job=all; action=ledger reads job states."
 
     fun toolOaEngines(): JSONObject = JSONObject()
         .put("type", "function")
@@ -2542,11 +2556,13 @@ object NovaBrains {
                         .put(
                             "properties", JSONObject()
                                 .put("action", JSONObject().put("type", "string").put("enum", JSONArray().put("list").put("start").put("run").put("stop").put("ledger")))
-                                .put("engine", JSONObject().put("type", "string").put("description", "Engine name for start/stop/run, e.g. planning, execution, or browser."))
-                                .put("task", JSONObject().put("type", "string").put("description", "Required task, goal, problem, or brief for action=run."))
-                                .put("operation", JSONObject().put("type", "string").put("description", "Required allowlisted operation for module-backed engines, e.g. shell, search, app, or invoke."))
-                                .put("arguments", JSONObject().put("type", "string").put("description", "Arguments for the named operation as a JSON object encoded in a string."))
+                                .put("engine", JSONObject().put("type", "string").put("description", "Engine for start/stop/run, e.g. planning, execution, browser, or registry."))
+                                .put("task", JSONObject().put("type", "string").put("description", "Task, goal, problem, or brief. The debugger may omit it when arguments contain job_id, log_text, source_paths, work_paths, or session_id."))
+                                .put("operation", JSONObject().put("type", "string").put("description", "Allowlisted operation for action=run; for action=registry use files.list, memory.search, calls.list, or live.capture."))
+                                .put("arguments", JSONObject().put("type", "string").put("description", "JSON object encoded in a string. Debugger fields: job_id, source_paths, work_paths, log_text, session_id; other tools use their operation's arguments."))
                                 .put("job", JSONObject().put("type", "string").put("description", "A job id for stop (e.g. \"eng-3\"), or \"all\" to stop every live job."))
+                                .put("bot_id", JSONObject().put("type", "string").put("description", "The id returned by action=list_bots, for action=show_bot."))
+                                .put("brief", JSONObject().put("type", "string").put("description", "A concrete bot brief for action=design."))
                         )
                         .put("required", JSONArray().put("action"))
                 )
@@ -2562,10 +2578,12 @@ object NovaBrains {
                     "properties", JSONObject()
                         .put("action", JSONObject().put("type", "STRING").put("enum", JSONArray().put("list").put("start").put("run").put("stop").put("ledger")))
                         .put("engine", JSONObject().put("type", "STRING"))
-                        .put("task", JSONObject().put("type", "STRING"))
+                        .put("task", JSONObject().put("type", "STRING").put("description", "Task, goal, problem, or brief; debugger may omit with evidence arguments."))
                         .put("operation", JSONObject().put("type", "STRING"))
-                        .put("arguments", JSONObject().put("type", "STRING"))
+                        .put("arguments", JSONObject().put("type", "STRING").put("description", "JSON string; debugger accepts job_id, source_paths, work_paths, log_text, session_id."))
                         .put("job", JSONObject().put("type", "STRING"))
+                        .put("bot_id", JSONObject().put("type", "STRING"))
+                        .put("brief", JSONObject().put("type", "STRING"))
                 )
                 .put("required", JSONArray().put("action"))
         )
@@ -3679,8 +3697,48 @@ object NovaBrains {
             val liveAt = live.optString("fetchedAt", "")
             if (liveAt > asset.optString("fetchedAt", "")) {
                 if (live.has("google")) out.put("google", live.getJSONArray("google"))
-                if (live.has("openrouter")) out.put("openrouter", live.getJSONObject("openrouter"))
+                if (live.has("openrouter")) out.put("openrouter", live.opt("openrouter"))
                 out.put("fetchedAt", liveAt)
+                // vc244 §MERGE-FILLS-FLAGS (owner's order,
+                // 2026-12-07): the winning cache's rich entries
+                // were written by refreshCatalogs, whose entries
+                // before vc244 carried no supported_parameters —
+                // so the bundled asset's flags (build 151) never
+                // reached the parser on a phone holding a cache.
+                // Fill that ONE key per entry from the bundled
+                // asset's entry with the same id, wherever the
+                // cache entry lacks it and the asset entry
+                // carries it. No cache field is overwritten, no
+                // entry is added or removed, the google half is
+                // untouched, and an id the asset does not flag
+                // stays unflagged — levels are never invented.
+                try {
+                    val assetOr = asset.optJSONArray("openrouter")
+                    val flagsById = HashMap<String, JSONArray>()
+                    if (assetOr != null) {
+                        for (i in 0 until assetOr.length()) {
+                            val ae = assetOr.optJSONObject(i) ?: continue
+                            val asp = ae.optJSONArray("supported_parameters") ?: continue
+                            val aid = ae.optString("id", "")
+                            if (aid.isNotEmpty()) flagsById[aid] = asp
+                        }
+                    }
+                    fun fillFlags(arr: JSONArray?) {
+                        if (arr == null) return
+                        for (i in 0 until arr.length()) {
+                            val ce = arr.optJSONObject(i) ?: continue
+                            if (ce.has("supported_parameters")) continue
+                            val csp = flagsById[ce.optString("id", "")] ?: continue
+                            ce.put("supported_parameters", JSONArray(csp.toString()))
+                        }
+                    }
+                    when (val half = out.opt("openrouter")) {
+                        is JSONArray -> fillFlags(half)
+                        is JSONObject -> fillFlags(half.optJSONArray("models"))
+                    }
+                } catch (e: Exception) {
+                    // A flag fill failure never breaks the merge.
+                }
             }
         }
         // vc130: the Abliteration / OpenAI / Anthropic halves
@@ -3891,6 +3949,34 @@ object NovaBrains {
      */
     fun modelSizeOwed(e: ModelEntry): Boolean =
         modelHasSizes(e) && modelSize(e.id).isEmpty()
+
+    /**
+     * vc238 §PICKER-LEVELS (owner's order, 2026-12-07): the
+     * level suffix the chat-bar seat line carries for the
+     * model it names — " · Medium" — formed from the model's
+     * STORED size (modelSize), named by modelSizeName. A
+     * model whose catalogue entry carries no sizes, or with
+     * no size stored, gets "" — the seat line shows the model
+     * name alone, exactly as before; a level is never
+     * invented. The chat-bar picker only: the Settings
+     * picker is untouched, and the standing first-serve size
+     * card reads and writes this same stored size.
+     */
+    fun seatLevelSuffix(entry: ModelEntry?): String {
+        if (entry == null || !modelHasSizes(entry)) return ""
+        val size = modelSize(entry.id)
+        return if (size.isEmpty()) "" else " · " + modelSizeName(size)
+    }
+
+    /**
+     * vc238 §PICKER-LEVELS: the levels the chat-bar picker
+     * drop's strip offers under the ON model's row —
+     * MODEL_SIZES for a model whose catalogue entry carries
+     * sizes, nothing otherwise, so an unsized model shows no
+     * strip at all.
+     */
+    fun sizeStripSizes(entry: ModelEntry?): List<String> =
+        if (entry != null && modelHasSizes(entry)) MODEL_SIZES else emptyList()
 
     /**
      * Whether the serving door carries a size control for
@@ -4324,6 +4410,18 @@ object NovaBrains {
                         .put("output_modalities", arch?.optJSONArray("output_modalities") ?: JSONArray())
                     val pricing = m.optJSONObject("pricing")
                     if (pricing != null) o.put("pricing", pricing)
+                    // vc244 §REFRESH-CARRIES-FLAGS (owner's order,
+                    // 2026-12-07): the API object's own
+                    // supported_parameters array rides into the
+                    // rich entry verbatim when the API carries
+                    // one — the field the catalogue parser reads
+                    // the model's reasoning report (and so its
+                    // Low / Medium / High sizes) from. Before this
+                    // build the refresh dropped it, so every
+                    // refreshed cache entry read as a model the
+                    // catalogue says nothing about.
+                    val sp = m.optJSONArray("supported_parameters")
+                    if (sp != null) o.put("supported_parameters", sp)
                     rich.put(o)
                 }
                 if (rich.length() == 0) throw IllegalStateException("empty reply")

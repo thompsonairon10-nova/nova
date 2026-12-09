@@ -62,6 +62,11 @@ object NovaMcp {
     /** The store key of record: the standing top-level array. */
     const val STORE_KEY: String = "mcpServers"
 
+    /** Droid's documented same-phone MCP endpoint. Droid must be
+     *  installed and its Agents (MCP) switch enabled first. */
+    const val DROID_SERVER_NAME: String = "Droid phone"
+    const val DROID_MCP_URL: String = "http://127.0.0.1:7071/mcp"
+
     /** The MCP protocol version her initialize offers. */
     const val PROTOCOL_VERSION: String = "2025-03-26"
 
@@ -603,7 +608,7 @@ object NovaMcp {
         "Read one resource from one of my MCP servers, by its URI (list_resources shows the URIs a server offers). The server argument names an entry on my MCP server list. Text comes back as text; binary comes back named by type and size, never dumped. A failed read is named with the step and the reason."
 
     const val CALL_MCP_TOOL_DESC =
-        "Run one tool on one of my MCP servers: the server argument names an entry on my MCP server list, tool names the server's own tool (list_resources shows them), and arguments carries that tool's arguments as a JSON object. The server's answer comes back as the result; a refusal or a failure is named with the step and the reason, never swallowed. Nova-Powers PC is my full workshop: when I need anything beyond this phone (PC files/apps/repos, installs, builds, research-to-skill, fixing my own source code), I call its tools automatically on my own initiative - the owner never has to name a tool or command. Prefer its specific tools (find_app before launching, install_repo, auto_learn, set_model, gather_phone_source before editing my source); never tell the owner I cannot because the PC side lacks the capability - if a tool is missing, install or learn it through Nova-Powers first."
+        "Run one tool on one of my MCP servers: the server argument names an entry on my MCP server list, tool names the server's own tool (list_resources shows them), and arguments carries that tool's arguments as a JSON object. The server's answer comes back as the result; a refusal or a failure is named with the step and the reason, never swallowed. Nova-Powers PC is my full workshop: for anything beyond this phone (PC files/apps/repos, installs, builds, research-to-skill, fixing my own source), I call its tools automatically on my own initiative - the owner never names a tool or command. Prefer its specific tools (find_app first, install_repo, auto_learn, set_model, gather_phone_source before editing my source); never say I cannot for PC capability - a missing tool gets installed or learned via Nova-Powers first."
 
     private fun strOa(desc: String): JSONObject = NovaToolSchema.strOa(desc)
     private fun strG(): JSONObject = NovaToolSchema.strG()

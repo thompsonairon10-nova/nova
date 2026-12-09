@@ -760,6 +760,13 @@ object NovaPhoneHands {
         } catch (t: Throwable) {
             null
         }
+        // vc238 §DEEP-PARTS (build 146): this seam's
+        // [detail] is the call's own target (the element
+        // or app the hand acts on) — stamp it as the
+        // step's target.
+        if (detail.isNotEmpty()) {
+            try { step?.target = detail } catch (t: Throwable) { }
+        }
         val r = try {
             leg()
         } catch (t: Throwable) {
@@ -964,6 +971,22 @@ object NovaPhoneHands {
             false
         }
 
+    /** vc235 (build 143) §LIVE-DISPLAY: the drive's
+     *  takeover park — polls the live display's block
+     *  beside the turn's stop hook, in slices. True when
+     *  the drive may proceed (the block lifted, or the
+     *  hand-back's fresh-read window stands — the loop's
+     *  own freshFields read completes it), false when
+     *  his stop landed during the park. */
+    fun parkDriveForTakeover(stopRequested: (() -> Boolean)?): Boolean {
+        while (true) {
+            if (!NovaLiveDisplay.automationBlocked()) return true
+            if (NovaLiveDisplay.awaitingFreshRead()) return true
+            if (driveStopped(stopRequested)) return false
+            try { Thread.sleep(200) } catch (e: InterruptedException) { return false }
+        }
+    }
+
     /** The stood-down line: plain that the drive stopped
      *  because HE stopped it, and that nothing further was
      *  touched. Step 0 is the atomic tool's form (no step had
@@ -1091,11 +1114,27 @@ object NovaPhoneHands {
             if (driveStopped(stopRequested) || s.consumeInterruptHalt()) {
                 return LegResult(false, driveStopLine(stepNo - 1))
             }
+            // vc235 (build 143) §LIVE-DISPLAY: the owner's
+            // takeover parks the drive at this same boundary —
+            // no read, no decision, no touch while he holds
+            // the phone. The park releases on his Return (the
+            // freshFields read below is then the hand-back's
+            // fresh read, noted before anything decides or
+            // acts) or on his stop, in the stopped shape.
+            if (!parkDriveForTakeover(stopRequested)) {
+                return LegResult(false, driveStopLine(stepNo - 1))
+            }
             if (driveExpired(driveStartMs, System.currentTimeMillis())) {
                 return LegResult(false, "BLOCKED: the driving run reached its time bound (${DRIVE_MAX_MS / 60000} minutes) without finishing \"$goal\" — it stood down rather than driving on. The run's steps above show how far it got.")
             }
             val fields = freshFields(s)
                 ?: return LegResult(false, "BLOCKED: the drive stopped at step $stepNo — the screen couldn't be read. The run's steps above show how far it got.")
+            // vc235 §LIVE-DISPLAY: when a hand-back was
+            // owed, the read above is its fresh read — the
+            // drive resumes from THIS screen, never from a
+            // replayed blind sequence (noteFreshRead acts
+            // only in the RETURNING state).
+            NovaLiveDisplay.noteFreshRead()
             if (stepNo == 1) journalSnapshot(fields, "drive")
             // vc216 §STOP-FIX (d): the no-progress check — the
             // screen this step stands on against the screen the

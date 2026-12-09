@@ -102,7 +102,7 @@ object NovaAgentPerms {
 
     const val PERMS_KEY: String = "agentPerms"
     const val LOG_KEY: String = "agentPermLog"
-    const val LOG_CAP: Int = 300
+    const val LOG_CAP: Int = 20
 
     // ---------- store shape ----------
 
@@ -376,6 +376,35 @@ object NovaAgentPerms {
         "list_resources", "read_resource", "search_marketplace"
     )
 
+    /** A deliberately small read-only shell subset. Reject shell
+     *  operators, substitutions, quotes, and control characters
+     *  before classifying the command; compound commands and tools
+     *  that can write or execute helpers still require Edit. The
+     *  shell's separate automation approval remains in force. */
+    private fun isReadOnlyShellCommand(argsJson: String): Boolean {
+        val command = try { JSONObject(argsJson).optString("command", "").trim() }
+        catch (e: Exception) { return false }
+        if (command.isEmpty() || command.length > 2_048) return false
+        if (command.any { it.isISOControl() || it in ";&|<>`$()\\\"'" }) return false
+        val parts = command.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return false
+        return when (parts[0]) {
+            "pwd", "ls", "cat", "head", "tail", "grep", "rg",
+            "sha256sum", "wc", "file", "stat" -> {
+                if (parts[0] == "rg" && parts.drop(1).any {
+                        it == "--pre" || it.startsWith("--pre=") || it == "--engine"
+                    }) return false
+                true
+            }
+            "find" -> parts.none {
+                it == "-exec" || it == "-execdir" || it == "-delete" ||
+                    it == "-ok" || it == "-okdir" || it.startsWith("-fprint") ||
+                    it.startsWith("-fprintf") || it == "-fls"
+            }
+            else -> false
+        }
+    }
+
     /** Mixed tools: the action names that only read. Anything
      *  else the tool does is work — it needs Edit. From the
      *  same census; the op-table tools (github / spotify /
@@ -406,7 +435,7 @@ object NovaAgentPerms {
         // and reading a run's report change nothing; defining,
         // invoking, swarming, running and stopping are work.
         "define_subagent" to setOf("list", "show"),
-        "manage_subagents" to setOf("list", "result"),
+        "manage_subagents" to setOf("list", "result", "bots", "bot_export"),
         "run_workflow" to setOf("list", "show"),
         "self_evolve" to setOf("crossings", "status"),
         "self_view" to setOf("look", "shot"),
@@ -442,6 +471,16 @@ object NovaAgentPerms {
      *  front of this layer at the funnel. */
     fun requiredState(tool: String, argsJson: String): String {
         if (tool in READ_TOOLS) return STATE_READONLY
+        if (tool == "engines") {
+            val outer = try { JSONObject(argsJson) } catch (e: Exception) { JSONObject() }
+            val name = outer.optString("operation", "")
+            // The wrapper's exposed read handlers are read-only. Camera
+            // capture remains Edit because it crosses an external-device
+            // boundary and then goes through the registry's owner gate.
+            if (outer.optString("action", "").equals("run", true) &&
+                outer.optString("engine", "").equals("registry", true) &&
+                name in setOf("files.list", "memory.search", "calls.list")) return STATE_READONLY
+        }
         val action = actionOf(argsJson)
         when (tool) {
             "github" -> return if (action in NovaToolGithub.READ_OPS) STATE_READONLY else STATE_EDIT

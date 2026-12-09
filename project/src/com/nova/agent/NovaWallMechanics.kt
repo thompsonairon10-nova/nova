@@ -50,48 +50,14 @@ import org.json.JSONObject
  * "wall-mechanics", the blocker id as stage, the act named —
  * his text itself is not copied into the journal line).
  *
- * THE DISPLAY CHOICE (BLOCKER LOG, Build 91, owner design
- * 2026-11-27): every wall hit is recorded in the BLOCKER LOG
- * (NovaBlockerLog) no matter what. On top of that, EACH
- * blocker carries HIS per-blocker display choice: LOG ONLY
- * (the default for every blocker — the wall lands in the log
- * and stays out of chat) or SHOW IN CHAT (the wall narrates
- * in chat as it does today AND is logged). The choice is part
- * of THIS rules store, not a separate one: it lives in the
- * SAME stored record as the entries, under the "display"
- * piece of the [STORE_KEY] record — {"entries": {...},
- * "display": {id: "chat"}} — where the display object holds
- * ONLY non-default values (absence = log only). Like the
- * entries, his choice is journalled when it changes (through
- * [saveDisplayMode], same kind "wall-mechanics") and it is
- * reset-safe by the same construction: the whole record is
- * the "wallMechanics" settings sub-key, which the system
- * reset carries across verbatim as a rules-family key.
+ * THE DISPLAY CHOICE (legacy): earlier builds stored per-
+ * blocker and master display preferences in this record.
+ * They remain readable for compatibility, but this build
+ * routes blocker events to the log only, regardless of those
+ * saved values. The record remains reset-safe as a rules key.
  *
- * THE MASTER (BLOCKER MASTER CONTROL, owner order
- * 2026-11-29, Episode 56): on top of the per-blocker
- * choices stands ONE master choice with three positions —
- * ALL LOG ONLY, PER-BLOCKER, ALL IN CHAT — set by him in
- * Settings › Permissions and stored in the SAME record,
- * under the "master" piece beside "display". PER-BLOCKER
- * (the default, and the reading of every record written
- * before the master existed) means the per-blocker display
- * map rules exactly as shipped; ALL LOG ONLY and ALL IN
- * CHAT override it for every blocker at once, while the
- * per-blocker map itself is never rewritten by the master
- * — the toggles still save under either override and rule
- * again when the master returns to PER-BLOCKER.
- * Resolution lives in ONE seam: [resolvedDisplayFromJson]
- * / [resolveDisplay] apply the master to the raw map, the
- * roads load the resolved map ([loadResolvedDisplay]) and
- * every narration decision still funnels through
- * [showsInChat] / [modeFor] on the map it is handed — no
- * road grows its own master logic. The master is preserved
- * across a system reset by the same construction as the
- * display map: the whole "wallMechanics" record is carried
- * verbatim (NovaSystemResetCore.PRESERVED_SETTINGS_KEYS
- * names this key), master piece included — named here
- * explicitly, as the order requires.
+ * Legacy display and master fields stay stored for backward
+ * compatibility. Neither field can enable chat narration.
  */
 object NovaWallMechanics {
 
@@ -102,8 +68,7 @@ object NovaWallMechanics {
      *  (the default for every blocker). */
     const val DISPLAY_LOG: String = "log"
 
-    /** Display choice: the wall narrates in chat as today AND
-     *  is recorded in the blocker log. */
+    /** Legacy display value retained for reading old settings. */
     const val DISPLAY_CHAT: String = "chat"
 
     /** Master position: EVERY blocker's walls land in the
@@ -344,10 +309,9 @@ object NovaWallMechanics {
     fun modeFor(display: Map<String, String>, blockerId: String): String =
         if (display[blockerId] == DISPLAY_CHAT) DISPLAY_CHAT else DISPLAY_LOG
 
-    /** Whether [blockerId]'s walls narrate in chat (they are
-     *  recorded in the blocker log either way). */
+    /** Legacy compatibility seam. Blockers are now log-only. */
     fun showsInChat(display: Map<String, String>, blockerId: String): Boolean =
-        modeFor(display, blockerId) == DISPLAY_CHAT
+        false
 
     // ---------- the master (pure record access) ----------
 
@@ -361,39 +325,21 @@ object NovaWallMechanics {
         return if (m in MASTER_MODES) m else MASTER_PER_BLOCKER
     }
 
-    /** THE RESOLUTION — [display] as the master rules it:
-     *  under ALL LOG ONLY every censused blocker reads
-     *  [DISPLAY_LOG]; under ALL IN CHAT every one reads
-     *  [DISPLAY_CHAT]; under PER-BLOCKER the map comes back
-     *  as [modeFor] reads it, id for id. The raw map is
-     *  never mutated — resolution is a read, not a write. */
+    /** Legacy resolution seam. Keep the raw preference record
+     *  intact, but resolve every blocker to log-only. */
     fun resolveDisplay(master: String, display: Map<String, String>): Map<String, String> {
         val out = LinkedHashMap<String, String>()
-        for (id in BLOCKER_IDS) {
-            out[id] = when (master) {
-                MASTER_ALL_LOG -> DISPLAY_LOG
-                MASTER_ALL_CHAT -> DISPLAY_CHAT
-                else -> modeFor(display, id)
-            }
-        }
+        for (id in BLOCKER_IDS) out[id] = DISPLAY_LOG
         return out
     }
 
-    /** One blocker's RESOLVED display mode — the master
-     *  consulted first, the per-blocker map under it. An
-     *  unknown id resolves by the master alone (log under
-     *  all-log and per-blocker, chat under all-chat). */
+    /** Legacy compatibility seam. Every blocker resolves to log-only. */
     fun resolvedModeFor(master: String, display: Map<String, String>, blockerId: String): String =
-        when (master) {
-            MASTER_ALL_LOG -> DISPLAY_LOG
-            MASTER_ALL_CHAT -> DISPLAY_CHAT
-            else -> modeFor(display, blockerId)
-        }
+        DISPLAY_LOG
 
-    /** Whether [blockerId]'s walls narrate in chat under
-     *  the master — the resolved form of [showsInChat]. */
+    /** Legacy compatibility seam. Blockers are now log-only. */
     fun resolvedShowsInChat(master: String, display: Map<String, String>, blockerId: String): Boolean =
-        resolvedModeFor(master, display, blockerId) == DISPLAY_CHAT
+        false
 
     /** A stored record's RESOLVED display map: its master
      *  applied to its per-blocker piece, in one read. This
@@ -537,22 +483,15 @@ object NovaWallMechanics {
         MASTER_PER_BLOCKER
     }
 
-    /** Every censused blocker's RESOLVED display mode as it
-     *  stands — the standing master applied to the standing
-     *  per-blocker map. THIS is the map every narration road
-     *  loads; the Settings Blockers tab keeps loading the
-     *  raw map ([loadDisplay]) because its toggles edit the
-     *  per-blocker choices themselves. */
+    /** Returns an all-log map for compatibility. Saved legacy
+     *  display and master values remain untouched. */
     fun loadResolvedDisplay(): Map<String, String> = try {
-        resolvedDisplayFromJson(NovaStore.settings().optJSONObject(STORE_KEY))
+        resolveDisplay(MASTER_ALL_LOG, displayFromJson(NovaStore.settings().optJSONObject(STORE_KEY)))
     } catch (e: Exception) {
-        resolvedDisplayFromJson(null)
+        resolveDisplay(MASTER_ALL_LOG, displayFromJson(null))
     }
 
-    /** Whether [blockerId]'s walls narrate in chat as the
-     *  standing choice reads right now — the RESOLVED
-     *  choice, master first (blocker-log recording happens
-     *  either way). */
+    /** Legacy compatibility seam. Blockers are now log-only. */
     fun showsInChatNow(blockerId: String): Boolean =
         resolvedShowsInChat(loadMaster(), loadDisplay(), blockerId)
 
@@ -606,8 +545,8 @@ object NovaWallMechanics {
     }
 
     /**
-     * THE DISPLAY WRITER the Settings pad's "Show in chat"
-     * toggle uses: set one blocker's display choice through
+     * LEGACY DISPLAY WRITER: set one blocker's old display
+     * preference through
      * the store and journal the choice in the standing form
      * (kind "wall-mechanics", the blocker id as stage, the act
      * named in plain words). His entries ride along untouched
@@ -621,7 +560,7 @@ object NovaWallMechanics {
             NovaJournal.write(
                 "wall-mechanics", blockerId,
                 if (modeFor(next, blockerId) == DISPLAY_CHAT) {
-                    "His display choice for ${b.name}: show in chat — that blocker's walls will narrate in chat and land in the blocker log."
+                    "Legacy display preference for ${b.name} saved; blocker events remain log-only."
                 } else {
                     "His display choice for ${b.name}: log only — that blocker's walls land in the blocker log and stay out of chat."
                 }

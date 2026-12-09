@@ -1,5 +1,7 @@
 package com.nova.agent
 
+import org.json.JSONObject
+
 /**
  * NovaStepEngine — the STEP ENGINE (step-list lane, 2026-11-29;
  * owner redirect 06:46 EST: "Give her a engine for it").
@@ -69,22 +71,57 @@ object NovaStepEngine {
      */
     fun closeCall(ctx: NovaTurnContext, call: NovaBrains.ToolCall, threw: Boolean, out: String = ""): String {
         return try {
+            // A repeated web query was refused before any request
+            // ran. Its first refusal already authored one explicit
+            // step; later identical retries stay invisible rather
+            // than becoming duplicate synthetic work rows.
+            if ((NovaLoop.isRepeatedSearchRefusal(out) ||
+                    NovaLoop.isRepeatedFetchRefusal(out)) &&
+                NovaSteps.steps(ctx.turnId).none { it.toolCallId == call.id }
+            ) return "repeated-search-skipped"
             val mine = NovaSteps.steps(ctx.turnId).filter { it.toolCallId == call.id }
             val failed = threw ||
                 NovaLoop.sendRefusalFor(ctx.sendClass, call.name) != null ||
                 NovaLoop.doorRefusalFor(ctx.loopDoorClosed, call.name) != null
             val stashedPayload = try { NovaStepPayload.consumeStepPayload() } catch (e: Exception) { null }
+            // vc238 §DEEP-PARTS (build 146 — owner, 2026-12-07):
+            // the step's TARGET, stamped at this shared seam
+            // from the call's own arguments — the path, url,
+            // query or title field the tool itself defines —
+            // so the record names what the call acted on even
+            // where the branch that ran it stamped none.
+            // Blanks-only, like every seam fill: a target the
+            // branch stamped stands untouched. The call named
+            // its target whether it landed or failed, so the
+            // stamp is not gated on the outcome.
+            val argTarget = argTargetOf(call.argsJson)
             if (mine.isNotEmpty()) {
                 // vc216 §STEPS-INFORMATION: an adopted branch
                 // step gets BLANKS-ONLY fill from the result —
                 // a field the branch filled is never
                 // overwritten; failures/refusals derive
                 // nothing (their lines stand as settled).
+                for (st in mine) {
+                    try {
+                        if (argTarget.isNotEmpty() && st.target.isEmpty()) st.target = argTarget
+                    } catch (e: Exception) { }
+                }
                 if (!failed) {
                     for (st in mine) {
                         try {
                             if (stashedPayload != null) NovaStepPayload.fillStep(st, stashedPayload, blanksOnly = true)
                             if (out.isNotEmpty()) NovaStepPayload.fillStep(st, NovaStepPayload.deriveGeneric(out), blanksOnly = true)
+                            // vc238 §DEEP-PARTS: the settle's
+                            // findings line — where the payload
+                            // fills above left it blank, the
+                            // output's own first substance line,
+                            // clipped the way the payload seam
+                            // clips it, stands as the step's
+                            // result line in its dropdown.
+                            if (st.found.isEmpty() && out.isNotEmpty()) {
+                                val f = NovaStepPayload.foundOf(out)
+                                if (f.isNotEmpty()) NovaStepPayload.fillFound(st, f)
+                            }
                         } catch (e: Exception) { }
                     }
                 }
@@ -96,6 +133,9 @@ object NovaStepEngine {
                 ctx.turnId, "tool", icon, doing,
                 doing = doing, toolCallId = call.id
             )
+            if (argTarget.isNotEmpty() && step.target.isEmpty()) {
+                try { step.target = argTarget } catch (e: Exception) { }
+            }
             if (failed) {
                 step.fail()
             } else {
@@ -106,12 +146,34 @@ object NovaStepEngine {
                 try {
                     if (stashedPayload != null) NovaStepPayload.fillStep(step, stashedPayload)
                     if (out.isNotEmpty()) NovaStepPayload.fillStep(step, NovaStepPayload.deriveGeneric(out), blanksOnly = true)
+                    // vc238 §DEEP-PARTS: the same settle
+                    // findings net as the adopted path.
+                    if (step.found.isEmpty() && out.isNotEmpty()) {
+                        val f = NovaStepPayload.foundOf(out)
+                        if (f.isNotEmpty()) NovaStepPayload.fillFound(step, f)
+                    }
                 } catch (e: Exception) { }
             }
             "emitted"
         } catch (e: Exception) {
             "error"
         }
+    }
+
+    /** vc238 §DEEP-PARTS: the target a tool call names in
+     *  its own arguments — the first non-blank string among
+     *  the fields the tools themselves define for what they
+     *  act on (path, then url, then query, then title).
+     *  Only a string the call actually carries stamps;
+     *  a missing, blank or non-string field names nothing
+     *  and nothing is inferred from the tool's name. */
+    private fun argTargetOf(argsJson: String): String {
+        val a = try { JSONObject(argsJson) } catch (e: Exception) { return "" }
+        for (k in listOf("path", "url", "query", "title")) {
+            val raw = try { a.opt(k) } catch (e: Exception) { null }
+            if (raw is String && raw.isNotBlank()) return raw.trim()
+        }
+        return ""
     }
 
     /**

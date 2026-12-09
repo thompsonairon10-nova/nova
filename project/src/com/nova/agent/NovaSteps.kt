@@ -1762,6 +1762,145 @@ object NovaSteps {
     }
 
     /**
+     * vc232 §STEPS-STAY-REAL (owner's phone report on build
+     * 33, 2026-12-03 13:25 EST — when her message finishes,
+     * the steps and the files-changed pill disappear): the
+     * settle record's missing half. The settle snapshot
+     * ([snapshotEpisodes]) selects strictly by ownerKey, but
+     * the live feed the owner watches is the face read
+     * ([episodes]) — and an episode the turn produced on a
+     * thread outside the turn's withOwner scope (a door, a
+     * background leg — stamped "idle" or another non-turn
+     * key) stood in that feed and was MISSING from the
+     * record, so the settled rail formed thinner than the
+     * live rail — and when every visible step was such a
+     * step, the message carried no record at all: no rail,
+     * no pill, her words standing alone. These are the
+     * episodes the snapshot missed, from the live ledger in
+     * order, already normalized exactly as the snapshot
+     * normalizes them (a thinking episode's JSON copy carries
+     * open=false; a text-less thinking episode is excluded —
+     * there is nothing to re-read): this turn's own life
+     * only (ts >= [sinceMs], the turn's birth), never
+     * wire-owned (the PC stream's steps keep their result
+     * road — [collectRemoteForResult] owns their exit, so
+     * they are never taken here), never another
+     * still-running turn's ([excludeOwnerKeys] — their own
+     * settle takes them), never an id already in the
+     * snapshot. The caller merges them into the record and
+     * drains exactly what the record took ([drainEpisodesByIds]),
+     * so no episode lands on two messages and none lingers
+     * live to paint twice.
+     */
+    fun settleExtras(
+        ownerKey: String,
+        alreadyIds: Set<String>,
+        sinceMs: Long,
+        excludeOwnerKeys: Set<String>
+    ): JSONArray {
+        val out = JSONArray()
+        val taken = HashSet<String>()
+        for (ep in live) {
+            val id: String
+            val owner: String
+            val ts: Long
+            when (ep) {
+                is Step -> {
+                    id = ep.id; owner = ep.ownerKey; ts = ep.ts
+                }
+                is Thinking -> {
+                    id = ep.id; owner = ep.ownerKey; ts = ep.ts
+                    if (!thinkingTextCounts(ep.text)) continue
+                }
+            }
+            if (id in alreadyIds || !taken.add(id)) continue
+            if (id in remoteStepIds) continue
+            if (owner == ownerKey) continue
+            if (owner in excludeOwnerKeys) continue
+            if (ts < sinceMs) continue
+            val j = ep.toJson()
+            if (ep is Thinking) j.put("open", false)
+            out.put(j)
+        }
+        return out
+    }
+
+    /**
+     * vc232 §STEPS-STAY-REAL: the settle record whole — the
+     * turn's owner snapshot plus [settleExtras]' extras,
+     * merged in live-ledger order (an extra that happened
+     * between two of the turn's steps stands between them
+     * in the record, not appended at the end). Both inputs
+     * are already normalized (thinking open=false); the
+     * merge only orders them. Any wanted id the ledger no
+     * longer shows (a concurrent drain) is appended after,
+     * snapshot order first, so nothing the snapshot took is
+     * ever lost by the merge.
+     */
+    fun mergeSettleRecord(snapshot: JSONArray, extras: JSONArray): JSONArray {
+        val byId = HashMap<String, JSONObject>()
+        val wanted = HashSet<String>()
+        for (i in 0 until snapshot.length()) {
+            val o = snapshot.optJSONObject(i) ?: continue
+            val id = o.optString("id")
+            if (id.isEmpty()) continue
+            byId[id] = o
+            wanted.add(id)
+        }
+        for (i in 0 until extras.length()) {
+            val o = extras.optJSONObject(i) ?: continue
+            val id = o.optString("id")
+            if (id.isEmpty()) continue
+            byId[id] = o
+            wanted.add(id)
+        }
+        val out = JSONArray()
+        val placed = HashSet<String>()
+        for (ep in live) {
+            val id = when (ep) {
+                is Step -> ep.id
+                is Thinking -> ep.id
+            }
+            val o = byId[id]
+            if (o != null && placed.add(id)) out.put(o)
+        }
+        for (i in 0 until snapshot.length()) {
+            val o = snapshot.optJSONObject(i) ?: continue
+            if (placed.add(o.optString("id"))) out.put(o)
+        }
+        for (i in 0 until extras.length()) {
+            val o = extras.optJSONObject(i) ?: continue
+            if (placed.add(o.optString("id"))) out.put(o)
+        }
+        return out
+    }
+
+    /**
+     * vc232 §STEPS-STAY-REAL: drain exactly the episodes
+     * named by [ids] from the live list — the settle's other
+     * half of the record it took (the owner-scoped drain
+     * above cannot take episodes another key owns). Wire-owned
+     * steps are never drained here, even if named: they exit
+     * only through [collectRemoteForResult] on their result
+     * road. Returns how many episodes left. Fires the live
+     * listeners when anything actually left.
+     */
+    fun drainEpisodesByIds(ids: Set<String>): Int {
+        if (ids.isEmpty()) return 0
+        val doomed = live.filter { ep ->
+            val id = when (ep) {
+                is Step -> ep.id
+                is Thinking -> ep.id
+            }
+            id in ids && id !in remoteStepIds
+        }
+        if (doomed.isEmpty()) return 0
+        live.removeAll(doomed.toSet())
+        onLiveChanged?.invoke()
+        return doomed.size
+    }
+
+    /**
      * vc111 (E3): the shipped GLOBAL drain, kept whole for the
      * self-watch janitor (NovaMainActivity's stale-episode
      * sweep), whose job is precisely to clear settled episodes

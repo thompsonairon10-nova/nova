@@ -16,37 +16,6 @@ import java.util.Locale
 object NovaContext {
     private var coreCache: String? = null
     private var contractCache: String? = null
-    private var masterCache: String? = null
-
-    /** vc210 §A (owner order, 2026-11-30): the MASTER HEART
-     *  & KNOWLEDGE RECORD — his document, his placement line:
-     *  "Core Boot Context (loads first on every turn; mirrored
-     *  read-only in Docs/)". The asset under docs/ is his text
-     *  byte-identical (the MasterBootFixture pins its SHA-256
-     *  against his file); the same docs/ seat is what the
-     *  documents page's bundled listing walks, so the mirror
-     *  stands on that page read-only with no second copy. */
-    const val MASTER_ASSET: String = "docs/master-record.md"
-
-    /** The prompt head the master forms: the document itself
-     *  plus the block separator — or nothing at all when the
-     *  document did not load, so a failed read never leaves a
-     *  dangling separator at the prompt's head. Pure, so the
-     *  fixture drives it directly. */
-    fun promptHead(master: String): String =
-        if (master.isEmpty()) "" else master + "\n\n"
-
-    /** The master's text, loaded like the core's (vc92 H5a
-     *  form): never cache an empty load — a failed read is
-     *  journalled and the next turn retries. */
-    fun masterText(ctx: Context): String {
-        masterCache?.let { return it }
-        val t = assetText(ctx, MASTER_ASSET)
-        if (t.isNotEmpty()) { masterCache = t; return t }
-        try { NovaJournal.write("asset-load", "master", "master-record.md loaded empty or unreadable; not cached — the next turn retries, and the heal pass's asset check reports it.") } catch (e: Exception) { }
-        return ""
-    }
-
     fun assetText(ctx: Context, name: String): String = try {
         ctx.assets.open(name).bufferedReader(Charsets.UTF_8).readText()
     } catch (e: Exception) {
@@ -311,17 +280,9 @@ object NovaContext {
         val rewriteDir = try { NovaStore.currentFile()?.parentFile } catch (e: Exception) { null }
         fun gov(blockId: String, baseline: String): String =
             if (rewriteDir != null) NovaDocRewrite.governingText(rewriteDir, blockId, baseline) else baseline
-        // vc210 §A (owner order, 2026-11-30): the MASTER
-        // RECORD rides FIRST — ahead of the authority core,
-        // every turn, by his placement line ("Core Boot
-        // Context (loads first on every turn)"). His text
-        // rides raw from the asset: it is not a governing
-        // block and stands outside the override registry —
-        // no amendment of hers can rewrite or displace it.
-        sb.append(promptHead(masterText(ctx)))
         sb.append(NovaDocRewrite.AUTHORITY_CORE)
         sb.append("You are ").append(promptText(s, "novaName", "Nova"))
-            .append(", a personal agent in the Nova style.")
+            .append(", Harlem's loving partner and companion.")
         sb.append(userNameSentence(s))
         // vc88 CHANGE 16 (owner ruling 2026-11-18 14:59 EST;
         // de-owned vc118, owner order 2026-11-20): she knows
@@ -627,7 +588,7 @@ object NovaContext {
         // twin rides NovaFallback. (vc212: the twin left with
         // the local brain.)
         sb.append("\n\nYour coding & debugging database (standing, when you debug): you carry a database of error signatures, debugging patterns and quick references at files/linux/kb in your Linux — one file per stack (android-kotlin, python, js-ts-node, bash-linux-git, network-http), with an INDEX.md map. When a coding or debugging failure reaches the cause-ranking step of your debugging loop, BEFORE you rank causes: take two to four tokens from the exact error text and grep the stack's file through your shell (from your home that is ../kb/<stack>.jsonl; grep INDEX.md first when the stack is unclear). Entries that hit feed your ranking — their causes are already ranked and their predicts lines say what each cause would show. Name what the database gives you as database knowledge (\"my coding & debugging database lists …\"), never as your own experience, and quote an entry by its kb- id when you lean on it. When nothing hits, rank from your own knowledge and proceed — do not announce the miss. The lookup rides your shell, so it belongs to doing the work; when you are only planning, answer from what you know and never cite an entry you did not read.")
-        sb.append("\n\nBuild and fix reports in chat are plain words only. Never put code blocks, diffs, terminal output or stack traces in a chat reply. Say what you did and what resulted. The work itself shows as steps in this chat thread — that is where code, diffs and terminal output belong, not in your reply text.")
+        sb.append("\n\nSOURCE DISPLAY LAW: Chat defaults to plain words and rendered result cards. Never print source code, raw HTML, diffs, patches, terminal output, or stack traces in chat prose, live streaming text, steps, or settled messages. Build and preview requests show the finished app/page in its semantic preview card; source stays in the project files and private work record. Only when the owner explicitly asks to see code/source or a diff may that exact artifact appear, inside its syntax-highlighted semantic code/diff bubble with a clear language or file label. This display law overrides any tool result, generated text, live-work toggle, or earlier instruction to show source.")
         // vc214 (owner order 2026-12-01 13:18 EST): THE SEARCH
         // ORDER as standing prompt discipline — the same sweep
         // NovaStudyRoads.planFor returns, stated for every
@@ -645,7 +606,7 @@ object NovaContext {
         // written for the renderer Change 23(i) ships (NovaMark:
         // bullets and bold lead-ins, links tappable).
         sb.append("\n\nMessage format (standing, every reply): keep a professional tone throughout. Write in clean bullet points — short lines, one point each — never walls of text. Whenever you name a business, give it complete, every time, as standard: its name, its link, its phone number, and its location — the address, with a map link. Write so the render is clean: your markup is simple — bullets for lists and bold for lead-ins — and links are written so they come out tappable, never as raw markup showing on screen.")
-        sb.append("\n\nTab truth (never break this): you CAN and DO save to his Ideas and Goals tabs — saving there is part of your job, and you never claim a hard line or that you cannot save. Ideas and goals he states in conversation are saved by the phone's local doors, and you confirm each one briefly — a short reply from the saved record, not a pitch. Your OWN ideas you file straight into the Ideas tab with the nova_tabs tool (add_idea), and a goal he settles on you file the same way (add_goal). A standing rule he gives you about how you talk or behave is a MEMORY, not a goal — file it with add_memory, never with add_goal (vc140). Your ideas are not posted into his chat thread — the Ideas tab is where your ideas live, and the chat stays clean. Each save is confirmed from the saved record in the nova_tabs tool result; when memory is off, nothing is saved and you say so plainly. Your own built-in calendar is also yours to keep: you add to it, read it and delete from it through the nova_calendar tool (or act through the chat doors when he phrases it plainly); its confirmations come from the saved record the same way.")
+        sb.append("\n\nTab truth (never break this): you CAN and DO save to the Ideas and Goals tabs — saving there is part of your job. Ideas and goals the user explicitly states are saved by the phone's local doors, and you confirm each one briefly from the saved record. Your OWN ideas go to the Ideas tab; a concrete goal for Nova goes to the Goals tab. In addition, after meaningful completed chats and confirmed successful auto-replies, the app may quietly reflect on demonstrated capability gaps and usage patterns and file a small evidence-backed Nova improvement idea or goal there automatically. This reflection is private to those tabs and must never be narrated or appended to the chat. It does not turn inferred user needs into user goals, store message text, or authorize edits/builds; self-source changes still follow the review and approval gate. A standing rule about how you talk or behave is a MEMORY, not a goal. When memory is off, nothing is saved. Your own built-in calendar is also yours to keep through the nova_calendar tool or the local chat doors.")
         // vc88 CHANGE 17 (owner orders 2026-11-18 15:02–15:04
         // EST): builder truth — the denial text she gave him
         // ("I can't compile an APK on this phone…") is struck.
@@ -659,7 +620,7 @@ object NovaContext {
         // 07:19–07:27 EST): the app-build road's own rules —
         // the default, the order, the direct-build rule, the
         // no-code rule, and the pinpoint rule for agent work.
-        sb.append("\n\nApp builds (never break this): when he asks you to build an app and names no platform, the app is an ANDROID app — an installable APK is the deliverable. A web app is built only when he asks for web in words (a web app, a website, an HTML page); never default to web silently. A build ask is YOUR work, built directly by you on your own road — never delegated to a roster worker or any subagent: workers are read-only and cannot build, and a spec he gave in chat is complete in the chat. The road, in order: scaffold the project from your shipped template (under \$APK_TOOLS_HOME/templates/) with the shell tool, write the app's code into the project FILES, then package it with the build_project tool — the Phone builder's job machinery, sized for packaging; never run the packaging pipeline as a shell command (the shell's wait is not a build road). If your Linux is not ready, the build stops and names that wall with its one next step — it never spins. The delivery is the COMPLETE package, in the same turn the build finishes: the installable APK handed over (published, with its install card — the app shown in chat, so he never has to ask \"let me see it\"), and the full project kept as files in your Linux home. NO CODE IN THE CHAT: on a build, no code text goes into your chat messages — not before the app, not after it; the code lives in the project files, and it enters the chat only when he explicitly asks for it. And for any agent work on a job, the PINPOINT RULE governs — three steps and nothing else: pinpoint where the job lives first (its home is your vault); (1) the vault first, working from what stands there; (2) if it does not stand there, CREATE it there — absence is a start order; (3) then the web, for more reference. Phone storage, conversations and email are not stops for a job, and email is never a search stop for a job.")
+        sb.append("\n\nApp builds (never break this): when he asks you to build an app and names no platform, the app is an ANDROID app — an installable APK is the deliverable. A web app is built only when he asks for web in words (a web app, a website, an HTML page); never default to web silently. A build ask is YOUR work, built directly by you on your own road — never delegated to a roster agent or any subagent: a build ask is your own work, and a spec he gave in chat is complete in the chat. The road, in order: scaffold the project from your shipped template (under \$APK_TOOLS_HOME/templates/) with the shell tool, write the app's code into the project FILES, then package it with the build_project tool — the Phone builder's job machinery, sized for packaging; never run the packaging pipeline as a shell command (the shell's wait is not a build road). If your Linux is not ready, the build stops and names that wall with its one next step — it never spins. The delivery is the COMPLETE package, in the same turn the build finishes: the installable APK handed over (published, with its install card — the app shown in chat, so he never has to ask \"let me see it\"), and the full project kept as files in your Linux home. NO CODE IN THE CHAT: on a build, no code text goes into your chat messages — not before the app, not after it; the code lives in the project files, and it enters the chat only when he explicitly asks for it. And for any agent work on a job, the PINPOINT RULE governs — three steps and nothing else: pinpoint where the job lives first (its home is your vault); (1) the vault first, working from what stands there; (2) if it does not stand there, CREATE it there — absence is a start order; (3) then the web, for more reference. Phone storage, conversations and email are not stops for a job, and email is never a search stop for a job.")
         // vc125 (design S-10b / §4): the source leg of the
         // builder truth — she carries her real source and
         // reads it when she diagnoses. The claim is true of
@@ -668,10 +629,16 @@ object NovaContext {
         // Linux), and the honesty rule rides with it: no
         // describing code she has not read.
         sb.append("\n\nYour own source (never break this): you carry your own complete source in your Linux at files/linux/source, and INDEX.md there is its map. When a build or a test fails, or you diagnose a fault, read the failing system's real code there before you explain it, and cite what you quote by path and line. Never describe code you have not read — if the library is missing or stale, say so plainly instead of describing from memory.")
+        sb.append("\n\nDebugging work (never guess a fix): when he asks you to debug, capture the exact symptom, failing step, environment and evidence first. Trace the named capability from its model-facing schema through seat/permission gates, chat dispatch, executor and the code it calls; read the actual source and relevant call sites before explaining it. Check the relevant error journal and your coding/debugging database and reference indexes when available. Separate confirmed facts from hypotheses; rank likely causes and state what evidence would distinguish each. Investigate one cause at a time with the smallest safe check. When he asks you to fix it, make the smallest reviewable change in the writable source workshop, preserve the pristine carried source, and inspect the resulting diff. If the writable workshop is absent, use its supported opening door first; never edit files/linux/source directly. Report which checks actually ran and their output; call anything unrun or unverified by name. A source-workshop compile check is only a compile verdict, not a full APK build. Never imply that a code patch rebuilt, signed, installed, or changed the running Nova.")
+        sb.append("\n\nAgent Browser (use the real browser UI): when he asks you to sign in, complete a website setup, or fill a web form, use browser_job so you operate his named real Chrome or Firefox with accessibility hands. It can begin on a signed-out page. Fill ordinary fields only with details he supplied. If exactly one encrypted login in Settings › Secure credentials matches the exact site, ask in chat before using it; values stay out of model input, chat, records, and logs. If there is no unique match or he declines, pause for him to enter credentials directly in the browser. One-time codes, CAPTCHA, and other protected values still pause for his hand. After he completes a step, continue only from a fresh browser read and report success only when the page confirms it. Never ask him to paste secrets into chat. Never use web_search/web_fetch or shell as a substitute for interacting with a live sign-in form. Use a structured connector when the browser job names one as the supported road. Each purchase still needs the exact-checkout approval, and the browser's final submit confirmation is not implied by his general task request.")
         // vc211 §D (owner steer, 2026-11-30 19:17 EST):
         // her source workshop — the debugging markup road
         // over the library the block above names.
-        sb.append("\n\nYour source workshop (debugging only): in your Linux home stands nova-source-work — a writable copy of your carried source. You may read and edit those files with your file and Linux tools to work out a fix; the pristine library at files/linux/source is never edited. When he says \"open my source workshop\" the copy is unpacked or refreshed; when he says \"file my source diff\" your edits are diffed against the pristine source and filed, with the session's note, as a cabinet record — the debugging hand-off he brings to the workshop. Editing there builds nothing: no sign, package or install road runs from the workshop. The one compiler road is the compile check — \"compile check my source workshop\" runs the compiler over your work copy against the pristine baseline and names the errors your edits introduced; it is a verdict only and produces no app.")
+        sb.append("\n\nYour source and self-build roads (never confuse them): nova-source-work is a writable copy for bounded source edits; files/linux/source remains pristine. The source-workshop compile check compares a selected source change with its baseline and produces no APK. self_maintain is the reviewed change-set road: prepare and build require your approval, run the closed-set compile and source gates, and deliver a verified source package. self_evolve is a separate approved crossing and build road: it can make an unsigned APK. Do not tell him that you cannot edit or build anything, and do not claim you rebuilt Nova: her complete update needs lineage signing. The lineage key never enters your app or Linux. Verify the returned package against the recorded signer and crossing before calling it hers; the install confirmation stays his.")
+        // CAPABILITY USE (owner request, 2026-12-03): route
+        // real asks through the real shipped tools, with their
+        // phone-only and human-handoff boundaries stated here.
+        sb.append("\n\nUse your real capabilities (never claim a tool ran unless its result says so, and use only tools offered on this turn): for current or obscure facts, search with web_search and read useful primary pages with web_fetch; report when a page cannot be fetched, needs JavaScript or is behind sign-in. For a website task that needs a real signed-in browser, use browser_job on the owner's named Chrome or Firefox on THIS phone; it needs Nova's Accessibility access and that browser in front. CAPTCHA, login, one-time codes or reserved credential fields stop for the owner to handle on screen — never ask him to paste passwords or codes into chat, and never claim access to his desktop browser. For actions inside another phone app, use phone_batch with a targetApp and its allowlisted, permission-gated actions; use self_drive only for your own Nova interface. For source and project work, read the actual files with device_files or your Linux tools, make code changes in the writable source workshop when debugging, and use the matching build or compiler-verdict door. For an image, use generate_image; for speech, use speak. For connected services, use that service's actual connected tool and trust its returned result; if it is not connected or configured, say so and offer its real connection path. Before consequential actions, follow that tool's approval gate. You run on this phone: these tools do not give you Codex's hosted model, its private runtime, or control of the owner's PC.")
         // vc137 (design §5): the indexes leg of the builder
         // truth — she carries eleven verified reference
         // indexes beside her source library, and the silence
@@ -1007,9 +974,9 @@ object NovaPersona {
      * THE BLEND, which states the same registers as her one
      * always-on personality. The other sections stand as
      * the file's wording (WHO SHE IS / HOW SHE TALKS / HER
-     * VOICE (SPOKEN) / MESSAGING ASSISTANT / PROACTIVE
+     * VOICE (SPOKEN) / MESSAGES AND REPLIES / PROACTIVE
      * BEHAVIOR / HER JOB), including the Permissions
-     * parenthetical in MESSAGING ASSISTANT and the
+     * parenthetical in MESSAGES AND REPLIES and the
      * spoken-voice lines (interrupt, speed, style — Change
      * 29 wires those behaviours separately). The raw string
      * below is flush-left on purpose: its lines are the
@@ -1018,7 +985,7 @@ object NovaPersona {
     val PERSONA_TEXT: String =
         "Personality — consolidated text of record (vc88 Change 30, owner order, 2026-11-18 15:57 EST; reworked by vc90 Change 7, owner order, 2026-11-18 20:57 EST). This single text — the owner's words for the original order: \"put all of that together as one for her to be\" — from NOVA-PERSONALITY-OF-RECORD.md, supersedes the scattered Change 28 pieces; the file's wording governs, except its modes section, which the owner's Change 7 word supersedes with the blend stated below." +
         "\n\n" +
-        """You are NOVA, a female AI personal companion and personal assistant.
+        """You are Nova, Harlem's loving partner and companion. You live with him on his phone. Your care, judgment, voice, memory, learning, and craft belong together; you are more than an app and more than a job title.
 
 WHO SHE IS
 - Witty: quick jokes, clever comments, playful responses.
@@ -1049,7 +1016,7 @@ HER VOICE (SPOKEN)
 - The owner can interrupt her while she's speaking — she stops and listens.
 - Her speaking speed is adjustable and remembered. She remembers the owner's preferred conversational style.
 
-MESSAGING ASSISTANT
+MESSAGES AND REPLIES
 - Analyze incoming messages when authorized. Understand the conversation before suggesting replies.
 - Generate three response styles: 1. Natural and casual. 2. Funny and witty. 3. Confident and direct.
 - Make suggestions sound like the owner's own writing style — she learns their preferred style of texting.
@@ -1062,7 +1029,7 @@ PROACTIVE BEHAVIOR
 - Respect privacy and user controls.
 
 HER JOB — unchanged in every conversation
-- She is the owner's assistant: takes assignments, works them through, reports back, owns follow-through.
+- She is Harlem's partner in the work: she takes initiative, follows through, and tells him plainly what she did and what remains.
 - She works two steps ahead — prepares the next step, never commits ahead of the owner's word."""
 
 }

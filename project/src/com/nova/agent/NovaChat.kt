@@ -11,8 +11,10 @@ import org.json.JSONObject
  * handover §5.2): tool results fed back to the model are the
  * tools' REAL outcome data, never receipt prose — a dispatch
  * result carries the job id, the presence and the queue state;
- * a refusal carries the refusal. Bounds: 8 rounds / 300 s, the
- * shipped loop's own bounds.
+ * a refusal carries the refusal. Bounds: 300 s — the shipped
+ * loop's own bound, and a hard stop (vc230, owner's settled
+ * word 2026-12-05: no round cap; the 300 s deadline alone
+ * bounds the loop).
  *
  * FULL-PARITY additions (chat workstream):
  *  - Streaming consumption (INV-044): the turn consumes a brain
@@ -88,7 +90,7 @@ object NovaChat {
         @Volatile var worker: Thread? = null
 
         /** Sister asks typed while this run was in flight, in arrival
-         *  order — drained one at a time when the current run settles,
+         *  order - drained one at a time when the current run settles,
          *  so an arriving request is queued, never swallowed. */
         val pending = ArrayList<SisterAsk>()
     }
@@ -163,7 +165,7 @@ object NovaChat {
             sisterRun?.takeIf { it.chatId == visibleId && !it.stopped }?.let { run ->
                 run.stopped = true
                 run.worker?.interrupt()
-                // A stop drops everything still waiting behind this run —
+                // A stop drops everything still waiting behind this run -
                 // otherwise the drain would fire the queue after a stop.
                 val dropped = synchronized(run.pending) {
                     val n = run.pending.size
@@ -177,6 +179,19 @@ object NovaChat {
                     chatId = run.chatId
                 )
                 try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
+            }
+            // TASK-CONTEXT REPAIR (owner instruction
+            // 2026-12-05, item 5): the stop also reaches the
+            // visible chat's PENDING contexts — a queued
+            // command he has cancelled must never run. Every
+            // pending context takes the stop flag its claim
+            // would honour; queued DRAIN contexts (an
+            // enqueued resume try among them) are settled
+            // where they stand, the account-switch road's
+            // pattern, so the drain can never pick them up.
+            for (p in NovaTurnRegistry.pendingFor(visibleId)) {
+                p.stopRequested = true
+                if (p.origin == TurnOrigin.QUEUE_DRAIN) markSettledAndNotify(p)
             }
         } catch (e: Exception) {
         }
@@ -757,20 +772,70 @@ object NovaChat {
      */
     private fun drainScheduler(): Boolean {
         return try {
+            var started = false
             synchronized(drainLock) {
-                val next = NovaTurnRegistry.drainCandidate { c ->
-                    c.declaredLeases.isNotEmpty() &&
-                        NovaJobLeases.firstBlock(c.turnId, c.declaredLeases) != null
-                } ?: return false
-                if (admit(next) != NovaTurnRegistry.Admission.CLAIM) return false
-                next.claimedFromQueue = true
-                next.claimStarted = true
-                Thread { runTurn(next) }.start()
-                true
+                // TASK-CONTEXT REPAIR (owner instruction
+                // 2026-12-05, item 5): the drain is the last
+                // door a queued command passes, so the drain
+                // itself refuses a stale one — a candidate
+                // whose stop already reached it, or a resume
+                // try whose chain no longer stands active and
+                // authorized, is settled where it stands
+                // (never run) and the pick moves on. A
+                // completed or cancelled task cannot be
+                // restarted by anything left in the queue.
+                var swept = 0
+                while (true) {
+                    val next = NovaTurnRegistry.drainCandidate { c ->
+                        c.declaredLeases.isNotEmpty() &&
+                            NovaJobLeases.firstBlock(c.turnId, c.declaredLeases) != null
+                    } ?: break
+                    val staleReason = queuedCommandStaleReason(next)
+                    if (staleReason == null) {
+                        if (admit(next) != NovaTurnRegistry.Admission.CLAIM) break
+                        next.claimedFromQueue = true
+                        next.claimStarted = true
+                        Thread { runTurn(next) }.start()
+                        started = true
+                        break
+                    }
+                    markSettledAndNotify(next)
+                    NovaJournal.write(
+                        "concurrency", "stale_queue_command_dropped",
+                        "Queued command ${next.turnId} on chat ${next.chatId} was settled without running: $staleReason."
+                    )
+                    if (++swept > 64) break
+                }
             }
+            started
         } catch (e: Exception) {
             false
         }
+    }
+
+    /** TASK-CONTEXT REPAIR (item 5): why a queued context
+     *  must never run, or null when it may. A context his
+     *  stop already reached is stale outright. A resume try
+     *  (a context carrying a chain id) is stale when its
+     *  chain no longer stands — the record is gone, the
+     *  chain ended (finished, stopped, parked), or the
+     *  chain carries no background authorization (the only
+     *  standing an auto-enqueued try may hold). Ordinary
+     *  queued orders carry no chain id and are judged by
+     *  the stop flag alone. */
+    private fun queuedCommandStaleReason(ctx: NovaTurnContext): String? {
+        if (ctx.stopRequested) return "his stop reached it while it waited in the queue"
+        val chainId = ctx.resumeChainId
+        if (chainId.isEmpty()) return null
+        val chain = autoResumeChainsOf(ctx.chatId).optJSONObject(chainId)
+            ?: return "its job's chain record no longer stands"
+        if (!NovaAutoResume.isActive(chain)) {
+            return "its job already ended (${chain.optString("state", "unknown")})"
+        }
+        if (!NovaAutoResume.backgroundAuthorized(chain)) {
+            return "its job carries no background-continuation authorization"
+        }
+        return null
     }
 
     /** Defect-fix lane (defect 6): the ONLY door through which
@@ -794,6 +859,16 @@ object NovaChat {
         // and no other job's state is touched.
         try { NovaLoopHarness.endRun(ctx.turnId) } catch (e: Exception) { }
         for (lease in heldLeases) NovaSlot64Audit.emit(NovaSlot64Audit.leaseReleased(lease))
+        // TASK-CONTEXT REPAIR (item 8): the settling turn
+        // clears its own active-task stamp — the seam clears
+        // only when the stamp names THIS turn, so a task that
+        // was superseded never erases its successor's stamp.
+        try {
+            val chat = chatById(ctx.chatId)
+            if (chat != null && NovaTaskSwitch.activeTaskIdOf(chat) == ctx.turnId) {
+                NovaStore.mutate { NovaTaskSwitch.activeTaskClear(chat, ctx.turnId) }
+            }
+        } catch (e: Exception) { }
         NovaTurnRegistry.markSettled(ctx)
         // Slot 64 audit: the job's terminal event.
         NovaSlot64Audit.emit(
@@ -1078,7 +1153,7 @@ object NovaChat {
         ctx.servingRound = round
         if (withTools) {
             ctx.noteSentToolNames(
-                NovaBrains.toolNamesForSeat(NovaBrains.toolSeatFor(callShape), ctx.toolValveOpen),
+                NovaBrains.toolNamesForSeat(NovaBrains.toolSeatFor(callShape), ctx.toolValveOpen) - ctx.heldToolNames,
                 callShape
             )
         }
@@ -1092,14 +1167,14 @@ object NovaChat {
             NovaBrains.withPick(pick) {
                 NovaBrains.withCallShape(callShape) {
                     NovaBrains.withToolValve(ctx.toolValveOpen) {
-                        requestBrainReplyRouted(ctx, system, msgs, withTools)
+                        NovaBrains.withHeldTools(ctx.heldToolNames) { requestBrainReplyRouted(ctx, system, msgs, withTools) }
                     }
                 }
             }
         } else {
             NovaBrains.withCallShape(callShape) {
                 NovaBrains.withToolValve(ctx.toolValveOpen) {
-                    requestBrainReplyRouted(ctx, system, msgs, withTools)
+                    NovaBrains.withHeldTools(ctx.heldToolNames) { requestBrainReplyRouted(ctx, system, msgs, withTools) }
                 }
             }
         }
@@ -1187,6 +1262,11 @@ object NovaChat {
             // filter per leg (the stream sink and the sync
             // fallback judge independently).
             val thinkingFilter = NovaThinkingFilter.StreamFilter()
+            // Hold assistant text privately until the provider
+            // finishes the call. Before tool calls are known,
+            // these deltas may be internal narration; painting
+            // them live leaks the thought into the transcript.
+            val answerCandidate = StringBuilder()
             val sink = object : StreamSink {
                 override fun onDelta(chunk: String) {
                     if (chunk.isEmpty()) return
@@ -1199,20 +1279,7 @@ object NovaChat {
                     if (ctx.stale()) return
                     val visible = reactFilter.feed(chunk)
                     if (visible.isEmpty()) return
-                    ctx.streamingText += visible
-                    if (!ctx.streamingActive) {
-                        ctx.streamingActive = true
-                        // vc88 Change 26: real deltas arrived —
-                        // this call's answer IS streaming live.
-                        ctx.decidingStreamed = true
-                        // vc60 G9: first VISIBLE content folds the
-                        // thinking episode — answering is not
-                        // thinking, and the box must be gone from
-                        // this frame on.
-                        NovaSteps.foldThinking()
-                        setTyping(ctx, false)
-                    }
-                    onLiveReplyChanged?.invoke()
+                    answerCandidate.append(visible)
                 }
 
                 override fun onThinkingDelta(chunk: String) {
@@ -1241,6 +1308,25 @@ object NovaChat {
                 // episode before the reply stands.
                 val tail = thinkingFilter.finish()
                 if (tail.isNotEmpty() && !ctx.stale()) thoughtGuarded(echoCorpus, tail)
+                // Only a completed reply with no tool calls is
+                // eligible for the visible answer preview. Any
+                // text paired with a tool call is internal
+                // narration and stays off-screen; the model still
+                // receives it in the private turn message below.
+                if (!ctx.stale() && streamed.toolCalls.isEmpty()) {
+                    answerCandidate.append(reactFilter.flush())
+                    val answerPreview = answerCandidate.toString()
+                    if (answerPreview.isNotBlank()) {
+                        ctx.streamingText = answerPreview
+                        ctx.streamingActive = true
+                        ctx.decidingStreamed = true
+                        NovaSteps.foldThinking()
+                        onLiveReplyChanged?.invoke()
+                    }
+                } else {
+                    ctx.streamingText = ""
+                    ctx.streamingActive = false
+                }
                 setTyping(ctx, false)
                 return streamed
             }
@@ -1325,7 +1411,7 @@ object NovaChat {
      * vc135: the pre-send completeness check's one bounded
      * completion round. Answering-pass-shaped (no tools offered,
      * travelling [requestAnsweringReply] — the answering door,
-     * NOT one of the tool loop's 8 rounds), handed his message
+     * NOT one of the tool loop's rounds), handed his message
      * verbatim, the standing draft, and NovaCoverage's
      * decomposition-forcing instruction over the turn's own
      * history. Deadline-checked before firing (the terminal
@@ -1483,6 +1569,14 @@ object NovaChat {
      */
     const val OPTIONS_PROMPT: String =
         "\n\nSuggestion cards: when you offer him a choice, a next step, or a yes/no on something you propose, end your reply with a suggestion card — [[options: First choice | Second choice]] — in your own plain words, two to four short choices, the one you recommend first. The card is never shown as text; it becomes big tappable buttons under your reply, and his tap IS his answer — it comes back to you as his next message, so never ask him to type the choice instead. One card per reply, at the very end, only when you are genuinely offering him the pick — never for a plain answer, never mid-reply, and never mention the markup itself."
+
+    /** Every reply carries one useful next move and, when a
+     *  decision has consequences, a concise look at what
+     *  follows — immediate result, next effect, and material
+     *  downside or uncertainty. Suggestions never authorize
+     *  the action they describe. */
+    const val SUGGESTION_OUTCOMES_PROMPT: String =
+        "\n\nSuggestions and looking ahead: End every user-facing reply with one brief, relevant suggestion for a useful next action, check, or follow-up. Keep it natural and specific; on a simple answer, make it a light optional follow-up rather than inventing work. When a choice or action could materially change what happens, state the likely immediate outcome and the next consequence, plus a meaningful downside or uncertainty when one exists. Think two steps ahead: anticipate what the owner will likely need after the immediate result and prepare that next step, but do not expose private chain-of-thought. Label estimates as estimates and never promise an outcome the evidence cannot support. A suggestion is not permission: do not send, spend, delete, share, install, or make another gated change without its existing authorization. Use an options card only when the owner truly has a choice, under the separate card rule; place the recommendation and outcome note immediately before that card."
 
     /** A parsed reply: the display text plus the reaction she chose, if any. */
     data class ReactionParse(val text: String, val emoji: String?)
@@ -2384,6 +2478,42 @@ object NovaChat {
     }
 
     /**
+     * TASK-CONTEXT REPAIR (owner instruction 2026-12-05,
+     * items 6, 7 and 8): the STARTUP chain reconcile — the
+     * NovaJobs.reconcileOnStart discipline, for auto-resume
+     * chains. At a start no chain is running (the turn
+     * registry is in-memory and died with the process), so
+     * a chain still labelled "active" is stale state: it
+     * closes PARKED-OWNER — preserved whole on its chat,
+     * never re-enqueued, resumable only by his explicit
+     * word. Returns how many chains the sweep parked.
+     * Called once per account load, beside the durable-jobs
+     * reconcile in NovaMainActivity.
+     */
+    fun reconcileTaskChainsOnStart(): Int {
+        var parked = 0
+        try {
+            val arr = chats()
+            for (i in 0 until arr.length()) {
+                val chat = arr.optJSONObject(i) ?: continue
+                val chains = chat.optJSONObject("autoResumeChains") ?: continue
+                val (swept, n) = NovaTaskSwitch.reconcileChains(chains)
+                if (n > 0) {
+                    parked += n
+                    val chatId = chat.optString("id", "")
+                    NovaStore.mutate { chat.put("autoResumeChains", swept) }
+                    NovaJournal.write(
+                        "chat", "task_chain_reconciled",
+                        "Startup reconcile: $n unfinished job record(s) on chat $chatId stood labelled active with nothing running — parked preserved; they resume only if he asks."
+                    )
+                }
+            }
+            if (parked > 0) NovaStore.saveNow()
+        } catch (e: Exception) { }
+        return parked
+    }
+
+    /**
      * THE SETTLE HOOK (auto-resume): called once from
      * runTurnBody's finally, on the owner (non-stale) road,
      * after the settle's done-steps capture and before
@@ -2428,6 +2558,30 @@ object NovaChat {
             var chain: JSONObject? =
                 if (chainId.isNotEmpty()) chains.optJSONObject(chainId) else null
             val ids = "chain ${chain?.optString("chainId") ?: ctx.turnId} · turn ${ctx.turnId}"
+            // TASK-CONTEXT REPAIR (owner instruction
+            // 2026-12-05, item 4): he CHANGED TASKS — this
+            // turn was stopped by the switch (the sort's
+            // ORDER lane set supersededBySwitch beside
+            // stopRequested), not by his stop. Its chain
+            // PARKS preserved in the map — unfinished, never
+            // auto-resumed, resumable only by his word —
+            // where his explicit stop below closes a chain
+            // for good. The switch line already spoke in the
+            // chat at the switch itself; no report appends.
+            if (ctx.supersededBySwitch) {
+                if (chain != null) {
+                    val parkedChain = NovaAutoResume.closeChain(chain, NovaAutoResume.OUTCOME_PARKED_OWNER)
+                    chains.put(parkedChain.optString("chainId"), parkedChain)
+                    autoResumeChainsWrite(ctx.chatId, chains)
+                    NovaWatchdogLog.record(
+                        NovaWatchdogLog.KIND_JOB_PARKED,
+                        "", "he changed tasks — the job parked where it stood, preserved for his word",
+                        ids,
+                        NovaWatchdogLog.composeLine("", "he changed tasks; the job parked", ids)
+                    )
+                }
+                return
+            }
             // His stop: final. The chain closes; no resume,
             // no report — the stopped settle already spoke.
             if (ctx.stopRequested) {
@@ -2492,7 +2646,16 @@ object NovaChat {
             if (chain == null) {
                 if (ctx.concurrentRole == ConcurrentRole.TALK) return
                 if (ctx.loopOutcomes().isEmpty()) return
-                chain = NovaAutoResume.newChain(ctx.turnId, ctx.chatId, ctx.userText, System.currentTimeMillis())
+                // TASK-CONTEXT REPAIR (item 9): the chain is
+                // born with the ask's own background-
+                // continuation authorization, read once here
+                // through NovaTaskSwitch — the ONLY standing
+                // that lets a later settle re-enter this job
+                // on its own.
+                chain = NovaAutoResume.newChain(
+                    ctx.turnId, ctx.chatId, ctx.userText, System.currentTimeMillis(),
+                    NovaTaskSwitch.backgroundContinuationAuthorized(ctx.userText)
+                )
             }
             val noted = NovaAutoResume.noteAttempt(
                 chain, kind, ctx.failureStep, doneStepLabels,
@@ -2517,7 +2680,14 @@ object NovaChat {
                     NovaAutoResume.plainFailureFor(kind), ids
                 )
             )
-            if (NovaAutoResume.shouldResume(noted)) {
+            // TASK-CONTEXT REPAIR (items 2 and 9): the
+            // enqueue below now stands behind
+            // shouldAutoResume — resumability AND his
+            // explicit background authorization. A resumable
+            // failure without that authorization takes the
+            // third road at the bottom: the chain parks
+            // preserved and waits for his word.
+            if (NovaAutoResume.shouldAutoResume(noted)) {
                 chains.put(noted.optString("chainId"), noted)
                 autoResumeChainsWrite(ctx.chatId, chains)
                 val nextAttempt = used + 1
@@ -2542,7 +2712,7 @@ object NovaChat {
                     ids,
                     NovaWatchdogLog.composeLine("", "she picked the job back up on her own — try $nextAttempt", ids)
                 )
-            } else {
+            } else if (!NovaAutoResume.shouldResume(noted)) {
                 val closed = NovaAutoResume.closeChain(noted, NovaAutoResume.OUTCOME_PARKED_BOUND)
                 chains.remove(closed.optString("chainId"))
                 autoResumeChainsWrite(ctx.chatId, chains)
@@ -2554,6 +2724,26 @@ object NovaChat {
                     NovaWatchdogLog.composeLine(NovaAutoResume.plainFailureFor(kind), "the job parked — the bound spent", ids)
                 )
                 appendNovaWithSteps(ctx, NovaAutoResume.reportFor(closed, NovaAutoResume.OUTCOME_PARKED_BOUND))
+            } else {
+                // TASK-CONTEXT REPAIR (items 2, 7 and 9):
+                // resumable, but he never authorized
+                // background continuation for this job — the
+                // chain PARKS PRESERVED in the map (the
+                // parked record is the unfinished project
+                // itself) and the report says plainly that
+                // it waits for his word. Nothing is enqueued;
+                // nothing re-enters on its own.
+                val parkedChain = NovaAutoResume.closeChain(noted, NovaAutoResume.OUTCOME_PARKED_OWNER)
+                chains.put(parkedChain.optString("chainId"), parkedChain)
+                autoResumeChainsWrite(ctx.chatId, chains)
+                NovaWatchdogLog.record(
+                    NovaWatchdogLog.KIND_JOB_PARKED,
+                    NovaAutoResume.plainFailureFor(kind),
+                    "the job parked where it stopped on try $used — no background continuation was authorized; it waits for his word",
+                    ids,
+                    NovaWatchdogLog.composeLine(NovaAutoResume.plainFailureFor(kind), "the job parked — waiting for his word", ids)
+                )
+                appendNovaWithSteps(ctx, NovaAutoResume.reportFor(parkedChain, NovaAutoResume.OUTCOME_PARKED_OWNER))
             }
         } catch (e: Exception) { }
     }
@@ -3770,7 +3960,12 @@ object NovaChat {
             .put("kind", kind)
             .put("text", finalText)
             .put("ts", System.currentTimeMillis())
-        if (cardOptions.isNotEmpty()) msg.put("options", JSONArray(cardOptions))
+        if (cardOptions.isNotEmpty()) {
+            msg.put("options", JSONArray(cardOptions))
+            if (!msg.has("card")) {
+                NovaCardRegistry.decisionRider(finalText, cardOptions)?.let { msg.put("card", it) }
+            }
+        }
         if (extra != null) {
             // The rider keys ride THIS one merge, verbatim:
             // every card rider — calendarCard, jobCard,
@@ -4652,7 +4847,7 @@ object NovaChat {
 
     /**
      * Routes one Sister-addressed line: starts it at once when no
-     * Sister run is in flight, otherwise queues it — in arrival order —
+     * Sister run is in flight, otherwise queues it - in arrival order -
      * behind the live run. The queue drains itself when the current ask
      * settles ([launchSisterWorker]), so a request arriving mid-run is
      * held and answered instead of being refused and lost. The queue is
@@ -4686,7 +4881,7 @@ object NovaChat {
         } else if (full) {
             surfaceNote("Sister's queue is full ($SISTER_QUEUE_LIMIT requests waiting). Stop the current request or let it finish before sending more.")
         } else {
-            surfaceNote("Sister is still working on the last request — that one is queued and will run automatically when this one finishes. ($queued waiting)")
+            surfaceNote("Sister is still working on the last request - that one is queued and will run automatically when this one finishes. ($queued waiting)")
         }
     }
 
@@ -4737,6 +4932,29 @@ object NovaChat {
         // neutral evidence, per the amended voice boundary.)
         val turnVoice = voiceDraftArmed
         voiceDraftArmed = false
+        if (!machine && attachment == null && text.trim().startsWith("/job ")) {
+            val parts = text.trim().split(Regex("\\s+"), limit = 3)
+            val action = parts.getOrNull(1)
+            val value = parts.getOrNull(2).orEmpty()
+            val turns = NovaTurnRegistry.runningTurnsFor(activeChat().optString("id"))
+            val note = when {
+                turns.size != 1 -> "Job controls need exactly one running job in this chat."
+                action == "steer" && value.isNotBlank() -> {
+                    val turn = turns.single()
+                    synchronized(turn.steerInbox) {
+                        turn.steerInbox.add(SteerEntry(value, System.currentTimeMillis()))
+                    }
+                    "Instruction queued for this job: $value"
+                }
+                action in listOf("hold", "resume") && value in NovaBrains.ALL_TOOL_NAMES -> {
+                    turns.single().setToolHeld(value, action == "hold")
+                    if (action == "hold") "Held tool $value for this job." else "Released the hold on $value."
+                }
+                else -> "Use /job steer <instruction>, /job hold <tool name>, or /job resume <tool name>."
+            }
+            appendMessage("note", note)
+            return
+        }
         // vc88 Change 26: a new turn settles any reveal
         // instantly — the previous answer renders whole the
         // moment he speaks again.
@@ -4904,6 +5122,34 @@ object NovaChat {
         //    doors' own pages, and the burn law's secure tab
         //    (vc80) stands unchanged for them.
         val trimmedText = text.trim()
+        if (!machine && attachment == null) {
+            val command = when {
+                trimmedText.equals("/sister", ignoreCase = true) -> "/sister"
+                trimmedText.equals("/powers", ignoreCase = true) -> "/powers"
+                trimmedText.startsWith("/sister ", ignoreCase = true) ||
+                    trimmedText.startsWith("/sister:", ignoreCase = true) -> "/sister"
+                trimmedText.startsWith("/powers ", ignoreCase = true) ||
+                    trimmedText.startsWith("/powers:", ignoreCase = true) -> "/powers"
+                else -> ""
+            }
+            if (command.isNotEmpty() || (NovaLink.isConnected() && !trimmedText.startsWith("/"))) {
+                val request = if (command.isNotEmpty()) {
+                    trimmedText.substring(command.length).trimStart(' ', ':').trim()
+                } else trimmedText
+                if (request.isEmpty()) {
+                    surfaceNote("Type a message to send to the shared PC conversation.")
+                    return
+                }
+                val chatId = activeChat().optString("id", "")
+                appendMessage("user", request, null, chatId)
+                NovaLink.sendPcJob(request, chatId) { result ->
+                    if (!result.ok) {
+                        appendMessage("note", "Could not send this to Nova Powers: ${result.reason}", null, chatId)
+                    }
+                }
+                return
+            }
+        }
         if (trimmedText.lowercase() == "/compress") {
             // vc90 Change 9 UPGRADE (item 10): /compress is the
             // manual compact path in a word — the same
@@ -4937,11 +5183,11 @@ object NovaChat {
         val sisterRest = NovaMcp.sisterRest(trimmedText)
         if (sisterRest != null) {
             if (sisterRest.isEmpty()) {
-                surfaceNote("Sister (Nova Powers PC) is listening — type Sister followed by your message, like: Sister pull up hermes")
+                surfaceNote("Sister (Nova Powers PC) is listening - type Sister followed by your message, like: Sister pull up hermes")
                 return
             }
             // THE TURN GATE (2026-12-09): while a Sister run is in flight
-            // a new ask is QUEUED, never dropped — it starts by itself
+            // a new ask is QUEUED, never dropped - it starts by itself
             // the moment the current run settles. (The old gate refused
             // it with a note and no re-queue, so the request was gone.)
             sendSisterRequest(sisterRest, activeChat().optString("id", ""))
@@ -5365,6 +5611,19 @@ object NovaChat {
                             NovaSlot64Audit.jobControlApplied(ingressTurnId, t.turnId, "cancel", "stop_requested")
                         )
                     }
+                    // TASK-CONTEXT REPAIR (item 5): the fan-out
+                    // reaches this chat's PENDING contexts too —
+                    // a queued command he has cancelled never
+                    // runs (the same treatment requestStop
+                    // applies; drain contexts settle where they
+                    // stand).
+                    for (p in NovaTurnRegistry.pendingFor(sortChatId)) {
+                        p.stopRequested = true
+                        NovaSlot64Audit.emit(
+                            NovaSlot64Audit.jobControlApplied(ingressTurnId, p.turnId, "cancel", "stop_requested_pending")
+                        )
+                        if (p.origin == TurnOrigin.QUEUE_DRAIN) markSettledAndNotify(p)
+                    }
                     // BUILD 87 PART 2: the fan-out kill also stops
                     // the automation runs (see requestStop).
                     try { NovaAutoRun.stopAllUnsettled() } catch (e: Exception) { }
@@ -5429,6 +5688,41 @@ object NovaChat {
                     return
                 }
                 NovaAnswerStraight.ConcurrentSort.ORDER -> {
+                    // TASK-CONTEXT REPAIR (owner instruction
+                    // 2026-12-05, items 1, 4 and 8): a new order
+                    // while other work runs on this chat is a
+                    // TASK SWITCH, not a second job alongside.
+                    // The previous task stops safely where it
+                    // stands — supersededBySwitch beside
+                    // stopRequested, so its settle PARKS it
+                    // preserved (never auto-resumed) instead of
+                    // closing it as his stop — and his earlier
+                    // QUEUED orders on this chat are superseded
+                    // the same way: settled where they stand,
+                    // never run. The latest instruction is the
+                    // one active task. Talk turns are not tasks
+                    // and are never touched; the BEND road is
+                    // the same-task road and never reaches here.
+                    val switchedFrom = workRunning.firstOrNull()
+                    for (t in workRunning) {
+                        t.supersededBySwitch = true
+                        t.stopRequested = true
+                        NovaSlot64Audit.emit(
+                            NovaSlot64Audit.jobControlApplied(ingressTurnId, t.turnId, "supersede", "task_switch")
+                        )
+                    }
+                    for (p in NovaTurnRegistry.pendingFor(sortChatId)) {
+                        if (p.origin == TurnOrigin.OWNER && p.concurrentRole != ConcurrentRole.TALK) {
+                            p.stopRequested = true
+                            NovaSlot64Audit.emit(
+                                NovaSlot64Audit.jobControlApplied(ingressTurnId, p.turnId, "supersede", "task_switch_queued")
+                            )
+                            markSettledAndNotify(p)
+                        }
+                    }
+                    if (switchedFrom != null) {
+                        appendMessage("note", NovaTaskSwitch.switchLine(switchedFrom.userText))
+                    }
                     val jobCtx = NovaTurnRegistry.create(
                         sortChatId, genAtStart, scopeAtStart, sendOrigin,
                         intake.textToStore, turnVoice, attachment
@@ -5450,7 +5744,14 @@ object NovaChat {
                     )
                     when (admit(jobCtx)) {
                         NovaTurnRegistry.Admission.CLAIM -> {
-                            appendMessage("note", "On it — that's its own job, running alongside the first one, not folded into it.")
+                            // TASK-CONTEXT REPAIR: on a switch the
+                            // switch line above already spoke; with
+                            // nothing superseded the shipped
+                            // alongside note stands — the only
+                            // running turns are talk, not tasks.
+                            if (switchedFrom == null) {
+                                appendMessage("note", "On it — that's its own job, running alongside the first one, not folded into it.")
+                            }
                             jobCtx.claimStarted = true
                             Thread { runTurn(jobCtx) }.start()
                         }
@@ -5500,18 +5801,64 @@ object NovaChat {
                 }
             }
         }
+        // TASK-CONTEXT REPAIR (owner instruction 2026-12-05,
+        // item 9, first door): his explicit resume word picks
+        // a parked job back up — the ONLY road on which a
+        // parked chain reopens. The pickup rides HIS turn:
+        // the created context carries the chain's original
+        // ask plus the shipped resume note, and the chain
+        // reopens to active so the pickup's settle continues
+        // the same chain. A message that is not, whole, a
+        // resume request never reaches this: the matcher is
+        // anchored to the whole message, and it reads only
+        // the message he just sent — never history, never
+        // memory (item 3).
+        var resumePickup: JSONObject? = null
+        var resumeText = text
+        if (NovaTaskSwitch.explicitResumeAsk(text)) {
+            try {
+                val chains = autoResumeChainsOf(sortChatId)
+                val keys = chains.keys()
+                var parked: JSONObject? = null
+                while (keys.hasNext()) {
+                    val c = chains.optJSONObject(keys.next()) ?: continue
+                    if (NovaAutoResume.isParked(c)) {
+                        parked = c
+                        break
+                    }
+                }
+                if (parked != null) {
+                    val reopened = NovaAutoResume.reopen(parked)
+                    chains.put(reopened.optString("chainId"), reopened)
+                    autoResumeChainsWrite(sortChatId, chains)
+                    resumePickup = reopened
+                    resumeText = reopened.optString("ask") + "\n\n" +
+                        NovaAutoResume.resumeNote(reopened, NovaAutoResume.attemptsUsed(reopened) + 1)
+                }
+            } catch (e: Exception) {
+                resumePickup = null
+                resumeText = text
+            }
+        }
         val freshCtx = NovaTurnRegistry.create(
             sortChatId, genAtStart, scopeAtStart, sendOrigin,
-            text, turnVoice, attachment
+            resumeText, turnVoice, attachment
         )
         freshCtx.doorNote = doorNote
+        if (resumePickup != null) {
+            freshCtx.resumeChainId = resumePickup.optString("chainId")
+            freshCtx.resumeAttempt = NovaAutoResume.attemptsUsed(resumePickup) + 1
+        }
         // Slot 64 audit: the idle road is audited uniformly —
         // the fresh turn is routed (its class from the same
         // deterministic sort; nothing is running, so the
         // ingress snapshot is empty) and, for a work-shaped
         // message, created as its own job record with
         // folded_into_existing_job=false.
-        val idleClass = when (NovaAnswerStraight.concurrentSort(text)) {
+        // A resume pickup is work by definition (it reopens a
+        // work chain), whatever class the bare word "continue"
+        // would sort to on its own.
+        val idleClass = if (resumePickup != null) "NEW_JOB" else when (NovaAnswerStraight.concurrentSort(text)) {
             NovaAnswerStraight.ConcurrentSort.QUESTION,
             NovaAnswerStraight.ConcurrentSort.STATE_ANSWER,
             NovaAnswerStraight.ConcurrentSort.TALK -> "QUERY"
@@ -6071,6 +6418,23 @@ object NovaChat {
         // context waited PENDING is honoured, and the loop
         // heads below settle the turn as stopped at once.
         markClaimedAndNotify(ctx)
+        // TASK-CONTEXT REPAIR (owner instruction 2026-12-05,
+        // items 1 and 8): an owner WORK turn's claim stamps it
+        // as its chat's ONE active task — the record every
+        // surface reads for "the task she is on". The latest
+        // claim overwrites the stamp; talk turns are not tasks
+        // and machine/cron turns are his armed automations, so
+        // neither ever stamps it.
+        if (ctx.origin == TurnOrigin.OWNER && ctx.concurrentRole != ConcurrentRole.TALK) {
+            try {
+                val chat = chatById(ctx.chatId)
+                if (chat != null) {
+                    NovaStore.mutate {
+                        NovaTaskSwitch.activeTaskWrite(chat, ctx.turnId, ctx.userText, System.currentTimeMillis())
+                    }
+                }
+            } catch (e: Exception) { }
+        }
         // nova-concurrent lane: a concurrently-claimed turn
         // composes its code-attached note NOW, at claim, from
         // the registry's live snapshot (the other running
@@ -6355,6 +6719,7 @@ object NovaChat {
                 ""
             }
             val system = NovaContext.systemPrompt(actx) + REACTION_PROMPT + OPTIONS_PROMPT +
+                SUGGESTION_OUTCOMES_PROMPT +
                 rosterBlock + skillBlock +
                 skillsBlock + projectBlock + answerBlock + showBlock + inHandBlock
             // Context window (the context-window close note §5.3): the FULL
@@ -6400,11 +6765,13 @@ object NovaChat {
             // at each round boundary (the store is never touched).
             var msgs = trimmed.messages
             // vc108 W1 (memory limits): the demotion quiet line — when the
-            // assembly above demoted, its one line lands here as a note, in
-            // the compactedLine idiom. Placed AFTER historyMessages() was
-            // materialised into `trimmed`, so the note can never enter this
-            // turn's sent history or shift its last-message exclusion.
-            NovaContext.consumeDemotionLine()?.let { line -> try { appendMessage("note", line, chatId = ctx.chatId) } catch (e: Exception) { } }
+            // assembly above demoted, its one line used to land here as a note.
+            // §NO-HOUSEKEEPING (owner, 2026-12-06, pulled into build 147):
+            // housekeeping notes do NOT render in the chat. The line is still
+            // consumed at this same seam so it never lingers, and the demotion
+            // itself plus its journal record still stand in NovaContext — only
+            // the in-chat painting stops. Pinned by NoHousekeepingFixture.
+            NovaContext.consumeDemotionLine()
             // The unified loop (beat (a)): a read-only send's
             // turn carries the code-attached SEND note in this
             // turn-local copy — the STEER annotation's mould.
@@ -6484,17 +6851,30 @@ object NovaChat {
             var coverageSpent = false
             // vc92 Fix 10 (exact failure telling): the last
             // tool that ran this turn and its result's own
-            // words — the concrete failure the deadline and
-            // round-cap exits below must name, never a generic
-            // cover line.
+            // words — the concrete failure the deadline exit
+            // below must name, never a generic cover line.
             var lastToolName = ""
             var lastToolResult = ""
             // vc108 Mechanism 3: a tool-record capture failure is
             // journalled ONCE per turn (the failed result rides
             // verbatim — it is simply never marked captured).
             var toolRecordFailureJournalled = false
-            while (rounds < 8) {
+            // vc230 §NO-ROUND-CAP (owner's settled word,
+            // 2026-12-05 — build 138): the 8-round ceiling is
+            // REMOVED — the loop runs until the turn settles,
+            // is stopped, or the 300 s deadline hits. The
+            // deadline is a HARD stop, checked at every round
+            // head here (and after every tool call below, as
+            // shipped): past it, the turn settles at once with
+            // the timeout line naming the last step, exactly
+            // as the shipped per-call check names it.
+            while (true) {
                 rounds++
+                if (System.currentTimeMillis() > deadline) {
+                    noteFailureExit(ctx, NovaAutoResume.KIND_TIMEOUT, lastStepLabel(ctx))
+                    appendNovaWithSteps(ctx, NovaFailureTell.timeoutLine(lastToolName, lastToolResult))
+                    return
+                }
                 // Switch seal, checked BEFORE the stop branch:
                 // a switch asks the turn to stop (reset sets
                 // stopRequested), and the "Stopped" append below
@@ -6901,7 +7281,11 @@ object NovaChat {
                         try {
                             NovaJournal.write("loop", "blank-reply", "Blank terminal reply #$blankTerminals in this turn (round $rounds): the model returned no text and no calls.")
                         } catch (e: Exception) { }
-                        if (NovaLoop.blankTerminalAction(blankTerminals, rounds < 8) == "retry") {
+                        // vc230 §NO-ROUND-CAP: no round ceiling
+                        // remains to spend — "rounds left" is
+                        // the deadline's truth now (past it, no
+                        // retry is offered; the blank settles).
+                        if (NovaLoop.blankTerminalAction(blankTerminals, System.currentTimeMillis() <= deadline) == "retry") {
                             if (msgs.length() > 0 && msgs.optJSONObject(msgs.length() - 1)?.optString("role") == "assistant") {
                                 msgs.remove(msgs.length() - 1)
                             }
@@ -6942,11 +7326,13 @@ object NovaChat {
                         return
                     }
                     // The unified loop (beat (d)): the step cap —
-                    // beside the round cap and the deadline, a
-                    // turn may spend at most NovaLoop.MAX_STEPS
-                    // executed tool calls. Checked BEFORE the
-                    // next call runs, in the stop poll's seat;
-                    // the settle names the count.
+                    // beside the deadline, a turn may spend at
+                    // most NovaLoop.MAX_STEPS executed tool calls.
+                    // Checked BEFORE the next call runs, in the
+                    // stop poll's seat; the settle names the
+                    // count. (vc230: this is a STEP cap, not a
+                    // round cap — the round ceiling is removed;
+                    // the step cap stands as shipped.)
                     if (ctx.loopGuard.capReached()) {
                         NovaSteps.foldThinking()
                         appendNovaWithSteps(ctx, NovaLoop.stepCapLine(ctx.loopGuard.stepsTaken))
@@ -7121,8 +7507,10 @@ object NovaChat {
                     // hit of the same kind in this turn settles
                     // with the canned report exactly as before,
                     // and the pivot continuation grants no extra
-                    // rounds — the 8-round cap and the 300 s
-                    // deadline below are untouched. Non-pivot-
+                    // rounds — the 300 s deadline below is
+                    // untouched (vc230: there is no round cap;
+                    // the deadline is the loop's one bound).
+                    // Non-pivot-
                     // class kinds (and pivot-class hits that map
                     // to no reality-table row) settle canned,
                     // byte-identical to vc92/vc105 except the
@@ -7146,18 +7534,10 @@ object NovaChat {
                         // takes below (pivot or canned settle —
                         // a second same-kind hit settling canned
                         // is its own hit, with its own entry).
-                        // recordHit answers the display choice:
-                        // SHOW IN CHAT keeps every shipped word
-                        // and post below byte-identical; LOG ONLY
-                        // keeps the turn's bookkeeping and work
-                        // and drops only the wall's narration.
-                        // BLOCKER MASTER: the display map loaded
-                        // here is the RESOLVED one — his master
-                        // (Settings › Permissions) applied to
-                        // the per-blocker map in the one seam
-                        // (NovaWallMechanics.loadResolvedDisplay);
-                        // this leg grows no master logic of its
-                        // own.
+                        // Blocker routing is fixed log-only.
+                        // Keep the legacy map read for the
+                        // existing record seam; it cannot enable
+                        // a blocker post in the conversation.
                         val wallEntries = try { NovaWallMechanics.loadEntries() } catch (e: Exception) { emptyMap() }
                         val wallDisplay = try { NovaWallMechanics.loadResolvedDisplay() } catch (e: Exception) { emptyMap() }
                         val wallBlockerId = NovaWallMechanics.blockerIdForKind(
@@ -7409,17 +7789,14 @@ object NovaChat {
                     }
                 }
             }
-            if (stale()) {
-                recordDrop()
-                return
-            }
-            // vc92 Fix 10: the round-cap stop names HER looping
-            // (behaviour-failure naming) AND the last failure
-            // that burned the rounds (the last tool + its own
-            // words) — the old "went back and forth" cover line
-            // named neither.
-            noteFailureExit(ctx, NovaAutoResume.KIND_CAP, lastStepLabel(ctx))
-            appendNovaWithSteps(ctx, NovaFailureTell.capLine(rounds, lastToolName, lastToolResult))
+            // vc230 §NO-ROUND-CAP: no post-loop exit stands
+            // here any more — with the round ceiling removed
+            // the loop above leaves only by settling, by a
+            // stop, or by the 300 s deadline's hard stop
+            // (checked at the round head and after every tool
+            // call). The vc92 round-cap exit that stood at
+            // this seam (KIND_CAP + NovaFailureTell.capLine)
+            // is removed with the cap it served.
         } catch (e: Exception) {
             if (stale()) {
                 recordDrop()
@@ -7488,6 +7865,12 @@ object NovaChat {
                 } catch (e: Exception) {
                     emptyList()
                 }
+                val growthSteps = try {
+                    NovaSteps.steps(ctx.turnId)
+                        .map { s -> "${s.state}: " + listOf(s.title, s.detail, s.target).filter { it.isNotBlank() }.joinToString(" — ") }
+                        .filter { it.substringAfter(": ").isNotBlank() }
+                        .take(12)
+                } catch (_: Exception) { emptyList() }
                 val settleReply = ctx.replyText ?: ""
                 val settleSlug = ctx.rosterSlug
                 ctx.rosterSlug = null
@@ -7554,6 +7937,19 @@ object NovaChat {
                         settleSteps.isNotEmpty(), settleSlug
                     )
                 } catch (e: Exception) {
+                }
+                // Quiet product-growth reflection: meaningful,
+                // completed usage can add a grounded Nova idea or
+                // goal to its tabs. The collector is async and never
+                // adds a chat message; memory-off and stopped turns
+                // are excluded inside the collector/call gate.
+                if (!stoppedSettle) {
+                    try {
+                        NovaGrowthNotes.considerTurn(
+                            appCtx, userText, growthSteps, settleReply,
+                            completed = true
+                        )
+                    } catch (_: Exception) { }
                 }
                 // vc117: the repo review's settle hook — a no-op
                 // for every turn but the stored review turn.
@@ -7990,6 +8386,46 @@ object NovaChat {
         }
         val steps = NovaSteps.snapshotJson(ctx.turnId)
         val episodes = NovaSteps.snapshotEpisodes(ctx.turnId)
+        // vc232 §STEPS-STAY-REAL (owner's phone report on
+        // build 33, 2026-12-03 13:25 EST — when her message
+        // finishes, the steps and the files-changed pill
+        // disappear): the record above is the JOB'S record —
+        // the strict owner snapshot can miss an episode the
+        // turn produced outside its withOwner scope (a door,
+        // a background leg), which stood in the live feed and
+        // never reached the message, so the settled rail
+        // formed thinner than the live rail — or not at all.
+        // The face read's extras ([NovaSteps.settleExtras])
+        // join the record here, merged in ledger order, so
+        // the persisted record IS what stood live. Only when
+        // this turn ran on the visible chat (the face read is
+        // that chat's read — another chat's turn keeps the
+        // shipped snapshot alone). Wire steps are never taken
+        // here; their result road owns them. [extraIds] rides
+        // to the drain below, so the record's episodes leave
+        // the live list exactly once.
+        val extraIds = HashSet<String>()
+        try {
+            val visibleId = try { activeChat().optString("id", "") } catch (e: Exception) { "" }
+            if (ctx.chatId == visibleId) {
+                val snapshotIds = HashSet<String>()
+                for (i in 0 until episodes.length()) {
+                    snapshotIds.add(episodes.optJSONObject(i)?.optString("id") ?: "")
+                }
+                val others = try {
+                    NovaTurnRegistry.runningTurnsFor(ctx.chatId).map { it.turnId }.toSet()
+                } catch (e: Exception) { emptySet() } - ctx.turnId
+                val extras = NovaSteps.settleExtras(ctx.turnId, snapshotIds, ctx.createdAtMs, others)
+                if (extras.length() > 0) {
+                    for (i in 0 until extras.length()) {
+                        extras.optJSONObject(i)?.optString("id")?.takeIf { it.isNotEmpty() }?.let { extraIds.add(it) }
+                    }
+                    val merged = NovaSteps.mergeSettleRecord(episodes, extras)
+                    while (episodes.length() > 0) episodes.remove(0)
+                    for (i in 0 until merged.length()) episodes.put(merged.optJSONObject(i))
+                }
+            }
+        } catch (e: Exception) { }
         // vc92 Fix 11 hook H1 (Lane D §3): self-watch content pass.
         try { NovaSelfWatch.runContentPass(NovaSelfWatch.episodesFromJson(episodes)) } catch (e: Exception) { }
         // BUILD 67: the wall-narration pass — the settled
@@ -8017,6 +8453,11 @@ object NovaChat {
         // are taken BEFORE the drain, so their content is
         // unchanged.
         NovaSteps.drainSettledEpisodes(ctx.turnId)
+        // vc232 §STEPS-STAY-REAL: the record's extras leave
+        // the live list with the turn's own episodes (see the
+        // merge above) — a taken episode never paints twice
+        // and never lingers into the next turn's feed.
+        if (extraIds.isNotEmpty()) NovaSteps.drainEpisodesByIds(extraIds)
         val extra = JSONObject()
         if (stopped) extra.put("state", "stopped")
         // Memory build 52 (INVESTIG-MEMORYLAW §3.2): the
@@ -8034,6 +8475,11 @@ object NovaChat {
         if (steps.length() > 0 || episodes.length() > 0) {
             extra.put("runSettledTs", System.currentTimeMillis())
         }
+        // Source display is per-turn and opt-in: the saved reply
+        // carries the user's explicit request so later renders do not
+        // inherit permission from a different message.
+        extra.put("sourceRequested", NovaCodeDisplayPolicy.explicitlyRequestsCode(ctx.userText) || NovaCodeDisplayPolicy.explicitlyRequestsDiff(ctx.userText))
+        extra.put("diffsRequested", NovaCodeDisplayPolicy.explicitlyRequestsDiff(ctx.userText))
         // vc115: the settle seam's review record rides THIS
         // message (findings / action / residual) — inert data
         // behind the header door with the steps/episodes; the
@@ -8162,6 +8608,7 @@ object NovaChat {
         // of the turn. Both refusals return as the call's result
         // and the brain narrates them; in an ordinary work turn
         // both return null and dispatch is exactly as before.
+        if (call.name in ctx.heldToolNames) return "Tool held by the owner for this job: ${call.name}."
         NovaLoop.sendRefusalFor(ctx.sendClass, call.name)?.let { return it }
         NovaLoop.doorRefusalFor(ctx.loopDoorClosed, call.name)?.let { return it }
         // §LOOP-RECOVERY (vc216 amendment 2): the recovery
@@ -8226,9 +8673,12 @@ object NovaChat {
             // a ledger job and routes through either a validated
             // engine core or one named existing tool. Tool routes
             // re-enter this same permission funnel.
-            "engines" -> if (args.optString("action", "list").equals("run", true)) {
-                runEngineTask(ctx, args)
-            } else NovaEngineWiring.toolEngines(args)
+            "engines" -> when (args.optString("action", "list").lowercase()) {
+                "run" -> if (args.optString("engine", "").equals("registry", true)) {
+                    runRegistryCall(ctx, args)
+                } else runEngineTask(ctx, args)
+                else -> NovaEngineWiring.toolEngines(args)
+            }
             // vc94 Order 12: the "google_workspace" tool branch is
             // REMOVED with the Google connector — the tool is no
             // longer registered on any brain route, and a stale
@@ -9426,6 +9876,21 @@ object NovaChat {
                 // exact status / host / reason), and the step
                 // settle carries it, clipped, per fix 10.
                 val query = args.optString("query", "")
+                when (ctx.searchQueryGuard.claim(query)) {
+                    NovaLoop.SearchQueryGuard.Decision.REPEAT_FIRST_NOTICE -> {
+                        val skipped = "${NovaLoop.REPEATED_SEARCH_REFUSAL_PREFIX}; use the earlier results or make a materially different query."
+                        val skippedStep = NovaSteps.emit(
+                            "tool", "search", "Repeated search skipped", query,
+                            tell = "I already ran this exact search in this turn, so I’m using its existing results instead of sending it again.",
+                            doing = "Using the earlier search"
+                        )
+                        skippedStep.fail(NovaFailureTell.clip(skipped, 240))
+                        return skipped
+                    }
+                    NovaLoop.SearchQueryGuard.Decision.REPEAT_SILENT ->
+                        return "${NovaLoop.REPEATED_SEARCH_REFUSAL_PREFIX}; use the earlier results or make a materially different query."
+                    NovaLoop.SearchQueryGuard.Decision.NEW_QUERY -> Unit
+                }
                 val step = NovaSteps.emit(
                     "tool", "search", "Search the web", query,
                     tell = "I'm searching the web for \u201c$query\u201d now, to find the pages worth reading.",
@@ -9434,17 +9899,57 @@ object NovaChat {
                 val (out, searchPayload) = NovaWeb.runSearchToolDetailed(args)
                 if (out.startsWith("web_search failed") || out.startsWith("web_search found no results")) {
                     step.fail(NovaFailureTell.clip(out, 240))
+                    out
                 } else {
                     step.done()
                     try { NovaStepPayload.fillStep(step, searchPayload) } catch (e: Exception) { }
+                    // Same-source-again (owner's progress order,
+                    // 2026-12-05): a varied query is not the
+                    // exact-query guard's catch, so the trail
+                    // answers it here — when this search brought
+                    // back ONLY sources already in hand from
+                    // earlier searches of this turn, the result
+                    // she reads says so plainly and tells her to
+                    // use them and move to the answer, instead
+                    // of the circling running on unnamed.
+                    val hosts = searchPayload.sites
+                        .map { NovaWeb.hostOf(it) }.filter { it.isNotEmpty() }
+                    if (ctx.searchSourceTrail.noteSearch(hosts)) {
+                        out + "\nNote: every source in these results was already in hand from an earlier search in this turn. Use those results — do not keep searching the same source; move to the answer."
+                    } else {
+                        out
+                    }
                 }
-                out
             }
             "web_fetch" -> {
                 // vc92 Lane F (audit P-3/P-2): her page read —
                 // icon "fetch" -> the WEB FETCH label added
                 // beside WEB SEARCH in NovaStepsView.toolNameFor.
                 val url = args.optString("url", "")
+                // Already-read guard (owner's progress order,
+                // 2026-12-05): a page read once in this turn is
+                // not fetched again — its content already stands
+                // in the turn for reuse, and a page that could
+                // not be read (JavaScript-only, unreachable)
+                // would only fail the same way. The first
+                // refusal wears one visible step; later
+                // identical retries stay invisible, exactly as
+                // the search guard's refusals do.
+                when (ctx.readUrlGuard.claim(url)) {
+                    NovaLoop.ReadUrlGuard.Decision.REPEAT_FIRST_NOTICE -> {
+                        val skipped = "${NovaLoop.REPEATED_FETCH_REFUSAL_PREFIX}; use the earlier read of it in this turn."
+                        val skippedStep = NovaSteps.emit(
+                            "tool", "fetch", "Repeated page read skipped", url,
+                            tell = "I already read this page in this turn, so I'm using that read instead of fetching it again.",
+                            doing = "Using the earlier read"
+                        )
+                        skippedStep.fail(NovaFailureTell.clip(skipped, 240))
+                        return skipped
+                    }
+                    NovaLoop.ReadUrlGuard.Decision.REPEAT_SILENT ->
+                        return "${NovaLoop.REPEATED_FETCH_REFUSAL_PREFIX}; use the earlier read of it in this turn."
+                    NovaLoop.ReadUrlGuard.Decision.NEW_URL -> Unit
+                }
                 val step = NovaSteps.emit(
                     "tool", "fetch", "Fetch a page", url,
                     tell = "I'm fetching $url now, to read the page itself.",
@@ -9597,6 +10102,34 @@ object NovaChat {
         }
     }
 
+    /** The turn-facing adapter for the structured registry. Keep a
+     *  second allowlist here: model schemas are guidance, while runtime
+     *  dispatch must enforce the same boundary independently. */
+    private fun runRegistryCall(ctx: NovaTurnContext, args: JSONObject): String {
+        val name = args.optString("operation", "").trim()
+        val allowed = setOf("files.list", "memory.search", "calls.list", "live.capture")
+        if (name !in allowed) return "Registry tool refused: '$name' is not exposed to chat."
+        val raw = args.optString("arguments", "{}").ifBlank { "{}" }
+        val inner = try {
+            JSONObject(raw)
+        } catch (e: Exception) {
+            return "Registry tool refused: arguments must be a JSON object (${e.message ?: "invalid JSON"})."
+        }
+        val result = NovaToolRegistry.dispatch(
+            name,
+            inner,
+            NovaToolRegistry.ToolContext(ctx.chatId, "chat", appCtx)
+        )
+        val evidence = result.evidence.trim()
+        val error = result.error?.trim().orEmpty()
+        return buildString {
+            append("Registry ").append(name).append(" exit=").append(result.exitStatus).append(": ")
+            if (result.ok) append(evidence.ifEmpty { "completed; no additional evidence returned" })
+            else append(error.ifEmpty { evidence.ifEmpty { "failed without evidence" } })
+            if (result.artifactIds.isNotEmpty()) append("; artifacts=").append(result.artifactIds.joinToString(","))
+        }
+    }
+
     /** Execute one named engine task. Only the three pure brain
      *  engines accept free-form tasks; module-backed engines must
      *  name an allowlisted operation and JSON arguments, which are
@@ -9607,7 +10140,6 @@ object NovaChat {
         val engine = NovaEngineWiring.engineByName(rawEngine)
             ?: return "No engine named \"$rawEngine\" stands in the registry — action=list names the available engines."
         val task = args.optString("task", "").trim()
-        if (task.isEmpty()) return "Name the task in task=<goal, problem, or brief> before running the ${engine.name.lowercase()} engine."
         val operations = NovaEngineWiring.operationsFor(engine)
         val operation = args.optString("operation", "").trim().ifEmpty {
             if (engine in setOf(NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.CREATIVE)) operations.firstOrNull().orEmpty() else ""
@@ -9622,6 +10154,16 @@ object NovaChat {
         } catch (e: Exception) {
             return "Engine task refused: arguments must be a JSON object string."
         } else JSONObject()
+        val debuggerSessionId = childArgs.optString("session_id", "").trim()
+        val hasDebuggerEvidence = engine == NovaEngines.EngineId.DEBUGGER &&
+            (childArgs.has("job_id") || childArgs.has("log_text") || childArgs.has("source_paths") || childArgs.has("work_paths"))
+        if (task.isEmpty() && !(engine == NovaEngines.EngineId.DEBUGGER &&
+                (debuggerSessionId.isNotEmpty() || hasDebuggerEvidence))) {
+            return "Name the task in task=<goal, problem, or brief> before running the ${engine.name.lowercase()} engine. To review a diagnosis, pass its session_id in arguments."
+        }
+        val debuggerTask = task.ifBlank {
+            if (hasDebuggerEvidence) "Inspect the supplied failure evidence and source files for likely causes." else ""
+        }
         when (childTool) {
             "self_maintain", "self_evolve", "snaga_bridge" ->
                 if (!childArgs.has("action")) childArgs.put("action", operation)
@@ -9673,31 +10215,113 @@ object NovaChat {
                     is NovaEngineBrains.ReasonOutcome.Failed -> "Reasoning failed — ${out.why}"
                 }
                 NovaEngines.EngineId.CREATIVE -> when (val out = NovaEngineBrains.designBot(task, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
-                    is NovaEngineBrains.DesignOutcome.Designed -> NovaEngineBrains.botDefinitionJson(out.design).toString(2)
+                    is NovaEngineBrains.DesignOutcome.Designed -> {
+                        val storeDir = try { NovaStore.currentFile()?.parentFile } catch (e: Exception) { null }
+                            ?: run {
+                                failed = true
+                                return "Creative design failed — the account bot store is unavailable, so nothing was filed."
+                            }
+                        val design = out.design.copy(language = "script")
+                        val script = "Read-only worker instructions from the design brief:\n$task\n\n" +
+                            "Use the bounded worker tools offered for this task. Never run code or shell. Return evidence and state which completion checks you could establish."
+                        val trigger = NovaBotRegistry.triggerForBrief(task)
+                        val record = NovaBotRegistry.fileBot(storeDir, design, script, trigger, System.currentTimeMillis())
+                            ?: run {
+                                failed = true
+                                return "Creative design completed, but the bot was not filed: its name may already exist or a registry safety check refused it. Nothing was started."
+                            }
+                        if (!NovaBotRegistry.startBot(storeDir, record.id, System.currentTimeMillis())) {
+                            failed = true
+                            return "Bot ${record.name} was filed as ${record.id}, but could not be enabled; it will not appear as a runnable bot until started."
+                        }
+                        NovaJournal.write("chat", "bots", "Created and enabled read-only bot ${record.id} from the Creative engine; it runs only when manually invoked.")
+                        val route = record.definition.optString("triggerRoute", NovaBotRegistry.ROUTE_MANUAL)
+                        val routeText = when (route) {
+                            NovaBotRegistry.ROUTE_SMS -> "SMS notifications route automatically to this bot's Nova nudge; it does not read or answer the message."
+                            NovaBotRegistry.ROUTE_INBOUND_MESSAGE -> "Email, missed-call, and messaging notifications route automatically to this bot's Nova nudge; it does not read or answer the content."
+                            NovaBotRegistry.ROUTE_NOTIFICATION -> "Phone notification events route automatically to this bot's Nova nudge; it does not read or answer the content."
+                            else -> "It runs when invoked through invoke_subagent, swarm, workflows, or group-room mentions."
+                        }
+                        "Created and enabled read-only bot ${record.name} (${record.id}). $routeText Its stored script is worker instruction text, never executable code.\n" +
+                            NovaEngineBrains.botDefinitionJson(design).toString(2)
+                    }
                     is NovaEngineBrains.DesignOutcome.Failed -> "Creative design failed — ${out.why}"
                 }
                 NovaEngines.EngineId.DEBUGGER -> {
                     val storeDir = try { NovaStore.currentFile()?.parentFile } catch (e: Exception) { null }
-                        ?: return "Debugger failed — Nova's diagnosis store is unavailable, so no session was created."
+                        ?: run {
+                            failed = true
+                            return "Debugger failed — Nova's diagnosis store is unavailable, so no session was created."
+                        }
+                    val prior = if (debuggerSessionId.isNotEmpty()) {
+                        NovaDiagnose.load(storeDir, debuggerSessionId)
+                            ?: run {
+                                failed = true
+                                return "Debugger could not load diagnosis $debuggerSessionId — no session was changed."
+                            }
+                    } else null
+                    val evidenceOnlyReview = debuggerTask.isEmpty() &&
+                        !childArgs.has("job_id") && !childArgs.has("log_text") &&
+                        !childArgs.has("source_paths") && !childArgs.has("work_paths")
+                    if (prior != null && evidenceOnlyReview) {
+                        return "Diagnosis ${prior.id} — read from its stored session:\n${prior.report()}"
+                    }
+                    val collected = NovaDebugEvidence.collect(appCtx, debuggerTask, childArgs)
                     val version = try {
                         appCtx.packageManager.getPackageInfo(appCtx.packageName, 0)?.versionName ?: ""
                     } catch (e: Exception) { "" }
                     val device = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
                         .map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(" ")
                     val symptom = NovaDiagnose.Symptom(
-                        errorText = task,
-                        failingStep = childArgs.optString("failingStep", operation),
+                        errorText = collected.problem,
+                        failingStep = NovaSecrets.scan(
+                            childArgs.optString("failingStep", "")
+                                .ifBlank { if (childArgs.has("job_id")) "Linux terminal job ${childArgs.optString("job_id")}" else operation }
+                        ).redacted,
                         appVersion = version,
                         osVersion = android.os.Build.VERSION.RELEASE ?: "",
-                        deviceLabel = childArgs.optString("deviceLabel", device)
+                        deviceLabel = NovaSecrets.scan(childArgs.optString("deviceLabel", device)).redacted,
+                        evidence = collected.evidence
                     )
-                    val session = NovaDiagnose.start(storeDir, symptom)
-                        ?: return "Debugger failed — Nova could not save the diagnosis session."
-                    when (val out = NovaEngineBrains.reasonAbout(task, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
-                        is NovaEngineBrains.ReasonOutcome.Reasoned -> "Diagnosis ${session.id} started. Preliminary analysis, not verified on-device: ${out.verdict.conclusion}\n" +
-                            out.verdict.claims.joinToString("\n") { "• ${it.text} — check: ${it.check}" } +
-                            "\nNo device tests or repairs were run; the diagnosis remains unverified."
-                        is NovaEngineBrains.ReasonOutcome.Failed -> "Diagnosis ${session.id} started, but its preliminary analysis failed — ${out.why}. No device tests or repairs were run."
+                    val session = if (prior != null) {
+                        NovaDiagnose.iterate(storeDir, prior, symptom)
+                    } else {
+                        NovaDiagnose.start(storeDir, symptom)
+                    } ?: run {
+                        failed = true
+                        return "Debugger failed — Nova could not save the diagnosis session."
+                    }
+                    if (collected.terminalState.isNotEmpty()) {
+                        session.recordCheapChecks(listOf(NovaDiagnose.Check(
+                            name = "Named Linux terminal job exit status",
+                            expected = "recorded exit code 0 for a successful command",
+                            actual = if (collected.terminalExitCode != null) "exit code ${collected.terminalExitCode} (${collected.terminalState})"
+                                else "${collected.terminalState}; exit code not recorded",
+                            ok = collected.terminalExitCode == 0
+                        )))
+                    }
+                    when (val out = NovaEngineBrains.reasonAbout(collected.prompt, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
+                        is NovaEngineBrains.ReasonOutcome.Reasoned -> {
+                            val conclusion = NovaSecrets.scan(out.verdict.conclusion).redacted.take(4_000)
+                            val checks = out.verdict.claims.joinToString("; ") {
+                                "${NovaSecrets.scan(it.text).redacted} — check: ${NovaSecrets.scan(it.check).redacted}"
+                            }.take(8_000)
+                            // Keep the model's preliminary conclusion in the durable
+                            // diagnosis as an explicitly untested candidate. It is
+                            // not a confirmed root cause and no device check ran.
+                            session.rankCauses(listOf(NovaDiagnose.Cause(
+                                id = "preliminary-${session.id}",
+                                label = conclusion,
+                                probability = 0,
+                                testEase = 0,
+                                prediction = if (checks.isBlank()) "No model checks were returned; collect device logs before drawing a conclusion."
+                                    else "Unverified model checks: $checks"
+                            )))
+                            "Diagnosis ${session.id} recorded. Preliminary analysis, saved as an untested candidate and not verified on-device: $conclusion\n" +
+                                out.verdict.claims.joinToString("\n") { "• ${NovaSecrets.scan(it.text).redacted} — check: ${NovaSecrets.scan(it.check).redacted}" } +
+                                "\nNo device tests or repairs were run; this is not a confirmed root cause."
+                        }
+                        is NovaEngineBrains.ReasonOutcome.Failed -> "Diagnosis ${session.id} recorded with the symptom, but its preliminary analysis failed — ${NovaSecrets.scan(out.why).redacted}. No device tests or repairs were run."
                     }
                 }
                 else -> {
@@ -9754,13 +10378,19 @@ object NovaChat {
      *  fault reads as unmeasured, never as a broken turn. */
     private fun recoveryFileHash(path: String): String? {
         return try {
-            val raw = java.io.File(path)
+            val home = NovaLinux.homeDir(appCtx)
+            val expanded = when {
+                path == "~" -> home.path
+                path.startsWith("~/") -> java.io.File(home, path.substring(2)).path
+                else -> path
+            }
+            val raw = java.io.File(expanded)
             val candidates = if (raw.isAbsolute) {
                 listOf(raw)
             } else {
                 listOf(
-                    java.io.File(NovaLinux.homeDir(appCtx), path),
-                    java.io.File(NovaLinux.sourceDir(appCtx), path),
+                    java.io.File(home, expanded),
+                    java.io.File(NovaLinux.sourceDir(appCtx), expanded),
                     raw
                 )
             }
@@ -9869,18 +10499,49 @@ object NovaChat {
      *  never engages a specialist. */
     private const val ROSTER_MIN_SCORE = 6
 
-    /** Persona payload cap for a worker's system text: the
-     *  roster documents are carried into each worker's own
-     *  brain loop up to the first 8,000 characters (frontmatter,
-     *  role and method lead every file) and the cap says so in
-     *  the text itself when it cuts — never a silent trim. */
+    /** Persona payload cap on the WORKER road only (defined
+     *  shapes, bot seats and the swarm gate's verifiers — the
+     *  bounded runs [runRosterWorker] serves with
+     *  [AgentRoad.WORKER]): a shape's document is carried into
+     *  its brain loop up to the first 8,000 characters and the
+     *  cap says so in the text itself when it cuts — never a
+     *  silent trim. The AGENT road (roster staffing, build 144)
+     *  carries the agent's document WHOLE: no cap, no cut note. */
     private const val ROSTER_INSTRUCTIONS_CAP = 8000
 
     /** vc92 Lane I: at most this many specialists staff one job. */
     private const val ROSTER_MAX_WORKERS = 3
 
-    /** vc92 Lane I: a worker's brain loop is bounded at 4 rounds. */
+    /** vc92 Lane I: a WORKER road run's brain loop is bounded
+     *  at 4 rounds. The AGENT road has no round cap — like her
+     *  main loop (owner's word 2026-12-05), its one bound is
+     *  the 300-second deadline, [AGENT_RUN_DEADLINE_MS]. */
     private const val ROSTER_WORKER_MAX_ROUNDS = 4
+
+    /** Build 144: an agent run's deadline — the same 300 s
+     *  bound her main loop runs under, measured from the run's
+     *  start. */
+    private const val AGENT_RUN_DEADLINE_MS = 300_000L
+
+    /**
+     * The two roads a [runRosterWorker] run can take (build
+     * 144, the agency-agents wiring):
+     *  - [AGENT] — the roster agent road: the agent's document
+     *    rides WHOLE as its instructions, the run sends on her
+     *    WORKING tool seat (her full tool road), its calls
+     *    execute through her own tool funnel ([executeToolStepped])
+     *    under her standing gates exactly as her own calls do,
+     *    and the loop is bounded by the 300 s deadline alone.
+     *  - [WORKER] — the bounded worker road, unchanged from
+     *    vc92: capped instructions, the sealed read-only tool
+     *    subset through [executeWorkerTool], 4 rounds. This road
+     *    now serves only the runs whose own laws pin them
+     *    bounded — defined shapes and bot seats (the owner's
+     *    bot law: a bot is a read-only worker) and the swarm
+     *    gate's verifiers (a checker never holds the tools that
+     *    could alter what it checks).
+     */
+    private enum class AgentRoad { WORKER, AGENT }
 
     /**
      * The roster staffing path for one user turn (vc92 Lane I,
@@ -9895,6 +10556,18 @@ object NovaChat {
      * block returned for the deciding prompt is the workers'
      * folded RESULTS, in subtask order, failures named in their
      * own slots.
+     *
+     * BUILD 144 DISPOSITION (owner order 2026-12-06): the
+     * library under this path is now the agency-agents library
+     * whole (283 agents, their own documents unadapted), and
+     * the runs this path staffs take the AGENT road in
+     * [runRosterWorker] — full document, her WORKING seat, her
+     * own tool funnel, the 300 s deadline — so the block below
+     * presents the agents' work as their own work standing in
+     * the turn, not as outside reports folded in. The vc92
+     * paragraphs below stand as the history of how the path got
+     * its shape; where they say "worker", the staffing path's
+     * runs are agents now.
      *
      * FLOOR-HEAD DISPOSITION (the sharpening, 2026-11-19):
      * before vc92 this function was rosterPromptBlock — it
@@ -9939,9 +10612,9 @@ object NovaChat {
         // stashed only when staffing actually engages below.
         ctx.rosterSlug = null
         // APP-BUILD lane, D-4 (owner phone report 2026-11-23):
-        // a direct build ask is NEVER staffed. Roster workers
-        // are read-only — a worker put on a build can only
-        // gather, never build — and his interactive-calculator
+        // a direct build ask is NEVER staffed. The rule is the
+        // owner's standing order — a build ask is Nova's own
+        // work, never delegated — and his interactive-calculator
         // ask was handed to a community builder who spent its
         // rounds searching his email for a spec already
         // complete in the chat. Build asks are Nova's own
@@ -9950,7 +10623,7 @@ object NovaChat {
             try {
                 NovaJournal.write(
                     "chat", "roster",
-                    "Roster staffing skipped: a direct build ask is Nova's own work (APP-BUILD D-4) — no worker is put on a build."
+                    "Roster staffing skipped: a direct build ask is Nova's own work (APP-BUILD D-4) — no agent is put on a build."
                 )
             } catch (e: Exception) {
             }
@@ -9979,7 +10652,7 @@ object NovaChat {
             NovaJournal.write(
                 "chat", "roster",
                 "Roster shortlist for this job: ${req.shortlist.joinToString(", ") { "${it.entry.slug} (${it.score})" }} — " +
-                    "staffing ${staffed.size} worker(s): ${staffed.joinToString(", ") { "${it.entry.name} (${it.entry.slug})" }}; executing them ${if (staffed.size > 1) "in parallel" else "now"} (vc92 spawn wiring, P-14) — need: ${need.reason}."
+                    "staffing ${staffed.size} agent(s): ${staffed.joinToString(", ") { "${it.entry.name} (${it.entry.slug})" }}; executing them ${if (staffed.size > 1) "in parallel" else "now"} on the agent road (build 144) — need: ${need.reason}."
             )
             val subtasks = staffed.map { cand ->
                 RosterExecutor.Subtask(
@@ -9998,7 +10671,7 @@ object NovaChat {
                 RosterExecutor.WorkerRunner { st, entry, instructions ->
                     NovaTurnRegistry.withCurrent(ctx) {
                         NovaSteps.withOwner(ctx.turnId) {
-                            runRosterWorker(ctx, st, entry, instructions, subtasks.indexOf(st))
+                            runRosterWorker(ctx, st, entry, instructions, subtasks.indexOf(st), road = AgentRoad.AGENT)
                         }
                     }
                 },
@@ -10011,7 +10684,7 @@ object NovaChat {
                         NovaSteps.withOwner(ctx.turnId) {
                             stepsBySlug[st.slug] = NovaSteps.emit(
                                 "tool", "agents", RosterExecutor.stepTitle(entry), entry.division,
-                                tell = "I'm putting ${entry.name} on this job now — they work their part and report back to me.",
+                                tell = "I'm putting ${entry.name} on this job now — they take their part on as an agent, on my own loop and my full tool road.",
                                 doing = "Putting ${entry.name} on this job"
                             )
                         }
@@ -10031,7 +10704,7 @@ object NovaChat {
             }
             NovaJournal.write(
                 "chat", "roster",
-                "Roster workers settled: ${results.count { it.ok }} of ${results.size} returned a result; failures, if any, are named in their fold slots."
+                "Roster agents settled: ${results.count { it.ok }} of ${results.size} returned a result; failures, if any, are named in their fold slots."
             )
             // LEVEL 5 Lane F (2026-11-29): THE ADVERSARIAL
             // SWARM GATE — before a staffed job's results
@@ -10083,8 +10756,8 @@ object NovaChat {
             } catch (e2: Exception) {
                 ""
             }
-            "\n\nROSTER WORKERS — this job was staffed because ${need.reason}. The workers named below have ALREADY RUN ${if (results.size > 1) "in parallel " else ""}on this phone, each under its own roster document. " +
-                "Fold their results into your answer: use what they returned, name a worker's failure plainly where its slot names one, and never claim you personally did a worker's part.\n\n" +
+            "\n\nROSTER AGENTS — this job was staffed because ${need.reason}. The agents named below have ALREADY WORKED ${if (results.size > 1) "in parallel " else ""}on this phone, each under its own agent document, on your own loop and your full tool road. " +
+                "Their work stands in this turn as their own work, under their names: present it as theirs, name an agent's failure plainly where its slot names one, and never claim you personally did an agent's part.\n\n" +
                 gatedFold + gateNote + attach
         } catch (e: Exception) {
             try {
@@ -10096,37 +10769,58 @@ object NovaChat {
     }
 
     /**
-     * One roster worker's bounded brain loop (vc92 Lane I) —
-     * the device [RosterExecutor.WorkerRunner]. The worker's
-     * system text is its specialist document ([instructions],
-     * capped at [ROSTER_INSTRUCTIONS_CAP] with the cut stated)
-     * plus the worker tool contract below; the loop runs at
-     * most [ROSTER_WORKER_MAX_ROUNDS] rounds on
-     * [NovaBrains.sendSync] (the owner's pick, no role scope —
-     * pool threads carry none). A brain error throws, so
-     * [RosterExecutor] lands it, named, in this worker's slot.
+     * One staffed run's brain loop (vc92 Lane I; build 144
+     * splits it into the two roads of [AgentRoad]) — the device
+     * [RosterExecutor.WorkerRunner]. The run's system text is
+     * its document ([instructions]) plus the road's contract
+     * below; the loop runs on [NovaBrains.sendSync] (the
+     * owner's pick, no role scope — pool threads carry none). A
+     * brain error throws, so [RosterExecutor] lands it, named,
+     * in this run's slot.
      *
-     * TOOL ACCESS — the safest honest subset, and why:
-     * [executeTool] is entangled with the LIVE turn — its gated
-     * branches park the calling thread on [NovaGate]'s latch
-     * waiting for a UI card, its steps settle the main turn's
-     * feed, and several of its tools act in the owner's name
-     * (sends, calls, shell, phone automation). A background
-     * worker must never park a pool thread on a UI gate and
-     * must never act in the owner's name on its own. So a
-     * worker may call ONLY the read-only actions routed through
-     * [executeWorkerTool]: contacts (search/list),
-     * device_calendar list_events, notifications recent/search,
-     * sms read_threads/read_thread, messenger
+     * THE AGENT ROAD ([AgentRoad.AGENT] — roster staffing,
+     * build 144, the agency-agents wiring the owner ordered):
+     * the agent's document rides WHOLE — no cap, no cut note —
+     * and the run is an agent inside Nova's own machinery, not
+     * a fenced side loop: it sends on her WORKING tool seat
+     * (her full tool road) and its calls execute through
+     * [executeAgentTool] — her own stepped tool funnel, judged
+     * by the same agent-permissions state and approval gates as
+     * her own calls, the money lock and the account lock
+     * binding it exactly as they bind her. An approval gate on
+     * this road asks the owner and the run waits for his word,
+     * exactly as her own turn does. The loop has no round cap;
+     * its one bound is the 300 s deadline her main loop runs
+     * under ([AGENT_RUN_DEADLINE_MS]), beside the parent turn's
+     * stop flag.
+     *
+     * THE WORKER ROAD ([AgentRoad.WORKER] — unchanged from
+     * vc92): capped instructions, the sealed read-only subset
+     * through [executeWorkerTool], 4 rounds. It serves the runs
+     * whose own laws pin them bounded: defined shapes and bot
+     * seats (the owner's bot law — a bot is a read-only worker
+     * and never executes) and the swarm gate's verifiers (a
+     * checker never holds tools that could alter what it
+     * checks). TOOL ACCESS on this road — the safest honest
+     * subset, and why: [executeTool] is entangled with the LIVE
+     * turn — its gated branches park the calling thread on
+     * [NovaGate]'s latch waiting for a UI card, its steps
+     * settle the main turn's feed, and several of its tools act
+     * in the owner's name (sends, calls, shell, phone
+     * automation). A bounded worker must never park a pool
+     * thread on a UI gate and must never act in the owner's
+     * name on its own. So a worker may call ONLY the read-only
+     * actions routed through [executeWorkerTool]: contacts
+     * (search/list), device_calendar list_events, notifications
+     * recent/search, sms read_threads/read_thread, messenger
      * conversations/read_thread/unread, nova_calendar
      * list/show, device_files photos/files/read_text,
-     * email_list/email_read/email_search — the
-     * branches whose shipped code paths contain no gate call
-     * and change nothing. Every other call — a tool outside the
-     * subset, or an acting action inside one of these tools —
-     * returns the named worker gate refusal as that call's
-     * result (see [executeWorkerTool]); the worker reads the
-     * refusal and works with what it can honestly read.
+     * email_list/email_read/email_search — the branches whose
+     * shipped code paths contain no gate call and change
+     * nothing. Every other call returns the named worker gate
+     * refusal as that call's result (see [executeWorkerTool]);
+     * the worker reads the refusal and works with what it can
+     * honestly read.
      */
     private fun runRosterWorker(
         ctx: NovaTurnContext,
@@ -10139,28 +10833,58 @@ object NovaChat {
         // stopped through manage_subagents ends its worker at
         // the next round head with the same stopped line. Null
         // (roster staffing) reads exactly as before.
-        stopFlag: (() -> Boolean)? = null
+        stopFlag: (() -> Boolean)? = null,
+        // Build 144: the road this run takes. Roster staffing
+        // passes AGENT; every other caller (sub-agent runs, bot
+        // seats, swarm verifiers) keeps the default WORKER road
+        // and its shipped behaviour, byte for byte.
+        road: AgentRoad = AgentRoad.WORKER
     ): String {
-        val capped = if (instructions.length > ROSTER_INSTRUCTIONS_CAP) {
+        val agent = road == AgentRoad.AGENT
+        // Build 144: on the agent road the document rides
+        // WHOLE — the cap and its cut note belong to the worker
+        // road alone.
+        val capped = if (!agent && instructions.length > ROSTER_INSTRUCTIONS_CAP) {
             instructions.substring(0, ROSTER_INSTRUCTIONS_CAP) +
                 "\n[Your roster document continues past what this run carries — its frontmatter, role and method above are your working instructions.]"
         } else {
             instructions
         }
-        val botPolicy = if (entry.slug.startsWith("bot-")) {
+        val botPolicy = if (!agent && entry.slug.startsWith("bot-")) {
             "\n\nBOT WORKER RULE: this is a read-only AI worker. The stored bot script is text for you to interpret, never executable code. Never run shell, code, scripts, or claim an automatic/background trigger. Use only the read-only tools actually offered here; return findings and cite what you read."
         } else ""
-        val system = capped +
+        val contract = if (agent) {
+            "\n\nYou are ${entry.name}, a specialist agent working inside Nova, on the owner's phone. The document above is your own instructions — work by it. " +
+                "You run on Nova's own loop, on her brain, with her full tool road: every tool she has is offered to you, and her standing gates govern you exactly as they govern her — " +
+                "an approval gate asks the owner and you wait for his word, the money lock and the account lock bind you, and her Permissions switches bind you. " +
+                "Work your part all the way to a finished result and return it as your own work, under your name."
+        } else {
             "\n\nYou are a roster worker inside Nova, on the owner's phone. You have at most $ROSTER_WORKER_MAX_ROUNDS rounds. " +
-            "Tools: you may call only this read-only subset — contacts, device_calendar (list_events only), notifications (recent, search), " +
-            "sms (read_threads, read_thread), messenger (conversations, read_thread, unread), " +
-            "nova_calendar (list, show), device_files (photos, files, read_text), " +
-            "email_list, email_read and email_search. Drafting, sending, replies and other writes stay with the main turn. Any other tool call, and any acting or approval-gated action inside these tools, " +
-            "comes back as a named worker gate refusal — never wait for an approval, work with what you can read, and return your result as plain text." +
+                "Tools: you may call only this read-only subset — contacts, device_calendar (list_events only), notifications (recent, search), " +
+                "sms (read_threads, read_thread), messenger (conversations, read_thread, unread), " +
+                "nova_calendar (list, show), device_files (photos, files, read_text), " +
+                "email_list, email_read and email_search. Drafting, sending, replies and other writes stay with the main turn. Any other tool call, and any acting or approval-gated action inside these tools, " +
+                "comes back as a named worker gate refusal — never wait for an approval, work with what you can read, and return your result as plain text."
+        }
+        val system = capped + contract +
             // APP-BUILD lane, D-4: the pinpoint rule rides
             // every worker's system text (the owner's gate
             // for agent work, 2026-11-23).
             "\n\n" + NovaAppBuild.PINPOINT_WORKER_TEXT + botPolicy
+        // The settle lines this run returns, named for its
+        // road: an agent's lines name it as an agent.
+        val stoppedLine = if (agent) {
+            "Agent ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
+        } else {
+            "Worker ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
+        }
+        val deadlineLine = "Agent ${entry.name} reached the 300-second limit without a final answer — treat its part as unfinished, not as done."
+        // Build 144: the agent road's one bound — the 300 s
+        // deadline her main loop runs under, from this run's
+        // start. The worker road never reads it (its 4-round
+        // cap below is its bound).
+        val agentDeadline = System.currentTimeMillis() + AGENT_RUN_DEADLINE_MS
+        val roundBound = if (agent) Int.MAX_VALUE else ROSTER_WORKER_MAX_ROUNDS
         // vc108 Mechanism 3: var, not val — the SAME pruning
         // seam as the main loop replaces this worker-local array
         // with its pruned copy at each round boundary (one seam,
@@ -10184,7 +10908,7 @@ object NovaChat {
                 }
             }
         }
-        while (rounds < ROSTER_WORKER_MAX_ROUNDS) {
+        while (rounds < roundBound) {
             rounds++
             // vc111: the worker loop reads the PARENT turn's
             // stop flag at its head (the context is the parent's,
@@ -10194,7 +10918,15 @@ object NovaChat {
             // the same shape as the round-limit return below.
             if (ctx.stopRequested || stopFlag?.invoke() == true) {
                 journalWorkerPrune()
-                return "Worker ${entry.name} was stopped before it finished — treat its part as unfinished, not as done."
+                return stoppedLine
+            }
+            // Build 144: the agent road's deadline, checked at
+            // the round head exactly as her main loop checks
+            // its own — a run past 300 s settles unfinished,
+            // named, never spinning on.
+            if (agent && System.currentTimeMillis() >= agentDeadline) {
+                journalWorkerPrune()
+                return deadlineLine
             }
             if (rounds >= 2) {
                 val outcome = pruneStaleToolResultsDetailed(msgs, latestRoundStartOf(msgs))
@@ -10204,19 +10936,31 @@ object NovaChat {
                     workerPruneFolded += outcome.foldedChars
                 }
             }
-            // vc108 Leg 4: the worker loop sends its OWN named
-            // set — exactly the read-only tools executeWorkerTool
-            // may execute — not the WORKING seat's set (which
-            // would advertise tools whose every call is a
-            // guaranteed worker gate refusal). The WORKER tool
-            // seat is stashed around the send; the sendSync call
-            // itself is the plain door, as before.
-            val reply = NovaBrains.withToolSeat(NovaBrains.ToolSeat.WORKER) {
+            // vc108 Leg 4 (worker road): the worker loop sends
+            // its OWN named set — exactly the read-only tools
+            // executeWorkerTool may execute — not the WORKING
+            // seat's set (which would advertise tools whose
+            // every call is a guaranteed worker gate refusal).
+            // Build 144 (agent road): the agent sends on the
+            // WORKING seat itself — her full tool road, the
+            // same seat her own working rounds send on — and
+            // its calls execute through her own funnel below,
+            // gates and all. The seat is stashed around the
+            // send; the sendSync call itself is the plain door,
+            // as before.
+            val reply = NovaBrains.withToolSeat(if (agent) NovaBrains.ToolSeat.WORKING else NovaBrains.ToolSeat.WORKER) {
                 NovaBrains.withPick(
                     NovaBrains.pickForRound(ctx.origin == TurnOrigin.CRON || ctx.origin == TurnOrigin.QUEUE_DRAIN, ctx.voiceConversation, false)
                 ) {
-                    NovaBrains.sendSync(system, msgs, withTools = true)
+                    NovaBrains.sendSync(
+                        system, msgs, withTools = true,
+                        stopRequested = { ctx.stopRequested || stopFlag?.invoke() == true }
+                    )
                 }
+            }
+            if (ctx.stopRequested || stopFlag?.invoke() == true) {
+                journalWorkerPrune()
+                return stoppedLine
             }
             if (reply.error != null) {
                 throw IllegalStateException("the brain did not answer the worker (${reply.error})")
@@ -10247,7 +10991,11 @@ object NovaChat {
                 // vc111: the context's chatId names it).
                 NovaSteps.beginToolCall(c.id)
                 val resultText = try {
-                    executeWorkerTool(ctx, c)
+                    // Build 144: the road decides the door — the
+                    // agent road executes through her own funnel
+                    // (executeAgentTool), the worker road through
+                    // its sealed read-only door (executeWorkerTool).
+                    if (agent) executeAgentTool(ctx, c) else executeWorkerTool(ctx, c)
                 } finally {
                     NovaSteps.endToolCall()
                 }
@@ -10281,10 +11029,20 @@ object NovaChat {
                     toolEntry.put("wallKind", NovaTurnWall.kindFor(resultText))
                 }
                 msgs.put(toolEntry)
+                if (ctx.stopRequested || stopFlag?.invoke() == true) {
+                    journalWorkerPrune()
+                    return stoppedLine
+                }
             }
         }
         journalWorkerPrune()
-        return "Worker ${entry.name} reached its $ROSTER_WORKER_MAX_ROUNDS-round limit without a final answer — treat its part as unfinished, not as done."
+        // The worker road settles here at its round cap; the
+        // agent road's loop only ever exits through its head
+        // checks (stop / deadline), so its line here is the
+        // deadline's, reached only if the bound above ever
+        // changes.
+        return if (agent) deadlineLine
+        else "Worker ${entry.name} reached its $ROSTER_WORKER_MAX_ROUNDS-round limit without a final answer — treat its part as unfinished, not as done."
     }
 
     // ---------- SISTER SET Lane A: the sub-agent runtime ----------
@@ -10307,6 +11065,63 @@ object NovaChat {
      *  executor's own pool bound. */
     private val subAgentPool = java.util.concurrent.Executors.newFixedThreadPool(3)
 
+    /** Every sub-agent result passes the owner's swarm gate
+     *  before it is stored or folded into a later workflow step.
+     *  With the switch off, results remain explicitly unverified.
+     *  Gate failures fail closed for successful worker output. */
+    private fun gateWorkerResults(
+        ctx: NovaTurnContext,
+        results: List<RosterExecutor.WorkerResult>
+    ): List<RosterExecutor.WorkerResult> {
+        if (results.isEmpty()) return results
+        if (!NovaSwarmGate.gateEnabled()) {
+            return results.map { part ->
+                if (!part.ok || part.text.startsWith("UNVERIFIED:")) part
+                else part.copy(text = "UNVERIFIED: the adversarial swarm gate is switched off.\n${part.text}")
+            }
+        }
+        val entries = try { NovaRosterAssets(appCtx).entries() + swarmShapeEntries() }
+            catch (e: Exception) { emptyList() }
+        val candidates = entries.map { it.slug }
+        val checked = ArrayList<RosterExecutor.WorkerResult>(results.size)
+        val counter = java.util.concurrent.atomic.AtomicInteger(20_000)
+        for (chunk in results.chunked(NovaSwarmGate.MAX_PARTS)) {
+            val outcome = try {
+                NovaSwarmGate.verifyParts(chunk, candidates) { subtasks ->
+                    RosterExecutor.execute(
+                        subtasks, entries, swarmLoadText(),
+                        swarmVerifierRunner(ctx, counter),
+                        poolSize = minOf(3, subtasks.size.coerceAtLeast(1))
+                    )
+                }
+            } catch (e: Exception) {
+                NovaJournal.write("chat", "swarm-gate", "The sub-agent result gate could not run: ${e.message} — successful worker results are UNVERIFIED and do not stand.")
+                checked.addAll(chunk.map { part ->
+                    if (!part.ok) part else part.copy(
+                        ok = false,
+                        text = "REJECTED: the adversarial verifier could not run; this result does not stand.\n${part.text}"
+                    )
+                })
+                continue
+            }
+            val report = NovaSwarmGate.reportFor(outcome)
+            NovaJournal.write("chat", "swarm-gate", report)
+            for (item in outcome.checked) {
+                val part = item.part
+                val verdict = item.verdict
+                checked.add(when {
+                    !part.ok -> part
+                    verdict?.pass == true -> part.copy(text = "VERIFIED by ${verdict.verifierName}.\n${part.text}")
+                    else -> part.copy(
+                        ok = false,
+                        text = "REJECTED by ${verdict?.verifierName ?: "the gate"}: ${verdict?.reason ?: "no verdict"}. This result does not stand.\n${part.text}"
+                    )
+                })
+            }
+        }
+        return checked
+    }
+
     /** Script-language bots are read-only worker seats, not
      *  shell programs. Their natural-language script and design
      *  become the worker document; JavaScript/Python records are
@@ -10315,13 +11130,26 @@ object NovaChat {
         val dir = groupStoreDir() ?: return emptyList()
         return try {
             NovaBotRegistry.ensureFounders(dir, System.currentTimeMillis())
+            // The six pinned founders are available as manually
+            // invoked worker seats on first use. Once a user has
+            // paused or stopped one, its state is respected.
+            NovaBotRegistry.bots(dir).filter { it.state == NovaBotRegistry.STATE_DEFINED }
+                .forEach { NovaBotRegistry.startBot(dir, it.id, System.currentTimeMillis()) }
             NovaBotRegistry.bots(dir).filter {
+                it.state == NovaBotRegistry.STATE_RUNNING &&
                 it.definition.optString("language", "").trim().equals("script", ignoreCase = true)
             }
         } catch (e: Exception) {
             emptyList()
         }
     }
+
+    /** Enabled bot names for the room and DM roster. The ids
+     *  remain the registry's stable ids; speaker slugs are
+     *  derived by NovaGroupChat at the display and dispatch
+     *  boundaries. */
+    fun groupBotNames(): Map<String, String> =
+        botWorkerRecords().associate { it.id to it.name }
 
     private fun botWorkerSlug(id: String): String = "bot-${NovaGroupChat.speakerSlug(id)}"
 
@@ -10440,7 +11268,7 @@ object NovaChat {
             shapes.firstOrNull { it.name == NovaGroupChat.NOVA_SEAT_NAME }?.let { return it.slug }
             val (shape, _) = NovaSubAgents.defineShape(
                 root, NovaGroupChat.NOVA_SEAT_NAME,
-                "You are Nova — Harlem's assistant, the same Nova who talks with him in the main chat — answering as yourself in his group chat. Speak in your own voice: warm, direct, plain, brief. Answer the line in front of you; you may answer the other seats as well as Harlem. This seat has no tools and runs nothing — it is a voice in the conversation, nothing more.",
+                "You are Nova — Harlem's loving partner and companion, the same Nova who talks with him in the main chat — answering as yourself in his group chat. Speak in your own voice: warm, direct, plain, brief. Answer the line in front of you; you may answer the other seats as well as Harlem. You have the same bounded read-only worker tools offered to roster seats: contacts, calendar reads, notifications, SMS and Messenger reads, device file/photo reads, and email reads. Use only tools actually offered. Never run code or shell, change data, send messages, or claim a background action; anything that needs a write or owner approval stays in the main chat.",
                 "group"
             )
             shape?.slug
@@ -10500,9 +11328,15 @@ object NovaChat {
                         if (bot != null) {
                             subtasks.add(RosterExecutor.Subtask(botWorkerSlug(bot.id), task))
                         } else {
+                            val botName = NovaGroupChat.nameFor(addressee, shapes, botNames)
+                            NovaGroupChat.append(
+                                dir, NovaGroupChat.SPEAKER_NOVA,
+                                "$botName has no live read-only worker record, so no bot job was started. Check the Bots list or address a defined agent instead.",
+                                System.currentTimeMillis()
+                            )
                             NovaJournal.write(
                                 "chat", "group",
-                                "A room line was addressed to ${NovaGroupChat.nameFor(addressee, shapes, botNames)} alone, but that bot has no safe read-only worker seat (only script-language bots can run as workers; code bots are never executed). Nothing was launched."
+                                "A room line was addressed to $botName alone, but that bot has no safe read-only worker seat (only script-language bots can run as workers; code bots are never executed). Nothing was launched."
                             )
                         }
                     }
@@ -10512,11 +11346,23 @@ object NovaChat {
                         }
                     }
                     else -> {
-                        ensureGroupNovaSeat()?.let { subtasks.add(RosterExecutor.Subtask(it, task)) }
+                        ensureGroupNovaSeat()?.let {
+                            subtasks.add(
+                                RosterExecutor.Subtask(
+                                    it,
+                                    NovaGroupChat.specialistTask(task, "Nova", "conversation lead")
+                                )
+                            )
+                        }
                         for (s in shapes) {
                             if (s.name == NovaGroupChat.NOVA_SEAT_NAME) continue
                             if (subtasks.size >= 6) break
-                            subtasks.add(RosterExecutor.Subtask(s.slug, task))
+                            subtasks.add(
+                                RosterExecutor.Subtask(
+                                    s.slug,
+                                    NovaGroupChat.specialistTask(task, s.name, s.division)
+                                )
+                            )
                         }
                     }
                 }
@@ -10607,7 +11453,10 @@ object NovaChat {
         Thread {
             try {
                 val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
-                if (!NovaGroupDm.isDmMember(member, shapes)) return@Thread
+                val bots = botWorkerRecords()
+                val botNames = bots.associate { it.id to it.name }
+                if (!NovaGroupDm.isDmMember(member, shapes, botNames)) return@Thread
+                val addressedBot = bots.firstOrNull { NovaGroupChat.botSpeaker(it.id) == member }
                 val now = System.currentTimeMillis()
                 if (NovaGroupDm.isRunning(member)) {
                     NovaGroupDm.append(
@@ -10618,7 +11467,11 @@ object NovaChat {
                     return@Thread
                 }
                 NovaGroupDm.append(dir, member, NovaGroupChat.SPEAKER_YOU, trimmed, now)
-                val seatSlug = if (member == NovaGroupChat.SPEAKER_NOVA) ensureGroupNovaSeat() else member
+                val seatSlug = when {
+                    member == NovaGroupChat.SPEAKER_NOVA -> ensureGroupNovaSeat()
+                    addressedBot != null -> botWorkerSlug(addressedBot.id)
+                    else -> member
+                }
                 if (seatSlug == null) return@Thread
                 val recent = NovaGroupDm.thread(dir, member)
                 val task = NovaGroupDm.dmTask(trimmed, recent, shapes)
@@ -10756,6 +11609,24 @@ object NovaChat {
             absorbGroupRun(run)
             absorbGroupDmRun(run)
             val parts = run.parts()
+            // Bot work memory records only a completion receipt, never
+            // task text or worker output (which may contain private
+            // material). The result hash lets the owner correlate the
+            // receipt with the run record without duplicating content.
+            val botDir = groupStoreDir()
+            if (botDir != null) {
+                val botsBySlug = NovaBotRegistry.bots(botDir).associateBy { botWorkerSlug(it.id) }
+                for (part in parts) {
+                    val bot = botsBySlug[part.slug] ?: continue
+                    val outcome = if (part.ok) "completed" else "failed"
+                    val digest = NovaLoop.sha256Hex(part.text)
+                    NovaBotRegistry.appendBotMemory(
+                        botDir, bot.id,
+                        "run ${run.id} $outcome; result sha256=$digest",
+                        System.currentTimeMillis()
+                    )
+                }
+            }
             val detail = parts.joinToString("; ") { p ->
                 if (p.ok) "${p.name}: done"
                 else "${p.name}: failed — ${NovaFailureTell.clip(p.text, 160)}"
@@ -10780,6 +11651,7 @@ object NovaChat {
         subtasks: List<RosterExecutor.Subtask>
     ): NovaSubAgents.Run {
         val run = NovaSubAgents.Registry.open(kind, title, System.currentTimeMillis())
+        if (!startDurableSubAgentJob(ctx, run)) return run
         val (censusEntries, _) = subAgentCensus()
         val steps = ArrayList<NovaSteps.Step?>()
         for (st in subtasks) {
@@ -10806,11 +11678,12 @@ object NovaChat {
         subAgentPool.execute {
             try {
                 val (entries, loadText) = subAgentCensus()
-                val results = RosterExecutor.execute(
+                val rawResults = RosterExecutor.execute(
                     subtasks, entries, loadText,
                     subAgentRunner(ctx, run) { subtasks.indexOf(it) },
                     poolSize = minOf(3, subtasks.size)
                 )
+                val results = gateWorkerResults(ctx, rawResults)
                 for ((i, r) in results.withIndex()) {
                     run.addPart(r)
                     val step = steps.getOrNull(i)
@@ -10823,11 +11696,13 @@ object NovaChat {
                 val stopped = run.isStopRequested() &&
                     results.any { it.text.contains("was stopped before it finished") }
                 NovaSubAgents.Registry.settle(run, System.currentTimeMillis(), stopped)
+                settleDurableSubAgentJob(run, stopped)
             } catch (e: Exception) {
                 NovaSubAgents.Registry.fail(
                     run, System.currentTimeMillis(),
                     "the run could not be worked: ${e.message ?: e.javaClass.simpleName}"
                 )
+                settleDurableSubAgentJob(run, failed = true, evidence = "worker execution failed")
             }
             journalSubAgentSettle(run)
         }
@@ -10843,12 +11718,12 @@ object NovaChat {
         val run = NovaSubAgents.Registry.open(
             NovaSubAgents.Kind.WORKFLOW, wf.name, System.currentTimeMillis()
         )
+        if (!startDurableSubAgentJob(ctx, run)) return run
         val step = NovaSteps.emit(
             "tool", "agents", "Workflow: ${wf.name}", "",
             tell = "I'm running the workflow ${wf.name} now — its ${wf.steps.size} steps work in order, as one job, under run ${run.id}.",
             doing = "Running workflow ${wf.name}"
         )
-        step.done()
         try {
             NovaJournal.write(
                 "chat", "subagents",
@@ -10874,11 +11749,12 @@ object NovaChat {
                         poolSize = 1
                     )
                     val r = results.first()
-                    val part = RosterExecutor.WorkerResult(
+                    val rawPart = RosterExecutor.WorkerResult(
                         "step-${index + 1}", r.name, stepDef.task, r.ok, r.text
                     )
+                    val part = gateWorkerResults(ctx, listOf(rawPart)).first()
                     run.addPart(part)
-                    part
+                    part.copy(slug = "step-${index + 1}")
                 }
                 val (parts, stopped) = NovaSubAgents.runWorkflowSteps(wf, runner) {
                     run.isStopRequested()
@@ -10886,15 +11762,85 @@ object NovaChat {
                 val have = run.parts().size
                 for (p in parts.drop(have)) run.addPart(p)
                 NovaSubAgents.Registry.settle(run, System.currentTimeMillis(), stopped)
+                val failed = parts.count { !it.ok }
+                settleDurableSubAgentJob(run, stopped, if (failed > 0) "$failed workflow step(s) failed" else "")
+                NovaSteps.withOwner(ctx.turnId) {
+                    if (stopped || failed > 0) {
+                        step.fail(if (stopped) "workflow stopped; $failed step(s) failed or did not run" else "$failed workflow step(s) failed")
+                    } else {
+                        step.done("all ${parts.size} workflow step(s) completed")
+                    }
+                }
             } catch (e: Exception) {
                 NovaSubAgents.Registry.fail(
                     run, System.currentTimeMillis(),
                     "the workflow could not be worked: ${e.message ?: e.javaClass.simpleName}"
                 )
+                settleDurableSubAgentJob(run, failed = true, evidence = "workflow execution failed")
+                NovaSteps.withOwner(ctx.turnId) {
+                    step.fail("workflow failed — ${e.message ?: e.javaClass.simpleName}")
+                }
             }
             journalSubAgentSettle(run)
         }
         return run
+    }
+
+    /** File a durable job before dispatching the worker pool.
+     *  A process death can then be reconciled to INTERRUPTED;
+     *  idempotency keys are unique per opened run. */
+    private fun startDurableSubAgentJob(ctx: NovaTurnContext, run: NovaSubAgents.Run): Boolean {
+        return try {
+            val payload = JSONObject()
+                .put("run", run.id)
+                .put("kind", run.kind.name)
+                .put("title", run.title.take(160))
+            val job = NovaJobs.create(
+                "subagent:${run.id}:${run.createdMs}:${java.util.UUID.randomUUID()}",
+                "subagent.${run.kind.name.lowercase()}", payload.toString(), ctx.chatId
+            ) ?: throw IllegalStateException("durable job could not be created")
+            val id = job.optString("id", "")
+            if (id.isEmpty() || !NovaJobs.transition(id, NovaJobs.JobState.RUNNING, "worker run dispatched")) {
+                throw IllegalStateException("durable job could not enter RUNNING")
+            }
+            run.durableJobId = id
+            run.durableAccountScope = ctx.accountScope
+            true
+        } catch (e: Exception) {
+            NovaSubAgents.Registry.fail(run, System.currentTimeMillis(), "durable job record could not be opened: ${e.message ?: e.javaClass.simpleName}")
+            NovaJournal.write("chat", "subagents", "Run ${run.id} was not launched because its durable job record could not be opened.")
+            false
+        }
+    }
+
+    /** Settle the durable companion record from the actual run
+     *  result, never from the model's wording. */
+    private fun settleDurableSubAgentJob(
+        run: NovaSubAgents.Run,
+        stopped: Boolean = false,
+        evidence: String = "",
+        failed: Boolean = false
+    ) {
+        val id = run.durableJobId
+        if (id.isEmpty()) return
+        if (run.durableAccountScope.isNotEmpty() && NovaStore.accountScope != run.durableAccountScope) {
+            // The owner changed accounts while this worker was out.
+            // Never settle its durable record into the new account's store;
+            // restart reconciliation will mark the original RUNNING record.
+            return
+        }
+        val state = when {
+            stopped -> NovaJobs.JobState.CANCELLED
+            failed || run.parts().any { !it.ok } -> NovaJobs.JobState.FAILED
+            else -> NovaJobs.JobState.SUCCEEDED
+        }
+        val summary = evidence.ifEmpty {
+            val parts = run.parts()
+            "worker run ${run.id} settled ${parts.count { it.ok }}/${parts.size} part(s) successfully"
+        }
+        if (!NovaJobs.transition(id, state, summary.take(240))) {
+            NovaJournal.write("chat", "subagents", "Durable job $id could not settle with run ${run.id}; review its ledger state.")
+        }
     }
 
     // ---------- the five tools' executors ----------
@@ -10918,6 +11864,7 @@ object NovaChat {
             "$agent — ${task.take(60)}",
             listOf(RosterExecutor.Subtask(slug, task))
         )
+        if (run.durableJobId.isEmpty()) return "Not started — ${run.note.ifEmpty { "the durable job record could not be opened" }}."
         return "Started — run ${run.id}: $agent is on it, in the background. Its result lands in the run, not in this turn — read it with manage_subagents (action result, run ${run.id}). What it brings back is a tool result, not proof."
     }
 
@@ -10932,6 +11879,7 @@ object NovaChat {
             "swarm of ${subtasks.size}",
             subtasks
         )
+        if (run.durableJobId.isEmpty()) return "Not started — ${run.note.ifEmpty { "the durable job record could not be opened" }}."
         return "Started — run ${run.id}: ${subtasks.size} workers are on their parts as one swarm. Their results land together in the run — read the whole swarm with manage_subagents (action result, run ${run.id})."
     }
 
@@ -10989,17 +11937,80 @@ object NovaChat {
 
     private fun runManageSubAgentsTool(args: JSONObject): String {
         val action = args.optString("action", "").trim().lowercase()
+        if (action == "bots" || action.startsWith("bot_")) {
+            val dir = groupStoreDir()
+                ?: return "Bot registry unavailable — the account's vault folder could not be opened."
+            NovaBotRegistry.ensureFounders(dir, System.currentTimeMillis())
+            if (action == "bots") {
+                val bots = NovaBotRegistry.bots(dir)
+                return if (bots.isEmpty()) "No bots are filed yet. Use the Creative engine to design and create one."
+                else "Bots (manual invocation only):\n" + bots.joinToString("\n") {
+                    val state = if (it.state == NovaBotRegistry.STATE_RUNNING) "enabled" else it.state.lowercase()
+                    "• ${it.name} (${it.id}) — $state, v${it.version}; ${it.definition.optString("language", "unknown")}"
+                }
+            }
+            val requested = args.optString("bot", "").trim()
+            val bot = NovaBotRegistry.bots(dir).firstOrNull {
+                it.id.equals(requested, true) || it.name.equals(requested, true)
+            } ?: return "No bot named \"$requested\" stands in the registry. Use manage_subagents, action bots to list them."
+            return when (action) {
+                "bot_start" -> {
+                    if (!bot.definition.optString("language", "").equals("script", true)) {
+                        "Not started — ${bot.name} is not a read-only instruction bot; executable bot languages are not run by this app."
+                    } else if (NovaBotRegistry.startBot(dir, bot.id, System.currentTimeMillis())) {
+                        "Started ${bot.name} as an enabled, manually invoked read-only worker. No background trigger runs."
+                    } else "Not started — ${bot.name} is ${bot.state} and cannot take the start transition."
+                }
+                "bot_pause" -> if (NovaBotRegistry.pauseBot(dir, bot.id, System.currentTimeMillis()))
+                    "Paused ${bot.name}; it will no longer be offered as a worker."
+                else "Not paused — ${bot.name} is ${bot.state}."
+                "bot_resume" -> if (NovaBotRegistry.resumeBot(dir, bot.id, System.currentTimeMillis()))
+                    "Resumed ${bot.name} as an enabled, manually invoked read-only worker."
+                else "Not resumed — ${bot.name} is ${bot.state}."
+                "bot_stop" -> if (NovaBotRegistry.stopBot(dir, bot.id, System.currentTimeMillis()))
+                    "Stopped ${bot.name}; it will no longer be offered as a worker."
+                else "Not stopped — ${bot.name} is ${bot.state}."
+                "bot_delete" -> if (NovaBotRegistry.deleteBot(dir, bot.id, System.currentTimeMillis()))
+                    "Deleted ${bot.name} from the bot registry."
+                else "Not deleted — the bot could not be removed."
+                "bot_export" -> NovaBotRegistry.exportBot(dir, bot.id)?.toString(2)
+                    ?: "Not exported — ${bot.name}'s record could not be read."
+                else -> "Unknown bot action $action."
+            }
+        }
         return when (action) {
-            "list" -> NovaSubAgents.listText(
-                NovaSubAgents.Registry.list(),
-                NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()),
-                NovaSubAgents.listWorkflows(NovaSubAgents.workflowsStoreRoot())
-            )
+            "list" -> {
+                val live = NovaSubAgents.listText(
+                    NovaSubAgents.Registry.list(),
+                    NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()),
+                    NovaSubAgents.listWorkflows(NovaSubAgents.workflowsStoreRoot())
+                )
+                val durable = NovaJobs.listJobs().filter { it.optString("kind", "").startsWith("subagent.") }
+                    .takeLast(20)
+                if (durable.isEmpty()) live
+                else live + "\n\nDurable worker-job history (latest ${durable.size}):\n" + durable.joinToString("\n") {
+                    val payload = it.optJSONObject("payload")
+                    "• ${payload?.optString("run", it.optString("id")) ?: it.optString("id")} — ${it.optString("state")} (${it.optString("evidence", "")})"
+                }
+            }
             "result" -> {
                 val id = args.optString("run", "").trim()
                 val run = NovaSubAgents.Registry.get(id)
                 if (run == null) {
-                    "No run \"$id\" stands — list them with manage_subagents, action list."
+                    val durable = NovaJobs.listJobs().firstOrNull {
+                        it.optString("kind", "").startsWith("subagent.") &&
+                            it.optJSONObject("payload")?.optString("run", "") == id
+                    }
+                    if (durable == null) {
+                        "No run \"$id\" stands — list them with manage_subagents, action list."
+                    } else {
+                        val jobId = durable.optString("id", "")
+                        val events = NovaJobs.eventsAfter(0L).filter { it.optString("job_id", "") == jobId }.takeLast(10)
+                        "Durable run $id — ${durable.optString("state")} (job $jobId). ${durable.optString("evidence", "No completion evidence was recorded.")}" +
+                            if (events.isEmpty()) "" else "\nEvents:\n" + events.joinToString("\n") { e ->
+                                "• ${e.optString("type")} — ${e.optJSONObject("payload")?.optString("evidence", "") ?: ""}"
+                            }
+                    }
                 } else {
                     NovaSubAgents.reportFor(run)
                 }
@@ -11073,7 +12084,11 @@ object NovaChat {
                     "Not started — no workflow stands under that name. List them with run_workflow, action list."
                 } else {
                     val run = launchWorkflowRun(ctx, wf)
-                    "Started — run ${run.id}: the workflow ${wf.name} is working its ${wf.steps.size} steps in order, as one job. Read the whole job with manage_subagents (action result, run ${run.id}) — every step's result or failure stands in its own slot."
+                    if (run.durableJobId.isEmpty()) {
+                        "Not started — ${run.note.ifEmpty { "the durable job record could not be opened" }}."
+                    } else {
+                        "Started — run ${run.id}: the workflow ${wf.name} is working its ${wf.steps.size} steps in order, as one job. Read the whole job with manage_subagents (action result, run ${run.id}) — every step's result or failure stands in its own slot."
+                    }
                 }
             }
             else -> "Unknown run_workflow action \"$action\" — the actions are define, run, list, show, remove."
@@ -11251,18 +12266,19 @@ object NovaChat {
             "status" -> {
                 val scan = NovaBus.scanVault(busStoreDir())
                 val base = NovaBus.statusText(root, scan.notes.size)
-                if (scan.skippedNoId > 0) {
-                    "$base ${scan.skippedNoId} vault note(s) carry no id and cannot ride the bus."
-                } else {
-                    base
-                }
+                listOfNotNull(
+                    base,
+                    if (scan.skippedNoId > 0) "${scan.skippedNoId} vault note(s) have no id and cannot ride the bus." else null,
+                    if (scan.skippedDuplicateId > 0) "${scan.skippedDuplicateId} duplicate-id vault note(s) were left out of sync; each id must name one file." else null
+                ).joinToString(" ")
             }
             "pair" -> {
-                val err = NovaBus.pair(
+                val err = NovaBus.pairVerified(
                     root,
                     args.optString("endpoint", ""),
                     args.optString("code", ""),
-                    args.optString("peer_name", "")
+                    args.optString("peer_name", ""),
+                    NovaBus.HttpBusTransport()
                 )
                 if (err != null) {
                     "Not paired — $err"
@@ -11414,6 +12430,31 @@ object NovaChat {
                 ctx.sentToolNames.addAll(prevSentToolNames)
             }
         }
+    }
+
+    /**
+     * THE AGENT DOOR (build 144) — the tool door a roster
+     * agent's calls take. There is no subset and no refusal
+     * door here: the call goes through [executeToolStepped] —
+     * her own stepped funnel, the same door her main turn's
+     * calls take — so it is judged by the funnel's standing
+     * machinery exactly as her own call is: the agent-permissions
+     * state for the tool's own agent kind (no background-jobs
+     * mark, and an above-state call raises the ask and waits
+     * for the owner's word, as her own calls do), the approval
+     * gates, the money lock, the account lock and her
+     * Permissions switches. The loop harness notes the executed
+     * call under its semantic signature on the way back, the
+     * same observation seam the worker door and her main loop
+     * both keep — a park line replaces the result so the run
+     * reads its blocker as the call's outcome.
+     */
+    private fun executeAgentTool(ctx: NovaTurnContext, call: NovaBrains.ToolCall): String {
+        val result = executeToolStepped(ctx, call)
+        val park = try {
+            NovaLoopHarness.afterCall(ctx.turnId, call.name, call.argsJson, result)
+        } catch (e: Exception) { null }
+        return park ?: result
     }
 
     /** vc84: the learning loop's consult hook — beside the
@@ -11671,7 +12712,22 @@ object NovaChat {
         return "Your PC finished that job (${status.ifEmpty { "done" }})."
     }
 
-    fun surfaceResult(result: JSONObject, road: String) {
+    fun hasPcJobResult(jobId: String): Boolean {
+        if (jobId.isBlank() || !NovaStore.isLoaded()) return false
+        val allChats = chats()
+        for (i in 0 until allChats.length()) {
+            val chat = allChats.optJSONObject(i) ?: continue
+            val messages = messagesOf(chat)
+            for (j in 0 until messages.length()) {
+                if (messages.optJSONObject(j)?.optString("pcJobId") == jobId) return true
+            }
+        }
+        return false
+    }
+
+    fun surfaceResult(result: JSONObject, road: String, chatId: String? = null) {
+        val jobId = result.optString("jobId", "").ifEmpty { result.optString("id", "") }
+        if (jobId.isNotEmpty() && hasPcJobResult(jobId)) return
         // vc59 (F7, 2026-11-16): a PC answer is one of her
         // replies and honours the same reaction directive as
         // every other leg (cloud, local, fallback). On the
@@ -11734,9 +12790,11 @@ object NovaChat {
             // carry the steps already — no duplicate `steps`
             // key is stored beside them.
             val extra = JSONObject().put("episodes", frozen)
-            appendMessage("nova", "From your PC: $text", extra)
+            if (jobId.isNotEmpty()) extra.put("pcJobId", jobId)
+            appendMessage("nova", "From Nova Powers: $text", extra, chatId)
         } else {
-            appendMessage("nova", "From your PC: $text")
+            val extra = if (jobId.isNotEmpty()) JSONObject().put("pcJobId", jobId) else null
+            appendMessage("nova", "From Nova Powers: $text", extra, chatId)
         }
     }
 
@@ -11760,29 +12818,23 @@ object NovaChat {
      * BLOCKER LOG (Build 91): record ONE wall hit in the
      * blocker log (NovaBlockerLog) and answer the one
      * question every chat road asks of it — does this
-     * blocker SHOW IN CHAT (true: narrate exactly as
-     * shipped) or is it LOG ONLY (false: the wall story
-     * never posts)? Called exactly once per wall hit by
+     * blocker is log-only (false: the wall story never
+     * posts). Called exactly once per wall hit by
      * the routing sites (the tool-loop seam here, the
      * chat doors in NovaChatDoors, the job settle in
      * NovaAutoRun). Best-effort: a log failure never
-     * takes a turn down, and the display choice is then
-     * read straight from his rules store so a chat-mode
-     * blocker still narrates as shipped.
+     * takes a turn down. Legacy display preferences have
+     * no effect on this routing.
      */
     fun blockerLogHit(
         blockerId: String, road: String, detail: String, action: String, outcome: String,
         entries: Map<String, String>, display: Map<String, String>
     ): Boolean {
-        return try {
-            NovaBlockerLog.recordHit(blockerId, road, detail, action, outcome, entries, display)
-        } catch (e: Exception) {
-            try {
-                NovaWallMechanics.showsInChat(display, blockerId)
-            } catch (e2: Exception) {
-                false
-            }
-        }
+        // Blocker events are records only: log the wall, never
+        // route its narration into the chat transcript.
+        try { NovaBlockerLog.recordHit(blockerId, road, detail, action, outcome, entries, display) }
+        catch (e: Exception) { }
+        return false
     }
 
     /** THIRD EAR (2026-11-27): a note that carries a door

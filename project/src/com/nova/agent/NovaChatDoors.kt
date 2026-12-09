@@ -96,6 +96,15 @@ object NovaChatDoors {
 
     private fun bridge(): NovaBridge? = NovaBridgeHost.bridge
 
+    /** The paired PC channel carries presence only. Keep every
+     *  capability/status answer tied to its live door state and
+     *  explicit about the missing work and memory transport. */
+    private fun pcLinkStatus(): String = try {
+        NovaLink.statusText(NovaChat.appCtx)
+    } catch (e: Exception) {
+        "PC link status is unavailable until Nova's phone face is ready."
+    }
+
     // Memory build 52: the two-step arms for the destructive
     // chat doors (forget-everything, the old-session-files
     // sweep) — the forgetAllArmed idiom from the Settings
@@ -155,6 +164,10 @@ object NovaChatDoors {
                     "Saved this session to memory: ${result.facts} fact(s), ${result.decisions} decision(s) kept."
                 NovaCabinetFiling.FilingOutcome.NO_UNFILED_CONTENT ->
                     "Nothing new in this session since the last save — memory already holds what it taught."
+                NovaCabinetFiling.FilingOutcome.BLOCKED_PERSISTENCE ->
+                    "This session was NOT saved: the storage write could not be confirmed, so I rolled back the new memories and filing marker."
+                NovaCabinetFiling.FilingOutcome.BLOCKED_TRANSACTION ->
+                    "This session was NOT saved: the filing transaction failed, so I rolled back its new memories and filing marker."
                 else ->
                     "This session was NOT saved: the summary could not be made, so nothing was filed and the session is untouched."
             }
@@ -1615,10 +1628,10 @@ object NovaChatDoors {
             return true
         }
 
-        // vc73: a pasted NOVA1- pairing code is no longer a
-        // door — the PC link it paired was removed with the
-        // PC-remote stack, so the text falls through to the
-        // ordinary routes like any other message.
+        // A NOVA1- code typed as an ordinary chat message is
+        // not redeemed here. Pair or inspect the presence-only
+        // PC link from Settings > Connection; this chat door
+        // does not carry PC jobs or memory sync.
 
         // Intake: a pasted curl command is explained, never run.
         if (low.startsWith("curl ") || low.startsWith("curl\t")) {
@@ -1837,10 +1850,9 @@ object NovaChatDoors {
             return false
         }
 
-        // vc73: the link commands (unpair / reconnect / link
-        // status / pair-with-code) are gone with the PC-remote
-        // stack — there is no PC link left for them to drive,
-        // so those phrases fall through to the ordinary routes.
+        // Link controls are not chat commands. Pairing, checks,
+        // and disconnect live on Settings > Connection; the
+        // paired channel carries presence only.
 
         // Status / capability answers, computed live.
         if (low == "what can you do" || low == "what can you do?" || low.startsWith("what can you control")) {
@@ -2117,10 +2129,15 @@ object NovaChatDoors {
         }
 
         // Live view door (INV-335): watch a phone run's progress.
-        if (low in listOf("live view", "show live view", "open live view", "watch the run", "watch her work")) {
-            val act = NovaMainActivity.current
-            act?.runOnUiThread { act.show("autolive") }
-            note("Opening the live view — the current phone run's progress, and the screen-capture consent for it, live there.")
+        // vc235 (build 143) §LIVE-DISPLAY: the display now
+        // pops open INTO the chat as its card (the owner's
+        // placement direction, 2026-12-06) — the card below
+        // is the control surface (frames, Take over, Return,
+        // Stop sharing); the live view page still stands as
+        // its second home and carries the run's progress.
+        if (low in listOf("live view", "show live view", "open live view", "watch the run", "watch her work", "live display", "show live display", "open live display", "watch her phone", "show me her phone")) {
+            NovaLiveDisplayCard.postCard()
+            note("The live display card is below — it shows the phone while I work on it. The run's progress also stands on the live view page.")
             return true
         }
 
@@ -2336,7 +2353,7 @@ object NovaChatDoors {
         lines.add("• Chat with your picked brain (${NovaBrains.pick().first} / ${NovaBrains.pick().second}).")
         lines.add("• Personality: one blended voice — best-friend warmth, wit, sass, professional polish, romantic warmth and seriousness, all at once and always on. There is no mode to switch and nothing to set.")
         lines.add("• Build apps right on this phone in my own Linux (the Phone builder): ${phoneBuilderStateLine()} — say “build … on my phone”, or ask “phone builder status” and I'll name its state and walk through the setup here in chat.")
-        lines.add("• No PC link in this build — the PC-remote stack was removed, so nothing is sent to a PC from here.")
+        lines.add("• PC link: ${pcLinkStatus()}")
         lines.add("• Hands on this phone: ${if (acc) "accessibility is on — I can tap, type, swipe and read screens" else "accessibility is OFF — taps and typing are unavailable until you turn it on in Settings"}; screenshots, calls, texts, calendar, contacts and notifications through the doors you granted.")
         lines.add("• Memory, goals, ideas, reminders, designs (EGM) and your files — all saved on this phone.")
         lines.add("• Context: my context compressor is automatic, always-on machinery (the Hermes system) — when a chat's carried history grows past its threshold it folds the older part into a brief by itself; it is not a tool I call. The chat menu also offers Compact (fold now) and Clear (empty the chat) — neither touches my long-term memories. Settings has a Memory page (add, edit, delete — every save is a timestamped snapshot) and a Rollback page (my timestamped saves — pick one to roll back to).")
@@ -2349,7 +2366,8 @@ object NovaChatDoors {
 
     fun statusText(): String {
         val sb = StringBuilder("Live status:\n")
-        sb.append("• Phone builder: ${phoneBuilderStateLine()}; no PC link in this build.\n")
+        sb.append("• Phone builder: ${phoneBuilderStateLine()}.\n")
+        sb.append("• PC link: ${pcLinkStatus()}\n")
         sb.append("• Brain: ${NovaBrains.pick().first} / ${NovaBrains.pick().second}.\n")
         val last = NovaJournal.lastAction()
         sb.append("• Last thing I did: ${last?.optString("text") ?: "nothing recorded yet"}${last?.let { " (${it.optString("status")})" } ?: ""}.\n")
@@ -4707,7 +4725,7 @@ object NovaChatDoors {
      * provider, and the system's install prompt itself is the
      * owner's tap. Returns the plain outcome line.
      */
-    fun installDownloadedApk(apkName: String): String {
+    fun installDownloadedApk(apkName: String, expectedSha256: String = ""): String {
         val ctx = try {
             NovaChat.appCtx
         } catch (e: Exception) {
@@ -4747,6 +4765,13 @@ object NovaChatDoors {
             dir.mkdirs()
             val dst = java.io.File(dir, "nova-install.apk")
             src.inputStream().use { inp -> dst.outputStream().use { out -> inp.copyTo(out) } }
+            if (expectedSha256.isNotBlank()) {
+                val copiedSha = NovaRecovery.sha256File(dst)
+                if (!copiedSha.equals(expectedSha256, ignoreCase = true)) {
+                    dst.delete()
+                    return "The APK changed while it was being copied for installation, so I deleted the install copy and did not open Android's installer."
+                }
+            }
             val uri = android.net.Uri.parse("content://" + NovaFileProvider.AUTHORITY + "/" + dst.name)
             val i = Intent(Intent.ACTION_VIEW)
             i.setDataAndType(uri, "application/vnd.android.package-archive")
@@ -5131,7 +5156,7 @@ object NovaChatDoors {
         )
 
     const val BUILD_PROJECT_DESC =
-        "Build ONE scaffolded Android project on THIS phone into a signed, installable APK, through Nova's Phone builder job machinery — the sized road for packaging (the shell tool's 120-second wait is NOT a build road; never run the packaging pipeline as a shell command). The project must already stand in her Linux home with its nova-apk.project marker and AndroidManifest.xml (scaffold it from the shipped template under \$APK_TOOLS_HOME/templates/ with the shell tool first, and write the app's code into the project files — code lives in the files, never in the chat). The call waits while the job runs: a finished build returns the APK's name, size and SHA-256 read from the file itself, and the APK is handed over with the answer (published to his Downloads with its install card); a failed build returns the failing step from the build log; a build that outlasts the wait keeps running in her Linux and its delivery lands in chat when it settles — never submit the same project twice. If her Linux isn't ready, the result names the wall and the one next step, and nothing was submitted. The final install tap is the owner's."
+        "Build ONE scaffolded Android project on THIS phone into a signed, installable APK, through Nova's Phone builder job machinery — the sized road for packaging (the shell tool's 120-second wait is NOT a build road; never run the packaging pipeline as a shell command). APP-CREATION WORKFLOW: For an app request, first turn the request into a small working app, not just a scaffold. If the project does not exist, inspect the shipped templates under \$APK_TOOLS_HOME/templates/ and create a project in her Linux home with the required nova-apk.project marker and AndroidManifest.xml. Then write the real app source, resources and any needed assets into that project using her shell tools; code belongs in files, never in the chat. Choose the smallest supported implementation that fits the request, and be candid about platform or asset limits. Ask a focused question only when a missing choice would materially change the app; otherwise make sensible defaults and proceed. Inspect the resulting files, then submit exactly ONE build for that project. If it fails, read the failing step and log, diagnose the concrete cause, make a substantive correction when supported, and retry at most once; if the same blocker remains, stop, report it plainly, and do not submit another build or switch to a shell-driven packaging route. The call waits while the job runs: a finished build returns the APK's name, size and SHA-256 read from the file itself, and the APK is handed over with the answer (published to his Downloads with its install card); a failed build returns the failing step from the build log; a build that outlasts the wait keeps running in her Linux and its delivery lands in chat when it settles — never submit the same project twice. If her Linux isn't ready, the result names the wall and the one next step, and nothing was submitted. The final install tap is the owner's."
 
     /** The build_project tool in the OpenAI shape, mirroring
      *  [toolOaShell]. */
@@ -5182,7 +5207,7 @@ object NovaChatDoors {
         )
 
     const val BUILD_APP_DESC =
-        "Build ANY Android project on THIS phone into the WORKSHOP HAND-OFF package, through Nova's full APK road (her Linux job machinery — never run the packaging pipeline as a shell command). The project stands in her Linux home in any of three layouts: her scaffold (nova-apk.project marker + AndroidManifest.xml), a plain root layout (AndroidManifest.xml at the root), or a Gradle app module (app/src/main/AndroidManifest.xml — Gradle-held values like applicationId, versionCode and SDK levels are read from the module build.gradle; Gradle itself never runs). The finished package is UNSIGNED by default, or TEST-STAMPED with her on-phone test key when stamp is \"test\" — those two are NAMED for what they are (<Name>-UNSIGNED.apk / <Name>-TEST-STAMP.apk) and are NOT finished signed apps: for them the result is the workshop hand-off (what it is, the file, its size, its SHA-256 and MD5, its stamp in plain words), the file is published to his Downloads as a plain file with NO install card, and the hand-off record stands open until verify_signed_app verifies the signed return. When stamp is \"hers\", the pipeline signs the package with her own persistent built-app key — her one key inside her Linux — and the build FINISHES on the phone: the result reports the finished app and its signer digest, the file is published to his Downloads and handed over with its install card, and NO workshop step stands in the middle. Use build_project instead when the project is one of her scaffolds and the deliverable is her scaffold road's per-app-signed installable APK itself. A failed build returns the failing step from the build log; a build that outlasts the wait keeps running and its result lands in chat when it settles — never submit the same project twice. If her Linux isn't ready, the result names the wall and the one next step, and nothing was submitted."
+        "Build ANY Android project on THIS phone into the WORKSHOP HAND-OFF package, through Nova's full APK road (her Linux job machinery — never run the packaging pipeline as a shell command). APP-CREATION WORKFLOW: For an app request, first implement the requested app in source and resource files in her Linux project using the shell tools; do not stop after scaffolding. If no project exists, inspect the shipped templates and create one in her Linux home. Choose a small, supported implementation that fits the request, and ask only when a missing choice would materially change it. Inspect the files, then submit exactly ONE build. If it fails, inspect the failing step and log, make a substantive correction when supported, and retry at most once; if the same blocker remains, stop and report it without submitting more builds or running packaging through shell. The project stands in her Linux home in any of three layouts: her scaffold (nova-apk.project marker + AndroidManifest.xml), a plain root layout (AndroidManifest.xml at the root), or a Gradle app module (app/src/main/AndroidManifest.xml — Gradle-held values like applicationId, versionCode and SDK levels are read from the module build.gradle; Gradle itself never runs). The finished package is UNSIGNED by default, or TEST-STAMPED with her on-phone test key when stamp is \"test\" — those two are NAMED for what they are (<Name>-UNSIGNED.apk / <Name>-TEST-STAMP.apk) and are NOT finished signed apps: for them the result is the workshop hand-off (what it is, the file, its size, its SHA-256 and MD5, its stamp in plain words), the file is published to his Downloads as a plain file with NO install card, and the hand-off record stands open until verify_signed_app verifies the signed return. When stamp is \"hers\", the pipeline signs the package with her own persistent built-app key — her one key inside her Linux — and the build FINISHES on the phone: the result reports the finished app and its signer digest, the file is published to his Downloads and handed over with its install card, and NO workshop step stands in the middle. Use build_project instead when the project is one of her scaffolds and the deliverable is her scaffold road's per-app-signed installable APK itself. A failed build returns the failing step from the build log; a build that outlasts the wait keeps running and its result lands in chat when it settles — never submit the same project twice. If her Linux isn't ready, the result names the wall and the one next step, and nothing was submitted."
 
     /** The build_app tool in the OpenAI shape, mirroring
      *  [toolOaBuildProject]. */
@@ -5688,23 +5713,14 @@ object NovaChatDoors {
     // ---------- BLOCKER LOG (Build 91): the door road's routing ----------
     //
     // Every wall a chat door settles is recorded ONCE in
-    // the blocker log (NovaChat.blockerLogHit is the one
-    // call), and the hit's display choice decides the
-    // post: SHOW IN CHAT posts the composed wall text
-    // exactly as shipped; LOG ONLY drops the wall
-    // composition entirely — a door whose whole reply was
-    // the wall text posts nothing, and no replacement
-    // text is invented. Door content that is not the wall
-    // story (a setup that actually sent, a finished
-    // build's announcement) posts as it always did.
+    // the blocker log. The legacy display choice is ignored:
+    // a blocker-only reply posts nothing. Door content that
+    // is not the wall itself (for example, a setup that
+    // actually sent) keeps its normal result message.
 
-    /** Record one door wall hit; true = SHOW IN CHAT.
-     *  BLOCKER MASTER (owner order 2026-11-29): the display
-     *  map loaded here is the RESOLVED one — his master
-     *  applied in the one seam
-     *  (NovaWallMechanics.loadResolvedDisplay) — so every
-     *  door narration gated on this return obeys the master
-     *  with no per-door master logic. */
+    /** Record one door wall hit. The compatibility Boolean
+     *  is always false, so blocker-only replies stay out of
+     *  chat. */
     private fun doorBlockerHit(blockerId: String, road: String, detail: String, action: String): Boolean {
         val entries = try { NovaWallMechanics.loadEntries() } catch (e: Exception) { emptyMap() }
         val display = try { NovaWallMechanics.loadResolvedDisplay() } catch (e: Exception) { emptyMap() }
@@ -5834,14 +5850,8 @@ object NovaChatDoors {
                 wallText
             }
         }
-        // BLOCKER LOG (Build 91): the composed toggle wall
-        // is recorded once (HANDS_OFF keys "hands-off",
-        // TOGGLE_BLOCKED keys "toggle-blocked",
-        // TOGGLE_BLOCKED_HELPER_DOWN keys
-        // "toggle-blocked-helper-down" — blockerIdForWall
-        // is that mapping). LOG ONLY returns "" and the
-        // caller posts nothing; SHOW IN CHAT returns the
-        // composed text byte-identical.
+        // Record the toggle wall once. Blocker-only replies
+        // remain empty; the dedicated Blockers page holds it.
         val shows = doorBlockerHit(
             NovaWallMechanics.blockerIdForWall(wall), "chat door · toggle $kind", r, composed
         )

@@ -845,6 +845,10 @@ object NovaAutoReply {
             }
         }
         if (!journal(ctx, "sent", n, incoming, sent)) journalFailedNote(ctx)
+        // A confirmed send may reveal a capability gap or repeat
+        // use case. Reflect privately into Nova's tabs; never copy
+        // the sender, incoming text, or sent reply into that record.
+        try { NovaGrowthNotes.considerAutoReply(ctx, n.app, incoming, sent) } catch (_: Exception) { }
         try {
             NovaChat.surfaceNote("I replied on my own in ${n.app} to ${n.sender}: “$sent” — journaled verbatim.")
         } catch (e: Exception) {
@@ -953,19 +957,21 @@ object NovaAutoReply {
     /** Whether any captured notification from [pkg] carried a
      *  reply action (null = none captured yet) — the Settings
      *  workability read. */
-    fun seenCanReply(pkg: String): Boolean? = try {
-        val inbox = NovaStore.store().optJSONArray(NovaNotificationListener.INBOX_KEY) ?: return null
-        var seen = false
-        for (i in 0 until inbox.length()) {
-            val e = inbox.optJSONObject(i) ?: continue
-            if (e.optString("pkg", "") == pkg) {
-                if (e.optBoolean("canReply", false)) return true
-                seen = true
+    fun seenCanReply(pkg: String): Boolean? {
+        return try {
+            val inbox = NovaStore.store().optJSONArray(NovaNotificationListener.INBOX_KEY) ?: return null
+            var seen = false
+            for (i in 0 until inbox.length()) {
+                val e = inbox.optJSONObject(i) ?: continue
+                if (e.optString("pkg", "") == pkg) {
+                    if (e.optBoolean("canReply", false)) return true
+                    seen = true
+                }
             }
+            if (seen) false else null
+        } catch (e: Exception) {
+            null
         }
-        if (seen) false else null
-    } catch (e: Exception) {
-        null
     }
 
     fun isLaunchablePublic(ctx: Context, pkg: String): Boolean = isLaunchable(ctx, pkg)

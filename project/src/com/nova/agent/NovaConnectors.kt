@@ -117,8 +117,8 @@ object NovaConnectors {
         "messenger" to "Your Messenger, driven in its own app — conversations read, sends verified on screen",
         "youtube" to "Your YouTube — your channel and videos read, comments and ratings written as you",
         "x" to "Your X account — timeline and posts read, posts, replies, likes and follows written as you",
-        "tiktok" to "Your TikTok, driven in its own app on this phone — what is visible on screen is what she can read and do",
-        "whatsapp" to "Your WhatsApp, driven in its own app on this phone — what is visible on screen is what she can read and do",
+        "tiktok" to "TikTok driver is not shipped in this build — no live connection is available",
+        "whatsapp" to "WhatsApp driver is not shipped in this build — no live connection is available",
         "linkedin" to "Your LinkedIn — your profile read and posts written to your feed as you, through your own LinkedIn app",
         "slack" to "Your Slack workspace — channels and history read, messages, replies and reactions written as you",
         "notion" to "Your Notion — the pages and databases you share with the integration, read and written as you"

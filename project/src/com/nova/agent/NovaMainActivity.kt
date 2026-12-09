@@ -60,6 +60,11 @@ class NovaMainActivity : Activity() {
         // retired — its only door was the Settings Data page's
         // recovery-restore button, deleted with Settings.
         const val CAMERA_REQUEST = 3004
+        // vc235 (build 143) §LIVE-DISPLAY: the MediaProjection
+        // consent request — fired ONLY from the live display
+        // card's Start sharing tap (startLiveDisplayConsent),
+        // answered in onActivityResult below.
+        const val LIVE_DISPLAY_CONSENT_REQUEST = 9317
         // vc92 Lane H (P-24): the Memory page's import file pick.
         const val IMPORT_PICK_REQUEST = 3005
         // Appearance build: the Settings › Appearance
@@ -209,6 +214,33 @@ class NovaMainActivity : Activity() {
 
         /** The live activity, for chat doors that must touch the UI (panel, pickers). */
         @Volatile var current: NovaMainActivity? = null
+
+        /** Durable jobs are reconciled once after this process loads
+         *  each account's store. Activity recreation must not mark jobs
+         *  interrupted while their background workers are still alive. */
+        private val reconciledJobAccounts = HashSet<String>()
+
+        @Synchronized
+        fun reconcileJobsOnceForProcess(accountId: String) {
+            if (accountId.isEmpty() || !reconciledJobAccounts.add(accountId)) return
+            try {
+                NovaJobs.reconcileOnStart()
+            } catch (e: Exception) {
+                reconciledJobAccounts.remove(accountId)
+                NovaLog.w("NovaJobs:startup", e)
+            }
+            // TASK-CONTEXT REPAIR (owner instruction
+            // 2026-12-05): the same once-per-account start
+            // sweeps the auto-resume chains — a chain the
+            // process died inside parks preserved instead of
+            // standing mislabelled "active" (NovaChat's
+            // reconcile; it never re-enqueues anything).
+            try {
+                NovaChat.reconcileTaskChainsOnStart()
+            } catch (e: Exception) {
+                NovaLog.w("NovaChat:task-chain-reconcile", e)
+            }
+        }
     }
 
     lateinit var theme: NovaTheme.Tokens
@@ -442,6 +474,23 @@ class NovaMainActivity : Activity() {
                 sp.layoutParams = lp
             }
         }
+        // BUILD 149 §GREETING-CENTERED: the thread host
+        // yields its weight while the banner stands, so
+        // the banner (and the greeting centred in it)
+        // takes the chat column's full height on the
+        // opening; the banner's retirement at the first
+        // message restores the thread's standing weight
+        // on the same render. The thread is empty for
+        // exactly the opening's life, so nothing rendered
+        // moves.
+        threadHost?.let { th ->
+            val lp = th.layoutParams as? LinearLayout.LayoutParams
+            val w = if (face.bannerShown) 0f else 1f
+            if (lp != null && lp.weight != w) {
+                lp.weight = w
+                th.layoutParams = lp
+            }
+        }
     }
 
     /** BUILD 29 LEG 3: the one seam that renders the top
@@ -483,7 +532,23 @@ class NovaMainActivity : Activity() {
     private var underLogoZone: LinearLayout? = null
     private var underLogoIconHost: FrameLayout? = null
     private var underLogoLine: TextView? = null
+    /** vc233 §STEPS-ATTACHED (owner, 2026-12-06 — build
+     *  141): the logo's GLOW — a soft light field behind
+     *  the joined assembly (bubble pulled up to the
+     *  word's baseline; no connector piece), spilling
+     *  across the join onto the bubble. A root child
+     *  beside the zone, standing exactly while it stands
+     *  and going with it. Only the steps attach; nothing
+     *  else wears it. */
+    private var underLogoGlow: View? = null
     private var underLogoShownText: String = ""
+    // BUILD 149 §UPTOP-SPECIFIC: whether the standing
+    // up-top line is a step's OWN line (stepLineText of
+    // its record) as opposed to the thinking feeder's
+    // phase line — the swap's due rule (NovaUnderLogo
+    // .swapDue) reads it: a step's line never waits out
+    // a feeder line's hold.
+    private var underLogoShownStepLine: Boolean = false
     private var underLogoShownIcon: String = ""
     /** When the standing under-logo pair was shown — the
      *  minimum-hold stamp (NovaUnderLogo.MIN_HOLD_MS). */
@@ -1059,7 +1124,10 @@ class NovaMainActivity : Activity() {
         } catch (e: Exception) {
             emptyList()
         }
-        val members = NovaGroupChat.dmMembers(shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()))
+        val botNames = NovaChat.groupBotNames()
+        val members = NovaGroupChat.dmMembers(
+            shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()), botNames
+        )
         val dmByMember = HashMap<String, List<NovaGroupChat.Msg>>()
         for (p in members) {
             if (p.id == NovaGroupChat.SPEAKER_OPENCODE) continue
@@ -1099,7 +1167,10 @@ class NovaMainActivity : Activity() {
         } catch (e: Exception) {
             emptyList()
         }
-        val members = NovaGroupChat.dmMembers(shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()))
+        val botNames = NovaChat.groupBotNames()
+        val members = NovaGroupChat.dmMembers(
+            shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()), botNames
+        )
         val tabs = ArrayList<Pair<String?, String>>()
         tabs.add(null to "Group")
         for (p in members) tabs.add(p.id to p.name)
@@ -1143,7 +1214,8 @@ class NovaMainActivity : Activity() {
         groupInput?.hint = "Message the group…"
         groupSendBtn?.text = "Send"
         val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (e: Exception) { emptyList() }
-        val participants = NovaGroupChat.participants(shapes, NovaOpenCodeLink.seatLive())
+        val botNames = NovaChat.groupBotNames()
+        val participants = NovaGroupChat.participants(shapes, NovaOpenCodeLink.seatLive(), botNames)
         val msgs = try { NovaGroupChat.thread(dir) } catch (e: Exception) { emptyList() }
         body.removeAllViews()
         // BUILD 33 §GROUP-BUBBLE: the tab row stands at
@@ -1171,14 +1243,10 @@ class NovaMainActivity : Activity() {
             boardHead.setPadding(0, 0, 0, NovaUi.dp(this, 2))
             body.addView(boardHead)
             for (job in boardJobs) {
-                val jColor = android.graphics.Color.rgb(
-                    (NovaGroupChat.colorFor(job.member) shr 16) and 0xFF,
-                    (NovaGroupChat.colorFor(job.member) shr 8) and 0xFF,
-                    NovaGroupChat.colorFor(job.member) and 0xFF
-                )
+                val jColor = NovaTheme.fromRgb24(NovaGroupChat.colorFor(job.member))
                 val card = NovaUi.text(
                     this,
-                    NovaGroupChat.nameFor(job.member, shapes) + " — " + job.title + " · working",
+                    NovaGroupChat.nameFor(job.member, shapes, botNames) + " — " + job.title + " · working",
                     13f, jColor, bold = true
                 )
                 card.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 4), 0, NovaUi.dp(this, 4))
@@ -1194,7 +1262,7 @@ class NovaMainActivity : Activity() {
         // BUILD 31 §GROUP-DM: the DM roster — the members
         // he can open a direct thread with, each a tappable
         // name in the member's own colour: Nova, her
-        // agents, and OpenCode while a pairing stands (its
+        // agents, enabled read-only bots, and OpenCode while a pairing stands (its
         // DM is pairing-gated — the seat switch does not
         // govern the DM road; the DM view's state line
         // names the link's standing from the probe). "You"
@@ -1205,16 +1273,12 @@ class NovaMainActivity : Activity() {
         // thread belongs to this room and lives nowhere
         // else (no menu door, no separate list).
         val dmRoster = NovaGroupChat.dmMembers(
-            shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot())
+            shapes, NovaOpenCodeLink.isPaired(NovaOpenCodeLink.ocRoot()), botNames
         )
         val dmRow = LinearLayout(this)
         dmRow.orientation = LinearLayout.HORIZONTAL
         for (p in dmRoster) {
-            val pColor = android.graphics.Color.rgb(
-                (p.color shr 16) and 0xFF,
-                (p.color shr 8) and 0xFF,
-                p.color and 0xFF
-            )
+            val pColor = NovaTheme.fromRgb24(p.color)
             val chip = NovaUi.text(this, p.name + " ›", 13f, pColor, bold = true)
             chip.setPadding(0, NovaUi.dp(this, 2), NovaUi.dp(this, 18), NovaUi.dp(this, 10))
             NovaUi.pressClean(chip)
@@ -1277,16 +1341,12 @@ class NovaMainActivity : Activity() {
             body.addView(NovaUi.text(this, "No group conversation yet — say the first word below and Nova and her agents answer here, each under their own name.", 13f, theme.muted))
         }
         for (m in msgs) {
-            val name = NovaGroupChat.nameFor(m.speaker, shapes)
-            val color = android.graphics.Color.rgb(
-                (NovaGroupChat.colorFor(m.speaker) shr 16) and 0xFF,
-                (NovaGroupChat.colorFor(m.speaker) shr 8) and 0xFF,
-                NovaGroupChat.colorFor(m.speaker) and 0xFF
-            )
+            val name = NovaGroupChat.nameFor(m.speaker, shapes, botNames)
+            val color = NovaTheme.fromRgb24(NovaGroupChat.colorFor(m.speaker))
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             row.setPadding(0, NovaUi.dp(this, 5), 0, NovaUi.dp(this, 5))
-            val avatar = NovaUi.text(this, name.take(1).uppercase(), 12f, 0xFFFFFFFF.toInt(), bold = true)
+            val avatar = NovaUi.text(this, name.take(1).uppercase(), 12f, NovaTheme.iconOnAccent(), bold = true)
             avatar.gravity = Gravity.CENTER
             avatar.background = NovaUi.flatCircle(this, color)
             row.addView(avatar, LinearLayout.LayoutParams(NovaUi.dp(this, 26), NovaUi.dp(this, 26)))
@@ -1444,15 +1504,17 @@ class NovaMainActivity : Activity() {
      *  OpenCode member's thread is NovaOpenCodeDirect's
      *  (its session machinery; its state line names the
      *  link from the probe — dead named, never dressed);
-     *  Nova's and the agents' threads are NovaGroupDm's,
-     *  their lines landed from their own 1:1 runs. The
+     *  Nova's, agents', and enabled bots' threads are
+     *  NovaGroupDm's, their lines landed from their own
+     *  bounded read-only runs. The
      *  composer below routes to the open member's direct
      *  line while this view stands, and reads Stop while
      *  the OpenCode member's turn runs. */
     private fun refreshDmPanel(body: LinearLayout, scroll: android.widget.ScrollView, dir: java.io.File) {
         val member = groupPanelDm ?: return
         val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (e: Exception) { emptyList() }
-        val memberName = NovaGroupChat.nameFor(member, shapes)
+        val botNames = NovaChat.groupBotNames()
+        val memberName = NovaGroupChat.nameFor(member, shapes, botNames)
         body.removeAllViews()
         // BUILD 33 §GROUP-BUBBLE: the tab row stands at
         // the head of the panel body in the DM view too.
@@ -1483,16 +1545,12 @@ class NovaMainActivity : Activity() {
             body.addView(NovaUi.text(this, "No direct conversation yet — your lines go to $memberName alone here, and its answers land under its own name.", 13f, theme.muted))
         }
         for (m in msgs) {
-            val name = NovaGroupChat.nameFor(m.speaker, shapes)
-            val color = android.graphics.Color.rgb(
-                (NovaGroupChat.colorFor(m.speaker) shr 16) and 0xFF,
-                (NovaGroupChat.colorFor(m.speaker) shr 8) and 0xFF,
-                NovaGroupChat.colorFor(m.speaker) and 0xFF
-            )
+            val name = NovaGroupChat.nameFor(m.speaker, shapes, botNames)
+            val color = NovaTheme.fromRgb24(NovaGroupChat.colorFor(m.speaker))
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             row.setPadding(0, NovaUi.dp(this, 5), 0, NovaUi.dp(this, 5))
-            val avatar = NovaUi.text(this, name.take(1).uppercase(), 12f, 0xFFFFFFFF.toInt(), bold = true)
+            val avatar = NovaUi.text(this, name.take(1).uppercase(), 12f, NovaTheme.iconOnAccent(), bold = true)
             avatar.gravity = Gravity.CENTER
             avatar.background = NovaUi.flatCircle(this, color)
             row.addView(avatar, LinearLayout.LayoutParams(NovaUi.dp(this, 26), NovaUi.dp(this, 26)))
@@ -1696,6 +1754,13 @@ class NovaMainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Camera apps can push Nova out of memory while they own
+        // the capture UI. Keep the output URI so the returning
+        // result still stages the full-size photo after recreation.
+        pendingCameraUri = savedInstanceState?.getString("nova.camera.uri")?.let {
+            try { Uri.parse(it) } catch (e: Exception) { null }
+        }
+        pendingCameraName = savedInstanceState?.getString("nova.camera.name") ?: ""
         current = this
         theme = NovaTheme.of(this)
         // vc73 Amendment 12: the System appearance leg is REMOVED
@@ -1943,6 +2008,11 @@ class NovaMainActivity : Activity() {
         // NovaMigration's header.)
         NovaMigration.runForAccountIfNeeded(this, id) {
             NovaStore.initForAccount(filesDir, id)
+            // Durable-job recovery: after the account's store is
+            // loaded, reconcile jobs left RUNNING by process death.
+            // This marks them INTERRUPTED for review; it never replays
+            // uncertain side effects.
+            reconcileJobsOnceForProcess(id)
             // vc118-A (Track C §7.2): seed userName from the
             // account registry's name — the login captured it
             // and, until now, nothing copied it. The seam
@@ -2030,8 +2100,8 @@ class NovaMainActivity : Activity() {
             NovaReseal.onAccountChanged(id, filesDir)
             // vc225 (build 34, LEG 3): the tool registry's
             // builtins register once the account store is
-            // loaded — one registry for every structured tool
-            // call (files/memory/Linux/jobs/calls/capture).
+            // loaded — the validated read/capture adapters
+            // exposed through the engines registry action.
             // Registration only records the tools; nothing
             // runs until a dispatch asks.
             NovaToolRegistry.registerBuiltins()
@@ -2680,9 +2750,11 @@ class NovaMainActivity : Activity() {
         ob.orientation = LinearLayout.VERTICAL
         ob.gravity = Gravity.CENTER_HORIZONTAL
         ob.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 12), NovaUi.dp(this, 16), NovaUi.dp(this, 8))
-        // His icon stands at the opening's TOP-RIGHT (owner
-        // refinement 2026-11-24 14:03 EST, the Gemini
-        // reference): the same icon his messages wear, rebuilt
+        // His icon's row is built here and stood BELOW the
+        // greeting (owner order 2026-12-04 22:17 EST: it
+        // stays on the opening face, moved down from the
+        // opening's top where the 2026-11-24 refinement had
+        // stood it): the same icon his messages wear, rebuilt
         // from his account record by refreshOpeningFace each
         // time the opening stands; its tap opens the
         // Appearance page where the icon lives.
@@ -2692,7 +2764,6 @@ class NovaMainActivity : Activity() {
         val obIconHost = android.widget.FrameLayout(this)
         openingIconHost = obIconHost
         obTopRow.addView(obIconHost, LinearLayout.LayoutParams(NovaUi.dp(this, 36), NovaUi.dp(this, 36)))
-        ob.addView(obTopRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // BUILD 29 LEG 3 (owner, 2026-12-02 14:29 EST —
         // "the second one remove it"): the banner's hero
         // tile that stood here (the 72dp logo tile, radius
@@ -2710,12 +2781,50 @@ class NovaMainActivity : Activity() {
         // it lives and dies with the opening.
         val obGreeting = NovaUi.text(this, "", 17f, theme.text)
         obGreeting.gravity = Gravity.CENTER
-        obGreeting.setPadding(0, NovaUi.dp(this, 10), 0, 0)
         openingGreeting = obGreeting
-        ob.addView(obGreeting)
+        // BUILD 149 §GREETING-CENTERED (owner order
+        // 2026-12-07 12:57 EST — the greeting should be in
+        // the middle of the screen for every new session;
+        // the look settled by him on the preview): the
+        // greeting stands in its own middle host — a
+        // weight-1 frame between the name above and his
+        // icon's row below — centred in that host, so on
+        // the opening face the greeting stands in the
+        // middle of the screen. The name stays at the top
+        // of the banner and his icon keeps its settled
+        // seat below the greeting; the greeting still
+        // lives and dies with the opening (refreshOpeningFace
+        // re-derives its text from his account record and
+        // retires the whole banner at the first message).
+        val obMid = android.widget.FrameLayout(this)
+        obMid.addView(
+            obGreeting,
+            android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
+        ob.addView(obMid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        // Owner order 2026-12-04 22:17 EST: his icon stays
+        // on the opening face but moves DOWN — its row now
+        // stands BELOW the greeting, last in the banner,
+        // instead of at the opening's top.
+        val obTopLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        obTopLp.topMargin = NovaUi.dp(this, 10)
+        ob.addView(obTopRow, obTopLp)
         ob.visibility = View.GONE
         openingBanner = ob
-        cc.addView(ob, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // BUILD 149 §GREETING-CENTERED: while the banner
+        // stands it takes the chat column's full height
+        // (weight 1), so its middle host — and the greeting
+        // centred in it — stands in the middle of the
+        // screen. The banner is GONE off the opening, so a
+        // running chat's measure is untouched; the thread
+        // host yields its own weight to the banner for
+        // exactly the opening's life (refreshOpeningFace
+        // drives both from the one opening state).
+        cc.addView(ob, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         val th = FrameLayout(this)
         // vc67 (THEME track, Professional law): the thread
         // host's ground is the mode ground painter —
@@ -3629,14 +3738,73 @@ class NovaMainActivity : Activity() {
         }
         val zoneIconHost = FrameLayout(this)
         zone.addView(zoneIconHost, LinearLayout.LayoutParams(NovaUi.dp(this, 15), NovaUi.dp(this, 15)))
+        // vc233 §STEPS-STEADY (owner, 2026-12-06 — build
+        // 141: "take out the spinner from uptop"): the
+        // dress carries no dot now — the icon host
+        // collapses out of the bubble entirely, so the
+        // pill carries the four-word line alone, centred.
+        // (The drive's seating leg reads the same dress
+        // and seats no spinner.)
+        if (!NovaUnderLogo.doingLineDress().dot) {
+            zoneIconHost.visibility = View.GONE
+        }
         val zoneLine = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
         zoneLine.gravity = Gravity.CENTER
+        // vc230 §ONE-LINE-TO-SHOW (owner's settled word,
+        // 2026-12-05 — build 138): the up-top showing line
+        // is a SINGLE line, never wrapped — a long specific
+        // (a whole terminal command) is cut with an ellipsis
+        // to fit the one line; the full text stands in the
+        // step's dropdown detail / record breakdown in the
+        // chat. This supersedes the step-line law's
+        // whole-sentence wrap form for the showing line.
+        zoneLine.setSingleLine(true)
+        zoneLine.maxLines = 1
+        zoneLine.ellipsize = android.text.TextUtils.TruncateAt.END
         val zoneLineLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        zoneLineLp.leftMargin = NovaUi.dp(this, 7)
+        zoneLineLp.leftMargin = if (NovaUnderLogo.doingLineDress().dot) NovaUi.dp(this, 7) else 0
         zone.addView(zoneLine, zoneLineLp)
         underLogoZone = zone
         underLogoIconHost = zoneIconHost
         underLogoLine = zoneLine
+        // vc233 §STEPS-ATTACHED (owner, 2026-12-06 —
+        // build 141; his precision the same morning: "The
+        // bubble should attach to the word nova"; his join
+        // detail: NO connector piece): the GLOW, built
+        // beside the zone and added to the root BEFORE it,
+        // so the standing order is the glow behind, the
+        // bubble in front. The glow is the logo's own
+        // colour (NovaTheme's logo cycle head) as a soft
+        // radial wash centred on the join, wide enough to
+        // spill across it onto the bubble's top edge — a
+        // light field, not a piece of the joinery. THERE
+        // IS NO NECK: the bubble itself is pulled up to
+        // NovaUnderLogo's seat (zoneSeatDp — the word's
+        // baseline less the tuck), so the bubble's own top
+        // edge meets the WORD's baseline directly: one
+        // continuous surface, emblem → word → bubble.
+        // Built GONE; tickChrome stands it with the zone
+        // and clears it with it.
+        val glow = View(this)
+        val cycleHead = NovaTheme.LOGO_CYCLE.first()
+        val glowDrawable = android.graphics.drawable.GradientDrawable()
+        glowDrawable.shape = android.graphics.drawable.GradientDrawable.OVAL
+        glowDrawable.gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+        glowDrawable.colors = intArrayOf(
+            android.graphics.Color.argb(
+                100, android.graphics.Color.red(cycleHead),
+                android.graphics.Color.green(cycleHead),
+                android.graphics.Color.blue(cycleHead)
+            ),
+            android.graphics.Color.TRANSPARENT
+        )
+        glow.background = glowDrawable
+        glow.visibility = View.GONE
+        val glowLp = FrameLayout.LayoutParams(NovaUi.dp(this, 300), NovaUi.dp(this, 170))
+        glowLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        glowLp.topMargin = NovaUi.dp(this, NovaUnderLogo.zoneSeatDp()) - NovaUi.dp(this, 62)
+        root.addView(glow, glowLp)
+        underLogoGlow = glow
         val zoneLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         zoneLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         // vc131 freeze reconciliation: the seat's first
@@ -3645,8 +3813,11 @@ class NovaMainActivity : Activity() {
         // mark) plus the gap; applyWindowInsetsToChrome
         // re-seats it exactly once the system inset is
         // known (the mark stands in the bar now, not at
-        // the old 52dp float).
-        zoneLp.topMargin = NovaUi.dp(this, 84 + NovaUnderLogo.GAP_DP)
+        // the old 52dp float). vc233 §STEPS-ATTACHED: the
+        // figure itself now comes from NovaUnderLogo's
+        // seat seam (zoneSeatDp) — the bubble pulled up to
+        // the word's baseline, no connector between them.
+        zoneLp.topMargin = NovaUi.dp(this, NovaUnderLogo.zoneSeatDp())
         root.addView(zone, zoneLp)
         // STEP LIST (step-list lane, 2026-11-29 — owner: "I
         // want the full list"; form = his screenshot of the
@@ -3722,7 +3893,7 @@ class NovaMainActivity : Activity() {
         // 66% of the display high. Both start GONE; the
         // open/close motion drives them.
         val gScrim = View(this)
-        gScrim.setBackgroundColor(0x47000000)
+        gScrim.setBackgroundColor(NovaTheme.argb(0x47, 0, 0, 0))
         gScrim.visibility = View.GONE
         gScrim.setOnClickListener { closeGroupPanel() }
         root.addView(gScrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -4013,10 +4184,29 @@ class NovaMainActivity : Activity() {
         underLogoZone?.let { zone ->
             val lp = zone.layoutParams as? FrameLayout.LayoutParams
             if (lp != null) {
-                val seat = sysTopInset + NovaUi.dp(this, 84 + NovaUnderLogo.GAP_DP)
+                // vc233 §STEPS-ATTACHED: the seat is the
+                // word's baseline (NovaUnderLogo's seam),
+                // refreshed here where the inset is known —
+                // the bubble stays joined to the word at
+                // every inset.
+                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.zoneSeatDp())
                 if (lp.topMargin != seat) {
                     lp.topMargin = seat
                     zone.layoutParams = lp
+                }
+            }
+        }
+        // vc233 §STEPS-ATTACHED: the glow re-seats with
+        // the zone on the same inset, centred on the same
+        // join (the zone's seat less the same 62dp rise).
+        underLogoGlow?.let { glow ->
+            val lp = glow.layoutParams as? FrameLayout.LayoutParams
+            if (lp != null) {
+                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.zoneSeatDp()) -
+                    NovaUi.dp(this, 62)
+                if (lp.topMargin != seat) {
+                    lp.topMargin = seat
+                    glow.layoutParams = lp
                 }
             }
         }
@@ -4072,29 +4262,13 @@ class NovaMainActivity : Activity() {
         }
         // (The F1 HER-overlay inset block that stood here is
         // DELETED with her page — owner rider 2026-11-21.)
-        // The thread's top padding is chatTopInset() — the
-        // floating logo's clearance (DP-18) expressed as the
-        // list's own top padding, the shipped form (vc94
-        // Order 13: the thread layout does not change; an
-        // interim thread-host reserve was removed before
-        // freeze on the owner's correction) — and its
-        // bottom padding stays the 8dp settle gap: the
-        // thread host is in flow above the composer now,
-        // so no stack-height padding is needed inside it.
-        // vc217 §OVERLAY-FIX (owner's phone report on 124,
-        // 2026-12-02: the resting gap deviated from the
-        // preview he approved — "messages start at the very
-        // top and scroll under her logo"): vc216 amendment
-        // 3 grew this resting writer by chatOverlayInset();
-        // that growth is REMOVED — the resting padding is
-        // chatTopInset() alone, the thread starts at the
-        // very top, and the first messages stand under the
-        // floated logo from rest, the V14 scrim in
-        // threadHost carrying readability exactly as
-        // previewed. chatOverlayInset() keeps ONE lawful
-        // use: the under-logo zone's band term in
-        // tickChrome, where it is the zone's seat offset,
-        // not a resting gap.
+        // Keep the chat background full-bleed, while the
+        // message list starts below the floating logo and a
+        // small breathing gap. Older messages can scroll
+        // beneath the translucent header scrim; the newest
+        // message is readable from its first line at rest.
+        // The bottom remains the 8dp settle gap because the
+        // thread host is bounded above the composer.
         val list = chatRecycler
         if (list != null && list.paddingTop != chatTopInset()) {
             list.setPadding(list.paddingLeft, chatTopInset(), list.paddingRight, list.paddingBottom)
@@ -4119,14 +4293,12 @@ class NovaMainActivity : Activity() {
     }
 
         /**
-     * vc131: the chat thread's top inset is the plain 12dp
-     * gap — the mark stands in the top bar's normal flow
-     * now, so the thread needs no clearance beneath a
-     * floating emblem (the old clearance geometry is
-     * retired with the overlay).
-     * Fixture-pinnable: == dp(12).
+     * The first chat row begins below the floated 84dp logo
+     * bar, the system status inset, and a 12dp breathing gap.
+     * The host and background remain full-bleed; this padding
+     * only keeps message text out from under the logo at rest.
      */
-    private fun chatTopInset(): Int = NovaUi.dp(this, 12)
+    private fun chatTopInset(): Int = chatOverlayInset() + NovaUi.dp(this, 12)
 
     /**
      * vc216 amendment 3 §OVERLAY: the floated top bar's
@@ -4417,18 +4589,17 @@ class NovaMainActivity : Activity() {
         // refused), it closes; it can never pose as live.
         // The same tick consumes a pending consented capture
         // request (Leg 5): a camera request fires the
-        // existing camera road; a screen request is named in
-        // the thread (the MediaProjection flow completes it
-        // on device) and the record is spent either way.
+        // existing camera road. A screen request fires the
+        // live display's held frame — vc235 (build 143)
+        // wired the MediaProjection consent flow it waited
+        // for, and NovaLiveCapture admits the request only
+        // while that consented session is capturing.
         try {
             if (callPillOpen && (screen != "chat" || !NovaLiveService.isLive())) closeCallPill()
             val pendingCapture = NovaLiveCapture.takePending()
             if (pendingCapture != null) {
-                if (pendingCapture.optString("kind", "") == "camera") {
-                    startCameraCapture()
-                } else {
-                    NovaChat.surfaceNote("Screen capture was requested inside the live session — the screen-share flow completes it on your phone.")
-                }
+                if (pendingCapture.optString("kind", "") == "camera") startCameraCapture()
+                else if (pendingCapture.optString("kind", "") == "screen") deliverLiveDisplayCapture()
             }
         } catch (e: Exception) { }
         // The under-logo step line rides the same tick (lane
@@ -4457,6 +4628,7 @@ class NovaMainActivity : Activity() {
             // INVISIBLE), off the chat it does not.
             val logoUp = headerMarkImg?.visibility != View.GONE
             var runningLine = ""
+            var runningStepLine = false
             var runningIcon = ""
             if (logoUp) {
                 // STEPS-FEED FIX (2026-11-25, monitor Episode
@@ -4486,15 +4658,51 @@ class NovaMainActivity : Activity() {
                 // work is live. A real deed from either read
                 // above always outranks the phase.
                 val zoneChatId = NovaChat.activeChat().optString("id")
-                val running = NovaChat.zoneStepFor(zoneChatId)
+                // BUILD 149 §UPTOP-BUBBLE-STAYS + §UPTOP-SPECIFIC
+                // (owner, 2026-12-07 13:26 EST): the step read
+                // and the thinking feeder are taken SEPARATELY
+                // from here on. The shipped chain folded them
+                // into one `running`, so every gap between two
+                // tool steps handed the bubble to the feeder's
+                // generic phase line — or, with no feeder step
+                // standing, cleared the zone outright — and
+                // the swap hold ran from the feeder's line, so
+                // a short step's own line could live and
+                // settle without ever standing up top. The
+                // tick's line is now chosen by NovaUnderLogo
+                // .gapLine from the separated reads: the
+                // running step's own line (vc233 §STEPS-STEADY
+                // stands — NovaStepsView.stepLineText of the
+                // step's record, the SAME string the in-chat
+                // live line reads); the standing line held
+                // across the gap while the job is open (the
+                // bubble never leaves the screen between
+                // steps); the feeder's phase line (the shipped
+                // lineFor road — brain/model steps never
+                // render in the thread; their line is the
+                // phase word, not a deed) only before the
+                // job's first step has stood.
+                val stepStep = NovaChat.zoneStepFor(zoneChatId)
                     ?: NovaSteps.steps().lastOrNull {
                         it.state == "running" && NovaStepsView.stepRendersInThread(it.type)
                     }
-                    ?: NovaChat.zoneThinkingStepFor(zoneChatId)
-                if (running != null) {
-                    runningLine = NovaUnderLogo.lineFor(running.doing, running.title, running.type, running.icon)
-                    if (runningLine.isNotEmpty()) {
-                        runningIcon = NovaStepsView.stepIconResFor(running.type, running.icon) ?: ""
+                val stepLine = stepStep?.let { NovaStepsView.stepLineText(it.toJson()) } ?: ""
+                val feederStep = if (stepStep == null) NovaChat.zoneThinkingStepFor(zoneChatId) else null
+                val feederLine = feederStep?.let {
+                    NovaUnderLogo.lineFor(it.doing, it.title, it.type, it.icon)
+                } ?: ""
+                runningLine = NovaUnderLogo.gapLine(
+                    stepLine, underLogoShownText, NovaChat.workOpen, feederLine
+                )
+                runningStepLine = stepLine.isNotEmpty() && runningLine == stepLine
+                if (runningLine.isNotEmpty()) {
+                    runningIcon = when {
+                        runningStepLine ->
+                            stepStep?.let { NovaStepsView.stepIconResFor(it.type, it.icon) } ?: ""
+                        runningLine == underLogoShownText && underLogoShownText.isNotEmpty() ->
+                            underLogoShownIcon
+                        else ->
+                            feederStep?.let { NovaStepsView.stepIconResFor(it.type, it.icon) } ?: ""
                     }
                 }
             }
@@ -4593,6 +4801,13 @@ class NovaMainActivity : Activity() {
                 // stamps reset with the clear, so the next
                 // step's line shows at once when work resumes.
                 if (zone.visibility != View.GONE) zone.visibility = View.GONE
+                // vc233 §STEPS-ATTACHED: the glow goes with
+                // the zone — the join exists only while the
+                // bubble stands.
+                underLogoGlow?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
+                // Keep the logo clearance while the work
+                // bubble is hidden; its visibility does not
+                // change the message list's resting geometry.
                 // The list's top padding stands at the
                 // resting value, chatTopInset() alone — the
                 // same value the show branch asserts under
@@ -4613,6 +4828,7 @@ class NovaMainActivity : Activity() {
                 }
                 if (!overlayUp) {
                     underLogoShownText = ""
+                    underLogoShownStepLine = false
                     underLogoShownIcon = ""
                     underLogoShownSince = 0L
                     underLogoTurnAnchor = ""
@@ -4631,8 +4847,15 @@ class NovaMainActivity : Activity() {
                 // already expired); this chrome tick revisits
                 // the swap until it lands.
                 val nowMs = System.currentTimeMillis()
+                // BUILD 149 §UPTOP-SPECIFIC: the swap's due
+                // rule is NovaUnderLogo.swapDue — the hold
+                // above still governs step-to-step swaps,
+                // but a step's own line never waits out a
+                // hold the feeder's phase line imposed.
                 if ((line != underLogoShownText || iconRes != underLogoShownIcon) &&
-                    NovaUnderLogo.holdExpired(underLogoShownSince, nowMs)
+                    NovaUnderLogo.swapDue(
+                        underLogoShownSince, nowMs, runningStepLine, underLogoShownStepLine
+                    )
                 ) {
                     // vc215 §STEPS-VSCODE: the up-top line
                     // FADES through each step (his settled
@@ -4640,8 +4863,21 @@ class NovaMainActivity : Activity() {
                     // fading through the current step): every
                     // swap lands as a fade-in from a dip,
                     // never a hard cut.
-                    zone.alpha = 0.3f
-                    zone.animate().alpha(1f).setDuration(240).start()
+                    // vc230 §STEP-DWELL: the fade eases slower
+                    // with the new ~4 s dwell (240 ms → 600 ms)
+                    // — the swap breathes at the pace the line
+                    // now stands.
+                    // vc233 §STEPS-STEADY (owner, 2026-12-06 —
+                    // build 141: "it should do exactly like
+                    // yours does it doesn't disappear or
+                    // fade"): THE FADE IS REMOVED. The swap is
+                    // a HARD CUT — the text is set in this same
+                    // tick at full strength, the current step
+                    // standing steady until the next replaces
+                    // it in the same frame; the bubble itself
+                    // never disappears while a job runs (the
+                    // zoneLine discipline above already clears
+                    // it only when no step stands).
                     underLogoLine?.text = line
                     // THE BUBBLE ITEM (owner, 2026-11-25
                     // 23:05 EST): the swap and the zone's
@@ -4652,11 +4888,19 @@ class NovaMainActivity : Activity() {
                     // sentence, never of the line before it.
                     zone.requestLayout()
                     underLogoShownText = line
+                    underLogoShownStepLine = runningStepLine
                     underLogoShownSince = nowMs
                     if (iconRes != underLogoShownIcon) {
                         underLogoShownIcon = iconRes
                         underLogoIconHost?.removeAllViews()
-                        if (iconRes.isNotEmpty()) {
+                        // vc233 §STEPS-STEADY: the dress
+                        // carries no dot — no spinner is
+                        // seated in the under-logo slot at
+                        // all; the bubble carries the line
+                        // alone. (The seating below stands
+                        // for the dress's dot form, should
+                        // his word ever restore it.)
+                        if (iconRes.isNotEmpty() && NovaUnderLogo.doingLineDress().dot) {
                             // vc215 §ICON: the doing-line's
                             // mark is the braille spinner —
                             // the ONE working icon, turning
@@ -4677,12 +4921,24 @@ class NovaMainActivity : Activity() {
                 }
                 if (zone.visibility != View.VISIBLE) {
                     zone.visibility = View.VISIBLE
+                    // vc233 §STEPS-ATTACHED: the glow
+                    // stands with the zone — glow behind,
+                    // the bubble in front of it, joined to
+                    // the word above.
+                    underLogoGlow?.let { if (it.visibility != View.VISIBLE) it.visibility = View.VISIBLE }
                     // vc215 (the 122 clipping defect): the
                     // zone stands IN FRONT — brought to the
                     // root's front as it shows, so no root
                     // child seated after it can paint over
-                    // the line.
-                    (zone.parent as? ViewGroup)?.bringChildToFront(zone)
+                    // the line. vc233: the glow comes
+                    // forward in the same pass, just behind
+                    // the bubble, so the join paints whole
+                    // and the bubble still fronts it.
+                    val rootGroup = zone.parent as? ViewGroup
+                    if (rootGroup != null) {
+                        underLogoGlow?.let { rootGroup.bringChildToFront(it) }
+                        rootGroup.bringChildToFront(zone)
+                    }
                 }
                 // vc218 §TOP-FLOAT (owner's tap, 2026-12-02
                 // 06:51 EST: "The messages have to flow
@@ -4705,9 +4961,8 @@ class NovaMainActivity : Activity() {
                 // fade scrim over the thread top — not by
                 // layout reservation. So while the zone
                 // stands, this branch asserts the SAME
-                // resting value as the clear branch —
-                // chatTopInset() alone — write-only-when-
-                // different, so the float can never churn.
+                // same logo clearance as the clear branch;
+                // the bubble never changes the resting inset.
                 chatRecycler?.let { floatList ->
                     if (floatList.paddingTop != chatTopInset()) {
                         floatList.setPadding(
@@ -4874,6 +5129,20 @@ class NovaMainActivity : Activity() {
                 !shouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO)
             ) {
                 NovaChat.surfaceNote("The microphone did not start: its permission is off and Android won't show the prompt again. Grant it in Settings › Apps › Nova › Permissions, then try the mic again.")
+            }
+        }
+        if (requestCode == 1003) {
+            val smsGranted = permissions.indices.any { i ->
+                permissions[i] == android.Manifest.permission.RECEIVE_SMS &&
+                    grantResults.getOrNull(i) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            if (screen == "setpage" && settingsPageKey == "notifications") {
+                show("setpage", settingsPageKey)
+            }
+            if (smsGranted) {
+                NovaChat.surfaceNote("SMS inbox monitoring is on. New incoming texts can now be captured in this signed-in account's inbox.")
+            } else if (!shouldShowRequestPermissionRationale(android.Manifest.permission.RECEIVE_SMS)) {
+                NovaChat.surfaceNote("SMS inbox monitoring is still off. Android blocked the permission; open Settings › Apps › Nova › Permissions and allow SMS.")
             }
         }
     }
@@ -5068,6 +5337,8 @@ class NovaMainActivity : Activity() {
      *  flush): active chat + field text + selection. */
     override fun onSaveInstanceState(outState: android.os.Bundle) {
         super.onSaveInstanceState(outState)
+        pendingCameraUri?.let { outState.putString("nova.camera.uri", it.toString()) }
+        if (pendingCameraName.isNotEmpty()) outState.putString("nova.camera.name", pendingCameraName)
         try {
             if (::composerInput.isInitialized) {
                 outState.putString("nova.draft.chat", NovaChat.activeChat().optString("id"))
@@ -5228,7 +5499,7 @@ class NovaMainActivity : Activity() {
         var did = false
         val tv = streamingTailView
         if (tv != null && tv.isAttachedToWindow && NovaChat.busy && NovaChat.streamingText.isNotEmpty()) {
-            val spanned = NovaMark.apply(NovaChat.streamingText)
+            val spanned = NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))
             tv.text = spanned
             if (spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
                 tv.setLinkTextColor(NovaTheme.linkInk())
@@ -5316,7 +5587,9 @@ class NovaMainActivity : Activity() {
         // attachment check is the honest one.
         if (!tv.isAttachedToWindow) return false
         if (revealTargetId.isEmpty() || !NovaChat.isRevealTarget(revealTargetId)) return false
-        val shown = NovaChat.revealDisplayText(revealTargetId, revealTargetText)
+        val shown = NovaCodeDisplayPolicy.streamingText(
+            NovaChat.revealDisplayText(revealTargetId, revealTargetText)
+        )
         val spanned = NovaMark.apply(shown)
         tv.text = spanned
         if (spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
@@ -5793,6 +6066,11 @@ class NovaMainActivity : Activity() {
         // is untouched: the chrome tick restores it exactly
         // as it stood when the drawer closes.
         underLogoZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
+        // vc233 §STEPS-ATTACHED: the glow stands down
+        // with the zone (the same no-flash stand-down;
+        // tickChrome restores both together when the
+        // drawer closes).
+        underLogoGlow?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
         NovaScreens.chatsList(this, drawer)
         // BUILD 33 §MOTIONSITES (leg D): the drawer's rows
         // stagger in behind its glide — the back circle, the
@@ -6896,7 +7174,7 @@ class NovaMainActivity : Activity() {
         ).joinToString("|")
         if (secureCardView == null || secureCardKey != key) {
             host.removeAllViews()
-            val card = NovaCards.secureTabCard(this, tab)
+            val card = styledCard("secure", NovaCards.secureTabCard(this, tab))
             host.addView(card)
             secureCardView = card
             secureCardKey = key
@@ -6999,9 +7277,9 @@ class NovaMainActivity : Activity() {
         // vc60 G7: the thread homes in the chatHost (root
         // index 0), NOT in the column's screenBox — the
         // surface is MATCH_PARENT inside the host and its
-        // content scrolls under the floating header. The
-        // list's top padding is chatTopInset() (first message
-        // readable at rest). vc62 J1: its bottom padding is
+        // background stays full-bleed behind the floating
+        // header. chatTopInset() keeps the first message
+        // readable at rest. vc62 J1: its bottom padding is
         // ONLY the 8dp settle gap — the host itself is
         // bounded at the dock's top edge (applyChatHostBound,
         // called just below), so the last message settles
@@ -7683,6 +7961,8 @@ class NovaMainActivity : Activity() {
      * (updateLiveTailInPlace, the diff ticker, the reveal's
      * in-place updater) keeps its targets.
      */
+    private fun styledCard(kind: String, view: View): View = NovaCardMotion.applySkin(this, kind, view)
+
     private fun buildChatItemView(item: NovaChatListModel.Item): View {
         return when (item.kind) {
             NovaChatListModel.Kind.HELLO -> {
@@ -7699,11 +7979,11 @@ class NovaMainActivity : Activity() {
             }
             NovaChatListModel.Kind.ASK -> {
                 val ask = chatAskById[item.id]
-                if (ask != null) NovaCards.askCard(this, ask) else View(this)
+                if (ask != null) styledCard("approval", NovaCards.askCard(this, ask)) else View(this)
             }
             NovaChatListModel.Kind.MANNER -> {
                 val ask = chatMannerById[item.id]
-                if (ask != null) NovaCards.mannerCard(this, ask) else View(this)
+                if (ask != null) styledCard("preference", NovaCards.mannerCard(this, ask)) else View(this)
             }
             NovaChatListModel.Kind.SIZE -> {
                 val size = chatSizeCard
@@ -7711,7 +7991,7 @@ class NovaMainActivity : Activity() {
                     val box = LinearLayout(this)
                     box.orientation = LinearLayout.VERTICAL
                     buildSizeCard(box, size.first, size.second)
-                    box
+                    styledCard("size", box)
                 } else View(this)
             }
             NovaChatListModel.Kind.DEVICEPROOF -> {
@@ -7721,7 +8001,7 @@ class NovaMainActivity : Activity() {
                 // .pending (Settings is read-and-export only).
                 val dp = NovaDeviceProofs.pending
                 if (dp != null && NovaChatListModel.stableIdFor(NovaChatListModel.Kind.DEVICEPROOF, dp.caseId) == item.id) {
-                    NovaCards.deviceProofCard(this, dp)
+                    styledCard("device-proof", NovaCards.deviceProofCard(this, dp))
                 } else View(this)
             }
             NovaChatListModel.Kind.WORKING -> buildWorkingLine()
@@ -7769,7 +8049,7 @@ class NovaMainActivity : Activity() {
                 // (updateLiveTailInPlace) instead of
                 // re-rendering the thread.
                 streamingTailView = streamTv
-                val streamSpanned = NovaMark.apply(NovaChat.streamingText)
+                val streamSpanned = NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))
                 streamTv.text = streamSpanned
                 if (streamSpanned.getSpans(0, streamSpanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
                     streamTv.setLinkTextColor(NovaTheme.linkInk())
@@ -7954,7 +8234,8 @@ class NovaMainActivity : Activity() {
             thinkingVersion = thinkingVersion,
             streamVersion = streamVersion,
             diffsVersion = diffsVersion,
-            stepsVersion = stepsVersion
+            stepsVersion = stepsVersion,
+            showDiffs = NovaCodeDisplayPolicy.latestUserAskedForDiff(NovaChat.messages())
         )
     }
 
@@ -8253,6 +8534,7 @@ class NovaMainActivity : Activity() {
     private fun codeBlockView(seg: NovaMark.Seg, host: JSONObject): View {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
+        box.contentDescription = "Code bubble, ${seg.lang ?: "plain text"}"
         box.background = NovaUi.flatPanel(this, 12)
         box.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 7), NovaUi.dp(this, 8), NovaUi.dp(this, 7))
         val head = NovaUi.text(this, seg.lang ?: "code", 11.5f, theme.muted)
@@ -8320,6 +8602,7 @@ class NovaMainActivity : Activity() {
     private fun diffBlockView(stream: NovaLiveDiff.Stream, lines: List<NovaLiveDiff.Line>): View {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
+        box.contentDescription = "Code diff bubble, ${stream.path.substringAfterLast('/')}"
         box.background = NovaUi.flatPanel(this, 12)
         box.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 7), NovaUi.dp(this, 8), NovaUi.dp(this, 7))
         val head = NovaUi.text(this, stream.path.substringAfterLast('/'), 11.5f, theme.muted)
@@ -8613,10 +8896,13 @@ class NovaMainActivity : Activity() {
      *  Failure (unreachable, non-image, oversize) = the
      *  picture slot simply does not stand — never a
      *  placeholder, never a broken-image glyph. */
-    fun warmThreadImageUrl(url: String) {
+    fun warmThreadImageUrl(url: String, onReady: (() -> Unit)? = null) {
         if (!url.startsWith("https://")) return
         val key = "url:" + url
-        if (threadImageCache.get(key) != null) return
+        if (threadImageCache.get(key) != null) {
+            onReady?.let { runOnUiThread(it) }
+            return
+        }
         if (!threadImageWarming.add(key)) return
         Thread {
             try {
@@ -8658,6 +8944,7 @@ class NovaMainActivity : Activity() {
                                 if (bmp != null) {
                                     threadImageCache.put(key, bmp)
                                     if (screen == "chat") scheduleChatRender()
+                                    onReady?.let { runOnUiThread(it) }
                                 }
                             }
                         }
@@ -8873,6 +9160,8 @@ class NovaMainActivity : Activity() {
         }
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
+        // Keep uploaded pictures and their labels centered in the chat column.
+        box.gravity = Gravity.CENTER_HORIZONTAL
         val iv = android.widget.ImageView(this)
         iv.setImageBitmap(bmp)
         iv.adjustViewBounds = true
@@ -9269,47 +9558,53 @@ class NovaMainActivity : Activity() {
                 // record as her internal record — it no longer
                 // RENDERS under the note; the chat holds his
                 // words and her answers, nothing else.
-                addOptionsRow(wrap, m)
+                if (!NovaCardRegistry.ownsDecisionRider(m)) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card rides a note
                 // message (NovaCalendarDoor.postCard) — the
                 // card renders under the note's words.
                 val noteCal = m.optJSONObject("calendarCard")
-                if (noteCal != null) wrap.addView(NovaCalendarCard.calendarCard(this, noteCal))
+                if (noteCal != null) wrap.addView(styledCard("calendar", NovaCalendarCard.calendarCard(this, noteCal)))
                 // vc87 piece 12: a job card rides a note message
                 // (NovaJobCardDoor via NovaChat.localRoute) — the
                 // card renders under the note's words.
                 val noteJob = m.optJSONObject("jobCard")
-                if (noteJob != null) wrap.addView(NovaJobCardView.jobCard(this, noteJob))
+                if (noteJob != null) wrap.addView(styledCard("job", NovaJobCardView.jobCard(this, noteJob)))
+                // vc235 (build 143) §LIVE-DISPLAY: the live
+                // phone display card rides a note the same way
+                // (NovaLiveDisplayCard.postCard) — the card is
+                // the display's control surface in the thread.
+                val noteLiveDisplay = m.optJSONObject(NovaLiveDisplayCard.RIDER_KEY)
+                if (noteLiveDisplay != null) wrap.addView(styledCard("livedisplay", NovaLiveDisplayCard.view(this, noteLiveDisplay)))
                 // vc88: the AgentMail connect card rides a note
                 // the same way (NovaAgentMailDoor.postCard — she
                 // drives setup in chat, owner 2026-11-18 13:35 EST).
                 val noteMail = m.optJSONObject("agentMailCard")
-                if (noteMail != null) wrap.addView(NovaAgentMailCard.cardView(this, noteMail))
+                if (noteMail != null) wrap.addView(styledCard("mail", NovaAgentMailCard.cardView(this, noteMail)))
                 // vc129: a book card rides a note the same
                 // way — a reference rider, rendered live
                 // from the store at view time (design §3.2).
                 val noteBook = m.optJSONObject("bookCard")
-                if (noteBook != null) wrap.addView(NovaBookCard.cardView(this, noteBook))
+                if (noteBook != null) wrap.addView(styledCard("book", NovaBookCard.cardView(this, noteBook)))
                 // vc129: a book FLOW card rides a note the
                 // same way (NovaBookFlow.postFlowCard and the
                 // door's batched suggestion card both post as
                 // notes carrying the bookFlowCard rider) —
                 // rendered live by the flow's own renderer.
                 val noteBookFlow = m.optJSONObject(NovaBookFlow.RIDER_KEY)
-                if (noteBookFlow != null) wrap.addView(NovaBookFlow.cardView(this, noteBookFlow))
+                if (noteBookFlow != null) wrap.addView(styledCard("book-flow", NovaBookFlow.cardView(this, noteBookFlow)))
                 // vc118-B (Track C0): the generic connector
                 // setup card rides a note the same way
                 // (NovaConnectorCard.postCard).
                 val noteConnector = m.optJSONObject("connectorCard")
-                if (noteConnector != null) wrap.addView(NovaConnectorCard.cardView(this, noteConnector))
+                if (noteConnector != null) wrap.addView(styledCard("connector", NovaConnectorCard.cardView(this, noteConnector)))
                 // Defect-fix lane (defect 1, 2026-11-22): the
                 // delivery riders ride NOTES (the settle seam
                 // posts them there) — the HTML preview card and
                 // the install card render under the note.
                 val noteHtml = m.optJSONObject("htmlCard")
-                if (noteHtml != null) wrap.addView(NovaHtmlCard.htmlCardView(this, m))
+                if (noteHtml != null) wrap.addView(styledCard("preview", NovaHtmlCard.htmlCardView(this, m)))
                 val noteInstall = m.optJSONObject("installCard")
-                if (noteInstall != null) wrap.addView(NovaCards.installCard(this, noteInstall, m.optJSONObject("deliver")))
+                if (noteInstall != null) wrap.addView(styledCard("install", NovaCards.installCard(this, noteInstall, m.optJSONObject("deliver"))))
                 // Build 33 leg C §EVERY-CARD: the unified card
                 // rider {kind, payload} — one call into the
                 // registry, which renders it or returns null.
@@ -9345,6 +9640,15 @@ class NovaMainActivity : Activity() {
                 val sisLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 sisLp.gravity = Gravity.START
                 wrap.addView(sisBody, sisLp)
+                // Sister messages pass through the same structured
+                // options parser as Nova's messages. Render each card
+                // once beneath the bubble; the render gate has already
+                // removed its markup from the displayed words.
+                addOptionsRow(wrap, m)
+                // HTML delivery/preview cards also belong to this
+                // assistant-message branch when a sister reply carries
+                // a page or diagram.
+                NovaHtmlCard.riderFor(m)?.let { wrap.addView(NovaHtmlCard.htmlCardView(this, m)) }
                 addStampRow(wrap, m, endAligned = false)
             }
             else -> {
@@ -9388,12 +9692,16 @@ class NovaMainActivity : Activity() {
                 // turns; the gate is what cleans OLD records).
                 val herFullText = NovaChat.displayTextFor(m.optString("text")).first
                 val isRevealMsg = NovaChat.isRevealTarget(m.optString("id"))
-                val herBlocks = if (isRevealMsg) emptyList() else NovaMark.codeBlocks(herFullText)
+                val sourceRequested = m.optBoolean("sourceRequested", false)
+                val diffsRequested = m.optBoolean("diffsRequested", false)
+                val allSourceBlocks = if (isRevealMsg) emptyList() else NovaCodeDisplayPolicy.sourceSegments(herFullText)
+                val herBlocks = if (sourceRequested) allSourceBlocks else emptyList()
                 val herHtmlRider = m.optJSONObject("htmlCard")
-                val herText = if (herBlocks.isNotEmpty()) {
-                    NovaMark.visibleTextExcluding(herFullText) { true }
-                } else {
-                    NovaChat.revealDisplayText(m.optString("id"), herFullText)
+                val herText = when {
+                    isRevealMsg -> NovaCodeDisplayPolicy.streamingText(
+                        NovaChat.revealDisplayText(m.optString("id"), herFullText)
+                    )
+                    else -> NovaCodeDisplayPolicy.visibleText(herFullText)
                 }
                 // Message colours (owner orders 2026-11-26
                 // 06:43–06:44 EST): her bubble wears HIS pick
@@ -9513,7 +9821,23 @@ class NovaMainActivity : Activity() {
                         railLp
                     )
                 }
-                if (herText.isNotBlank() || herBlocks.isEmpty()) {
+                // vc230 §ONE-LINE-SETTLE-CLEAR (owner's settled
+                // words, 2026-12-05 — build 138, device proof
+                // against 137): the vc224 settled form above is
+                // superseded at the RENDER seam — the call still
+                // passes the end of time, but railView's settled
+                // formation now stands NO step lines: at the
+                // finish every step line clears, her closing
+                // words and the files-changed pill are all that
+                // stand, and the record this call carries opens
+                // only behind the pill's tap
+                // (NovaStepsView.railStandingStepLines /
+                // RAIL_RECORD_KEY). The record itself — the
+                // persisted episodes on her message — is
+                // untouched, exactly as vc224 kept it.
+                if (herText.isNotBlank() ||
+                    (allSourceBlocks.isEmpty() && !NovaHtmlEngine.hasPage(herFullText))
+                ) {
                     // vc217 §FACE-PACKAGE (items 1 + 4): the
                     // width cap rides in both forms; bubbles
                     // OFF takes the background and the padding
@@ -9544,13 +9868,21 @@ class NovaMainActivity : Activity() {
                 val showCard = if (isRevealMsg) herHtmlRider else NovaHtmlCard.riderFor(m)
                 if (!isRevealMsg) {
                     for (seg in herBlocks) {
-                        if (showCard != null && NovaDeliver.isHtmlBlock(seg)) continue
+                        if (showCard != null && NovaDeliver.isHtmlBlock(seg) && !sourceRequested) continue
                         wrap.addView(codeBlockView(seg, m))
                     }
                 }
-                if (showCard != null) wrap.addView(NovaHtmlCard.htmlCardView(this, m))
+                if (showCard != null) wrap.addView(styledCard("preview", NovaHtmlCard.htmlCardView(this, m)))
+                if (diffsRequested) {
+                    val savedDiffs = m.optJSONArray("liveDiffs")
+                    if (savedDiffs != null) for (i in 0 until savedDiffs.length()) {
+                        val record = savedDiffs.optJSONObject(i) ?: continue
+                        val diff = NovaLiveDiff.fromJson(record)
+                        wrap.addView(diffBlockView(diff, diff.lines))
+                    }
+                }
                 val herInstall = m.optJSONObject("installCard")
-                if (herInstall != null) wrap.addView(NovaCards.installCard(this, herInstall, m.optJSONObject("deliver")))
+                if (herInstall != null) wrap.addView(styledCard("install", NovaCards.installCard(this, herInstall, m.optJSONObject("deliver"))))
                 // vc73 Amendment 9: the finished turn's work
                 // strip and the thinking-only fold that stood
                 // here — both were doors into the work panel
@@ -9623,36 +9955,36 @@ class NovaMainActivity : Activity() {
                         }
                     }
                 }
-                addOptionsRow(wrap, m)
+                if (!NovaCardRegistry.ownsDecisionRider(m)) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card can also ride
                 // one of her own messages (the nova_calendar
                 // tool's "show" action) — same rider, same
                 // renderer.
                 val herCal = m.optJSONObject("calendarCard")
-                if (herCal != null) wrap.addView(NovaCalendarCard.calendarCard(this, herCal))
+                if (herCal != null) wrap.addView(styledCard("calendar", NovaCalendarCard.calendarCard(this, herCal)))
                 // vc87 piece 12: a job card can also ride one of
                 // her own messages — same rider, same renderer.
                 val herJob = m.optJSONObject("jobCard")
-                if (herJob != null) wrap.addView(NovaJobCardView.jobCard(this, herJob))
+                if (herJob != null) wrap.addView(styledCard("job", NovaJobCardView.jobCard(this, herJob)))
                 // vc88: the AgentMail connect card can also ride
                 // one of her own messages — same rider, same renderer.
                 val herMail = m.optJSONObject("agentMailCard")
-                if (herMail != null) wrap.addView(NovaAgentMailCard.cardView(this, herMail))
+                if (herMail != null) wrap.addView(styledCard("mail", NovaAgentMailCard.cardView(this, herMail)))
                 // vc129: a book card can also ride one of
                 // her own messages — same rider, same
                 // renderer.
                 val herBook = m.optJSONObject("bookCard")
-                if (herBook != null) wrap.addView(NovaBookCard.cardView(this, herBook))
+                if (herBook != null) wrap.addView(styledCard("book", NovaBookCard.cardView(this, herBook)))
                 // vc118-B (Track C0): the generic connector
                 // setup card can also ride one of her own
                 // messages — same rider, same renderer.
                 val herConnector = m.optJSONObject("connectorCard")
-                if (herConnector != null) wrap.addView(NovaConnectorCard.cardView(this, herConnector))
+                if (herConnector != null) wrap.addView(styledCard("connector", NovaConnectorCard.cardView(this, herConnector)))
                 // vc216 §STEPS-INFORMATION (§2.4): the links
                 // card rides under her words — the turn's
                 // found pages/repos as picture+link rows.
                 val herLinks = m.optJSONObject("linksCard")
-                if (herLinks != null) wrap.addView(NovaCards.linksCard(this, herLinks))
+                if (herLinks != null) wrap.addView(styledCard("research", NovaCards.linksCard(this, herLinks)))
                 // Build 33 leg C §EVERY-CARD: the unified card
                 // rider {kind, payload} — one call into the
                 // registry, which renders it or returns null.
@@ -9661,6 +9993,11 @@ class NovaMainActivity : Activity() {
                     val cv = NovaCardRegistry.render(this, herUni.optString("kind", ""), herUni.optJSONObject("payload") ?: JSONObject(), m)
                     if (cv != null) wrap.addView(cv)
                 }
+                // vc235 (build 143) §LIVE-DISPLAY: the live
+                // phone display card under her words too — same
+                // rider, same renderer as the note seat above.
+                val herLiveDisplay = m.optJSONObject(NovaLiveDisplayCard.RIDER_KEY)
+                if (herLiveDisplay != null) wrap.addView(styledCard("livedisplay", NovaLiveDisplayCard.view(this, herLiveDisplay)))
                 if (NovaChat.showsMessageActions(kind)) addMessageActionsRow(wrap, m)
             }
         }
@@ -9968,12 +10305,26 @@ class NovaMainActivity : Activity() {
      *  chat reads NovaBrains.barLabels exactly as
      *  shipped. Read fresh at every label site, so a pick
      *  change and a chat switch both land at once. */
-    private fun seatBarLabels(): Pair<String, String> =
+    private fun seatBarLabels(): Pair<String, String> {
         if (NovaChat.chatProviderOpenCode(NovaChat.activeChat().optString("id"))) {
-            "Nova · OpenCode (provider)" to "OpenCode"
-        } else {
-            NovaBrains.barLabels(this)
+            return "Nova · OpenCode (provider)" to "OpenCode"
         }
+        val labels = NovaBrains.barLabels(this)
+        // vc238 §PICKER-LEVELS (owner's order, 2026-12-07):
+        // the named model's stored level rides the seat line
+        // ("Ember · Medium") — the entry resolved by the same
+        // candidate walk the standing size card uses (the
+        // serving pick, then the main head). The suffix is ""
+        // when the model carries no sizes or none stands
+        // stored, so the line reads the model name alone,
+        // exactly as before; the provider line above carries
+        // no level. Chat-bar picker only — the Settings
+        // picker is untouched, and no bubble or card is added.
+        val entry = listOf(NovaBrains.servingModel, NovaBrains.pickSlot(NovaBrains.Pick.MAIN, 0))
+            .firstNotNullOfOrNull { NovaSettingsPicker.slotEntry(this, it) }
+        val level = NovaBrains.seatLevelSuffix(entry)
+        return if (level.isEmpty()) labels else (labels.first + level) to (labels.second + level)
+    }
 
     /** vc215 §STEPS-VSCODE: the seat line's dropdown — her
      *  router chain (NovaBrains.pickChain of Pick.MAIN, in
@@ -10028,6 +10379,59 @@ class NovaMainActivity : Activity() {
                 drop.visibility = View.GONE
             }
             drop.addView(rowTv)
+            // vc238 §PICKER-LEVELS: under the ON model's row
+            // only, its Low / Medium / High strip — PLAIN TEXT
+            // levels, no chips, no pills, no bubble background
+            // around any level (owner's word, 2026-12-07
+            // 05:28 EST); the picked level is marked by colour
+            // alone. The strip reads and writes the same stored
+            // size the standing size card does (NovaBrains
+            // .setModelSize / modelSize). A tap stores the pick
+            // for THIS model, re-marks the strip, and re-labels
+            // the seat line; the drop stays open. An entry with
+            // no sizes gets no strip — levels are never
+            // invented — and no bubble or card is added anywhere
+            // for this.
+            if (head) {
+                val headEntry = NovaSettingsPicker.slotEntry(this, id)
+                val sizes = NovaBrains.sizeStripSizes(headEntry)
+                if (headEntry != null && sizes.isNotEmpty()) {
+                    val strip = LinearLayout(this)
+                    strip.orientation = LinearLayout.HORIZONTAL
+                    strip.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 2), NovaUi.dp(this, 8), NovaUi.dp(this, 8))
+                    val chips = ArrayList<TextView>()
+                    fun markStrip() {
+                        val cur = NovaBrains.modelSize(headEntry.id)
+                        for ((ci, chip) in chips.withIndex()) {
+                            chip.setTextColor(
+                                if (sizes[ci] == cur) NovaTheme.logoLabel() else NovaTheme.muted()
+                            )
+                        }
+                    }
+                    for (size in sizes) {
+                        val chip = NovaUi.text(this, NovaBrains.modelSizeName(size), 14f, NovaTheme.muted(), bold = true)
+                        val lp = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+                        lp.rightMargin = NovaUi.dp(this, 16)
+                        chip.layoutParams = lp
+                        chip.setOnClickListener {
+                            NovaBrains.setModelSize(headEntry.id, size)
+                            markStrip()
+                            if (::modelBtn.isInitialized) {
+                                val labels = seatBarLabels()
+                                modelBtn.text = labels.second
+                                modelBtn.contentDescription = labels.first
+                            }
+                        }
+                        chips.add(chip)
+                        strip.addView(chip)
+                    }
+                    markStrip()
+                    drop.addView(strip)
+                }
+            }
         }
         drop.visibility = View.VISIBLE
         // vc222: the provider row's liveness half — probed
@@ -11234,6 +11638,80 @@ class NovaMainActivity : Activity() {
     @Volatile private var pendingCameraUri: Uri? = null
     @Volatile private var pendingCameraName: String = ""
 
+    /**
+     * vc235 (build 143) §LIVE-DISPLAY: the consent door.
+     * Called ONLY from the live display card's Start
+     * sharing tap (the owner's visible action — the
+     * machine's ownerStart is the one road in, and it
+     * refuses while a session stands). Android's own
+     * MediaProjection consent dialog is what opens; the
+     * grant starts the foreground service in
+     * onActivityResult, a denial lands on the machine as
+     * the exact DENIED state. No other caller may fire
+     * this: capture never begins from a background road.
+     */
+    fun startLiveDisplayConsent() {
+        if (!NovaLiveDisplay.ownerStart()) return
+        val mpm = try {
+            getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as? android.media.projection.MediaProjectionManager
+        } catch (e: Exception) {
+            null
+        }
+        if (mpm == null) {
+            NovaLiveDisplay.consentUnavailable("this phone has no screen-capture service")
+            return
+        }
+        try {
+            startActivityForResult(mpm.createScreenCaptureIntent(), LIVE_DISPLAY_CONSENT_REQUEST)
+        } catch (e: Exception) {
+            NovaLiveDisplay.consentUnavailable("Android could not open the sharing prompt: ${e.message}")
+        }
+    }
+
+    /** vc235 §LIVE-DISPLAY: deliver a consented screen
+     *  capture (NovaLiveCapture's screen kind, admitted
+     *  only while the display session captures): the
+     *  session's current real frame, saved to his
+     *  pictures by the camera road's own MediaStore
+     *  shape. No frame standing → the note says so —
+     *  a capture is never faked from a stale still. */
+    private fun deliverLiveDisplayCapture() {
+        val frame = NovaLiveDisplayFrames.latest()
+        if (frame == null) {
+            NovaChat.surfaceNote("The screen capture couldn't run — the live display isn't showing a frame right now.")
+            return
+        }
+        val name = "Nova-screen-" + System.currentTimeMillis() + ".jpg"
+        var uri: Uri? = null
+        try {
+            val cv = ContentValues()
+            cv.put(MediaStore.Images.Media.DISPLAY_NAME, name)
+            cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            if (Build.VERSION.SDK_INT >= 29) {
+                cv.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Nova")
+                cv.put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv)
+            if (uri != null) {
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    frame.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, out)
+                }
+                if (Build.VERSION.SDK_INT >= 29) {
+                    val done = ContentValues()
+                    done.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    contentResolver.update(uri, done, null, null)
+                }
+            }
+        } catch (e: Exception) {
+            uri = null
+        }
+        if (uri != null) {
+            NovaChat.surfaceNote("Captured the screen from the live display — saved to your pictures as $name.")
+        } else {
+            NovaChat.surfaceNote("The screen capture couldn't be saved on this phone.")
+        }
+    }
+
     private fun startCameraCapture() {
         val name = "Nova-" + System.currentTimeMillis() + ".jpg"
         var uri: Uri? = null
@@ -11265,7 +11743,10 @@ class NovaMainActivity : Activity() {
                 )
             )
             intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
-            intent.clipData = android.content.ClipData.newUri(contentResolver, "Nova camera photo", uri)
+            // Several camera apps honor the URI grant only when
+            // it is also present in ClipData. Without this, they
+            // return RESULT_OK but leave the output empty.
+            intent.clipData = android.content.ClipData.newRawUri("Nova photo", uri)
             intent.addFlags(
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
@@ -11339,8 +11820,19 @@ class NovaMainActivity : Activity() {
                 } catch (e: Exception) {
                 }
             }
-            loadAttachments(listOf(uri))
-            return
+            // Some camera apps return RESULT_OK without writing
+            // their EXTRA_OUTPUT URI. Treat that as a failed full
+            // capture and use the returned thumbnail when present;
+            // otherwise loadAttachments stages an empty image and
+            // the composer has no thumbnail to show.
+            if (cameraUriContainsImage(uri)) {
+                loadAttachments(listOf(uri))
+                return
+            }
+            try {
+                contentResolver.delete(uri, null, null)
+            } catch (e: Exception) {
+            }
         }
         // Thumbnail fallback (no MediaStore door on this phone):
         // the camera's returned bitmap, JPEG-encoded and received
@@ -11380,6 +11872,18 @@ class NovaMainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    /** True only when the camera's output URI contains decodable image data. */
+    private fun cameraUriContainsImage(uri: Uri): Boolean = try {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val opened = contentResolver.openInputStream(uri)?.use { stream ->
+            android.graphics.BitmapFactory.decodeStream(stream, null, bounds)
+            bounds.outWidth > 0 && bounds.outHeight > 0
+        } ?: false
+        opened
+    } catch (e: Exception) {
+        false
     }
 
     /** Attach-fix lane (2026-11-26): the un-attach door — the
@@ -11535,6 +12039,34 @@ class NovaMainActivity : Activity() {
         // requests VPN consent any more.
         if (requestCode == CAMERA_REQUEST) {
             handleCameraResult(resultCode, data)
+        }
+        // vc235 (build 143) §LIVE-DISPLAY: Android's
+        // MediaProjection consent result. A grant starts
+        // the projection foreground service with the
+        // grant's own data (the service registers the
+        // revoke callback and creates the display); the
+        // machine accepts the grant only from its
+        // AWAITING_CONSENT state, so a stray result can
+        // never start a capture nobody asked for. A
+        // denial lands as the exact DENIED state on the
+        // card — nothing retries, nothing hides it.
+        if (requestCode == LIVE_DISPLAY_CONSENT_REQUEST) {
+            if (resultCode == RESULT_OK && data != null) {
+                if (NovaLiveDisplay.consentGranted()) {
+                    try {
+                        val svcIntent = NovaLiveDisplayService.startIntent(this, resultCode, data)
+                        if (Build.VERSION.SDK_INT >= 26) {
+                            startForegroundService(svcIntent)
+                        } else {
+                            startService(svcIntent)
+                        }
+                    } catch (e: Exception) {
+                        NovaLiveDisplay.onServiceFailed("the sharing service could not start: ${e.message}")
+                    }
+                }
+            } else {
+                NovaLiveDisplay.consentDenied()
+            }
         }
         // vc102 Scope A: the link pairing's photo-pick result
         // (the scan-from-photo door) lands in NovaLinkScan.
@@ -11997,7 +12529,7 @@ object NovaFaceLogic {
      *  pushed the abandoned sub-page back onto it). */
     fun isRootScreen(screen: String): Boolean =
         screen == "chat" || screen == "ideas" || screen == "goals" ||
-            screen == "feeds" || screen == "book"
+            screen == "feeds" || screen == "book" || screen == "video"
 
     /** A ROOT LANDING is a root screen shown at its home.
      *  No surviving root takes a navigating arg (the Library,

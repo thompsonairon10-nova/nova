@@ -246,8 +246,8 @@ object NovaSentinel {
 
     /** Run the ward's standing restart and judge by the
      *  re-read. True only when the road reads back up. */
-    private fun attemptHeal(ctx: Context, ward: String): Boolean =
-        when (ward) {
+    private fun attemptHeal(ctx: Context, ward: String): Boolean {
+        return when (ward) {
             NovaSentinelCore.WARD_LINUX -> {
                 try {
                     Thread.sleep(1_500)
@@ -259,6 +259,7 @@ object NovaSentinel {
             }
             else -> false
         }
+    }
 
     // ---------------- the persisted budget state ----------------
 

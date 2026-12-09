@@ -71,6 +71,8 @@ object NovaHtmlEngine {
      *  grows to the page's own height between these. */
     const val MIN_WINDOW_DP = 120
     const val MAX_WINDOW_DP = 520
+    /** Bound page-controlled JSON persisted through the WebView bridge. */
+    const val MAX_STATE_CHARS = 16_384
 
     /**
      * The extraction seam. A page is:
@@ -78,9 +80,9 @@ object NovaHtmlEngine {
      *    block (lang html/htm, or an untagged fence opening
      *    with a doctype/html tag) — ANY number of blocks may
      *    ride the reply; the first page is the shown one; or
-     *  - the whole reply, when the reply itself is one raw
-     *    HTML document (trimmed text opening with a doctype
-     *    or <html and closing with </html>).
+     *  - an unfenced raw HTML document opening with a doctype
+     *    or <html and closing with </html>, with a short prose
+     *    lead-in/outro allowed.
      * Anything else is not a page and derives no card.
      * Pure.
      */
@@ -88,14 +90,8 @@ object NovaHtmlEngine {
         if (text.isBlank()) return null
         val blocks = NovaMark.codeBlocks(text).filter { NovaDeliver.isHtmlBlock(it) }
         if (blocks.isNotEmpty()) return Page(blocks[0].text)
-        val trimmed = text.trim()
-        val lower = trimmed.lowercase()
-        if ((lower.startsWith("<!doctype") || lower.startsWith("<html")) &&
-            lower.contains("</html>")
-        ) {
-            return Page(trimmed)
-        }
-        return null
+        val range = rawDocumentRange(text) ?: rawFragmentRange(text) ?: return null
+        return Page(text.substring(range.first, range.last + 1).trim())
     }
 
     /** True when [text] carries a page the engine renders. */
@@ -107,8 +103,70 @@ object NovaHtmlEngine {
      * their standing treatment). The raw HTML never stands
      * on the chat face. Pure.
      */
-    fun visibleText(text: String): String =
-        NovaMark.visibleTextExcluding(text) { NovaDeliver.isHtmlBlock(it) }
+    fun visibleText(text: String): String {
+        val fenced = NovaMark.visibleTextExcluding(text) { NovaDeliver.isHtmlBlock(it) }
+        if (fenced != text) return fenced
+        // A whole-document page is also a preview, even when
+        // the model omitted Markdown fences. Keep its source
+        // out of the settled chat bubble; NovaHtmlCard renders
+        // the extracted page below it.
+        val rawDocument = rawDocumentRange(text)
+        if (rawDocument != null) {
+            val before = text.substring(0, rawDocument.first).trimEnd()
+            val after = text.substring(rawDocument.last + 1).trimStart()
+            return listOf(before, after).filter { it.isNotEmpty() }.joinToString("\n\n")
+        }
+        val fragment = rawFragmentRange(text) ?: return text
+        return text.substring(0, fragment.first).trimEnd()
+    }
+
+    /** The live chat text while a page is still arriving.
+     *  HTML source is replaced with a short status so an
+     *  unfenced document cannot spill into the conversation
+     *  before the settled message's preview card is built. */
+    fun streamingDisplayText(text: String): String {
+        if (text.isBlank()) return text
+        val blocks = NovaMark.codeBlocks(text).filter { NovaDeliver.isHtmlBlock(it) }
+        if (blocks.isNotEmpty()) {
+            val prefix = NovaMark.visibleTextExcluding(text) { NovaDeliver.isHtmlBlock(it) }.trim()
+            return if (prefix.isEmpty()) "Building your preview…" else "$prefix\n\nBuilding your preview…"
+        }
+        val marker = RAW_HTML_OPEN.find(text)
+        val partial = pendingHtmlTagStart(text)
+        val start = listOfNotNull(marker?.range?.first, partial).minOrNull() ?: return text
+        val lead = text.substring(0, start).trim()
+        return if (lead.isEmpty()) "Building your preview…" else "$lead\n\nBuilding your preview…"
+    }
+
+    private val RAW_HTML_OPEN = Regex(
+        "(?i)<!doctype\\s+html\\b|<(?:html|head|body|div|main|section|article|nav|header|footer|button|form|label|input|span|svg|style|script|table|ul|ol|li|p|h[1-6])\\b"
+    )
+    private val HTML_TAG = Regex("(?is)</?[a-z][a-z0-9:-]*(?:\\s[^<>]*?)?/?>")
+
+    private fun pendingHtmlTagStart(text: String): Int? {
+        val start = text.lastIndexOf('<')
+        if (start < 0) return null
+        val partial = text.substring(start + 1)
+        if (partial.isEmpty() || partial.length > 12) return null
+        val tags = listOf("doctype", "html", "head", "body", "div", "main", "section", "article", "nav", "header", "footer", "button", "form", "label", "input", "span", "svg", "style", "script", "table", "ul", "ol", "li", "p")
+        return if (tags.any { it.startsWith(partial, ignoreCase = true) }) start else null
+    }
+
+    /** Whole HTML documents preserve a short lead and outro for the chat bubble. */
+    private fun rawDocumentRange(text: String): IntRange? {
+        val start = Regex("(?i)<!doctype\\s+html\\b|<html\\b").find(text)?.range?.first ?: return null
+        val closeStart = text.indexOf("</html>", start, ignoreCase = true)
+        if (closeStart < 0) return null
+        return start until (closeStart + "</html>".length)
+    }
+
+    /** Raw HTML fragments are preview content too; a multi-tag check avoids hiding
+     *  a lone inline tag mentioned in ordinary prose. */
+    private fun rawFragmentRange(text: String): IntRange? {
+        val start = RAW_HTML_OPEN.find(text)?.range?.first ?: return null
+        if (HTML_TAG.findAll(text.substring(start)).take(2).count() < 2) return null
+        return start until text.length
+    }
 
     /** The one plain line a failed page degrades to. */
     fun fallbackLine(): String =
@@ -158,21 +216,25 @@ object NovaHtmlEngine {
         shim.append("});})();")
         shim.append("</script>")
         val style = "<style data-" + SHIM_MARKER + "-style=\"1\">:root{color-scheme:" + scheme + ";}</style>"
+        // Cards contain model- or user-authored HTML. Keep the interactive
+        // inline page working while preventing it from making network calls,
+        // submitting forms, embedding frames, or changing its base URL.
+        val policy = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'\">"
 
         val lower = rawHtml.lowercase()
         return if (lower.contains("<html")) {
             val headEnd = findTagEnd(rawHtml, "<head")
             val htmlEnd = findTagEnd(rawHtml, "<html")
             when {
-                headEnd >= 0 -> rawHtml.substring(0, headEnd) + style + shim + rawHtml.substring(headEnd)
-                htmlEnd >= 0 -> rawHtml.substring(0, htmlEnd) + "<head>" + style + shim + "</head>" + rawHtml.substring(htmlEnd)
-                else -> style + shim + rawHtml
+                headEnd >= 0 -> rawHtml.substring(0, headEnd) + policy + style + shim + rawHtml.substring(headEnd)
+                htmlEnd >= 0 -> rawHtml.substring(0, htmlEnd) + "<head>" + policy + style + shim + "</head>" + rawHtml.substring(htmlEnd)
+                else -> policy + style + shim + rawHtml
             }
         } else {
             val ink = if (dark) "#E8E8E8" else "#1B1B1B"
             "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
-                style +
+                policy + style +
                 "<style>html,body{margin:0;padding:0;background:transparent;color:" + ink +
                 ";font-family:sans-serif;}</style>" +
                 shim +
@@ -194,7 +256,7 @@ object NovaHtmlEngine {
      *  non-object seeds an empty state. Pure. */
     private fun sanitizeSeed(stateJson: String): String {
         val t = stateJson.trim()
-        if (t.isEmpty()) return "{}"
+        if (t.isEmpty() || t.length > MAX_STATE_CHARS) return "{}"
         return try {
             JSONObject(t)
             t.replace("<", "\\u003c")
@@ -268,6 +330,7 @@ object NovaPageState {
      *  anything else is refused silently — a page's bug
      *  never becomes her store's problem). */
     fun save(key: String, json: String) {
+        if (key.isBlank() || key.length > 256 || json.length > NovaHtmlEngine.MAX_STATE_CHARS) return
         try {
             JSONObject(json)
         } catch (e: Exception) {

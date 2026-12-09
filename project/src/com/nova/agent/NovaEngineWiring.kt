@@ -12,11 +12,10 @@ import org.json.JSONObject
  * first work call, the wiring asks the PLANNING engine
  * (NovaEngineBrains.planFor, over her router) for a plan of the
  * turn's goal: every step carrying its acceptance check, or the
- * plan is REFUSED by the engine and the turn says so in its own
- * step record — a turn that cannot be planned with checks works
- * WITHOUT an engine-held plan and names that, never dresses a
- * plan up. A held plan is admitted to the registry ledger as a
- * PLANNING job and stands as a step record in the turn. At the
+ * plan is REFUSED by the engine and the reason is journalled —
+ * it is not shown as a work step because no plan is being used.
+ * A held plan is admitted to the registry ledger as a PLANNING
+ * job and stands as a step record in the turn. At the
  * turn's settle, the REASONING engine (reasonAbout) judges the
  * work against the plan's checks from the turn's own record —
  * claims each carrying a check, schema-verified, or a named
@@ -28,11 +27,9 @@ import org.json.JSONObject
  * and record; they never drive.
  *
  * F1 — THE CHAT TOOL DOOR. The `engines` tool addresses the
- * registry from chat: list the 18 engines, reserve a registry
- * seat, run an allowlisted task, stop a job (or all), read the ledger.
- * The door works the registry + ledger exactly as they stand;
- * a started job is a ledger record holding the engine's seat —
- * the reply names that plainly, never a fake run.
+ * registry from chat: list the 18 engines, run an allowlisted
+ * task, stop a real task job (or all), read the ledger. The
+ * legacy `start` action refuses without creating a fake record.
  *
  * STOP: a stopped turn settles its plan job STOPPED and makes
  * NO verdict call. The wiring never breaks a round: every shell
@@ -112,7 +109,29 @@ object NovaEngineWiring {
         } catch (e: Exception) {
             NovaEngines.EngineLedger()
         }
+        // Older builds let the chat door mark a registry-only
+        // admission RUNNING with this exact note, without ever
+        // invoking the named engine. Close those stale records
+        // so the corrected ledger does not keep claiming live work.
+        var migrated = false
+        val nowMs = System.currentTimeMillis()
+        for (id in NovaEngines.EngineId.values()) {
+            for (job in loaded.jobsFor(id)) {
+                if (job.note == "started from chat" &&
+                    (job.state == NovaEngines.JobState.QUEUED || job.state == NovaEngines.JobState.RUNNING)
+                ) {
+                    loaded.transition(
+                        job.jobId,
+                        NovaEngines.JobState.STOPPED,
+                        nowMs,
+                        "closed during registry fix: the old start action recorded a job but did not run the engine"
+                    )
+                    migrated = true
+                }
+            }
+        }
         ledgerCache = loaded
+        if (migrated) saveLedger()
         return loaded
     }
 
@@ -127,7 +146,8 @@ object NovaEngineWiring {
     // ---------- F2 cores: the plan gate ----------
 
     /** What the plan gate settled for one turn. [lines] are
-     *  the record lines the shell journals + shows. */
+     *  journalled in every outcome; only Held lines are shown
+     *  in the chat's work steps. */
     sealed class PlanGate {
         data class Held(
             val run: NovaEngineBrains.PlanRun,
@@ -377,7 +397,7 @@ object NovaEngineWiring {
     }
 
     /** The `engines` tool's registry logic, pure over the ledger:
-     *  list / start / stop / ledger. Task execution is bound at
+     *  list / legacy start refusal / stop / ledger. Task execution is bound at
      *  NovaChat because it needs the live router and tool doors. */
     fun toolCore(action: String, engineName: String, jobId: String, ledger: NovaEngines.EngineLedger, nowMs: Long): String {
         return when (action.trim().lowercase()) {
@@ -387,20 +407,15 @@ object NovaEngineWiring {
                     val jobs = ledger.jobsFor(d.id)
                     val live = jobs.count { it.state == NovaEngines.JobState.RUNNING || it.state == NovaEngines.JobState.QUEUED }
                     sb.append("• ").append(d.id.name.lowercase()).append(" — ").append(d.title)
-                        .append(" (").append(d.backing).append(")")
+                        .append(" (").append(d.backing).append("; route: ").append(d.route).append(")")
                     if (live > 0) sb.append(" — ").append(live).append(" job(s) live")
                     sb.append('\n')
                 }
-                sb.append("Run a task with action=run, engine=<name>, operation=<supported operation>, task=<goal or problem>, and optional arguments=<JSON object>; start only records a seat. Stop with action=stop and job=<id> (or engine=<name>, or job=all).")
+                sb.append("Run a task with action=run, engine=<name>, operation=<supported operation>, task=<goal or problem>, and optional arguments=<JSON object>. Stop with action=stop and job=<id> (or engine=<name>, or job=all).")
                 sb.toString().trim()
             }
             "start" -> {
-                val engine = engineByName(engineName)
-                    ?: return "No engine named \"$engineName\" stands in the registry — action=list names all 18."
-                val job = ledger.admit(engine, nowMs)
-                    ?: return "The ${engine.name.lowercase()} engine is at its job cap (${NovaEngines.budgetFor(engine).maxConcurrent}) — its standing jobs finish or stop first."
-                ledger.transition(job.jobId, NovaEngines.JobState.RUNNING, nowMs, "started from chat")
-                "Started a registry job for the ${engine.name.lowercase()} engine: ${job.jobId}. It is a ledger record holding the engine's seat — the engine's machinery runs when her loop addresses it; stop it with action=stop, job=${job.jobId}."
+                "No engine job was started or recorded: starting needs a task to execute. Use action=run with engine=<name>, operation=<name>, and task=<goal> so the engine's real route runs."
             }
             "stop" -> {
                 if (jobId.trim().equals("all", ignoreCase = true)) {
@@ -438,15 +453,112 @@ object NovaEngineWiring {
                 }
                 sb.toString().trim()
             }
-            else -> "The engines door takes action=list, action=start (ledger only), action=run (engine=<name>, operation=<name>, task=<text>, optional arguments=<JSON object>), action=stop (job=<id>, engine=<name>, or job=all), or action=ledger."
+            else -> "The engines door takes action=list, action=run (engine=<name>, operation=<name>, task=<text>, optional arguments=<JSON object>), action=stop (job=<id>, engine=<name>, or job=all), or action=ledger. Legacy action=start is refused and creates no record."
         }
+    }
+
+    /** Run the real creative design core over Nova's router and
+     *  record its actual lifecycle. This produces a validated
+     *  bot definition only; it does not deploy or activate it. */
+    fun runCreativeDesign(
+        brief: String,
+        stopRequested: () -> Boolean = { false },
+        storeDir: java.io.File? = null,
+        fileAsBot: Boolean = false
+    ): String {
+        val cleanBrief = brief.trim()
+        if (cleanBrief.isEmpty()) return "Creative engine refused: give it a brief to design from."
+        if (!NovaBrains.routerCanRun()) return "Creative engine unavailable: Nova's model router is not ready."
+        val engineLedger = ledger()
+        val job = engineLedger.admit(NovaEngines.EngineId.CREATIVE, System.currentTimeMillis())
+            ?: return "Creative engine is at its job cap; no design was started."
+        engineLedger.transition(job.jobId, NovaEngines.JobState.RUNNING, System.currentTimeMillis(), "design request")
+        saveLedger()
+        val port = routerPort(stopRequested)
+        val result = try {
+            if (stopRequested()) NovaEngineBrains.DesignOutcome.Failed("stopped before design")
+            else NovaEngineBrains.designBot(cleanBrief, port)
+        } catch (e: Exception) {
+            NovaEngineBrains.DesignOutcome.Failed(e.message ?: "design failed")
+        }
+        val finishedAt = System.currentTimeMillis()
+        if (engineLedger.job(job.jobId)?.state == NovaEngines.JobState.STOPPED) {
+            saveLedger()
+            return "Creative engine stopped; its result was not returned as a completed design."
+        }
+        val response = when (result) {
+            is NovaEngineBrains.DesignOutcome.Designed -> {
+                if (stopRequested()) {
+                    engineLedger.transition(job.jobId, NovaEngines.JobState.STOPPED, finishedAt, "stopped before the design was returned")
+                    "Creative engine stopped before returning its design."
+                } else if (fileAsBot) {
+                    val root = storeDir
+                    if (root == null) {
+                        engineLedger.transition(job.jobId, NovaEngines.JobState.BLOCKED, finishedAt, "no local bot store was available")
+                        "Bot creation failed: Nova's local bot store is unavailable; nothing was filed."
+                    } else {
+                        val design = result.design
+                        val problems = NovaBotRegistry.validateChatCreatedBot(design, design.script, design.trigger)
+                        if (problems.isNotEmpty()) {
+                            engineLedger.transition(job.jobId, NovaEngines.JobState.BLOCKED, finishedAt, problems.joinToString("; "))
+                            "Bot creation refused: ${problems.joinToString("; ")}. Nothing was filed."
+                        } else {
+                            val id = NovaBotRegistry.slugOf(design.name)
+                            if (id.isEmpty() || NovaBotRegistry.bot(root, id) != null) {
+                                engineLedger.transition(job.jobId, NovaEngines.JobState.BLOCKED, finishedAt, "bot id is empty or already exists")
+                                "Bot creation refused: its name has no usable id or a bot with that id already exists. Nothing was overwritten."
+                            } else {
+                                val saved = NovaBotRegistry.fileBot(root, design, design.script, design.trigger, finishedAt)
+                                if (saved == null) {
+                                    engineLedger.transition(job.jobId, NovaEngines.JobState.BLOCKED, finishedAt, "validated bot could not be filed")
+                                    "Bot creation failed while saving the validated design; no completed bot is claimed."
+                                } else {
+                                    engineLedger.transition(job.jobId, NovaEngines.JobState.DONE, finishedAt, "bot definition and script saved locally")
+                                    "Created and saved ${saved.name} (id ${saved.id}, version ${saved.version}, state DEFINED) in Nova's local bot registry. Its source is stored for review; it has not been run."
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    engineLedger.transition(job.jobId, NovaEngines.JobState.DONE, finishedAt, "validated design returned")
+                    NovaEngineBrains.botDefinitionJson(result.design).toString(2)
+                }
+            }
+            is NovaEngineBrains.DesignOutcome.Failed -> {
+                val target = if (stopRequested()) NovaEngines.JobState.STOPPED else NovaEngines.JobState.BLOCKED
+                engineLedger.transition(job.jobId, target, finishedAt, result.why)
+                "Creative engine refused the design: ${result.why}"
+            }
+        }
+        saveLedger()
+        return response
     }
 
     /** The tool shell: run the core over the shared ledger,
      *  persist, answer. */
-    fun toolEngines(args: JSONObject): String {
+    fun toolEngines(
+        args: JSONObject,
+        stopRequested: () -> Boolean = { false },
+        storeDir: java.io.File? = null
+    ): String {
+        val action = args.optString("action", "list").trim().lowercase()
+        if (action == "design" || action == "create_bot") {
+            return runCreativeDesign(args.optString("brief", ""), stopRequested, storeDir, fileAsBot = action == "create_bot")
+        }
+        if (action == "list_bots" || action == "show_bot") {
+            val root = storeDir ?: return "Bot registry unavailable: no local store was provided."
+            val bots = NovaBotRegistry.bots(root)
+            if (action == "list_bots") {
+                if (bots.isEmpty()) return "No custom bots are saved in Nova's local registry yet."
+                return bots.joinToString("\n") { "${it.id} — ${it.name} — ${it.state} — v${it.version}" }
+            }
+            val id = args.optString("bot_id", "").trim()
+            val bot = bots.firstOrNull { it.id == id }
+                ?: return "No saved bot with id \"$id\" was found. Use action=list_bots to read saved ids."
+            return "${bot.name} (id ${bot.id}) — ${bot.state}, version ${bot.version}\nPurpose: ${bot.definition.optString("purpose", "not recorded")}\nTrigger: ${bot.trigger}\nLanguage: ${bot.definition.optString("language", "not recorded")}\nSource is saved locally for review; no execution path is enabled."
+        }
         val out = toolCore(
-            args.optString("action", "list"),
+            action,
             args.optString("engine", ""),
             args.optString("job", ""),
             ledger(),
@@ -462,7 +574,16 @@ object NovaEngineWiring {
         var gate: PlanGate? = null
         val outcomes = ArrayList<WorkOutcome>()
         var planning = false
+        var planAttempted = false
     }
+
+    /** Informational reads can run immediately. Planning is
+     *  reserved for calls that change state or execute work. */
+    fun needsPlan(toolName: String): Boolean = toolName !in setOf(
+        "web_search", "web_fetch", "read_file", "list_files", "search_files",
+        "nova_tabs", "skill_shelf", "email_list", "email_read", "email_search",
+        "contacts", "device_calendar", "notifications", "sms", "download_file"
+    )
 
     private val turns = java.util.concurrent.ConcurrentHashMap<String, TurnWire>()
 
@@ -481,8 +602,9 @@ object NovaEngineWiring {
      *  into the round. */
     fun onWorkCall(ctx: NovaTurnContext, toolName: String) {
         val wire = turns.getOrPut(ctx.turnId) { TurnWire(ctx.userText) }
-        if (wire.gate == null && !wire.planning) {
+        if (wire.gate == null && !wire.planning && !wire.planAttempted && needsPlan(toolName)) {
             wire.planning = true
+            wire.planAttempted = true
             try {
                 if (!ctx.stopRequested && NovaBrains.routerCanRun()) {
                     val gate = planGate(ctx.userText, routerPort { ctx.stopRequested || ctx.stale() }, ledger(), System.currentTimeMillis())
@@ -493,16 +615,17 @@ object NovaEngineWiring {
                         is PlanGate.Refused -> gate.lines
                     }
                     for (line in lines) journal(line)
-                    val step = NovaSteps.emit(
-                        "tool", "plan",
-                        if (gate is PlanGate.Held) "Plan held by the planning engine" else "No engine-held plan for this turn",
-                        lines.firstOrNull()?.take(300) ?: "",
-                        tell = lines.drop(1).joinToString("\n").take(1200)
-                    )
-                    // §SHOW-USAGE: a held plan's step names the
-                    // engine + serving model from their records.
-                    if (gate is PlanGate.Held && gate.via.isNotEmpty()) step.via = gate.via
-                    step.done()
+                    if (gate is PlanGate.Held) {
+                        val step = NovaSteps.emit(
+                            "tool", "plan", "Plan held by the planning engine",
+                            lines.firstOrNull()?.take(300) ?: "",
+                            tell = lines.drop(1).joinToString("\n").take(1200)
+                        )
+                        // §SHOW-USAGE: a held plan's step names the
+                        // engine + serving model from their records.
+                        if (gate.via.isNotEmpty()) step.via = gate.via
+                        step.done()
+                    }
                 }
             } catch (e: Exception) { }
             wire.planning = false

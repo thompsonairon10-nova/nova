@@ -542,7 +542,10 @@ object NovaDeviceProofs {
     ): File {
         val dir = NovaArchive.deviceProofCaseDir(storeDir, versionCode, versionName, reportId)
         dir.mkdirs()
-        File(dir, "case-input.json").writeText(caseInput.toString(), Charsets.UTF_8)
+        File(dir, "case-input.json").writeText(
+            caseInputForStoredManifest(caseInput, manifest).toString(),
+            Charsets.UTF_8
+        )
         if (manifest != null) {
             File(dir, "leg-manifest.json").writeText(manifest.toString(), Charsets.UTF_8)
         }
@@ -598,6 +601,19 @@ object NovaDeviceProofs {
             "Opened device-proof case $reportId for build $versionCode-$versionName (${legIds.size} legs in its manifest)."
         )
         return dir
+    }
+
+    /** Keep the report CLI's case loader connected to a
+     *  manifest written beside case-input.json. A caller may
+     *  supply an inline manifest or its own path; both already
+     *  describe the source of record and are left untouched. */
+    fun caseInputForStoredManifest(caseInput: JSONObject, manifest: JSONObject?): JSONObject {
+        val out = JSONObject(caseInput.toString())
+        if (manifest != null && !out.has("leg_manifest") &&
+            out.optString("leg_manifest_path", "").isBlank()) {
+            out.put("leg_manifest_path", "leg-manifest.json")
+        }
+        return out
     }
 
     /** Every case directory on disk, oldest build first. */

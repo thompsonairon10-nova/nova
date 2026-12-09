@@ -545,7 +545,7 @@ object NovaSelfKnowledge {
         }
         sb.append(" Likely cause: ").append(cause).append(".")
         sb.append(" The fix: ").append(fix).append(".")
-        sb.append(" I can name it and carry it to the workshop; I cannot rebuild myself.")
+        sb.append(" I can prepare a bounded source change and have the supported self-maintenance road compile-check it. My on-phone self-build can produce unsigned APKs. Her complete update goes through the trusted lineage-signing road, then I verify the returned package. I never claim a Nova rebuild without that evidence.")
         return sb.toString()
     }
 }

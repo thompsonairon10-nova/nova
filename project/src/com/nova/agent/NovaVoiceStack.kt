@@ -264,7 +264,7 @@ object NovaVoiceStack {
                 jobId
             )
             if (sent > 0) {
-                "Setting up her voice stack in her Linux — it downloads the hearing and speaking models, so it takes a while. The stack line above will say when she's ready."
+                "Setting up Whisper's local hearing model in her Linux. Speaking is served by ElevenLabs from Linux when the build's key and network are available; no second speech model is downloaded. The status line above will say when Whisper is ready."
             } else {
                 "The setup assets are in place, but the setup job would not start — her Linux may still be waking."
             }
@@ -298,10 +298,29 @@ object NovaVoiceStack {
      *  downloaded. The ear was dead at this seam no matter
      *  what the setup leg achieved. */
     fun runBridge(ctx: Context, command: String, timeoutMs: Long): String? {
-        val state = try {
+        var state = try {
             NovaLinux.currentState(ctx)
         } catch (e: Exception) {
             return null
+        }
+        if (state != NovaLinuxCore.BuilderState.READY && NovaLinux.isInstalled(ctx)) {
+            // Voice was the one Linux client that trusted the
+            // cached probe without opening a fresh one. On a cold
+            // app start the cache is NO_ANSWER, so the speech job
+            // was rejected before Linux ever got probed. Start the
+            // normal bounded probe and wait for its real result.
+            try { NovaLinux.probeIfDue(ctx) } catch (e: Exception) { }
+            val probeDeadline = System.currentTimeMillis() + NovaLinuxCore.PROBE_TIMEOUT_MS + 500L
+            while (System.currentTimeMillis() < probeDeadline) {
+                state = try { NovaLinux.currentState(ctx) } catch (e: Exception) { state }
+                if (state == NovaLinuxCore.BuilderState.READY) break
+                try {
+                    Thread.sleep(100L)
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return null
+                }
+            }
         }
         if (state != NovaLinuxCore.BuilderState.READY) return null
         val jobId = "voice-" + jobSeq.incrementAndGet() + "-" + System.currentTimeMillis()
@@ -365,14 +384,18 @@ object NovaVoiceStack {
      * speech leaves no error word.
      */
     fun transcribe(ctx: Context, wav: File): String? {
+        latestHearFailure = null
         val rec = record(ctx)
-        if (!rec.hearReady) return null
-        val dir = stackDir(ctx) ?: return null
+        if (!rec.hearReady) return hearFailure(
+            stackDir(ctx),
+            lastSetupFailureWord(ctx) ?: "Whisper is not ready in her Linux voice stack"
+        )
+        val dir = stackDir(ctx) ?: return hearFailure(null, "her Linux voice stack has no home")
         val inFile = File(dir, "hear-in.wav")
         try {
             wav.copyTo(inFile, overwrite = true)
         } catch (e: Exception) {
-            return null
+            return hearFailure(dir, "the microphone recording could not be staged for Whisper")
         }
         // The result file is this run's own: a stale one from
         // an earlier run is deleted first, so the read-back
@@ -389,16 +412,17 @@ object NovaVoiceStack {
         // that gives up at 60 s abandons a job that lands
         // seconds later, and its transcript is deleted
         // unread by the next call's cleanup above.
-        val out = runBridge(
+        runBridge(
             ctx,
             hearCommand(File(dir, "venv/bin/python").isFile),
             120_000
-        ) ?: return null
+        ) ?: return hearFailure(dir, "the Whisper job did not finish in her Linux")
         val resultFile = File(dir, "hear-out.json")
         val text = try {
-            if (resultFile.isFile) resultFile.readText() else out
+            if (resultFile.isFile) resultFile.readText()
+            else return hearFailure(dir, "the Whisper job finished without its result file")
         } catch (e: Exception) {
-            out
+            return hearFailure(dir, "the Whisper result could not be read")
         }
         return parseTranscript(text)
     }
@@ -433,11 +457,27 @@ object NovaVoiceStack {
         return if (t.isEmpty()) null else t
     }
 
+    @Volatile
+    private var latestHearFailure: String? = null
+
+    private fun hearFailure(dir: File?, reason: String): String? {
+        latestHearFailure = reason
+        if (dir != null) {
+            try {
+                File(dir, "hear-out.json").writeText(
+                    JSONObject().put("text", "").put("error", reason).toString()
+                )
+            } catch (_: Exception) { }
+        }
+        return null
+    }
+
     /** The last hearing failure the bridge recorded in this
      *  stack (hear-out.json), or null when the last leg ran
      *  clean. Read beside a [transcribe] that came back
      *  empty: the pair tells a failed ear from no speech. */
     fun lastHearError(ctx: Context): String? {
+        latestHearFailure?.let { return it }
         val dir = stackDir(ctx) ?: return null
         val f = File(dir, "hear-out.json")
         val text = try {
@@ -500,12 +540,21 @@ object NovaVoiceStack {
             player.setDataSource(wav.absolutePath)
             player.prepare()
             val latch = java.util.concurrent.CountDownLatch(1)
+            val completed = java.util.concurrent.atomic.AtomicBoolean(false)
+            val failed = java.util.concurrent.atomic.AtomicBoolean(false)
             activeLatch = latch
-            player.setOnCompletionListener { latch.countDown() }
-            player.setOnErrorListener { _, _, _ -> latch.countDown(); true }
+            player.setOnCompletionListener {
+                completed.set(true)
+                latch.countDown()
+            }
+            player.setOnErrorListener { _, _, _ ->
+                failed.set(true)
+                latch.countDown()
+                true
+            }
             player.start()
-            latch.await(180, java.util.concurrent.TimeUnit.SECONDS)
-            val done = player.currentPosition >= 0
+            val signalled = latch.await(180, java.util.concurrent.TimeUnit.SECONDS)
+            val done = signalled && completed.get() && !failed.get()
             player.release()
             done
         } catch (e: Exception) {

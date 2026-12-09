@@ -360,6 +360,26 @@ class NovaTurnContext(
     val loopDoorClosed: MutableSet<String> =
         Collections.synchronizedSet(LinkedHashSet<String>())
 
+    /** Exact web-search queries already run in this turn. A
+     *  repeat is refused before another request is sent; its
+     *  first refusal is shown once, later identical retries are
+     *  kept out of the steps feed while the loop guard handles
+     *  continued circling. */
+    val searchQueryGuard: NovaLoop.SearchQueryGuard = NovaLoop.SearchQueryGuard()
+
+    /** Exact page URLs already read in this turn — the
+     *  web_fetch twin of [searchQueryGuard]: a repeat read is
+     *  refused before another request is sent, so the earlier
+     *  read is reused and an unreadable page is not retried. */
+    val readUrlGuard: NovaLoop.ReadUrlGuard = NovaLoop.ReadUrlGuard()
+
+    /** The hosts this turn's searches have actually returned —
+     *  the trail the same-source-again check reads (a varied
+     *  query that brings back only sources already in hand is
+     *  named, and the search branch answers it with its stop
+     *  note instead of letting the circling run). */
+    val searchSourceTrail: NovaLoop.SearchSourceTrail = NovaLoop.SearchSourceTrail()
+
     /** The turn's executed-call outcomes (beat (g)): every
      *  call the main loop executed, in order, with the success
      *  read of its result — the record the code-side claim
@@ -416,12 +436,31 @@ class NovaTurnContext(
      *  where it is 2 or more). */
     @Volatile var resumeAttempt: Int = 0
 
+    /** TASK-CONTEXT REPAIR (owner instruction 2026-12-05
+     *  17:24 EST, item 4): true when this turn's work was
+     *  stopped because he CHANGED TASKS — a new instruction
+     *  superseded it (the send sort's ORDER lane sets this,
+     *  beside stopRequested, on the work it replaces). The
+     *  distinction the settle hook reads: his explicit STOP
+     *  is final (the chain closes stopped), but a superseded
+     *  task PARKS preserved (NovaAutoResume's
+     *  OUTCOME_PARKED_OWNER) — unfinished, never auto-resumed,
+     *  resumable only by his word. */
+    @Volatile var supersededBySwitch: Boolean = false
+
     var toolPruneCount: Int = 0
     var toolPruneFolded: Int = 0
 
     /** The steer inbox (contract §2.3): a synchronized FIFO
      *  list; only the registry/sorter appends, only the owning
      *  turn's loop drains it. */
+    @Volatile var heldToolNames: Set<String> = emptySet()
+        private set
+
+    @Synchronized fun setToolHeld(name: String, held: Boolean) {
+        heldToolNames = if (held) heldToolNames + name else heldToolNames - name
+    }
+
     val steerInbox: MutableList<SteerEntry> =
         Collections.synchronizedList(ArrayList<SteerEntry>())
 

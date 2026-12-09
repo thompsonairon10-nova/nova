@@ -10,6 +10,7 @@ import android.os.Build
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import java.io.File
 
 /**
  * NovaSettings — the Settings shell (vc80 / v15.4.3, charter
@@ -78,13 +79,7 @@ object NovaSettings {
 
     val CATEGORIES: List<Category> = listOf(
         Category("permissions", "Permissions", "What she asks before she acts", "ic_step_shield", "🛡"),
-        // vc210 §C (owner steer, 2026-11-30): the Blockers
-        // tab is REMOVED — its Category entry stood here,
-        // second after Permissions. The blocker narration
-        // machinery (NovaWallMechanics, NovaBlockerLog, the
-        // master modes) is untouched; the tab was only the
-        // editing home for the "wallMechanics" record, which
-        // stands with its standing defaults.
+        Category("blockers", "Blockers", "See blocker events; they stay out of chat", "ic_step_shield", "▣"),
         Category("wallet", "Wallet", "Stripe, Link and Shop Pay", "ic_step_package", "▦"),
         Category("credentials", "Secure credentials", "Website usernames and passwords, stored encrypted", "ic_step_file", "🔑"),
         Category("notifications", "Notifications", "When she may post a notification", "ic_step_spark", "🔔"),
@@ -167,6 +162,8 @@ object NovaSettings {
      *  setpage branch reads this; unknown keys read "Settings"). */
     fun pageTitle(key: String): String = when (resolveKey(key)) {
         "permissions" -> "Permissions"
+        "blockers" -> "Blockers"
+        "knowledge" -> "Knowledge"
         "wallet" -> "Wallet"
         "credentials" -> "Secure credentials"
         "notifications" -> "Notifications"
@@ -402,10 +399,6 @@ object NovaSettings {
      * at all rather than a decorative one.
      */
     fun indexPill(act: NovaMainActivity, key: String): Pair<String, NovaScreens.PillTone>? = when (key) {
-        // vc210 §C: the "blockers" pill arm stood here — it
-        // served only the Blockers tab's index row (indexPill
-        // is called for CATEGORIES keys alone), so it leaves
-        // with the tab.
         "permissions" -> {
             var free = 0
             var ask = 0
@@ -425,9 +418,13 @@ object NovaSettings {
             parts.add("1 LOCKED")
             parts.joinToString(" · ") to NovaScreens.PillTone.INFO
         }
+        "blockers" -> {
+            val count = NovaBlockerLog.entries().size
+            "$count ON FILE" to if (count > 0) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
+        }
         "wallet" -> {
-            val n = NovaSettingsWallet.connectedCount()
-            "$n OF 4 CONNECTED" to if (n > 0) NovaScreens.PillTone.ON else NovaScreens.PillTone.OFF
+            val n = NovaSettingsWallet.keySavedCount()
+            "$n OF 4 KEYS SAVED" to if (n > 0) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
         }
         "credentials" -> {
             // A NON-mutating length read — the page's own
@@ -533,6 +530,7 @@ object NovaSettings {
     fun page(act: NovaMainActivity, inner: LinearLayout, key: String, refresh: () -> Unit) {
         when (resolveKey(key)) {
             "permissions" -> permissionsPage(act, inner, refresh)
+            "blockers" -> blockersPage(act, inner, refresh)
             "notifications" -> notificationsPage(act, inner, refresh)
             "appearance" -> NovaSettingsLook.appearancePage(act, inner, refresh)
             "wallet" -> NovaSettingsWallet.walletPage(act, inner, refresh)
@@ -555,6 +553,7 @@ object NovaSettings {
             "cabinet" -> NovaCabinetPage.cabinetPage(act, inner, "", refresh)
             "engineworkshop" -> NovaEngineWorkshopPage.page(act, inner, refresh)
             "memory" -> NovaCabinetPage.cabinetPage(act, inner, "memory", refresh)
+            "knowledge" -> NovaCabinetPage.cabinetPage(act, inner, "knowledge", refresh)
             "rollback" -> NovaCabinetPage.cabinetPage(act, inner, "rollback", refresh)
             "checkins" -> NovaSettingsMemory.checkinsPage(act, inner, refresh)
             // BUILD 94: the Logs tab — the journal and the
@@ -586,32 +585,76 @@ object NovaSettings {
         }
     }
 
+    /** Dedicated, log-only home for blocker events. Entries
+     *  remain newest first and can be deleted without changing
+     *  the blocker mechanics or the underlying outcome. */
+    fun blockersPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+        NovaScreens.bodyText(
+            act, inner,
+            "Blocker events are recorded here and never narrated in chat. Deleting an entry removes only its log record."
+        )
+        val entries = try { NovaBlockerLog.entries() } catch (e: Exception) { emptyList() }
+        if (entries.isEmpty()) {
+            NovaScreens.mutedText(act, inner, "No blocker events are on file.")
+            return
+        }
+        NovaScreens.mutedText(act, inner, "${entries.size} on file — newest first.")
+        for (index in entries.indices.reversed()) {
+            val entry = entries[index]
+            val card = NovaScreens.v14Card(act, inner)
+            NovaScreens.bodyText(act, card, entry.line.ifBlank { entry.detail.ifBlank { entry.action } }, 13.5f)
+            NovaScreens.mutedText(act, card, "${NovaArchive.stampLine(entry.ts)} · ${entry.blockerName} · ${entry.road}")
+            NovaScreens.secondaryButton(act, card, "Delete") {
+                NovaBlockerLog.deleteAt(index)
+                refresh()
+            }
+        }
+    }
+
     // ---------- Logs tab (BUILD 94) ----------
 
-    /** The three log families the Logs tab holds, in the
-     *  tab's order. Pure — the page below renders exactly
-     *  these, and the fixture pins the set. */
-    val LOGS_SECTIONS: List<String> = listOf("journal", "watchdog", "snapshots")
+    /** The record families listed by the Logs index, in page order. */
+    val LOGS_SECTIONS: List<String> = listOf(
+        "error-journal", "activity", "actions", "watchdog", "blockers",
+        "agent-permissions", "law-changes", "audit", "memory-index",
+        "knowledge-index", "vault-files", "snapshots"
+    )
 
     /**
-     * BUILD 94 (owner, 2026-11-28): the Logs tab — the
-     * journal, the watchdog log and the snapshot logs in
-     * their own tab. The journal + snapshot logs render
-     * through NovaScreens.archivePage, the surface that has
-     * always carried them (its export/restore behaviours
-     * ride unchanged); the watchdog log renders below it
-     * from NovaWatchdogLog's own ring, newest first, each
-     * entry deletable by his hand through the log's own
-     * deleteAt door — the same behaviours that stood on
-     * their old homes. The Cabinet's records home is
-     * untouched by this tab.
+     * The Logs page is the directory for retained records.
+     * It reads each log from its existing store, groups the
+     * families by section, and shows newest entries first.
+     * archivePage keeps its existing error-journal export,
+     * snapshot details, restore and export controls. The
+     * Blockers page remains as a focused view of that same
+     * blocker log; this index adds it without duplicating its
+     * storage. No log data is moved or merged.
      */
     fun logsPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.bodyText(
             act, inner,
-            "Her logs in one place: the journal, the watchdog log, and the snapshot logs."
+            "One index for her records. Each section reads its own log in place; the newest entries appear first, and saved snapshots keep their own details, restore and export actions."
         )
         NovaScreens.archivePage(act, inner, refresh)
+
+        val root = try { NovaStore.store() } catch (e: Exception) { null }
+        val activity = try {
+            val arr = NovaJournal.entries()
+            (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        } catch (e: Exception) { emptyList() }
+        renderJsonLogSection(act, inner, "Activity journal", activity) { e ->
+            listOf(e.optString("text"), e.optString("kind"), e.optString("stage"))
+                .filter { it.isNotBlank() }.distinct().joinToString(" · ")
+        }
+        val actions = try {
+            val arr = NovaJournal.actions()
+            (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        } catch (e: Exception) { emptyList() }
+        renderJsonLogSection(act, inner, "Action history", actions) { e ->
+            listOf(e.optString("text"), e.optString("status"))
+                .filter { it.isNotBlank() }.joinToString(" · ")
+        }
+
         NovaScreens.section(act, inner, "Watchdog log")
         val entries = try {
             NovaWatchdogLog.entries()
@@ -630,6 +673,142 @@ object NovaSettings {
                     refresh()
                 }
             }
+        }
+
+        NovaScreens.section(act, inner, "Blocker log")
+        val blockers = try { NovaBlockerLog.entries() } catch (e: Exception) { emptyList() }
+        if (blockers.isEmpty()) {
+            NovaScreens.mutedText(act, inner, "No blocker events are on file.")
+        } else {
+            NovaScreens.mutedText(act, inner, "${blockers.size} on file — newest first.")
+            for ((index, e) in blockers.withIndex().reversed()) {
+                NovaScreens.bodyText(act, inner, e.line.ifBlank { e.detail.ifBlank { e.action } }, 13.5f)
+                NovaScreens.mutedText(act, inner, "${NovaArchive.stampLine(e.ts)} · ${e.blockerName} · ${e.road}")
+                NovaScreens.secondaryButton(act, inner, "Delete") {
+                    NovaBlockerLog.deleteAt(index)
+                    refresh()
+                }
+            }
+            NovaScreens.secondaryButton(act, inner, "Open Blockers") { act.show("setpage", "blockers") }
+        }
+
+        val agentPerms = try {
+            root?.let { NovaAgentPerms.logEntries(it) } ?: emptyList()
+        } catch (e: Exception) { emptyList() }
+        renderJsonLogSection(act, inner, "Agent permissions", agentPerms) { e ->
+            NovaAgentPerms.logLine(e)
+        }
+
+        val lawChanges = try {
+            root?.let { NovaLawsRegistry.logEntries(it) } ?: emptyList()
+        } catch (e: Exception) { emptyList() }
+        renderJsonLogSection(act, inner, "Law changes", lawChanges) { e ->
+            listOf(e.optString("action"), e.optString("lawId"), e.optString("by"))
+                .filter { it.isNotBlank() }.joinToString(" · ")
+        }
+
+        val storeDir = NovaStore.currentFile()?.parentFile
+        NovaScreens.section(act, inner, "Audit segments")
+        val auditFiles = try {
+            storeDir?.let { NovaArchive.auditDir(it).listFiles { f -> f.isFile && f.name.matches(Regex("audit-\\d{4}\\.jsonl")) } }
+                ?.sortedByDescending { it.name }
+                ?: emptyList()
+        } catch (e: Exception) { emptyList() }
+        if (auditFiles.isEmpty()) {
+            NovaScreens.mutedText(act, inner, "No audit segments are on file.")
+        } else {
+            NovaScreens.mutedText(act, inner, "${auditFiles.size} retained segments — newest first.")
+            for (file in auditFiles) {
+                NovaScreens.bodyText(act, inner, file.name, 13.5f)
+                NovaScreens.mutedText(act, inner, "${NovaArchive.stampLine(file.lastModified())} · ${NovaArchive.sizeLine(file.length())}")
+            }
+        }
+
+        NovaScreens.section(act, inner, "Memory index")
+        val cabinetIndex = try {
+            if (storeDir != null) NovaCabinetHome.buildIndex(storeDir, root ?: NovaStore.store()) else null
+        } catch (e: Exception) { null }
+        val cabinetNodes = cabinetIndex?.let { NovaCabinetHome.nodesOf(it) } ?: emptyList()
+        val memories = NovaCabinetHome.newestFirst(cabinetNodes.filter { it.section == "memory" })
+        NovaScreens.mutedText(act, inner, "${memories.size} memory records — newest first. The Cabinet remains their source of truth.")
+        for (node in memories) {
+            NovaScreens.bodyText(act, inner, node.l0, 13.5f)
+            NovaScreens.mutedText(act, inner, listOfNotNull(
+                node.l2.takeIf { it.startsWith("vault:") }?.removePrefix("vault:"),
+                NovaCabinetHome.stampLine(node.created).takeIf { it.isNotEmpty() }
+            ).joinToString(" · "))
+        }
+        NovaScreens.secondaryButton(act, inner, "Open Memory in Cabinet") { act.show("setpage", "memory") }
+
+        NovaScreens.section(act, inner, "Knowledge index")
+        val knowledge = NovaCabinetHome.newestFirst(cabinetNodes.filter { it.section == "knowledge" })
+        NovaScreens.mutedText(act, inner, "${knowledge.size} knowledge notes — newest first. Notes stay in the vault and are indexed by the Cabinet.")
+        for (node in knowledge) {
+            NovaScreens.bodyText(act, inner, node.l0, 13.5f)
+            NovaScreens.mutedText(act, inner, "${node.l2.removePrefix("vault:")} · ${NovaCabinetHome.stampLine(node.created)}")
+        }
+        NovaScreens.secondaryButton(act, inner, "Open Knowledge in Cabinet") { act.show("setpage", "knowledge") }
+
+        NovaScreens.section(act, inner, "Vault files index")
+        val vaultFiles = try { storeDir?.let { indexedVaultMarkdown(it) } ?: emptyList() }
+        catch (e: Exception) { emptyList() }
+        if (vaultFiles.isEmpty()) {
+            NovaScreens.mutedText(act, inner, "No Markdown files are on file in the vault.")
+        } else {
+            NovaScreens.mutedText(act, inner, "${vaultFiles.size} Markdown files — newest changed first. The index shows paths and sizes; files remain in their existing vault folders.")
+            for (file in vaultFiles) {
+                val relative = try {
+                    file.relativeTo(NovaMemoryVault.rootDir(storeDir!!)).path.replace(File.separatorChar, '/')
+                } catch (e: Exception) { file.name }
+                NovaScreens.bodyText(act, inner, relative, 13.5f)
+                NovaScreens.mutedText(act, inner, "${NovaArchive.stampLine(file.lastModified())} · ${NovaArchive.sizeLine(file.length())}")
+            }
+        }
+        NovaScreens.secondaryButton(act, inner, "Open Cabinet") { act.show("setpage", "cabinet") }
+    }
+
+    /** Enumerate Markdown files inside Nova's vault only. Canonical
+     *  containment prevents a linked directory from indexing files
+     *  outside the account's vault. */
+    private fun indexedVaultMarkdown(storeDir: File): List<File> {
+        val vault = NovaMemoryVault.rootDir(storeDir)
+        if (!vault.isDirectory) return emptyList()
+        val base = vault.canonicalFile
+        val prefix = base.path + File.separator
+        val out = mutableListOf<File>()
+        fun visit(dir: File, depth: Int) {
+            if (depth > 20) return
+            val canonical = try { dir.canonicalFile } catch (e: Exception) { return }
+            if (canonical != base && !canonical.path.startsWith(prefix)) return
+            val children = try { dir.listFiles() } catch (e: Exception) { null } ?: return
+            for (child in children) {
+                if (child.isDirectory) visit(child, depth + 1)
+                else if (child.isFile && child.extension.equals("md", ignoreCase = true)) out.add(child)
+            }
+        }
+        visit(base, 0)
+        return out.sortedWith(compareByDescending<File> { it.lastModified() }.thenBy { it.name.lowercase() })
+    }
+
+    /** Render one existing JSON-backed log without changing its store. */
+    private fun renderJsonLogSection(
+        act: NovaMainActivity,
+        inner: LinearLayout,
+        title: String,
+        entries: List<org.json.JSONObject>,
+        lineFor: (org.json.JSONObject) -> String
+    ) {
+        NovaScreens.section(act, inner, title)
+        if (entries.isEmpty()) {
+            NovaScreens.mutedText(act, inner, "Nothing in this log yet.")
+            return
+        }
+        val newest = entries.sortedByDescending { it.optLong("ts", 0L) }
+        NovaScreens.mutedText(act, inner, "${newest.size} on file — newest first.")
+        for (entry in newest) {
+            val line = lineFor(entry).ifBlank { "Recorded event" }
+            NovaScreens.bodyText(act, inner, line, 13.5f)
+            NovaScreens.mutedText(act, inner, NovaArchive.stampLine(entry.optLong("ts", 0L)))
         }
     }
 
@@ -825,15 +1004,10 @@ object NovaSettings {
 
     // ---------- Permissions page (charter 11a) ----------
 
-    // ---------- Blockers tab: REMOVED (vc210 §C, owner
-    // steer 2026-11-30) ----------
-    // The tab's page (blockersPage — the per-blocker pads'
-    // list + pad editor + the blocker log section) and its
-    // page state stood here. The narration machinery the
-    // page edited (NovaWallMechanics + NovaBlockerLog, the
-    // master modes, the "wallMechanics" settings record)
-    // is untouched and reads its standing defaults; the tab
-    // was only the record's editing home.
+    // Blocker events have a dedicated log-only home in the
+    // Blockers settings page above. The Permissions page
+    // keeps no narration controls; legacy preferences cannot
+    // route blocker notices into chat.
 
     fun permissionsPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.bodyText(
@@ -1084,52 +1258,12 @@ object NovaSettings {
             NovaGateSwitches.setStanding(NovaGateSwitchesCore.SHELL_SCRIPTS, on)
             refresh()
         }
-        // BLOCKER MASTER (owner order 2026-11-29 07:29 EST:
-        // "Add the master to permissions tab"; Episode 56):
-        // the ONE master choice over every blocker's chat
-        // narration, standing here with his other act-on-her-
-        // own rules. Three positions, written through
-        // NovaWallMechanics.saveMaster into the same record
-        // the per-blocker display choices live in —
-        // PER-BLOCKER (the default) leaves each choice
-        // ruling its own blocker exactly as shipped; ALL LOG
-        // ONLY and ALL IN CHAT override every choice at
-        // once, without rewriting any of them.
-        // vc210 §C: this card STANDS (it is Permissions'
-        // machinery control, not the removed tab); only its
-        // two pointer sentences are reworded below — they
-        // named the Blockers tab as the toggles' home, and
-        // that home is removed.
+        // Blocker narration is fixed to log-only; the dedicated
+        // Blockers page is the home for these records.
         NovaScreens.section(act, inner, "Blocker narration")
         val blockerMasterCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, blockerMasterCard, "Blockers in chat — the master", 15f)
-        val masterNow = NovaWallMechanics.loadMaster()
-        for ((mode, label, sub) in listOf(
-            Triple(
-                NovaWallMechanics.MASTER_ALL_LOG, "All log only",
-                "Every blocker's walls land in the blocker log and stay out of chat."
-            ),
-            Triple(
-                NovaWallMechanics.MASTER_PER_BLOCKER, "Per-blocker",
-                "Each blocker's own Show in chat choice, as it stands in her record, rules that blocker."
-            ),
-            Triple(
-                NovaWallMechanics.MASTER_ALL_CHAT, "All in chat",
-                "Every blocker's walls narrate in chat and land in the blocker log."
-            )
-        )) {
-            NovaScreens.radioRow(
-                act, blockerMasterCard, label, sub, "",
-                checked = masterNow == mode, enabled = true
-            ) {
-                NovaWallMechanics.saveMaster(mode)
-                refresh()
-            }
-        }
-        NovaScreens.mutedText(
-            act, blockerMasterCard,
-            "Under All log only or All in chat, each blocker's own choice still stands in her record — it rules again when the master returns to Per-blocker."
-        )
+        NovaScreens.bodyText(act, blockerMasterCard, "Log only", 15f)
+        NovaScreens.mutedText(act, blockerMasterCard, "Blocker events are saved in Settings › Blockers. They do not appear in chat.")
         autoReplySection(act, inner, refresh)
         // AGENT PERMISSIONS (the owner's build, 2026-11-25):
         // the Agents section and the Master law book card are
@@ -1208,7 +1342,7 @@ object NovaSettings {
         )
         NovaScreens.bodyText(
             act, recordsCard,
-            "Blocker family — the walls that stop a step cold and write it to the blocker log. Their chat narration is governed by Blocker narration above; the walls themselves carry no switch."
+            "Blocker family — the walls that stop a step cold and write the event to Settings › Blockers. Blocker events stay out of chat; the walls themselves carry no switch."
         )
         NovaScreens.bodyText(
             act, recordsCard,
@@ -1522,6 +1656,41 @@ object NovaSettings {
         }
         NovaScreens.secondaryButton(act, accessCard, "Open captured notifications") {
             act.show("notifinbox")
+        }
+        val smsGranted = try {
+            act.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+        } catch (e: Exception) { false }
+        val smsCard = if (smsGranted) NovaScreens.v14Card(act, inner) else NovaScreens.warnCard(act, inner)
+        cardHeadWithPill(
+            act, smsCard, "SMS inbox monitoring",
+            if (smsGranted) "ON" to NovaScreens.PillTone.ON else "BLOCKED" to NovaScreens.PillTone.WARN
+        )
+        NovaScreens.bodyText(
+            act, smsCard,
+            if (smsGranted) {
+                "Nova can capture new incoming SMS messages into the signed-in account's captured inbox, even when the messaging app does not post a notification."
+            } else {
+                "Android has not granted SMS receive permission, so Nova cannot capture incoming texts. Grant it here to enable monitoring."
+            }
+        )
+        if (!smsGranted) {
+            NovaScreens.actionButton(act, smsCard, "Allow SMS inbox monitoring") {
+                try {
+                    act.requestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS), 1003)
+                } catch (e: Exception) {
+                    NovaChat.surfaceNote("Could not ask Android for SMS receive permission: ${e.message}")
+                }
+            }
+            NovaScreens.secondaryButton(act, smsCard, "Open Nova's app permissions") {
+                try {
+                    act.startActivity(Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:${act.packageName}")
+                    ))
+                } catch (e: Exception) {
+                    NovaChat.surfaceNote("Could not open Nova's app permissions: ${e.message}")
+                }
+            }
         }
         // BUILD 94 (owner, 2026-11-28): the Set default
         // assistant door stands in the Notifications tab, by

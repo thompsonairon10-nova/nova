@@ -4,7 +4,9 @@ import android.net.Uri
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 /**
  * NovaRestoreAll — vc212 §RESTORE (owner order 2026-12-01
@@ -42,13 +44,11 @@ import java.util.zip.ZipFile
  * never a refusal for being old.
  *
  * THE RAILS: (1) validate before replacing (above);
- * (2) before the replace, the standing rollback road
- * takes its one-shot save of the current store
- * (NovaStore.snapshotBackupNow) and the save file is held
- * OUTSIDE the replaced roots, then placed back into the
- * restored tree's snapshots at its original path — a bad
- * restore's store is recoverable from Settings › Rollback
- * after the restart; (3) the end status is honest:
+ * (2) before the replace, a verified archive of every file
+ * in the data roots is held OUTSIDE those roots and can be
+ * armed through the same review to undo; the store's own
+ * rollback snapshot is also retained when available;
+ * (3) the end status is honest:
  * restored-from filename + the export's own date, the
  * roots that started empty named, or the plain failure
  * and the state the data is in; (4) a whole-data replace
@@ -100,6 +100,7 @@ object NovaRestoreAllCore {
      */
     fun inspect(zipFile: File): Inspection {
         val names = mutableListOf<String>()
+        val fileNames = mutableListOf<String>()
         var manifest = ""
         try {
             ZipFile(zipFile).use { zf ->
@@ -111,7 +112,8 @@ object NovaRestoreAllCore {
                     )
                     if (rel.isEmpty()) continue
                     names.add(rel)
-                    if (rel == NovaExportAllCore.MANIFEST_NAME) {
+                    if (!e.isDirectory) fileNames.add(rel)
+                    if (!e.isDirectory && rel == NovaExportAllCore.MANIFEST_NAME) {
                         manifest = try {
                             zf.getInputStream(e).readBytes().toString(Charsets.UTF_8)
                         } catch (ex: Exception) {
@@ -123,8 +125,9 @@ object NovaRestoreAllCore {
         } catch (e: Exception) {
             return Inspection(false, "that file could not be read as a zip (${e.message ?: "not a zip"}) — nothing was changed")
         }
-        val dataEntries = names.filter { it.startsWith("data/") && it.length > "data/".length }
-        val roots = dataEntries.map { it.removePrefix("data/").substringBefore('/') }.toSet()
+        val dataPaths = names.filter { it.startsWith("data/") && it.length > "data/".length }
+        val dataEntries = fileNames.filter { it.startsWith("data/") && it.length > "data/".length }
+        val roots = dataPaths.map { it.removePrefix("data/").substringBefore('/') }.toSet()
         if ("nova_store" !in roots) {
             return Inspection(
                 false,
@@ -147,15 +150,26 @@ object NovaRestoreAllCore {
         KNOWN_DATA_ROOTS.filter { it !in insp.dataRoots }
 
     /** The door's ready line once a pick validates. */
-    fun readyLine(name: String, insp: Inspection): String {
+    fun readyLine(name: String, insp: Inspection, zipBytes: Long = -1L): String {
         val from = when {
             insp.manifestVersion.isNotEmpty() && insp.manifestExported.isNotEmpty() ->
                 "exported ${insp.manifestExported} by Nova ${insp.manifestVersion}"
             insp.manifestExported.isNotEmpty() -> "exported ${insp.manifestExported}"
             else -> "an Everything export"
         }
-        return "Ready: $name — $from, carrying ${insp.dataEntries.size} data file(s) across ${insp.dataRoots.size} store(s). " +
-            "Restoring REPLACES everything Nova holds on this phone with this export — nothing is kept or merged."
+        val size = if (zipBytes >= 0L) "${formatBytes(zipBytes)} · " else ""
+        val roots = insp.dataRoots.sorted().joinToString(", ").ifEmpty { "none" }
+        val empties = emptyRoots(insp).let { if (it.isEmpty()) "none" else it.joinToString(", ") }
+        val preview = insp.dataEntries.sorted().take(8).joinToString("\n")
+        val more = (insp.dataEntries.size - 8).coerceAtLeast(0)
+        val fileList = if (preview.isEmpty()) "(no data files listed)" else preview + if (more > 0) "\n…and $more more file(s)" else ""
+        return "REVIEW RESTORE\n$name\n$size$from\nContains ${insp.dataEntries.size} data files in: $roots.\nFiles:\n$fileList\nStores emptied because they are absent: $empties.\nNova's built-in provider keys and app assets stay from this installed build.\nBefore replacing anything, Nova will create and verify a full safety archive outside the replaced folders. You can use ‘Undo last restore’ to put that archive back.\n\nThis replaces the listed data; it does not merge it."
+    }
+
+    private fun formatBytes(value: Long): String = when {
+        value >= 1024L * 1024L -> "%.1f MB".format(java.util.Locale.US, value / (1024.0 * 1024.0))
+        value >= 1024L -> "%.1f KB".format(java.util.Locale.US, value / 1024.0)
+        else -> "$value bytes"
     }
 
     /** The refusal line for a pick that fails the floor. */
@@ -173,7 +187,7 @@ object NovaRestoreAllCore {
             "The export carried no ${emptied.joinToString(", ")} — ${if (emptied.size == 1) "that store starts" else "those stores start"} empty."
         }
         return "Restored everything from $name$dateBit: ${insp.dataEntries.size} data file(s) replaced what stood here. " +
-            "$emptyBit Your data as it stood just before the restore was saved into Rollback first. Nova restarts now to read the restored data."
+            "$emptyBit A full safety archive and a store snapshot were saved before the restore; the store snapshot is in Rollback. Use Undo last restore to put the full archive back. Nova restarts now to read the restored data."
     }
 
     /**
@@ -223,7 +237,7 @@ object NovaRestoreAllCore {
      *  the data is in. */
     fun failedLine(name: String, why: String, replaceBegan: Boolean): String =
         if (replaceBegan) {
-            "Restore from $name FAILED partway: $why. Your data may be part-restored — the save taken just before the restore stands in Rollback (Settings › Rollback) and in Nova's restore-safety folder. Nova restarts now so nothing runs on a half-read store."
+            "Restore from $name FAILED partway: $why. Your data may be part-restored — the full safety archive stands in Settings › Data controls under Undo last restore, and the store snapshot stands in Rollback. Nova restarts now so nothing runs on a half-read store."
         } else {
             "Restore from $name did not run: $why. Nothing was replaced — your data stands exactly as it was."
         }
@@ -262,7 +276,41 @@ object NovaRestoreAll {
 
     fun pickedReadyLine(): String {
         val insp = pendingInspection ?: return ""
-        return NovaRestoreAllCore.readyLine(pendingName, insp)
+        return NovaRestoreAllCore.readyLine(pendingName, insp, pendingZip?.length() ?: -1L)
+    }
+
+    // Keep undo data outside filesDir because restore intentionally
+    // replaces whole data roots and may receive unfamiliar root names.
+    private fun safetyDir(act: NovaMainActivity) = File(act.noBackupFilesDir, "restore-safety")
+
+    private fun latestSafety(act: NovaMainActivity): File? = try {
+        safetyDir(act).listFiles { file -> file.isFile && file.name.startsWith("before-restore-") && file.name.endsWith(".zip") }
+            ?.maxByOrNull { it.lastModified() }
+    } catch (_: Exception) { null }
+
+    fun hasVerifiedSafetyArchive(act: NovaMainActivity): Boolean =
+        latestSafety(act)?.let { NovaRestoreAllCore.inspect(it).valid } == true
+
+    fun latestSafetyLine(act: NovaMainActivity): String {
+        val file = latestSafety(act) ?: return "No verified restore safety archive is available yet."
+        val insp = NovaRestoreAllCore.inspect(file)
+        return if (insp.valid) "Last safety archive: ${file.name} · ${file.length()} bytes · ${insp.dataEntries.size} data files."
+        else "The last safety archive could not be verified and cannot be used: ${insp.reason}"
+    }
+
+    fun armUndoLastRestore(act: NovaMainActivity): Boolean {
+        val file = latestSafety(act) ?: run {
+            statusLine = "Undo unavailable: no safety archive exists."
+            return false
+        }
+        val insp = NovaRestoreAllCore.inspect(file)
+        if (!insp.valid) {
+            statusLine = "Undo unavailable: the safety archive failed verification (${insp.reason})."
+            return false
+        }
+        val ok = armFromHeld(act, file, "Undo · ${file.name}")
+        if (!ok) statusLine = "Undo unavailable: Nova could not stage the safety archive. Nothing was changed."
+        return ok
     }
 
     fun cancelPick() {
@@ -306,7 +354,7 @@ object NovaRestoreAll {
                     pendingZip = held
                     pendingName = name
                     pendingInspection = insp
-                    statusLine = NovaRestoreAllCore.readyLine(name, insp)
+                    statusLine = NovaRestoreAllCore.readyLine(name, insp, held.length())
                 }
             } catch (e: Exception) {
                 pendingZip = null
@@ -343,7 +391,7 @@ object NovaRestoreAll {
             pendingZip = dst
             pendingName = name
             pendingInspection = insp
-            statusLine = NovaRestoreAllCore.readyLine(name, insp)
+            statusLine = NovaRestoreAllCore.readyLine(name, insp, held.length())
             true
         } catch (e: Exception) {
             false
@@ -386,10 +434,8 @@ object NovaRestoreAll {
             var replaceBegan = false
             var failure: String? = null
             try {
-                // (2) THE SAFETY SAVE: the standing rollback
-                // road's forced snapshot of the current store,
-                // held OUTSIDE the replaced roots, then placed
-                // back into the restored tree at its own path.
+                // Keep the legacy Rollback snapshot as an
+                // additional recovery point where available.
                 var safetyRel: String? = null
                 var safetyBytes: ByteArray? = null
                 val snapped = try {
@@ -417,12 +463,19 @@ object NovaRestoreAll {
                             safetyBytes = body.toByteArray(Charsets.UTF_8)
                             safetyRel = File(File(loadedDir, "snapshots"), "$ts.json")
                                 .relativeTo(act.filesDir).path.replace('\\', '/')
-                            val safetyDir = File(act.filesDir, "restore-safety")
-                            safetyDir.mkdirs()
-                            File(safetyDir, "$ts.json").writeBytes(safetyBytes)
+                            File(safetyDir(act), "legacy-$ts.json").writeBytes(safetyBytes)
                         }
                     }
                 }
+
+                // Capture every account-scoped data file after
+                // the rollback snapshot, not only the store JSON
+                // snapshot. This verified archive stays outside
+                // every root the restore replaces and is the
+                // user-facing undo point.
+                val safetyArchive = createFullSafetyArchive(act, insp.dataRoots + NovaRestoreAllCore.KNOWN_DATA_ROOTS)
+                statusLine = "Safety archive verified: ${safetyArchive.name} · ${safetyArchive.length()} bytes. Replacing the selected data now…"
+                act.runOnUiThread { refresh() }
 
                 // THE REPLACE: every data/<root> the zip
                 // carries lands whole at filesDir/<root>
@@ -476,17 +529,91 @@ object NovaRestoreAll {
             // (4) THE CLEAN RESTART: the process re-reads its
             // stores from the restored tree. Delayed a breath
             // so the status lands on the page first.
-            act.runOnUiThread {
-                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                    try {
-                        val launch = act.packageManager.getLaunchIntentForPackage(act.packageName)
-                        launch?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                        if (launch != null) act.startActivity(launch)
-                    } catch (e: Exception) {
-                    }
-                    android.os.Process.killProcess(android.os.Process.myPid())
-                }, 1500)
+            if (replaceBegan) {
+                act.runOnUiThread {
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        try {
+                            val launch = act.packageManager.getLaunchIntentForPackage(act.packageName)
+                            launch?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            if (launch != null) act.startActivity(launch)
+                        } catch (e: Exception) {
+                        }
+                        android.os.Process.killProcess(android.os.Process.myPid())
+                    }, 1500)
+                }
             }
         }.start()
+    }
+
+    private fun createFullSafetyArchive(act: NovaMainActivity, rootsToReplace: Set<String>): File {
+        val sources = collectAllCurrentData(act.filesDir, rootsToReplace)
+        val dir = safetyDir(act)
+        if (!dir.exists() && !dir.mkdirs()) throw java.io.IOException("could not create restore-safety folder")
+        val target = File(dir, "before-restore-${System.currentTimeMillis()}.zip")
+        try {
+            ZipOutputStream(target.outputStream().buffered()).use { zip ->
+                for (rootName in rootsToReplace.sorted()) {
+                    zip.putNextEntry(ZipEntry("data/$rootName/"))
+                    zip.closeEntry()
+                }
+                for (source in sources) {
+                    zip.putNextEntry(ZipEntry(source.zipPath))
+                    source.open().use { input -> input.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+            val verified = NovaRestoreAllCore.inspect(target)
+            var readBackCount = 0
+            ZipFile(target).use { archive ->
+                val entries = archive.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (!entry.isDirectory && entry.name.startsWith("data/")) {
+                        archive.getInputStream(entry).use { input ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (input.read(buffer) >= 0) { /* drain to verify CRC */ }
+                        }
+                        readBackCount++
+                    }
+                }
+            }
+            if (!verified.valid || !verified.dataRoots.containsAll(rootsToReplace) || readBackCount != sources.size) {
+                throw java.io.IOException("the safety archive did not pass its read-back check")
+            }
+            val previous = dir.listFiles { file -> file.isFile && file.name.startsWith("before-restore-") && file.name.endsWith(".zip") }
+                ?.sortedByDescending { it.lastModified() }.orEmpty()
+            previous.drop(5).forEach { it.delete() }
+            return target
+        } catch (e: Exception) {
+            target.delete()
+            throw e
+        }
+    }
+
+    /** A restore clears whole data roots, so its undo archive
+     *  must preserve every account partition in those roots. */
+    private fun collectAllCurrentData(filesDir: File, rootsToReplace: Set<String>): List<NovaExportAllCore.Source> {
+        val out = mutableListOf<NovaExportAllCore.Source>()
+        for (rootName in rootsToReplace) {
+            val root = File(filesDir, rootName)
+            if (!root.exists()) continue
+            if (!root.isDirectory) throw java.io.IOException("$rootName is not a data folder")
+            fun visit(dir: File) {
+                val children = dir.listFiles() ?: throw java.io.IOException("could not read ${dir.name} while making the safety archive")
+                for (child in children.sortedBy { it.name }) {
+                    if (child.isDirectory) visit(child)
+                    else if (child.isFile) {
+                        val rel = child.relativeTo(root).path.replace('\\', '/')
+                        out.add(NovaExportAllCore.Source("data/$rootName/$rel", NovaExportAllCore.storedFor(child.name)) {
+                            FileInputStream(child)
+                        })
+                    } else {
+                        throw java.io.IOException("could not safely archive ${child.name}")
+                    }
+                }
+            }
+            visit(root)
+        }
+        return out.sortedBy { it.zipPath }
     }
 }

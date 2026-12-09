@@ -370,6 +370,14 @@ object NovaSubAgents {
         @Volatile
         var note: String = ""
 
+        /** NovaJobs record tracking this actual run, when the
+         *  chat runtime opened one. Empty in pure/test runs. */
+        @Volatile
+        var durableJobId: String = ""
+
+        @Volatile
+        var durableAccountScope: String = ""
+
         private val partsLock = Object()
         private val partsList = ArrayList<RosterExecutor.WorkerResult>()
 
@@ -589,10 +597,8 @@ object NovaSubAgents {
 
     fun shapesStoreRoot(): JSONObject {
         val root = NovaStore.settings().optJSONObject(SHAPES_KEY)
-        if (root != null) return root
-        val fresh = JSONObject()
-        NovaStore.settings().put(SHAPES_KEY, fresh)
-        return fresh
+        val out = root ?: JSONObject().also { NovaStore.settings().put(SHAPES_KEY, it) }
+        return out
     }
 
     fun workflowsStoreRoot(): JSONObject {
@@ -614,13 +620,13 @@ object NovaSubAgents {
     // ---------- tool declarations ----------
 
     const val INVOKE_DESC: String =
-        "Put one sub-agent or read-only script bot on one bounded task and get a run handle back at once. Name a roster specialist, a shape you defined with define_subagent, or a script-language bot by name or id. Bots run as read-only AI workers; their stored scripts are instructions and are never executed as code. Results land in the run — read it with manage_subagents. A worker's result is a tool result, not proof."
+        "Put one sub-agent or read-only script bot on one bounded task and get a run handle back at once. Name a roster specialist, a shape you defined with define_subagent, or a script-language bot by name or id. Bots run as read-only AI workers; their stored scripts are instructions and are never executed as code. Supported arrival triggers use the shared event router to nudge Nova; they do not run bot code or reply to messages. Results land in the run — read it with manage_subagents. A worker's result is a tool result, not proof."
 
     const val DEFINE_DESC: String =
-        "Create, list, show or remove your own read-only bot workers. A bot is a name plus the specialist instructions it runs under (capped at 8000 characters). It works through invoke_subagent, swarm and workflows beside Nova's shipped specialists; it gets only the bounded worker tool set and cannot execute shell or code."
+        "Create, list, show or remove your own read-only agent shapes. To create a persistent bot record, run the Creative engine with a bot design brief; supported SMS/text, email, missed-call, or phone-notification arrival triggers bind automatically to Nova's shared notification event route, while unsupported triggers stay manual-only. Bot records can be listed and managed with manage_subagents. Stored bot scripts are instructions, never executable code."
 
     const val MANAGE_DESC: String =
-        "Manage sub-agent and bot-worker runs: list every run with its state, read one run's full report (every part's result in its slot — a part still out is not done, a failure is named, never folded away), or stop a run that is still going. Bot workers are read-only AI workers; no stored script is executed."
+        "Manage sub-agent runs and persistent read-only bot workers. Actions: list runs, result, stop a run; bots (list), bot_start, bot_pause, bot_resume, bot_stop, bot_delete, and bot_export. Bot workers run only when manually invoked; no stored script is executed."
 
     const val SWARM_DESC: String =
         "Run several sub-agents or read-only script bots at once as one piece: give each part an agent (a roster slug, a defined shape, or a script-language bot name/id) and its bounded task. Bots run as read-only AI workers; stored scripts are not executed. One run handle covers the whole swarm; the parts run in parallel and their results land together in the run — read them with manage_subagents."
@@ -667,16 +673,18 @@ object NovaSubAgents {
     fun oaManageTool(): JSONObject = NovaToolSchema.oaTool(
         "manage_subagents", MANAGE_DESC,
         JSONObject()
-            .put("action", NovaToolSchema.oaEnum("list", "result", "stop"))
-            .put("run", NovaToolSchema.strOa("For result / stop: the run's id, as invoke_subagent, swarm or run_workflow returned it (for example sa-3).")),
+            .put("action", NovaToolSchema.oaEnum("list", "result", "stop", "bots", "bot_start", "bot_pause", "bot_resume", "bot_stop", "bot_delete", "bot_export"))
+            .put("run", NovaToolSchema.strOa("For result / stop: the run's id, as invoke_subagent, swarm or run_workflow returned it (for example sa-3)."))
+            .put("bot", NovaToolSchema.strOa("For bot lifecycle actions: the bot's name or id.")),
         listOf("action")
     )
 
     fun gManageTool(): JSONObject = NovaToolSchema.gTool(
         "manage_subagents", MANAGE_DESC,
         JSONObject()
-            .put("action", NovaToolSchema.gEnum("list", "result", "stop"))
-            .put("run", NovaToolSchema.strG()),
+            .put("action", NovaToolSchema.gEnum("list", "result", "stop", "bots", "bot_start", "bot_pause", "bot_resume", "bot_stop", "bot_delete", "bot_export"))
+            .put("run", NovaToolSchema.strG())
+            .put("bot", NovaToolSchema.strG()),
         listOf("action")
     )
 

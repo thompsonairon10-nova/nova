@@ -128,15 +128,19 @@ object NovaGroupChat {
 
     /** BUILD 33 §GROUP-BUBBLE — the bubble's tab-row
      *  roster: the DM-able members — the §GROUP-DM
-     *  roster's own set (Nova, her agents/parallels,
-     *  OpenCode while a pairing stands). "You" takes no
+     *  roster's own set (Nova, her agents/parallels, enabled
+     *  read-only bots, OpenCode while a pairing stands). "You" takes no
      *  DM, and the PC stands in the room but takes none
      *  here — its lines arrive over the bus and no DM
      *  road is authored for it — so both are out, exactly
      *  as the shipped DM roster chips them. Pure over
      *  the roster. */
-    fun dmMembers(shapes: List<NovaSubAgents.Shape>, opencodePaired: Boolean): List<Participant> =
-        participants(shapes, opencodePaired)
+    fun dmMembers(
+        shapes: List<NovaSubAgents.Shape>,
+        opencodePaired: Boolean,
+        botNames: Map<String, String> = emptyMap()
+    ): List<Participant> =
+        participants(shapes, opencodePaired, botNames)
             .filter { it.id != SPEAKER_YOU && it.id != SPEAKER_PC }
 
     /** Fixed per-participant colours (RGB ints): the same
@@ -229,6 +233,25 @@ object NovaGroupChat {
             if (s.name == NOVA_SEAT_NAME) continue
             out.add(Participant(s.slug, s.name, colorFor(s.slug)))
         }
+        return out
+    }
+
+    /** Full live room roster with enabled bots and the current
+     *  OpenCode seat. Bots appear only when their runtime is
+     *  enabled; their work still uses the bounded read-only
+     *  worker road. */
+    fun participants(
+        shapes: List<NovaSubAgents.Shape>,
+        opencodeSeat: Boolean,
+        botNames: Map<String, String>
+    ): List<Participant> {
+        val out = participants(shapes, opencodeSeat).toMutableList()
+        val insertAt = if (opencodeSeat) 4 else 3
+        val bots = botNames.map { (id, name) ->
+            val speaker = botSpeaker(id)
+            Participant(speaker, name, colorFor(speaker))
+        }
+        out.addAll(insertAt.coerceAtMost(out.size), bots)
         return out
     }
 
@@ -408,6 +431,13 @@ object NovaGroupChat {
         sb.append("Harlem just said: ").append(text.take(1200))
         return sb.toString()
     }
+
+    /** Give each room worker a distinct, bounded contribution
+     *  while preserving the shared request and conversation
+     *  context. */
+    fun specialistTask(sharedTask: String, name: String, division: String): String =
+        sharedTask + "\n\nYour separate group-room assignment: respond as $name, using your $division specialty. " +
+            "Give your own useful contribution to the request; do not pretend to know what the other seats will say."
 
     /** BUILD 31 §GROUP-DM + §ROOM-MENTIONS (owner,
      *  2026-12-02 21:11 EST: "And we all can talk to each

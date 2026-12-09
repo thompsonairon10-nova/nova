@@ -1,5 +1,7 @@
 package com.nova.agent
 
+import android.content.Intent
+import android.net.Uri
 import android.view.ViewGroup
 import android.widget.LinearLayout
 
@@ -63,6 +65,42 @@ object NovaSettingsLink {
         // buttons. No door borrows another's state.
         NovaSettingsOpenCode.section(act, inner, refresh)
         tailscaleDoor(act, inner, refresh)
+        if (NovaLink.paired()) {
+            NovaScreens.secondaryButton(act, inner, "View computer screen") {
+                openPcDisplay(act)
+            }
+        }
+        // BUILD 150 §MCP-DOOR (owner order 2026-12-07 16:33
+        // EST): the MCP server connection stands on this page
+        // as a door after the OpenCode and Tailscale doors —
+        // NovaSettingsMore's door, rendering the same MCP
+        // servers section the Connectors page carries (one
+        // list, one store; nothing of the two doors above or
+        // the paired-only button moves).
+        NovaSettingsMore.mcpDoorSection(act, inner, refresh)
+    }
+
+    private fun openPcDisplay(act: NovaMainActivity) {
+        val host = NovaStore.settings().optString("linkHost", "").trim()
+        val secret = try { NovaVault.plainKey(NovaLink.VAULT_SLOT) } catch (_: Exception) { "" }
+        val tailnetHost = host.endsWith(".ts.net", ignoreCase = true) &&
+            Regex("[A-Za-z0-9.-]+").matches(host)
+        val tailnetIp = Regex("^100\\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.(?:[0-9]{1,3}\\.)[0-9]{1,3}$").matches(host)
+        if (secret.isEmpty() || !(tailnetHost || tailnetIp)) {
+            android.app.AlertDialog.Builder(act)
+                .setMessage("The paired computer does not have a usable Tailscale address.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
+        val hash = NovaLink.secretHashHex(secret)
+        val url = "http://$host:17659/?k=$hash"
+        try {
+            act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            android.app.AlertDialog.Builder(act)
+                .setMessage("Could not open the computer display in your browser.")
+                .setPositiveButton("OK", null).show()
+        }
     }
 
     // ---------- the Tailscale door (her own link) ----------
