@@ -339,7 +339,7 @@ object ConnectorHttp {
         callCountForTests++
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.requestMethod = method
-        conn.connectTimeout = 30_000
+        conn.connectTimeout = minOf(30_000, timeoutMs)
         conn.readTimeout = timeoutMs
         if (bearer != null) conn.setRequestProperty("Authorization", "Bearer $bearer")
         conn.setRequestProperty("Accept", "application/json")
