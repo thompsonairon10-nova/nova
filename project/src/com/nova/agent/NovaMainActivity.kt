@@ -11071,6 +11071,7 @@ class NovaMainActivity : Activity() {
         val intent = Intent(spec.action)
         for (c in spec.categories) intent.addCategory(c)
         intent.type = spec.type
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, spec.allowMultiple)
         return intent
     }
@@ -11264,6 +11265,7 @@ class NovaMainActivity : Activity() {
                 )
             )
             intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
+            intent.clipData = android.content.ClipData.newUri(contentResolver, "Nova camera photo", uri)
             intent.addFlags(
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
