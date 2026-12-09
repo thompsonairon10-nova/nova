@@ -83,7 +83,17 @@ object NovaChat {
     /** True while the VISIBLE chat has a RUNNING turn — the
      *  composer Stop button's truth (a turn running on another
      *  chat never shows Stop here). */
-    fun visibleChatBusy(): Boolean = visibleRunningTurn() != null
+    private class SisterRun(val chatId: String) {
+        @Volatile var stopped = false
+        @Volatile var worker: Thread? = null
+    }
+
+    @Volatile private var sisterRun: SisterRun? = null
+
+    fun visibleChatBusy(): Boolean = visibleRunningTurn() != null ||
+        (sisterRun?.let { run ->
+            !run.stopped && run.chatId == (try { NovaStore.store().optString("activeChatId", "") } catch (e: Exception) { "" })
+        } ?: false)
 
     /** The visible chat's running turn's live stream preview —
      *  "" when no turn runs on it (the shipped idle preview). */
@@ -137,6 +147,12 @@ object NovaChat {
             val visibleId = try { NovaStore.store().optString("activeChatId", "") } catch (e: Exception) { "" }
             for (t in NovaTurnRegistry.runningTurnsFor(visibleId)) {
                 t.stopRequested = true
+            }
+            sisterRun?.takeIf { it.chatId == visibleId && !it.stopped }?.let { run ->
+                run.stopped = true
+                run.worker?.interrupt()
+                appendMessage("nova", "Sister stopped here. The PC action may still be running; check its result before retrying.", chatId = run.chatId)
+                try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
             }
         } catch (e: Exception) {
         }
@@ -4823,11 +4839,24 @@ object NovaChat {
                 surfaceNote("Sister (Nova Powers PC) is listening — type Sister followed by your message, like: Sister pull up hermes")
                 return
             }
-            Thread {
+            if (sisterRun?.let { !it.stopped && it.worker?.isAlive == true } == true) {
+                surfaceNote("Sister is already working. Stop that request before sending another.")
+                return
+            }
+            val run = SisterRun(activeChat().optString("id", ""))
+            val worker = Thread {
                 val out = try { NovaMcp.runSisterTask(sisterRest) } catch (e: Exception) { "Sister (Nova Powers PC) could not be reached: ${e.message ?: "no answer"}" }
-                val deliver = { appendMessage("nova", "Sister (Nova Powers PC):\n$out") }
+                val deliver = {
+                    if (!run.stopped) appendMessage("nova", "Sister (Nova Powers PC):\n$out", chatId = run.chatId)
+                    if (sisterRun === run) sisterRun = null
+                    try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
+                }
                 if (act != null) act.runOnUiThread { deliver() } else deliver()
-            }.start()
+            }
+            run.worker = worker
+            sisterRun = run
+            worker.start()
+            try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
             return
         }
         // vc104 Scope B: "/term" — chat's door into the SAME
