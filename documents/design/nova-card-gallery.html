@@ -1,0 +1,60 @@
+<div id="nova-gallery">
+  <style>
+    #nova-gallery {font:14px/1.4 system-ui,sans-serif;color:#f2f5fb;background:#0a0d14;padding:18px;border-radius:20px;max-width:920px;margin:auto}
+    #nova-gallery * {box-sizing:border-box}
+    #nova-gallery .top {display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #293142;padding-bottom:16px}
+    #nova-gallery h2 {font-size:22px;margin:0;letter-spacing:.02em}
+    #nova-gallery .brand {color:#45d9f6;font-size:11px;letter-spacing:.22em;font-weight:800}
+    #nova-gallery .count {color:#9facbf;font-size:12px}
+    #nova-gallery .filters {display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}
+    #nova-gallery button {font:inherit;cursor:pointer}
+    #nova-gallery .filter {border:1px solid #354155;color:#c9d4e5;background:#151b26;border-radius:999px;padding:8px 12px}
+    #nova-gallery .filter[aria-pressed="true"] {color:#06131b;background:#54ddf7;border-color:#54ddf7;font-weight:700}
+    #nova-gallery .layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.8fr);gap:18px}
+    #nova-gallery .list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+    #nova-gallery .item {background:#131925;border:1px solid #273345;border-radius:12px;color:#edf3fb;padding:12px;text-align:left;min-height:68px}
+    #nova-gallery .item:hover,#nova-gallery .item[aria-pressed="true"] {border-color:#50d8f4;background:#182636}
+    #nova-gallery .item strong {display:block;font-size:13px}
+    #nova-gallery .item span {display:block;color:#93a5ba;font-size:11px;margin-top:4px}
+    #nova-gallery .preview {background:#111722;border:1px solid #364255;border-radius:18px;padding:18px;align-self:start;position:sticky;top:10px}
+    #nova-gallery .eyebrow {color:#5edaf3;font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:800}
+    #nova-gallery h3 {font-size:22px;margin:11px 0 8px}
+    #nova-gallery .detail {color:#c1cede;min-height:50px}
+    #nova-gallery .state {display:inline-flex;align-items:center;gap:6px;background:#173329;color:#a9e6c5;border:1px solid #2c7054;border-radius:999px;padding:5px 9px;font-size:11px;margin:10px 0 20px}
+    #nova-gallery .state:before {content:"";width:7px;height:7px;background:#66dfaa;border-radius:50%}
+    #nova-gallery .action {width:100%;border:0;border-radius:11px;padding:12px;background:#53daf5;color:#06151d;font-weight:750}
+    #nova-gallery .caption {color:#8193a8;font-size:11px;margin:14px 0 0}
+    @media(max-width:600px){#nova-gallery .layout{display:block}#nova-gallery .preview{position:static;margin-bottom:16px}#nova-gallery .list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:390px){#nova-gallery .list{grid-template-columns:1fr}}
+  </style>
+  <div class="top"><div><div class="brand">NOVA · DESIGN PREVIEW</div><h2>Card gallery</h2></div><div class="count" id="ng-count">52 types</div></div>
+  <div class="filters" id="ng-filters" aria-label="Card categories"></div>
+  <div class="layout">
+    <div class="list" id="ng-list" aria-label="All Nova card types"></div>
+    <div class="preview" id="ng-preview" aria-live="polite"><div class="eyebrow" id="ng-category">Work & control</div><h3 id="ng-title">Live task</h3><p class="detail" id="ng-detail">Nova is checking the project and will show each completed step here.</p><div class="state" id="ng-state">Working</div><button class="action" type="button" id="ng-action">Open details</button><p class="caption">Preview only · Cards in Nova should show real state and real actions.</p></div>
+  </div>
+  <script>
+  (()=>{
+    const root=document.getElementById('nova-gallery');
+    const groups={
+      'Work & control':[
+        ['Live task','Goal, progress, next action and Stop','Working','Open details'],['Step','One action and its actual result','Completed','View step'],['Plan','Editable sequence of work','Ready','Review plan'],['Parallel jobs','Several active tasks','Working','View jobs'],['Waiting on you','Login, code, permission or decision','Needs you','Take over'],['Takeover','Live view and hand-back control','Paused','Take over'],['Approval','Exact proposed action and consequences','Needs approval','Review action'],['Command','PC or Linux command, output and Stop','Running','View output'],['Verification','Checks and pass or fail evidence','Verified','View checks'],['Failure','Error, likely cause and retry','Failed','Inspect failure'],['Recovery','Restore point, rollback and outcome','Available','View recovery'],['Finished work','Result, evidence and follow-up','Completed','Open result']],
+      'Research & creation':[
+        ['Web result','Site icon, title, source and date checked','Found','Open source'],['GitHub repository','Repository identity, branch and activity','Found','Open repository'],['GitHub change','Files changed, checks and review','Ready','Review change'],['Source comparison','Where sources agree or disagree','Compared','Compare'],['Saved research','Findings, citations and date','Saved','Read findings'],['Document','Preview, edit, export and share','Ready','Open document'],['Image','Large preview and image actions','Ready','View image'],['Video','Playback, progress and export','Ready','Play video'],['Audio','Playback, transcript and save','Ready','Play audio'],['Code project','Files, build state and workspace','Ready','Open project'],['Preview','Interactive app or webpage preview','Ready','Open preview']],
+      'Knowledge & plans':[
+        ['Memory suggestion','Proposed memory with edit and dismiss','Needs review','Review memory'],['Saved memory','Content, source, date and delete','Saved','Open memory'],['Knowledge source','Document, page or video Nova learned from','Indexed','Open source'],['Skill','Capability, permissions and last test','Available','View skill'],['Goal','Desired outcome and progress','Active','Open goal'],['Idea','Proposal and actions to develop it','Draft','Open idea'],['Reminder','Time, recurrence and edit','Scheduled','Edit reminder'],['Calendar event','Details, conflicts and change','Scheduled','Open event'],['Appointment','Available times and confirmation','Available','Choose time'],['Notification','Reason it appeared and response','New','Open notification']],
+      'Devices & links':[
+        ['Phone','Device, permissions and current task','Connected','View phone'],['Computer','Nova Powers reachability and work','Connected','View computer'],['Browser session','Page, tabs, progress and takeover','Working','Watch browser'],['MCP server','Connection, tools and errors','Connected','View tools'],['Tailscale link','Pairing and actual reachability','Reachable','Check link'],['Camera upload','Capture, upload progress and retry','Uploading','View upload'],['Video upload','Selection, transfer and processing','Uploading','View video'],['Voice session','Listening, speaking, mute and end','Live','Open session'],['Call','Connection, duration and end','Live','View call'],['Live screen','Consented display and takeover','Sharing','Watch screen']],
+      'Build & safety':[
+        ['Source change','What changed and why','Ready','Review files'],['Test run','Checks, failures and logs','Running','View tests'],['Build','Version, compile, gates and APK','Building','View build'],['Install','Verified package and install state','Ready','Review install'],['Update','Version, signer verification and result','Available','View update'],['Self-repair','Problem, fix, checks and rollback','Checking','Inspect repair'],['Backup','Contents, date and restore','Available','View backup'],['Storage','Space used and cleanup choices','Ready','Review storage'],['Security decision','Permission or sensitive action requiring your choice','Needs you','Review decision']]
+    };
+    const entries=Object.entries(groups).flatMap(([group,items])=>items.map(([name,detail,state,action])=>({group,name,detail,state,action})));
+    const filters=['All',...Object.keys(groups)]; let active='All'; let selected=entries[0];
+    const filterHost=root.querySelector('#ng-filters'),list=root.querySelector('#ng-list');
+    function select(entry){selected=entry;root.querySelector('#ng-category').textContent=entry.group;root.querySelector('#ng-title').textContent=entry.name;root.querySelector('#ng-detail').textContent=entry.detail;root.querySelector('#ng-state').textContent=entry.state;root.querySelector('#ng-action').textContent=entry.action;list.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.name===entry.name)));}
+    function render(){filterHost.replaceChildren();filters.forEach(name=>{const b=document.createElement('button');b.type='button';b.className='filter';b.textContent=name;b.setAttribute('aria-pressed',String(name===active));b.addEventListener('click',()=>{active=name;render()});filterHost.append(b)});list.replaceChildren();const shown=entries.filter(e=>active==='All'||e.group===active);root.querySelector('#ng-count').textContent=`${shown.length} of ${entries.length} types`;shown.forEach(e=>{const b=document.createElement('button');b.type='button';b.className='item';b.dataset.name=e.name;b.setAttribute('aria-pressed',String(e.name===selected.name));const strong=document.createElement('strong');strong.textContent=e.name;const small=document.createElement('span');small.textContent=e.detail;b.append(strong,small);b.addEventListener('click',()=>select(e));list.append(b)});}
+    root.querySelector('#ng-action').addEventListener('click',()=>{root.querySelector('#ng-action').textContent='Preview only'});
+    render();
+  })();
+  </script>
+</div>
