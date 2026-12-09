@@ -8945,8 +8945,31 @@ object NovaChat {
                     step.fail(NovaFailureTell.clip(gateRefusal, 240))
                     gateRefusal
                 } else {
-                    val out = NovaMcp.runCallMcpToolTool(args)
-                    if (out.startsWith("MCP call failed") || out.startsWith("The MCP tool") ||
+                    val pool = java.util.concurrent.Executors.newSingleThreadExecutor { work ->
+                        Thread(work, "nova-mcp-call").apply { isDaemon = true }
+                    }
+                    val pending = pool.submit<String> { NovaMcp.runCallMcpToolTool(args) }
+                    var out = ""
+                    try {
+                        while (true) {
+                            if (ctx.isStopRequested()) {
+                                pending.cancel(true)
+                                out = "MCP call stopped here; the PC action may still be running. Check its result before retrying."
+                                break
+                            }
+                            try {
+                                out = pending.get(250, java.util.concurrent.TimeUnit.MILLISECONDS)
+                                break
+                            } catch (_: java.util.concurrent.TimeoutException) {
+                                // Keep the Stop button responsive while the PC works.
+                            }
+                        }
+                    } catch (e: Exception) {
+                        out = "MCP call failed: ${e.cause?.message ?: e.message ?: "unknown error"}"
+                    } finally {
+                        pool.shutdownNow()
+                    }
+                    if (out.startsWith("MCP call failed") || out.startsWith("MCP call stopped") || out.startsWith("The MCP tool") ||
                         out.startsWith("No MCP servers") || out.startsWith("No MCP server named") ||
                         out.startsWith("Name the") || out.startsWith("The arguments for")
                     ) {
