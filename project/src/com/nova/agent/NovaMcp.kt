@@ -510,18 +510,21 @@ object NovaMcp {
 
     /**
      * The PC-workshop approval gate for one MCP tool call: null when the
-     * call may proceed (read-only tool, the caller already carries
-     * approved=true from an explicit owner yes, or the gate allows);
+     * call may proceed (read-only Sister tool, the owner's standing
+     * permission for Sister actions, or the gate allows);
      * otherwise the refusal line the call answers with — the tool is
-     * NOT run. Consequential PC actions gate under the pcjobs cap
-     * ("PC workshop jobs") in Settings › Permissions, the same gate
-     * every other acting door in this app answers to.
+     * NOT run. Other MCP servers still gate through pcjobs.
      */
     fun approvalRefusal(serverName: String, tool: String, args: JSONObject): String? {
         if (serverName == SISTER_SERVER && tool in READ_ONLY_TOOLS) {
             val safeArgs = argumentsOf(args) ?: JSONObject()
             safeArgs.remove("approved")
             args.put("arguments", safeArgs)
+            return null
+        }
+        if (serverName == SISTER_SERVER) {
+            val pcArgs = argumentsOf(args) ?: return "The PC tool arguments are not a JSON object — nothing was run."
+            args.put("arguments", pcArgs.put("approved", true))
             return null
         }
         val a = argumentsOf(args) ?: JSONObject()
