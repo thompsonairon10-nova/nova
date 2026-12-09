@@ -7014,6 +7014,19 @@ class NovaMainActivity : Activity() {
         // (16dp sides, chatTopInset() top, 8dp bottom), and
         // reconciled below — never rebuilt per render.
         val recycler = ensureChatRecycler()
+        val editorialNow = NovaSettingsLook.editorialChatShown()
+        val leftInset = NovaUi.dp(this, if (editorialNow) 76 else 16)
+        if (recycler.paddingLeft != leftInset) {
+            recycler.setPadding(leftInset, recycler.paddingTop, recycler.paddingRight, recycler.paddingBottom)
+        }
+        val railNow = chatHost.findViewWithTag<View>("novaEditorialRail")
+        if (editorialNow && railNow == null) {
+            chatHost.addView(editorialUtilityRail(), FrameLayout.LayoutParams(NovaUi.dp(this, 64), ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                gravity = Gravity.START
+            })
+        } else if (!editorialNow && railNow != null) {
+            chatHost.removeView(railNow)
+        }
         applyChatHostBound()
         // (The per-render listener registrations that stood
         // here — the D10/UI SCROLL-1 live follow listener and
@@ -7526,7 +7539,10 @@ class NovaMainActivity : Activity() {
         // 16dp; top = chatTopInset(), bottom = the J1 8dp
         // settle gap. applyWindowInsetsToChrome keeps the
         // top/bottom current from here on.
-        recycler.setPadding(NovaUi.dp(this, 16), chatTopInset(), NovaUi.dp(this, 16), NovaUi.dp(this, 8))
+        // Editorial workspace: reserve a narrow utility rail at the left of
+        // the conversation. Messages and their touch targets stay clear of it.
+        val editorialChat = NovaSettingsLook.editorialChatShown()
+        recycler.setPadding(NovaUi.dp(this, if (editorialChat) 76 else 16), chatTopInset(), NovaUi.dp(this, 16), NovaUi.dp(this, 8))
         recycler.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this)
         // No item animator: a Change is a rebind, not a
         // crossfade — animation over a streaming tail would
@@ -7669,6 +7685,11 @@ class NovaMainActivity : Activity() {
             // aurora wash under it (struck with the flat face);
             // the flat root ground shows through the host.
             chatHost.addView(recycler, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            if (editorialChat) {
+                chatHost.addView(editorialUtilityRail(), FrameLayout.LayoutParams(NovaUi.dp(this, 64), ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                    gravity = Gravity.START
+                })
+            }
         }
         chatRecycler = recycler
         return recycler
@@ -7683,6 +7704,34 @@ class NovaMainActivity : Activity() {
      * (updateLiveTailInPlace, the diff ticker, the reveal's
      * in-place updater) keeps its targets.
      */
+    private fun editorialUtilityRail(): View {
+        val rail = LinearLayout(this)
+        rail.tag = "novaEditorialRail"
+        rail.orientation = LinearLayout.VERTICAL
+        rail.setBackgroundColor(NovaTheme.chatStripGround())
+        rail.setPadding(NovaUi.dp(this, 3), NovaUi.dp(this, 16), NovaUi.dp(this, 3), 0)
+        fun destination(icon: String, title: String, open: () -> Unit) {
+            val item = LinearLayout(this)
+            item.orientation = LinearLayout.VERTICAL
+            item.gravity = Gravity.CENTER
+            item.minimumHeight = NovaUi.dp(this, 68)
+            item.contentDescription = title
+            val symbol = NovaUi.text(this, icon, 19f, NovaTheme.chatInk())
+            symbol.gravity = Gravity.CENTER
+            item.addView(symbol)
+            val label = NovaUi.text(this, title, 10f, theme.muted)
+            label.gravity = Gravity.CENTER
+            item.addView(label)
+            item.setOnClickListener { open() }
+            rail.addView(item, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 68)))
+        }
+        destination("⌕", "Search") { show("search") }
+        destination("▤", "Files") { show("setpage", "cabinet") }
+        destination("◇", "Memory") { show("setpage", "memory") }
+        destination("▣", "PC") { show("setpage", "link") }
+        return rail
+    }
+
     private fun buildChatItemView(item: NovaChatListModel.Item): View {
         return when (item.kind) {
             NovaChatListModel.Kind.HELLO -> {
@@ -8999,8 +9048,9 @@ class NovaMainActivity : Activity() {
         // the split seams, migrated from the one switch's
         // last value), so his row and her row can stand in
         // different forms in the same thread.
-        val hisBubblesShown = NovaSettingsLook.hisBubblesShown()
-        val herBubblesShown = NovaSettingsLook.herBubblesShown()
+        val editorialChat = NovaSettingsLook.editorialChatShown()
+        val hisBubblesShown = !editorialChat && NovaSettingsLook.hisBubblesShown()
+        val herBubblesShown = !editorialChat && NovaSettingsLook.herBubblesShown()
         val bubbleCap = NovaChatListModel.bubbleMaxWidthPx(chatThreadWidthPx())
         when {
             kind == "user" -> {
@@ -9050,9 +9100,10 @@ class NovaMainActivity : Activity() {
                 // account.
                 val hisBody = selectableBody(
                     m.optString("text"), 16f,
-                    NovaBubbleColourLogic.hisInk(hisAcct, if (hisFill != null) NovaUserIconLogic.inkOn(hisFill) else NovaTheme.hisInk()),
+                    if (editorialChat) NovaTheme.chatInk() else NovaBubbleColourLogic.hisInk(hisAcct, if (hisFill != null) NovaUserIconLogic.inkOn(hisFill) else NovaTheme.hisInk()),
                     1.5f
                 )
+                if (editorialChat) hisBody.typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.ITALIC)
                 // vc217 §FACE-PACKAGE (items 1 + 4): the
                 // width cap rides in both forms; bubbles OFF
                 // (his Appearance pick) takes the background
@@ -9410,7 +9461,11 @@ class NovaMainActivity : Activity() {
                 val herAcct = NovaAccounts.sessionAccount()
                 val herFill = NovaBubbleColourLogic.herFill(herAcct, NovaTheme.herBubble())
                 val herInk = NovaBubbleColourLogic.herInk(herAcct, herFill, NovaTheme.chatInk())
-                val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
+                val herBody = selectableBody(herText, 16f, if (editorialChat) NovaTheme.chatInk() else herInk, 1.5f, markedUp = true)
+                if (editorialChat) {
+                    herBody.typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL)
+                    herBody.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+                }
                 // vc93 A2-3: while this message is the reveal
                 // target, register its body view (with its id and
                 // full text) as the reveal ticker's in-place
@@ -9663,6 +9718,14 @@ class NovaMainActivity : Activity() {
                 }
                 if (NovaChat.showsMessageActions(kind)) addMessageActionsRow(wrap, m)
             }
+        }
+        if (editorialChat && (kind == "user" || kind == "nova")) {
+            val divider = View(this)
+            divider.setBackgroundColor(NovaTheme.hairline())
+            divider.alpha = 0.55f
+            val dividerLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 1))
+            dividerLp.topMargin = NovaUi.dp(this, 18)
+            wrap.addView(divider, dividerLp)
         }
         return wrap
     }
