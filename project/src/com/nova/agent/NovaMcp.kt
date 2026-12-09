@@ -520,13 +520,16 @@ object NovaMcp {
     fun approvalRefusal(serverName: String, tool: String, args: JSONObject): String? {
         if (tool in READ_ONLY_TOOLS) return null
         val a = argumentsOf(args) ?: JSONObject()
-        if (a.optBoolean("approved", false)) return null
         val act = a.optString("action", "").lowercase()
         if (tool == "nova_powers_plan" && act in setOf("", "get", "show", "list", "status")) return null
         if (tool == "nova_powers_memory" && act in setOf("", "recap", "last", "session", "live", "current", "recall", "get", "search", "find", "notes", "list-notes", "read", "read-note", "stats", "digest", "status")) return null
         val label = "Nova Powers (PC) wants to run $tool" + if (serverName.isNotBlank()) " on \"$serverName\"" else ""
         return when (NovaGate.awaitApproval("pcjobs", label)) {
-            NovaGate.Verdict.ALLOW -> null
+            NovaGate.Verdict.ALLOW -> {
+                if (serverName == SISTER_SERVER) a.put("approved", true) else a.remove("approved")
+                args.put("arguments", a)
+                null
+            }
             NovaGate.Verdict.DENY_NEVER -> "Approval refused for \"$tool\": PC workshop jobs are set to never in Settings > Permissions - nothing was run."
             NovaGate.Verdict.DENY_STOPPED -> "Approval stopped for \"$tool\": the turn was stopped at the gate - nothing was run."
             NovaGate.Verdict.GATE_ERROR -> "Approval gate error for \"$tool\" - nothing was run."
