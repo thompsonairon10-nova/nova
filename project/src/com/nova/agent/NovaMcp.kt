@@ -518,7 +518,12 @@ object NovaMcp {
      * every other acting door in this app answers to.
      */
     fun approvalRefusal(serverName: String, tool: String, args: JSONObject): String? {
-        if (tool in READ_ONLY_TOOLS) return null
+        if (serverName == SISTER_SERVER && tool in READ_ONLY_TOOLS) {
+            val safeArgs = argumentsOf(args) ?: JSONObject()
+            safeArgs.remove("approved")
+            args.put("arguments", safeArgs)
+            return null
+        }
         val a = argumentsOf(args) ?: JSONObject()
         val act = a.optString("action", "").lowercase()
         if (tool == "nova_powers_plan" && act in setOf("", "get", "show", "list", "status")) return null
