@@ -71,6 +71,7 @@ object NovaMcp {
 
     /** Read timeout for MCP calls: PC workshop tasks (builds/tests/deploys) routinely exceed the shared 30s connector timeout. */
     const val MCP_TIMEOUT_MS: Int = 120_000
+    const val MCP_DISCOVERY_TIMEOUT_MS: Int = 5_000
 
     /** The line every MCP tool answers when her list is
      *  empty — the door to filling it, named. */
@@ -110,7 +111,7 @@ object NovaMcp {
         val bearer = headers[HEADER_BEARER]
         val rest = headers - HEADER_BEARER
         try {
-            val (code, body) = ConnectorHttp.request(method, url, jsonBody, bearer, rest, timeoutMs = MCP_TIMEOUT_MS)
+            val (code, body) = ConnectorHttp.request(method, url, jsonBody, bearer, rest, timeoutMs = if (jsonBody?.contains("\"method\":\"tools/call\"") == true) MCP_TIMEOUT_MS else MCP_DISCOVERY_TIMEOUT_MS)
             Response(code, body, ConnectorHttp.lastHeaders())
         } catch (e: Exception) {
             null
@@ -311,7 +312,7 @@ object NovaMcp {
      */
     private fun <T> withReconnect(server: Server, step: String, block: () -> T): T {
         var last: McpFail? = null
-        val delays = listOf(2_000L, 4_000L, 8_000L, 16_000L)
+        val delays = listOf(1_000L, 2_000L)
         for (attempt in 0..delays.size) {
             try {
                 return block()
@@ -375,7 +376,8 @@ object NovaMcp {
 
     /** Every MCP call auto-reconnects (see withReconnect). */
     fun rpc(server: Server, method: String, params: JSONObject): JSONObject =
-        withReconnect(server, method) { rpcOnce(server, method, params) }
+        if (method == "tools/call") rpcOnce(server, method, params)
+        else withReconnect(server, method) { rpcOnce(server, method, params) }
 
     // ---------- result composition (pure) ----------
 
