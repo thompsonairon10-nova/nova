@@ -86,9 +86,21 @@ object NovaChat {
     private class SisterRun(val chatId: String) {
         @Volatile var stopped = false
         @Volatile var worker: Thread? = null
+
+        /** Sister asks typed while this run was in flight, in arrival
+         *  order — drained one at a time when the current run settles,
+         *  so an arriving request is queued, never swallowed. */
+        val pending = ArrayList<SisterAsk>()
     }
 
+    private class SisterAsk(val rest: String, val chatId: String)
+
     @Volatile private var sisterRun: SisterRun? = null
+
+    /** Serialises the enqueue/start and settle/drain hand-offs: a
+     *  request can never slip between a finishing run and the next. */
+    private val sisterLock = Any()
+    private const val SISTER_QUEUE_LIMIT = 10
 
     fun visibleChatBusy(): Boolean = visibleRunningTurn() != null ||
         (sisterRun?.let { run ->
@@ -151,7 +163,19 @@ object NovaChat {
             sisterRun?.takeIf { it.chatId == visibleId && !it.stopped }?.let { run ->
                 run.stopped = true
                 run.worker?.interrupt()
-                appendMessage("nova", "Sister stopped here. The PC action may still be running; check its result before retrying.", chatId = run.chatId)
+                // A stop drops everything still waiting behind this run —
+                // otherwise the drain would fire the queue after a stop.
+                val dropped = synchronized(run.pending) {
+                    val n = run.pending.size
+                    run.pending.clear()
+                    n
+                }
+                appendMessage(
+                    "nova",
+                    "Sister stopped here. The PC action may still be running; check its result before retrying." +
+                        if (dropped > 0) " ($dropped queued Sister request(s) were dropped too.)" else "",
+                    chatId = run.chatId
+                )
                 try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
             }
         } catch (e: Exception) {
@@ -4626,6 +4650,84 @@ object NovaChat {
         sendInternal(text, null, machine = true, cronOrigin = cronOrigin)
     }
 
+    /**
+     * Routes one Sister-addressed line: starts it at once when no
+     * Sister run is in flight, otherwise queues it — in arrival order —
+     * behind the live run. The queue drains itself when the current ask
+     * settles ([launchSisterWorker]), so a request arriving mid-run is
+     * held and answered instead of being refused and lost. The queue is
+     * bounded; past [SISTER_QUEUE_LIMIT] waiting asks, the send is
+     * refused WITH a note (never silently).
+     */
+    private fun sendSisterRequest(rest: String, chatId: String) {
+        var queued = 0
+        var full = false
+        var toStart: SisterRun? = null
+        synchronized(sisterLock) {
+            val live = sisterRun?.takeIf { !it.stopped }
+            if (live == null) {
+                val run = SisterRun(chatId)
+                sisterRun = run
+                toStart = run
+            } else {
+                synchronized(live.pending) {
+                    if (live.pending.size >= SISTER_QUEUE_LIMIT) {
+                        full = true
+                    } else {
+                        live.pending.add(SisterAsk(rest, chatId))
+                        queued = live.pending.size
+                    }
+                }
+            }
+        }
+        val run = toStart
+        if (run != null) {
+            launchSisterWorker(run, rest)
+        } else if (full) {
+            surfaceNote("Sister's queue is full ($SISTER_QUEUE_LIMIT requests waiting). Stop the current request or let it finish before sending more.")
+        } else {
+            surfaceNote("Sister is still working on the last request — that one is queued and will run automatically when this one finishes. ($queued waiting)")
+        }
+    }
+
+    /** One Sister worker; on settle it drains the next queued ask, so the
+     *  queue moves on its own and the owner never has to resend. */
+    private fun launchSisterWorker(run: SisterRun, rest: String) {
+        if (run.stopped) return
+        val act = NovaMainActivity.current
+        val worker = Thread {
+            val out = try { NovaMcp.runSisterTask(rest) } catch (e: Exception) { "Sister (Nova Powers PC) could not be reached: ${e.message ?: "no answer"}" }
+            val deliver = {
+                if (!run.stopped) appendMessage("nova", "Sister (Nova Powers PC):\n$out", chatId = run.chatId)
+                var nextAsk: SisterAsk? = null
+                var nextRun: SisterRun? = null
+                synchronized(sisterLock) {
+                    if (sisterRun === run) {
+                        val n = synchronized(run.pending) {
+                            if (run.pending.isEmpty()) null else run.pending.removeAt(0)
+                        }
+                        if (n == null) {
+                            sisterRun = null
+                        } else {
+                            nextAsk = n
+                            val nr = SisterRun(n.chatId)
+                            sisterRun = nr
+                            nextRun = nr
+                        }
+                    }
+                }
+                try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
+                val na = nextAsk
+                val nr = nextRun
+                if (na != null && nr != null) launchSisterWorker(nr, na.rest)
+            }
+            if (act != null) act.runOnUiThread { deliver() } else deliver()
+        }
+        run.worker = worker
+        worker.start()
+        try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
+    }
+
     private fun sendInternal(text: String, attachment: JSONObject?, machine: Boolean, cronOrigin: Boolean) {
         // vc101: consume the dictation marker — this send's
         // turn is a voice-conversation turn when the draft it
@@ -4834,29 +4936,15 @@ object NovaChat {
         // the door. Everything without the prefix stays Nova's own road.
         val sisterRest = NovaMcp.sisterRest(trimmedText)
         if (sisterRest != null) {
-            val act = NovaMainActivity.current
             if (sisterRest.isEmpty()) {
                 surfaceNote("Sister (Nova Powers PC) is listening — type Sister followed by your message, like: Sister pull up hermes")
                 return
             }
-            if (sisterRun?.let { !it.stopped && it.worker?.isAlive == true } == true) {
-                surfaceNote("Sister is already working. Stop that request before sending another.")
-                return
-            }
-            val run = SisterRun(activeChat().optString("id", ""))
-            val worker = Thread {
-                val out = try { NovaMcp.runSisterTask(sisterRest) } catch (e: Exception) { "Sister (Nova Powers PC) could not be reached: ${e.message ?: "no answer"}" }
-                val deliver = {
-                    if (!run.stopped) appendMessage("nova", "Sister (Nova Powers PC):\n$out", chatId = run.chatId)
-                    if (sisterRun === run) sisterRun = null
-                    try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
-                }
-                if (act != null) act.runOnUiThread { deliver() } else deliver()
-            }
-            run.worker = worker
-            sisterRun = run
-            worker.start()
-            try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
+            // THE TURN GATE (2026-12-09): while a Sister run is in flight
+            // a new ask is QUEUED, never dropped — it starts by itself
+            // the moment the current run settles. (The old gate refused
+            // it with a note and no re-queue, so the request was gone.)
+            sendSisterRequest(sisterRest, activeChat().optString("id", ""))
             return
         }
         // vc104 Scope B: "/term" — chat's door into the SAME
