@@ -15,6 +15,22 @@ Signing material never lives in this repo — release signing stays on the owner
 (bake road). Run the fixture lanes (`run-fixtures-*.sh`) before shipping changes to
 pure-logic seams.
 
+## Separation: phone vs. computer
+
+This repo is the **phone app only** (`com.nova.agent`, Android). The
+computer-side half — the terminal agent, MCP tool server and web UI that run
+on the owner's Windows PC (primary) and Mac (identical-source copy) — lives
+in the separate **`Nova-Powers-CLI`** repo. The two sides are separate
+codebases, separate runtimes, separate configs and credentials (her vault
+slots here vs. `~/.nova-cli/config.json` on the computer), and separate
+god modes (the in-app Permissions toggle here vs. `NOVA_GOD_MODE` /
+`"GodMode"` on the computer) — flipping one never flips the other. They
+meet only through the three protocols below (NovaLink stream link, MCP,
+OpenCode link); there is no shared process, filesystem or code. She remains
+the assistant and active model on the phone; the computer side is a
+tools-only backend that never switches her model. Either side works without
+the other (on-device/on-cloud brains here, terminal/MCP tools there).
+
 ## Connections
 
 ### 1. NovaLink — PC stream link (Connection › Tailscale link)
