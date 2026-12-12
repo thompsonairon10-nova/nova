@@ -181,6 +181,8 @@ async def _handle_client_tool_call(ws, ev):
                               "result": result or f"Client tool: {tool_name} called successfully.",
                               "is_error": is_error}))
 
+_tool_tasks = set()
+
 _spk_buf = bytearray()
 
 def spk_cb(outdata, frames, time_info, status):
@@ -308,10 +310,16 @@ async def recv_loop(ws):
                 _last_yes_at = time.time()
                 print("✅ spoken yes heard — next mutating tool call is unlocked", flush=True)
         elif t == "client_tool_call":
-            try:
-                await _handle_client_tool_call(ws, ev)
-            except Exception as e:
-                print(f"[tool handle] {e}", flush=True)
+            # NEVER await tool execution in the recv loop: ElevenLabs sends
+            # application-level ping health checks that need an immediate
+            # pong (official SDK handles pings separately from tools).
+            # Awaiting a slow tool (browser, builds) blocks pongs and the
+            # server kills the socket with 1011 keepalive timeout — the
+            # audible "she stopped / went silent" failure. Run tools as
+            # tracked background tasks; the recv loop stays responsive.
+            task = asyncio.create_task(_handle_client_tool_call(ws, ev))
+            _tool_tasks.add(task)
+            task.add_done_callback(_tool_tasks.discard)
         elif t == "ping":
             await ws.send(json.dumps({"type": "pong", "event_id": (ev.get("ping_event") or {}).get("event_id")}))
         elif t in ("conversation_initiation_metadata", "interruption_metadata"):

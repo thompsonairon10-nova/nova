@@ -285,15 +285,27 @@ def run_sister_tool(params, webhook_safe=False):
         if not readonly_sub:
             return (f"tool '{tool}' is not read-only and is refused on the webhook path. "
                     "Use the live client-tool path with Harlem's spoken confirmation for actions.")
+    # Voice-appropriate timeouts: a slow tool must never leave the live
+    # conversation silent for minutes. Browser opens get a short fuse;
+    # build/media tools get a long one; everything else 60s.
+    if tool == "browser" and not args.get("action"):
+        args = dict(args)
+        args["action"] = "open"
+    if tool in ("browser", "open_browser"):
+        tool_timeout = 25
+    elif tool in ("compile_all", "build_video", "generate_image", "generate_document", "app_forge"):
+        tool_timeout = 180
+    else:
+        tool_timeout = 60
     node = NODE_BIN if os.path.exists(NODE_BIN) else "node"
     payload = json.dumps({"tool": tool, "args": args})
     try:
         proc = subprocess.run([node, RUNNER], input=payload, capture_output=True,
-                              text=True, timeout=120, cwd=HOME)
+                              text=True, timeout=tool_timeout, cwd=HOME)
         out = (proc.stdout or "") + (proc.stderr or "")
         return out[:MAX_CHARS] or "(no output)"
     except subprocess.TimeoutExpired:
-        return "tool timed out after 120s."
+        return f"tool timed out after {tool_timeout}s (cut off so the conversation keeps flowing)."
     except Exception as e:
         return f"tool failed: {e}"
 
