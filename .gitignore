@@ -5,3 +5,7 @@ build-out/
 *.class
 # Local secrets written by `elevenlabs onboard`
 /.env
+cam/*.mp4
+cam/*.log
+cam/*.pid
+cam/*.png
