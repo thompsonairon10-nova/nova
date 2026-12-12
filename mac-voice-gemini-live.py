@@ -10,7 +10,7 @@ Deps: pip3 install websockets sounddevice
 Key: ELEVENLABS_API_KEY from ~/nova/.env (server-side only, never logged).
 Agent: ~/nova/elevenlabs-live-voice.json (agent_id, 16000 Hz PCM16).
 """
-import asyncio, base64, json, os, sys, urllib.parse, urllib.request, queue, threading
+import asyncio, base64, json, os, re, sys, time, urllib.parse, urllib.request, queue, threading
 
 import numpy as np
 import sounddevice as sd
@@ -68,13 +68,92 @@ def mic_cb(indata, frames, time_info, status):
 # read_skill / read_local_file / run_local_command.
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from nova_client_tools import run_client_tool
+    from nova_client_tools import run_client_tool, READONLY_TOOLS
     CLIENT_TOOLS_OK = True
-    print("🔧 client tools loaded (7)", flush=True)
+    print("🔧 client tools loaded (8)", flush=True)
 except Exception as _e:
     run_client_tool = None
+    READONLY_TOOLS = set()
     CLIENT_TOOLS_OK = False
     print(f"⚠ client tools unavailable: {_e}", flush=True)
+
+# Spoken-confirmation gate: a fresh, clear "yes" from Harlem unlocks exactly
+# one mutating tool call. Anything not provably read-only asks first.
+_last_yes_at = 0.0
+_YES_RE = re.compile(r"\b(yes|yeah|yep|do it|run it|approve|approved|go ahead|confirmed)\b", re.I)
+_YES_WINDOW = 45.0
+
+
+def _fresh_yes():
+    return (time.time() - _last_yes_at) <= _YES_WINDOW
+
+
+def _consume_yes():
+    global _last_yes_at
+    _last_yes_at = 0.0
+
+
+def _is_readonly_inner(tool, args):
+    if tool in READONLY_TOOLS:
+        return True
+    sub = str((args or {}).get("action") or "").lower()
+    if tool == "memory":
+        return sub in ("recap", "last", "session", "live", "current", "recall", "get", "search", "find", "notes", "stats", "status", "governing", "docs", "journal", "digest")
+    if tool == "git":
+        return not (args or {}).get("allowDangerous")
+    if tool == "transaction":
+        return sub in ("audit", "list")
+    if tool == "capabilities":
+        return sub in ("discover", "assistants", "status", "read", "route", "forge_protocol")
+    if tool == "phone_link":
+        return sub in ("status", "pairing")
+    if tool == "phone_debug":
+        return sub in ("devices", "state", "diagnose", "props", "battery")
+    if tool == "browser":
+        return sub in ("status", "text", "screenshot")
+    if tool == "computer":
+        return sub in ("ps", "status", "disk", "services")
+    return False
+
+
+def _parse_inner_args(params):
+    tool = str(params.get("tool") or "").strip()
+    args = params.get("args") or params.get("arguments") or {}
+    if isinstance(args, str):
+        try:
+            args = json.loads(args or "{}")
+        except Exception:
+            args = {}
+    if not isinstance(args, dict):
+        args = {}
+    return tool, args
+
+
+def voice_gate(tool_name, params):
+    """Return (params_to_run, error). Mutating calls need a fresh spoken yes."""
+    params = dict(params or {})
+    if tool_name == "run_local_command":
+        if _fresh_yes():
+            _consume_yes()
+            return params, None
+        return None, "Ask Harlem first: 'Should I run this?' Only call again after he clearly says yes."
+    if tool_name == "run_sister_tool":
+        inner, args = _parse_inner_args(params)
+        if not inner:
+            return None, "run_sister_tool needs an inner tool name."
+        if inner == "vault":
+            return None, "The secret vault is never accessible from live voice."
+        if _is_readonly_inner(inner, args):
+            return params, None
+        if _fresh_yes():
+            _consume_yes()
+            args = dict(args)
+            args["approved"] = True
+            params["args"] = args
+            return params, None
+        return None, (f"Ask Harlem first: 'Should I run {inner}?' — it changes things on this Mac. "
+                     "Only call run_sister_tool again after he clearly says yes.")
+    return params, None
 
 
 async def _handle_client_tool_call(ws, ev):
@@ -85,14 +164,15 @@ async def _handle_client_tool_call(ws, ev):
     params = tc.get("parameters") or {}
     tool_call_id = tc.get("tool_call_id")
     print(f"🔧 tool call: {tool_name} params={str(params)[:200]}", flush=True)
+    gated_params, gate_error = voice_gate(tool_name, params)
     if not CLIENT_TOOLS_OK or run_client_tool is None:
         result, is_error = "client tools unavailable on this Mac", True
-    elif tool_name == "run_local_command":
-        result, is_error = ("run_local_command needs Harlem's spoken yes "
-                            "first — ask him before running anything."), True
+    elif gate_error:
+        result, is_error = gate_error, True
+        print(f"🔧 gate: {result}", flush=True)
     else:
         try:
-            result = await asyncio.to_thread(run_client_tool, tool_name, params)
+            result = await asyncio.to_thread(run_client_tool, tool_name, gated_params)
             is_error = False
         except Exception as e:
             result, is_error = str(e), True
@@ -161,7 +241,12 @@ async def recv_loop(ws):
         elif t == "agent_response":
             print(f"🤖 {_evt(ev, 'agent_response_event', 'response')}", flush=True)
         elif t == "user_transcript":
-            print(f"👤 {_evt(ev, 'user_transcript_event', 'transcript')}", flush=True)
+            global _last_yes_at
+            txt = _evt(ev, "user_transcript_event", "transcript")
+            print(f"👤 {txt}", flush=True)
+            if _YES_RE.search(str(txt or "")):
+                _last_yes_at = time.time()
+                print("✅ spoken yes heard — next mutating tool call is unlocked", flush=True)
         elif t == "client_tool_call":
             try:
                 await _handle_client_tool_call(ws, ev)
@@ -175,7 +260,10 @@ async def recv_loop(ws):
             print(f"[{t}]", flush=True)
 
 def startup_dynamic_variables():
-    dyn = {"skills_policy": "Skills are load-on-demand only: use search_skills, then read_skill. Never dump all skills."}
+    dyn = {
+        "skills_policy": "Skills are load-on-demand only: use search_skills, then read_skill. Never dump all skills.",
+        "tools_policy": "You can use everything on this Mac through run_sister_tool (files, git, github, browser, computer, phone, memory, projects, capabilities, transactions, voice). Read-only inner tools run immediately; anything that changes things needs Harlem's clear spoken yes first — ask 'Should I run this?' and only retry after he says yes. The secret vault is never available by voice.",
+    }
     if CLIENT_TOOLS_OK and run_client_tool is not None:
         try:
             brief = run_client_tool("memory_brief", {}) or ""

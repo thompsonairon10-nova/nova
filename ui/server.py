@@ -124,7 +124,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"result": "run_local_command is refused on the webhook path: it requires Harlem's spoken confirmation in the live client-tool path."})
                 return
             try:
-                result = nct.run_client_tool(local_tool, params)
+                if local_tool == "run_sister_tool":
+                    # webhook path: read-only inner tools only (enforced in handler)
+                    result = nct.run_sister_tool_webhook(params)
+                else:
+                    result = nct.run_client_tool(local_tool, params)
                 self.send_json({"result": str(result)[:8000]})
             except Exception as e:
                 self.send_json({"result": f"tool error: {str(e)[:300]}"})

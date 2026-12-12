@@ -238,6 +238,70 @@ def run_local_command(params):
         return f"command failed: {e}"
 
 
+NODE_BIN = os.path.expanduser("~/.nvm/versions/node/v22.24.0/bin/node")
+RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sister_tool_runner.mjs")
+
+# Inner Sister tools the voice bridge may run without spoken confirmation.
+READONLY_TOOLS = {
+    "read_file", "read_window", "list_dir", "glob", "grep", "search_files",
+    "list_skills", "load_skill", "search_skills", "doctor", "env_info",
+    "parse_errors", "verify_syntax", "audit_code", "diagnose_error",
+    "deep_audit", "disk_status", "list_tools", "last_run", "last_debug",
+    "background_jobs", "project_state", "project_resume", "capabilities",
+    "transaction", "status", "models",
+}
+
+
+def run_sister_tool(params, webhook_safe=False):
+    """Execute any Sister tool through the local runner (Nova-Powers-CLI).
+
+    params: {"tool": "<inner tool>", "args": {...} or "{...}" JSON string,
+             "approved": true (only set by the loop after spoken yes)}.
+    The vault is hard-blocked in the runner. On the webhook path only
+    READONLY_TOOLS (plus read-only sub-actions of memory/git/phone) run.
+    """
+    tool = str(params.get("tool") or "").strip()
+    if not tool:
+        return "tool name required (e.g. list_dir, memory, git, browser, computer)."
+    if tool == "vault":
+        return "the secret vault is never accessible from live voice."
+    args = params.get("args") or params.get("arguments") or {}
+    if isinstance(args, str):
+        try:
+            args = json.loads(args or "{}")
+        except Exception:
+            return "args must be a JSON object."
+    if not isinstance(args, dict):
+        return "args must be a JSON object."
+    if webhook_safe:
+        sub = str(args.get("action") or "").lower()
+        readonly_sub = tool in READONLY_TOOLS or (
+            tool == "memory" and sub in ("recap", "last", "session", "live", "current", "recall", "get", "search", "find", "notes", "stats", "status", "governing", "docs", "journal", "digest")) or (
+            tool == "git" and not args.get("allowDangerous")) or (
+            tool == "transaction" and sub in ("audit", "list")) or (
+            tool == "capabilities" and sub in ("discover", "assistants", "status", "read", "route", "forge_protocol"))
+        if tool == "run_command":
+            return "run_command is refused on the webhook path: shell requires spoken confirmation in the live client-tool path."
+        if not readonly_sub:
+            return (f"tool '{tool}' is not read-only and is refused on the webhook path. "
+                    "Use the live client-tool path with Harlem's spoken confirmation for actions.")
+    node = NODE_BIN if os.path.exists(NODE_BIN) else "node"
+    payload = json.dumps({"tool": tool, "args": args})
+    try:
+        proc = subprocess.run([node, RUNNER], input=payload, capture_output=True,
+                              text=True, timeout=120, cwd=HOME)
+        out = (proc.stdout or "") + (proc.stderr or "")
+        return out[:MAX_CHARS] or "(no output)"
+    except subprocess.TimeoutExpired:
+        return "tool timed out after 120s."
+    except Exception as e:
+        return f"tool failed: {e}"
+
+
+def run_sister_tool_webhook(params):
+    return run_sister_tool(params, webhook_safe=True)
+
+
 HANDLERS = {
     "memory_search": memory_search,
     "remember_fact": remember_fact,
@@ -246,6 +310,8 @@ HANDLERS = {
     "read_skill": read_skill,
     "read_local_file": read_local_file,
     "run_local_command": run_local_command,
+    "run_sister_tool": run_sister_tool,
+    "run_sister_tool_webhook": run_sister_tool_webhook,
 }
 
 
