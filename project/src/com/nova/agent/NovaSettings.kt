@@ -1316,17 +1316,6 @@ object NovaSettings {
             NovaGateSwitches.setStanding(NovaGateSwitchesCore.MONEY_LOCK, on)
             refresh()
         }
-        val godCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, godCard, "God mode", 15f)
-        NovaScreens.switchRow(
-            act, godCard,
-            "God mode",
-            "On — she acts without asking: every capability set to Ask runs at once, with no approval card (PC workshop jobs, calls & texts, installs, downloads, GitHub writes and the rest). Off — exactly as she ships today: Ask asks first. Purchases still always ask, a capability set to Never still refuses, and per-instance consent cards still ask.",
-            NovaGateSwitches.godMode()
-        ) { on ->
-            NovaGateSwitches.setGodMode(on)
-            refresh()
-        }
         val swarmCard = NovaScreens.v14Card(act, inner)
         NovaScreens.bodyText(act, swarmCard, "Her workers", 15f)
         NovaScreens.switchRow(

@@ -23,8 +23,8 @@ on the owner's Windows PC (primary) and Mac (identical-source copy) — lives
 in the separate **`Nova-Powers-CLI`** repo. The two sides are separate
 codebases, separate runtimes, separate configs and credentials (her vault
 slots here vs. `~/.nova-cli/config.json` on the computer), and separate
-god modes (the in-app Permissions toggle here vs. `NOVA_GOD_MODE` /
-`"GodMode"` on the computer) — flipping one never flips the other. They
+god modes (always-on in the phone runtime here vs. `NOVA_GOD_MODE` /
+`"GodMode"` on the computer) — neither side's setting changes the other. They
 meet only through the three protocols below (NovaLink stream link, MCP,
 OpenCode link); there is no shared process, filesystem or code. She remains
 the assistant and active model on the phone; the computer side is a
@@ -68,11 +68,10 @@ Nova's MCP client (`NovaMcp.kt`): Streamable HTTP, JSON-RPC per call
   explicit owner yes. Denied calls never reach the server.
 - **Timeout (`59c1d51`):** MCP calls use a 120s read timeout (`MCP_TIMEOUT_MS` via
   `ConnectorHttp` `timeoutMs`), up from the shared 30s connector default.
-- **God mode:** Settings › Permissions › Her gates › **God mode** (off by
-  default) — when on, `NovaGate` bypasses ASK-mode approvals phone-side: PC
-  jobs and every other Ask capability run without an approval card. Purchases
-  (always-ask), Never-mode caps, and explicit per-instance consent asks are
-  untouched; flipping it off restores today's behaviour at the next gated act.
+- **God mode:** always on, no toggle — `NovaGate` bypasses ASK-mode
+  approvals in the real runtime path: PC jobs and every other Ask capability
+  run without an approval card. Purchases (always-ask), Never-mode caps, and
+  explicit per-instance consent asks are untouched.
 
 Nova-Powers PC server: name **Nova-Powers PC**,
 URL `https://desktop-tsl2l30.tail90a916.ts.net/mcp` (Tailscale Serve → `127.0.0.1:17658`).

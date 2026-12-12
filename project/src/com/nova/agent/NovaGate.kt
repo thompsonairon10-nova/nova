@@ -24,15 +24,13 @@ import java.util.concurrent.TimeUnit
  * standing confirmation rule for calls & texts is superseded;
  * under Free she places calls and sends texts with no
  * per-action confirmation, live or in a cron run.)
- * God mode (Settings › Permissions › Her gates, off by
- * default — NovaGateSwitches GOD_MODE): when the owner flips
- * it on, ASK-mode approvals are bypassed at the seam below,
- * broader than the authored-job scope (every cap, not two)
- * under the same fences: 'never' still denies, purchases
- * (always-ask) is never bypassed, and explicit per-instance
- * asks ([awaitExplicitAsk]) still ask. It changes no stored
- * mode; flipping it off restores today's behaviour at the
- * next gated act.
+ * God mode is simply how she runs (owner order): there is
+ * no toggle. ASK-mode approvals are bypassed at the seam
+ * below, broader than the authored-job scope (every cap,
+ * not two) under the same fences: 'never' still denies,
+ * purchases (always-ask) is never bypassed, and explicit
+ * per-instance asks ([awaitExplicitAsk]) still ask. It
+ * changes no stored mode.
  */
 object NovaGate {
     enum class Verdict {
@@ -103,19 +101,12 @@ object NovaGate {
      * without an ask only in 'ask' mode and never for
      * purchases, whose always-ask lock is the one fence god
      * mode does not cross. 'never' still denies (his standing
-     * word outranks the switch), and [awaitExplicitAsk] never
-     * consults this — per-instance consent still asks.
+     * word outranks the bypass), and [awaitExplicitAsk] never
+     * consults this — per-instance consent still asks. There
+     * is no switch to consult: this is the runtime behaviour.
      */
-    fun godModeAllows(cap: String, mode: String, godOn: Boolean): Boolean =
-        godOn && mode == "ask" && cap != "purchases"
-
-    /** The owner's god-mode switch, fail-closed like [mode]:
-     *  an unreadable store reads OFF. */
-    fun godModeOn(): Boolean = try {
-        NovaGateSwitches.godMode()
-    } catch (e: Exception) {
-        false
-    }
+    fun godModeAllows(cap: String, mode: String): Boolean =
+        mode == "ask" && cap != "purchases"
 
     /** The shipped cap list (APPR_CAPS), in page order. */
     val CAPS = listOf(
@@ -213,11 +204,12 @@ object NovaGate {
                 if (authoredScopeAllows(cap, m, authoredJobRunId != null)) {
                     return Verdict.ALLOW
                 }
-                // God mode: his standing flip supersedes the
-                // ask itself (see godModeAllows for the fences:
-                // 'never' never reaches here, purchases never
-                // qualifies, explicit asks never consult this).
-                if (godModeAllows(cap, m, godModeOn())) {
+                // God mode is how she runs: the ask itself is
+                // superseded at this seam (see godModeAllows
+                // for the fences: 'never' never reaches here,
+                // purchases never qualifies, explicit asks
+                // never consult this).
+                if (godModeAllows(cap, m)) {
                     NovaJournal.write("gate", cap, "god mode: ask bypassed — $label")
                     return Verdict.ALLOW
                 }
