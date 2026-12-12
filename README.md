@@ -30,6 +30,10 @@ OpenCode link); there is no shared process, filesystem or code. She remains
 the assistant and active model on the phone; the computer side is a
 tools-only backend that never switches her model. Either side works without
 the other (on-device/on-cloud brains here, terminal/MCP tools there).
+Obsidian: each computer keeps one shared Nova vault folder (symlinks to
+all three repos + the brain store; canonical setup script lives in
+`Nova-Powers-CLI/autostart/macos/setup-obsidian-vault.sh`) — free app,
+git is the sync, the vault itself is local-only and never committed.
 
 ## Connections
 
