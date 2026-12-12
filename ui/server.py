@@ -2,8 +2,14 @@
 """Nova repo UI server (stdlib only, loopback). Serves ui/index.html plus:
   GET  /api/status       agent info + ADB devices + local service health
   POST /api/signed-url   mint an ElevenLabs signed URL server-side (key stays here)
+  POST /api/webhook/tool ElevenLabs webhook-tool receiver: executes the same
+                         local handlers as the voice loop's client tools
+                         (memory/skills/files). Token-gated (Bearer, file
+                         ~/.nova-cli/voice-webhook-token.txt); shell commands
+                         are refused here (spoken confirmation only).
 Run: python3 ui/server.py   (binds 127.0.0.1:17661)
 """
+import hmac
 import json
 import os
 import subprocess
@@ -15,6 +21,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import elevenlabs_live_voice as lv  # noqa: E402
+import nova_client_tools as nct  # noqa: E402
+
+WEBHOOK_TOKEN_FILE = os.path.expanduser("~/.nova-cli/voice-webhook-token.txt")
+
+
+def webhook_token():
+    try:
+        return open(WEBHOOK_TOKEN_FILE).read().strip()
+    except Exception:
+        return ""
 
 ADB = os.environ.get("ADB_PATH") or os.path.expanduser("~/platform-tools/adb")
 
@@ -83,6 +99,36 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json({"error": "not found"}, 404)
 
     def do_POST(self):
+        if self.path == "/api/webhook/tool":
+            token = webhook_token()
+            auth = self.headers.get("Authorization", "")
+            if not token or not hmac.compare_digest(auth, f"Bearer {token}"):
+                self.send_json({"error": "unauthorized"}, 401)
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length).decode() or "{}") if length else {}
+            except Exception:
+                self.send_json({"result": "invalid JSON body"}, 400)
+                return
+            # ElevenLabs webhook format: {tool_name, parameters, conversation_id};
+            # also accept friendly {tool/name, args/parameters} shapes.
+            tool = str(body.get("tool_name") or body.get("tool") or body.get("name") or "").strip()
+            # webhook-tool names are prefixed (nova_memory_search) to differ from
+            # the agent's client tools; strip the prefix to reuse local handlers.
+            local_tool = tool[len("nova_"):] if tool.startswith("nova_") else tool
+            params = body.get("parameters") or body.get("args") or body.get("arguments") or {}
+            if not isinstance(params, dict):
+                params = {}
+            if local_tool == "run_local_command":
+                self.send_json({"result": "run_local_command is refused on the webhook path: it requires Harlem's spoken confirmation in the live client-tool path."})
+                return
+            try:
+                result = nct.run_client_tool(local_tool, params)
+                self.send_json({"result": str(result)[:8000]})
+            except Exception as e:
+                self.send_json({"result": f"tool error: {str(e)[:300]}"})
+            return
         if self.path == "/api/signed-url":
             try:
                 url = lv.get_signed_url()

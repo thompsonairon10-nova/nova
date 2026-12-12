@@ -63,6 +63,45 @@ def mic_cb(indata, frames, time_info, status):
         except queue.Empty: pass
         to_ws.put_nowait(bytes(indata))
 
+# Client tools: executed on this Mac (see nova_client_tools.py) when the
+# ElevenLabs agent calls memory_search / remember_fact / search_skills /
+# read_skill / read_local_file / run_local_command.
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from nova_client_tools import run_client_tool
+    CLIENT_TOOLS_OK = True
+    print("🔧 client tools loaded (7)", flush=True)
+except Exception as _e:
+    run_client_tool = None
+    CLIENT_TOOLS_OK = False
+    print(f"⚠ client tools unavailable: {_e}", flush=True)
+
+
+async def _handle_client_tool_call(ws, ev):
+    tc = ev.get("client_tool_call") or {}
+    if not isinstance(tc, dict):
+        tc = {}
+    tool_name = tc.get("tool_name") or "unknown"
+    params = tc.get("parameters") or {}
+    tool_call_id = tc.get("tool_call_id")
+    print(f"🔧 tool call: {tool_name} params={str(params)[:200]}", flush=True)
+    if not CLIENT_TOOLS_OK or run_client_tool is None:
+        result, is_error = "client tools unavailable on this Mac", True
+    elif tool_name == "run_local_command":
+        result, is_error = ("run_local_command needs Harlem's spoken yes "
+                            "first — ask him before running anything."), True
+    else:
+        try:
+            result = await asyncio.to_thread(run_client_tool, tool_name, params)
+            is_error = False
+        except Exception as e:
+            result, is_error = str(e), True
+    print(f"🔧 tool result: {str(result)[:300]}", flush=True)
+    await ws.send(json.dumps({"type": "client_tool_result",
+                              "tool_call_id": tool_call_id,
+                              "result": result or f"Client tool: {tool_name} called successfully.",
+                              "is_error": is_error}))
+
 _spk_buf = bytearray()
 
 def spk_cb(outdata, frames, time_info, status):
@@ -123,6 +162,11 @@ async def recv_loop(ws):
             print(f"🤖 {_evt(ev, 'agent_response_event', 'response')}", flush=True)
         elif t == "user_transcript":
             print(f"👤 {_evt(ev, 'user_transcript_event', 'transcript')}", flush=True)
+        elif t == "client_tool_call":
+            try:
+                await _handle_client_tool_call(ws, ev)
+            except Exception as e:
+                print(f"[tool handle] {e}", flush=True)
         elif t == "ping":
             await ws.send(json.dumps({"type": "pong", "event_id": (ev.get("ping_event") or {}).get("event_id")}))
         elif t in ("conversation_initiation_metadata", "interruption_metadata"):
@@ -130,11 +174,25 @@ async def recv_loop(ws):
         else:
             print(f"[{t}]", flush=True)
 
+def startup_dynamic_variables():
+    dyn = {"skills_policy": "Skills are load-on-demand only: use search_skills, then read_skill. Never dump all skills."}
+    if CLIENT_TOOLS_OK and run_client_tool is not None:
+        try:
+            brief = run_client_tool("memory_brief", {}) or ""
+            if brief and "no memory" not in brief:
+                dyn["memory_brief"] = brief[:2500]
+        except Exception as e:
+            print(f"[memory brief] {e}", flush=True)
+    return dyn
+
+
 async def main():
     url = signed_url()
+    dyn = startup_dynamic_variables()
     print("🔴 LIVE (Gemini-Live style) — full-duplex, talk over me and I stop. Ctrl-C to end.", flush=True)
+    print(f"🧠 memory brief sent ({len(dyn.get('memory_brief', ''))} chars); skills on-demand only", flush=True)
     async with websockets.connect(url, max_size=10_000_000, subprotocols=["convai"]) as ws:
-        await ws.send(json.dumps({"type": "conversation_initiation_client_data", "source_info": {"source": "js_sdk", "version": "1.42.0"}}))
+        await ws.send(json.dumps({"type": "conversation_initiation_client_data", "source_info": {"source": "js_sdk", "version": "1.42.0"}, "dynamic_variables": dyn}))
         with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=BLOCK,
                             callback=mic_cb) as _in, \
              sd.OutputStream(samplerate=OUT_SR, channels=1, dtype="int16", blocksize=BLOCK,
