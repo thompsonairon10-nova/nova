@@ -71,8 +71,10 @@ object GatesToPermissionsFixture {
         ok(NovaSwarmGate.gateEnabled(), "the swarm gate is enabled on a fresh store")
         ok(NovaGateSwitchesCore.IDS == listOf(
             NovaGateSwitchesCore.SHELL_SCRIPTS,
-            NovaGateSwitchesCore.MONEY_LOCK
+            NovaGateSwitchesCore.MONEY_LOCK,
+            NovaGateSwitchesCore.GOD_MODE
         ), "the store governs exactly the wired ids — no account-lock id rides it")
+        ok(!NovaGateSwitches.godMode(), "god mode reads off on a fresh store (today's behaviour)")
 
         println("== money lock: locked standing, a mode stood down ==")
         ok(NovaGate.mode("purchases") == "always", "purchases read 'always' while the lock stands")
@@ -84,6 +86,17 @@ object GatesToPermissionsFixture {
         ok(NovaGate.mode("purchases") == "free", "stood down, purchases take a stored mode like the rest")
         NovaGateSwitches.setStanding(NovaGateSwitchesCore.MONEY_LOCK, true)
         ok(NovaGate.mode("purchases") == "always", "the lock standing again, purchases read 'always' again")
+
+        println("== god mode: ask bypassed, fences stand ==")
+        ok(NovaGate.godModeAllows("pcjobs", "ask", true), "god mode allows an ask-mode cap without the ask")
+        ok(!NovaGate.godModeAllows("pcjobs", "never", true), "god mode never overrides a Never mode")
+        ok(!NovaGate.godModeAllows("purchases", "ask", true), "god mode never bypasses purchases")
+        ok(!NovaGate.godModeAllows("pcjobs", "ask", false), "god mode off, the ask stands")
+        NovaGateSwitches.setGodMode(true)
+        ok(NovaGate.godMode(), "god mode reads on after his flip")
+        ok(NovaGate.godModeOn(), "NovaGate reads god mode on")
+        NovaGateSwitches.setGodMode(false)
+        ok(!NovaGate.godMode(), "god mode reads off again after the flip back")
 
         println("== swarm gate: through NovaSwarmGate itself ==")
         NovaSwarmGate.setGateEnabled(false)
@@ -97,7 +110,7 @@ object GatesToPermissionsFixture {
             "the Her gates section stands on the Permissions page")
         ok(settings.contains("gatesSection(act, inner, refresh)"),
             "permissionsPage renders the gates section at its end")
-        for (label in listOf("Money lock", "Swarm gate")) {
+        for (label in listOf("Money lock", "God mode", "Swarm gate")) {
             ok(settings.contains("\"$label\""), "a wired switch card stands: $label")
         }
         ok(settings.contains("NovaSwarmGate.setGateEnabled(on)"),

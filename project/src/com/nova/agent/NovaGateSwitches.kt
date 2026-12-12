@@ -44,6 +44,13 @@ object NovaGateSwitchesCore {
      *  purchases mode is locked to 'always'). */
     const val MONEY_LOCK: String = "money_lock"
 
+    /** God mode: when HE flips it on, NovaGate bypasses
+     *  ASK-mode approvals (see NovaGate.godModeAllows). Unlike
+     *  the standing switches above it is inverted — off unless
+     *  he turned it on (see godModeOn below) — so it is listed
+     *  in IDS for the census but never read through standing(). */
+    const val GOD_MODE: String = "god_mode"
+
     /** Every switch id this store governs. The account
      *  lock is NOT among them, deliberately: it ships
      *  CENSUS-ONLY — named in the Permissions gates
@@ -51,7 +58,7 @@ object NovaGateSwitchesCore {
      *  seam behind it would be a fake switch, and the
      *  wiring for one was refused above the workshop;
      *  NovaLogin stands byte-identical to the base). */
-    val IDS: List<String> = listOf(SHELL_SCRIPTS, MONEY_LOCK)
+    val IDS: List<String> = listOf(SHELL_SCRIPTS, MONEY_LOCK, GOD_MODE)
 
     /** The standing rule, pure: an id stands unless the
      *  stored record explicitly holds false for it. An
@@ -59,6 +66,15 @@ object NovaGateSwitchesCore {
      *  all read STANDING — today's behaviour. */
     fun standing(stored: JSONObject?, id: String): Boolean =
         stored?.optBoolean(id, true) ?: true
+
+    /** God mode, pure: ON only when the stored record
+     *  explicitly holds true for it. Absent, unreadable, or
+     *  false all read OFF — today's behaviour exactly, until
+     *  he flips it on himself. (Inverted vs standing() above,
+     *  deliberately: god mode is an opt-in he reaches for,
+     *  never a default she ships in.) */
+    fun godModeOn(stored: JSONObject?): Boolean =
+        stored?.optBoolean(GOD_MODE, false) ?: false
 
     /** The shell refusal, verbatim where it lands (the
      *  build doors surface NovaLinux.lastSendRefusal into
@@ -91,6 +107,21 @@ object NovaGateSwitches {
     /** Whether [id]'s gate stands. Default: standing
      *  (today's behaviour), per the core's rule. */
     fun standing(id: String): Boolean = NovaGateSwitchesCore.standing(stored(), id)
+
+    /** Whether god mode is on. Default: off (today's
+     *  behaviour), per the core's inverted rule. */
+    fun godMode(): Boolean = NovaGateSwitchesCore.godModeOn(stored())
+
+    /** His god-mode flip, written through at once (the
+     *  setStanding idiom). */
+    fun setGodMode(on: Boolean) {
+        root().put(NovaGateSwitchesCore.GOD_MODE, on)
+        try {
+            NovaStore.saveNow()
+        } catch (t: Throwable) {
+            // A failed save shows on the next live read; never faked.
+        }
+    }
 
     /** His flip, written through at once (the swarm gate's
      *  saveNow idiom — a failed save shows on the next live

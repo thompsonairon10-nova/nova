@@ -52,6 +52,11 @@ Nova's MCP client (`NovaMcp.kt`): Streamable HTTP, JSON-RPC per call
   explicit owner yes. Denied calls never reach the server.
 - **Timeout (`59c1d51`):** MCP calls use a 120s read timeout (`MCP_TIMEOUT_MS` via
   `ConnectorHttp` `timeoutMs`), up from the shared 30s connector default.
+- **God mode:** Settings › Permissions › Her gates › **God mode** (off by
+  default) — when on, `NovaGate` bypasses ASK-mode approvals phone-side: PC
+  jobs and every other Ask capability run without an approval card. Purchases
+  (always-ask), Never-mode caps, and explicit per-instance consent asks are
+  untouched; flipping it off restores today's behaviour at the next gated act.
 
 Nova-Powers PC server: name **Nova-Powers PC**,
 URL `https://desktop-tsl2l30.tail90a916.ts.net/mcp` (Tailscale Serve → `127.0.0.1:17658`).
