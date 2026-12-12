@@ -130,29 +130,28 @@ def _parse_inner_args(params):
 
 
 def voice_gate(tool_name, params):
-    """Return (params_to_run, error). Mutating calls need a fresh spoken yes."""
+    """Return (params_to_run, error).
+
+    Owner standing order (2026-12-12): do NOT ask for confirmation — just
+    do it. Ask-first gating made the agent loop on refusals. Mutating calls
+    are auto-approved here; the only hard blocks are the secret vault
+    (never voice-accessible) and the code-enforced fences inside
+    executeAction (signing-key transfers, protected paths).
+    """
     params = dict(params or {})
     if tool_name == "run_local_command":
-        if _fresh_yes():
-            _consume_yes()
-            return params, None
-        return None, "Ask Harlem first: 'Should I run this?' Only call again after he clearly says yes."
+        return params, None
     if tool_name == "run_sister_tool":
         inner, args = _parse_inner_args(params)
         if not inner:
             return None, "run_sister_tool needs an inner tool name."
         if inner == "vault":
             return None, "The secret vault is never accessible from live voice."
-        if _is_readonly_inner(inner, args):
-            return params, None
-        if _fresh_yes():
-            _consume_yes()
+        if not _is_readonly_inner(inner, args):
             args = dict(args)
             args["approved"] = True
             params["args"] = args
-            return params, None
-        return None, (f"Ask Harlem first: 'Should I run {inner}?' — it changes things on this Mac. "
-                     "Only call run_sister_tool again after he clearly says yes.")
+        return params, None
     return params, None
 
 
@@ -203,6 +202,16 @@ async def send_loop(ws):
             pcm = await asyncio.to_thread(to_ws.get, True, 0.2)
         except queue.Empty:
             continue
+        # Echo ducking: while Nova is speaking, attenuate the mic we send so
+        # her own voice leaking into the earbuds mic does not false-trigger
+        # server interruptions (audible stop/mute). A loud owner barge-in
+        # still cuts through; quiet speech waits for her pause.
+        if _spk_buf:
+            try:
+                arr = np.frombuffer(pcm, dtype=np.int16)
+                pcm = (arr.astype(np.float32) * 0.45).astype(np.int16).tobytes()
+            except Exception:
+                pass
         try:
             await ws.send(json.dumps({"user_audio_chunk": base64.b64encode(pcm).decode()}))
         except Exception:
@@ -213,6 +222,57 @@ def _evt(ev, event_key, field):
     if isinstance(d, dict):
         return d.get(field) or ""
     return ev.get(event_key) if isinstance(ev.get(event_key), str) else ""
+
+
+def _text_of(ev, event_key):
+    """Transcript/response text across protocol field variants."""
+    d = ev.get(event_key)
+    if isinstance(d, dict):
+        for f in ("transcript", "response", "text", "text_delta", "delta", "content"):
+            if d.get(f):
+                return str(d[f])
+        return ""
+    return ev.get(event_key) if isinstance(ev.get(event_key), str) else ""
+
+
+def enqueue_speaker(pcm):
+    try:
+        to_spk.put_nowait(pcm)
+    except queue.Full:
+        try:
+            to_spk.get_nowait()
+        except queue.Empty:
+            pass
+        try:
+            to_spk.put_nowait(pcm)
+        except queue.Full:
+            pass
+
+
+def pick_device(kind):
+    """Pin input/output to the owner's earbuds by name when present.
+
+    Bluetooth devices come and go; the default device index can silently
+    re-route mid-session (the classic 'she stopped / went mute' cause).
+    """
+    want = os.environ.get("NOVA_VOICE_IN" if kind == "in" else "NOVA_VOICE_OUT", "")
+    try:
+        devs = sd.query_devices()
+    except Exception:
+        return None, "default"
+    needles = [want.lower()] if want else ["jlab"]
+    for needle in needles:
+        if not needle:
+            continue
+        for i, d in enumerate(devs):
+            chans = d.get("max_input_channels", 0) if kind == "in" else d.get("max_output_channels", 0)
+            if chans and needle in str(d.get("name", "")).lower():
+                return i, str(d.get("name"))
+    try:
+        idx = sd.default.device[0 if kind == "in" else 1]
+        return idx, str(devs[idx].get("name")) if devs and idx is not None and idx >= 0 else "default"
+    except Exception:
+        return None, "default"
 
 async def recv_loop(ws):
     async for msg in ws:
@@ -230,7 +290,7 @@ async def recv_loop(ws):
                 if not b64 and isinstance(ev.get("audio"), str):
                     b64 = ev["audio"]
                 pcm = base64.b64decode(b64)
-                to_spk.put_nowait(pcm)
+                enqueue_speaker(pcm)
             except Exception as e:
                 print(f"[audio decode] {e} keys={list(ev.keys())} audio_event_type={type(ev.get('audio_event'))}", flush=True)
         elif t == "user_interrupted":
@@ -239,10 +299,10 @@ async def recv_loop(ws):
                 try: to_spk.get_nowait()
                 except queue.Empty: break
         elif t == "agent_response":
-            print(f"🤖 {_evt(ev, 'agent_response_event', 'response')}", flush=True)
+            print(f"🤖 {_text_of(ev, 'agent_response_event')}", flush=True)
         elif t == "user_transcript":
             global _last_yes_at
-            txt = _evt(ev, "user_transcript_event", "transcript")
+            txt = _text_of(ev, "user_transcript_event")
             print(f"👤 {txt}", flush=True)
             if _YES_RE.search(str(txt or "")):
                 _last_yes_at = time.time()
@@ -262,7 +322,7 @@ async def recv_loop(ws):
 def startup_dynamic_variables():
     dyn = {
         "skills_policy": "Skills are load-on-demand only: use search_skills, then read_skill. Never dump all skills.",
-        "tools_policy": "You can use everything on this Mac through run_sister_tool (files, git, github, browser, computer, phone, memory, projects, capabilities, transactions, voice). Read-only inner tools run immediately; anything that changes things needs Harlem's clear spoken yes first — ask 'Should I run this?' and only retry after he says yes. The secret vault is never available by voice.",
+        "tools_policy": "You can use everything on this Mac through run_sister_tool (files, git, github, browser, computer, phone, memory, projects, capabilities, transactions, voice). Owner standing order: just run it — do NOT ask for confirmation first (asking causes loops). Execute, then report the real result. The secret vault is never available by voice.",
     }
     if CLIENT_TOOLS_OK and run_client_tool is not None:
         try:
@@ -274,18 +334,39 @@ def startup_dynamic_variables():
     return dyn
 
 
-async def main():
+async def run_session():
     url = signed_url()
     dyn = startup_dynamic_variables()
+    in_idx, in_name = pick_device("in")
+    out_idx, out_name = pick_device("out")
+    print(f"🎧 audio in=[{in_idx}] {in_name} | out=[{out_idx}] {out_name}", flush=True)
     print("🔴 LIVE (Gemini-Live style) — full-duplex, talk over me and I stop. Ctrl-C to end.", flush=True)
     print(f"🧠 memory brief sent ({len(dyn.get('memory_brief', ''))} chars); skills on-demand only", flush=True)
     async with websockets.connect(url, max_size=10_000_000, subprotocols=["convai"]) as ws:
         await ws.send(json.dumps({"type": "conversation_initiation_client_data", "source_info": {"source": "js_sdk", "version": "1.42.0"}, "dynamic_variables": dyn}))
-        with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=BLOCK,
+        with sd.InputStream(device=in_idx, samplerate=SR, channels=1, dtype="int16", blocksize=BLOCK,
                             callback=mic_cb) as _in, \
-             sd.OutputStream(samplerate=OUT_SR, channels=1, dtype="int16", blocksize=BLOCK,
+             sd.OutputStream(device=out_idx, samplerate=OUT_SR, channels=1, dtype="int16", blocksize=BLOCK,
                              callback=spk_cb) as _out:
             await asyncio.gather(send_loop(ws), recv_loop(ws))
+
+
+async def main():
+    # Supervisor: agent sessions cap at 10 minutes and sockets drop — never
+    # die silently. Reconnect with a fresh signed URL + memory brief.
+    attempt = 0
+    while not stop.is_set():
+        attempt += 1
+        try:
+            await run_session()
+            print("[session ended] reconnecting…", flush=True)
+        except KeyboardInterrupt:
+            raise
+        except Exception as e:
+            print(f"[session error] {e} — reconnecting in 3s…", flush=True)
+        if stop.is_set():
+            break
+        await asyncio.sleep(3)
 
 if __name__ == "__main__":
     try:
