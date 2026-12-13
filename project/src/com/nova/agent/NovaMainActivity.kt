@@ -1836,10 +1836,11 @@ open class NovaMainActivity : Activity() {
         pcTermSessionId = id
         pcTermSince = 0
         pcTermOut?.text = ""
-        appendPcTerm(if (id == "powers")
-            "Powers terminal — live session on this Mac. Type below and Run.\n"
-        else
-            "Shell session on this Mac (zsh). Type below and Run.\n")
+        appendPcTerm(when {
+            id == "powers" -> "Powers terminal — live session on this Mac. Type below and Run.\n"
+            id.startsWith("ps-") -> "New Powers session on this Mac. Type below and Run.\n"
+            else -> "Shell session on this Mac (zsh). Type below and Run.\n"
+        })
         refreshPcTermSessions()
     }
 
