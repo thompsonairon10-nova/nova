@@ -227,7 +227,7 @@ object NovaUnderLogo {
      *  8dp top margin, a 68dp frame) — recorded here
      *  because the join's arithmetic stands on it. */
     const val MARK_TOP_DP = 8
-    const val MARK_DP = 68
+    const val MARK_DP = 36 // owner 2026-12-13: mark shrinks inline in the bar (name removed)
 
     /** The word's baseline within the bar, in dp: the
      *  artwork is 256x256 and the frame [MARK_DP] tall

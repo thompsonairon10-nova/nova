@@ -145,6 +145,18 @@ object NovaPcTerminal {
         } catch (e: Exception) { null }
     }
 
+    /** Delete a term-sync session tab on the PC (owner order
+     *  2026-12-13): kills that Powers/shell session there. */
+    fun termDeleteSession(ctx: Context, id: String): Boolean {
+        val host = resolveHost(ctx)
+        if (host.isEmpty() || id.isEmpty() || id == "powers") return false
+        return try {
+            val enc = java.net.URLEncoder.encode(id, "UTF-8")
+            val (code, _) = callTerm(ctx, host, "DELETE", "http://$host:17656/term/sessions/$enc", null) ?: return false
+            code in 200..299
+        } catch (e: Exception) { false }
+    }
+
     fun publishStep(ctx: Context, text: String, kind: String) {
         try {
             val host = pcHost(ctx)

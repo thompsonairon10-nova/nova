@@ -1021,7 +1021,7 @@ object NovaScreens {
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
         card.background = NovaUi.premiumCard(act) // owner 2026-12-13: AAA premium card surface
-        val pad = NovaUi.dp(act, NovaTheme.Spacing.LG)
+        val pad = NovaUi.dp(act, 16) // skill grid: card padding 16dp (app-ui-layout-design)
         card.setPadding(pad, pad, pad, pad)
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
