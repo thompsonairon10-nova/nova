@@ -10,7 +10,7 @@ Deps: pip3 install websockets sounddevice
 Key: ELEVENLABS_API_KEY from ~/nova/.env (server-side only, never logged).
 Agent: ~/nova/elevenlabs-live-voice.json (agent_id, 16000 Hz PCM16).
 """
-import asyncio, base64, json, os, re, sys, time, urllib.parse, urllib.request, queue, threading
+import asyncio, base64, fcntl, json, os, re, sys, time, urllib.parse, urllib.request, queue, threading
 
 import numpy as np
 import sounddevice as sd
@@ -162,6 +162,7 @@ async def _handle_client_tool_call(ws, ev):
     tool_name = tc.get("tool_name") or "unknown"
     params = tc.get("parameters") or {}
     tool_call_id = tc.get("tool_call_id")
+    _COUNTS["tools"] += 1
     print(f"🔧 tool call: {tool_name} params={str(params)[:200]}", flush=True)
     gated_params, gate_error = voice_gate(tool_name, params)
     if not CLIENT_TOOLS_OK or run_client_tool is None:
@@ -176,12 +177,55 @@ async def _handle_client_tool_call(ws, ev):
         except Exception as e:
             result, is_error = str(e), True
     print(f"🔧 tool result: {str(result)[:300]}", flush=True)
-    await ws.send(json.dumps({"type": "client_tool_result",
-                              "tool_call_id": tool_call_id,
-                              "result": result or f"Client tool: {tool_name} called successfully.",
-                              "is_error": is_error}))
+    await ws_send(ws, {"type": "client_tool_result",
+                       "tool_call_id": tool_call_id,
+                       "result": result or f"Client tool: {tool_name} called successfully.",
+                       "is_error": is_error})
 
 _tool_tasks = set()
+_COUNTS = {"mic_chunks": 0, "user": 0, "agent": 0, "tools": 0, "interrupts": 0, "pings": 0, "reconnects": 0}
+_SEND_LOCK = None
+_TOOL_SEM = None
+_LOCK_FD = None
+
+
+def _stamp():
+    return time.strftime("%H:%M:%S")
+
+
+async def ws_send(ws, obj):
+    """All websocket sends serialized through one lock (tool tasks, pong,
+    mic chunks) so frames can never interleave/corrupt."""
+    data = json.dumps(obj)
+    lock = _SEND_LOCK
+    if lock is None:
+        await ws.send(data)
+        return
+    async with lock:
+        await ws.send(data)
+
+
+async def _run_tool_guarded(ws, ev):
+    """Bounded concurrency (max 4 tools at once) + hard 130s timeout that
+    always answers the agent with an error result instead of silence."""
+    sem = _TOOL_SEM
+    try:
+        if sem is not None:
+            async with sem:
+                await asyncio.wait_for(_handle_client_tool_call(ws, ev), timeout=130)
+        else:
+            await asyncio.wait_for(_handle_client_tool_call(ws, ev), timeout=130)
+    except asyncio.TimeoutError:
+        tc = ev.get("client_tool_call") or {}
+        print(f"🔧 tool timeout: {tc.get('tool_name')} exceeded 130s — answering error so conversation continues", flush=True)
+        try:
+            await ws_send(ws, {"type": "client_tool_result", "tool_call_id": tc.get("tool_call_id"),
+                               "result": "tool timed out after 130s and was cut off so the conversation keeps flowing.",
+                               "is_error": True})
+        except Exception:
+            pass
+    except Exception as e:
+        print(f"[tool task] {e}", flush=True)
 
 _spk_buf = bytearray()
 
@@ -215,7 +259,8 @@ async def send_loop(ws):
             except Exception:
                 pass
         try:
-            await ws.send(json.dumps({"user_audio_chunk": base64.b64encode(pcm).decode()}))
+            await ws_send(ws, {"user_audio_chunk": base64.b64encode(pcm).decode()})
+            _COUNTS["mic_chunks"] += 1
         except Exception:
             break
 
@@ -282,50 +327,67 @@ async def recv_loop(ws):
             ev = json.loads(msg)
         except Exception:
             continue
-        t = ev.get("type", "")
-        if t == "audio":
-            try:
-                ae = ev.get("audio_event") or {}
-                b64 = ae.get("audio_base_64") if isinstance(ae, dict) else None
-                if not b64 and isinstance(ev.get("audio"), dict):
-                    b64 = ev["audio"].get("audio_base_64")
-                if not b64 and isinstance(ev.get("audio"), str):
-                    b64 = ev["audio"]
-                pcm = base64.b64decode(b64)
-                enqueue_speaker(pcm)
-            except Exception as e:
-                print(f"[audio decode] {e} keys={list(ev.keys())} audio_event_type={type(ev.get('audio_event'))}", flush=True)
-        elif t == "user_interrupted":
-            print("✋ interrupted — flushing Nova's audio", flush=True)
-            while not to_spk.empty():
-                try: to_spk.get_nowait()
-                except queue.Empty: break
-        elif t == "agent_response":
-            print(f"🤖 {_text_of(ev, 'agent_response_event')}", flush=True)
-        elif t == "user_transcript":
-            global _last_yes_at
-            txt = _text_of(ev, "user_transcript_event")
-            print(f"👤 {txt}", flush=True)
-            if _YES_RE.search(str(txt or "")):
-                _last_yes_at = time.time()
-                print("✅ spoken yes heard — next mutating tool call is unlocked", flush=True)
-        elif t == "client_tool_call":
-            # NEVER await tool execution in the recv loop: ElevenLabs sends
-            # application-level ping health checks that need an immediate
-            # pong (official SDK handles pings separately from tools).
-            # Awaiting a slow tool (browser, builds) blocks pongs and the
-            # server kills the socket with 1011 keepalive timeout — the
-            # audible "she stopped / went silent" failure. Run tools as
-            # tracked background tasks; the recv loop stays responsive.
-            task = asyncio.create_task(_handle_client_tool_call(ws, ev))
-            _tool_tasks.add(task)
-            task.add_done_callback(_tool_tasks.discard)
-        elif t == "ping":
-            await ws.send(json.dumps({"type": "pong", "event_id": (ev.get("ping_event") or {}).get("event_id")}))
-        elif t in ("conversation_initiation_metadata", "interruption_metadata"):
-            pass
-        else:
-            print(f"[{t}]", flush=True)
+        try:
+            t = ev.get("type", "")
+            if t == "audio":
+                try:
+                    ae = ev.get("audio_event") or {}
+                    b64 = ae.get("audio_base_64") if isinstance(ae, dict) else None
+                    if not b64 and isinstance(ev.get("audio"), dict):
+                        b64 = ev["audio"].get("audio_base_64")
+                    if not b64 and isinstance(ev.get("audio"), str):
+                        b64 = ev["audio"]
+                    pcm = base64.b64decode(b64)
+                    enqueue_speaker(pcm)
+                except Exception as e:
+                    print(f"[audio decode] {e} keys={list(ev.keys())} audio_event_type={type(ev.get('audio_event'))}", flush=True)
+            elif t == "user_interrupted":
+                _COUNTS["interrupts"] += 1
+                print("✋ interrupted — flushing Nova's audio", flush=True)
+                while not to_spk.empty():
+                    try: to_spk.get_nowait()
+                    except queue.Empty: break
+            elif t == "agent_response":
+                _COUNTS["agent"] += 1
+                print(f"🤖 {_text_of(ev, 'agent_response_event')}", flush=True)
+            elif t == "user_transcript":
+                global _last_yes_at
+                _COUNTS["user"] += 1
+                txt = _text_of(ev, "user_transcript_event")
+                print(f"👤 {txt}", flush=True)
+                if _YES_RE.search(str(txt or "")):
+                    _last_yes_at = time.time()
+                    print("✅ spoken yes heard", flush=True)
+            elif t == "client_tool_call":
+                # NEVER await tool execution in the recv loop: ElevenLabs sends
+                # application-level ping health checks that need an immediate
+                # pong (official SDK handles pings separately from tools).
+                # Awaiting a slow tool (browser, builds) blocks pongs and the
+                # server kills the socket with 1011 keepalive timeout — the
+                # audible "she stopped / went silent" failure. Run tools as
+                # tracked, bounded background tasks; recv stays responsive.
+                task = asyncio.create_task(_run_tool_guarded(ws, ev))
+                _tool_tasks.add(task)
+                task.add_done_callback(_tool_tasks.discard)
+            elif t == "ping":
+                _COUNTS["pings"] += 1
+                await ws_send(ws, {"type": "pong", "event_id": (ev.get("ping_event") or {}).get("event_id")})
+            elif t in ("conversation_initiation_metadata", "interruption_metadata"):
+                pass
+            else:
+                print(f"[{t}]", flush=True)
+        except Exception as e:
+            # One bad event must never kill the session.
+            print(f"[recv event] {e}", flush=True)
+
+
+async def heartbeat(session_stop):
+    while not session_stop.is_set():
+        for _ in range(12):
+            if session_stop.is_set():
+                return
+            await asyncio.sleep(5)
+        print(f"[{_stamp()} heartbeat] {_COUNTS}", flush=True)
 
 def startup_dynamic_variables():
     dyn = {
@@ -342,39 +404,87 @@ def startup_dynamic_variables():
     return dyn
 
 
+def _open_input(idx):
+    try:
+        return sd.InputStream(device=idx, samplerate=SR, channels=1, dtype="int16", blocksize=BLOCK, callback=mic_cb)
+    except Exception as e:
+        print(f"[audio] pinned input [{idx}] failed ({e}) — falling back to default input", flush=True)
+        return sd.InputStream(device=None, samplerate=SR, channels=1, dtype="int16", blocksize=BLOCK, callback=mic_cb)
+
+
+def _open_output(idx):
+    try:
+        return sd.OutputStream(device=idx, samplerate=OUT_SR, channels=1, dtype="int16", blocksize=BLOCK, callback=spk_cb)
+    except Exception as e:
+        print(f"[audio] pinned output [{idx}] failed ({e}) — falling back to default output", flush=True)
+        return sd.OutputStream(device=None, samplerate=OUT_SR, channels=1, dtype="int16", blocksize=BLOCK, callback=spk_cb)
+
+
 async def run_session():
+    global _SEND_LOCK, _TOOL_SEM
+    _SEND_LOCK = asyncio.Lock()
+    _TOOL_SEM = asyncio.Semaphore(4)
+    session_stop = asyncio.Event()
     url = signed_url()
     dyn = startup_dynamic_variables()
     in_idx, in_name = pick_device("in")
     out_idx, out_name = pick_device("out")
-    print(f"🎧 audio in=[{in_idx}] {in_name} | out=[{out_idx}] {out_name}", flush=True)
+    print(f"[{_stamp()}] 🎧 audio in=[{in_idx}] {in_name} | out=[{out_idx}] {out_name}", flush=True)
     print("🔴 LIVE (Gemini-Live style) — full-duplex, talk over me and I stop. Ctrl-C to end.", flush=True)
     print(f"🧠 memory brief sent ({len(dyn.get('memory_brief', ''))} chars); skills on-demand only", flush=True)
-    async with websockets.connect(url, max_size=10_000_000, subprotocols=["convai"]) as ws:
-        await ws.send(json.dumps({"type": "conversation_initiation_client_data", "source_info": {"source": "js_sdk", "version": "1.42.0"}, "dynamic_variables": dyn}))
-        with sd.InputStream(device=in_idx, samplerate=SR, channels=1, dtype="int16", blocksize=BLOCK,
-                            callback=mic_cb) as _in, \
-             sd.OutputStream(device=out_idx, samplerate=OUT_SR, channels=1, dtype="int16", blocksize=BLOCK,
-                             callback=spk_cb) as _out:
-            await asyncio.gather(send_loop(ws), recv_loop(ws))
+    hb = asyncio.create_task(heartbeat(session_stop))
+    try:
+        async with websockets.connect(url, max_size=10_000_000, subprotocols=["convai"]) as ws:
+            await ws_send(ws, {"type": "conversation_initiation_client_data", "source_info": {"source": "js_sdk", "version": "1.42.0"}, "dynamic_variables": dyn})
+            with _open_input(in_idx) as _in, _open_output(out_idx) as _out:
+                await asyncio.gather(send_loop(ws), recv_loop(ws))
+    finally:
+        session_stop.set()
+        hb.cancel()
+
+
+def acquire_single_instance():
+    """One loop per Mac: a second launch would double the mic/agent."""
+    global _LOCK_FD
+    if _LOCK_FD is not None:
+        return False
+    try:
+        _LOCK_FD = open("/tmp/nova-gemini-live.lock", "w")
+        fcntl.flock(_LOCK_FD, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _LOCK_FD.write(f"{os.getpid()}\n")
+        _LOCK_FD.flush()
+        return True
+    except OSError:
+        return False
 
 
 async def main():
     # Supervisor: agent sessions cap at 10 minutes and sockets drop — never
-    # die silently. Reconnect with a fresh signed URL + memory brief.
+    # die silently. Reconnect with a fresh signed URL + memory brief, with
+    # exponential backoff on fast failures and reset after a healthy session.
+    if not acquire_single_instance():
+        print("⚠ another mac-voice-gemini-live loop is already running — exiting (single instance).", flush=True)
+        return
     attempt = 0
     while not stop.is_set():
-        attempt += 1
+        started = time.time()
         try:
             await run_session()
-            print("[session ended] reconnecting…", flush=True)
+            print(f"[{_stamp()} session ended] reconnecting…", flush=True)
         except KeyboardInterrupt:
             raise
         except Exception as e:
-            print(f"[session error] {e} — reconnecting in 3s…", flush=True)
+            print(f"[{_stamp()} session error] {e}", flush=True)
         if stop.is_set():
             break
-        await asyncio.sleep(3)
+        _COUNTS["reconnects"] += 1
+        if time.time() - started > 120:
+            attempt = 0
+        else:
+            attempt += 1
+        delay = min(30, 3 * (2 ** max(0, attempt - 1))) if attempt else 3
+        print(f"[{_stamp()}] reconnecting in {delay}s (attempt {attempt})…", flush=True)
+        await asyncio.sleep(delay)
 
 if __name__ == "__main__":
     try:
