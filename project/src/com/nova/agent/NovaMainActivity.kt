@@ -1621,7 +1621,121 @@ open class NovaMainActivity : Activity() {
     /** The ONE composer mic (vc58, D2): container + its line
      *  icon; voiceNoteBtn above is its state label. */
     private lateinit var micControl: LinearLayout
+    // Slide-up Powers terminal (owner 2026-12-12): the small >_ icon in
+    // modelBar (on top of the chat bar) toggles this panel in place — it
+    // slides up from above the chat bar instead of opening the full-page
+    // Powers pane activity. Same bundled face + bridge as the pane.
+    private var pcTermPanel: LinearLayout? = null
+    private var pcTermWeb: android.webkit.WebView? = null
+    private var pcTermBridge: NovaPhoneTermBridge? = null
+    private var pcTermOpen = false
     private var micIcon: android.widget.ImageView? = null
+
+    /** Build the slide-up Powers terminal panel (created once, lazily):
+     *  header row + the bundled Powers face WebView with the same
+     *  NovaPhoneTerm bridge the pane activity uses. */
+    private fun buildPcTermPanel(): LinearLayout {
+        val panel = LinearLayout(this)
+        panel.orientation = LinearLayout.VERTICAL
+        panel.setBackgroundColor(NovaTheme.chatStripGround())
+        panel.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 6), NovaUi.dp(this, 8), NovaUi.dp(this, 6))
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        val title = NovaUi.text(this, ">_  POWERS TERMINAL", 12f, NovaTheme.logoLabel())
+        head.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val closeBtn = NovaUi.text(this, "×", 18f, NovaTheme.logoLabel())
+        closeBtn.contentDescription = "Close terminal"
+        closeBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 2), NovaUi.dp(this, 6), NovaUi.dp(this, 2))
+        NovaUi.pressClean(closeBtn)
+        closeBtn.setOnClickListener { togglePcTermPanel() }
+        head.addView(closeBtn)
+        panel.addView(head)
+        val web = android.webkit.WebView(this)
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+            mediaPlaybackRequiresUserGesture = false
+        }
+        val bridge = NovaPhoneTermBridge(this) { pcTermWeb }
+        pcTermBridge = bridge
+        web.addJavascriptInterface(bridge, "NovaPhoneTerm")
+        web.webViewClient = object : android.webkit.WebViewClient() {
+            override fun onPageFinished(v: android.webkit.WebView, url: String) {
+                wirePcTermPage(v)
+            }
+        }
+        pcTermWeb = web
+        panel.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        panel.visibility = View.GONE
+        web.loadUrl("file:///android_asset/nova-powers.html")
+        return panel
+    }
+
+    /** Same PC wiring as NovaPowersPaneActivity.buildFace: resolve the
+     *  PC host (saved, else the baked pair code while auto-link is on),
+     *  rewrite /api calls to the PC Powers web UI, open the terminal. */
+    private fun wirePcTermPage(v: android.webkit.WebView) {
+        try {
+            val prefs = getSharedPreferences("nova_powers", MODE_PRIVATE)
+            val autoLink = prefs.getBoolean("auto_link", true)
+            var pcHost = prefs.getString("pc_host", "")?.trim().orEmpty()
+            if (pcHost.isEmpty() && autoLink) {
+                try {
+                    val payload = NovaPowersPaneActivity.BAKED_PAIR_CODE.removePrefix("NOVA1-")
+                    val json = String(android.util.Base64.decode(payload,
+                        android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP))
+                    pcHost = org.json.JSONObject(json).optString("h").trim()
+                } catch (e: Exception) { }
+            }
+            if (pcHost.isNotEmpty()) prefs.edit().putString("pc_host", pcHost).apply()
+            v.evaluateJavascript(
+                "window.__NOVA_AUTO_LINK__=" + autoLink + ";" +
+                    if (autoLink) "window.__NOVA_BAKED_PAIR__=" + org.json.JSONObject.quote(NovaPowersPaneActivity.BAKED_PAIR_CODE) + ";" else "",
+                null)
+            if (pcHost.isNotEmpty()) {
+                val js = "(function(){var host=" + org.json.JSONObject.quote(pcHost) + ";" +
+                    "window.__NOVA_PC_HOST__=host;" +
+                    "try{localStorage.setItem('novaPcHost',host);}catch(e){}" +
+                    "var origFetch=window.fetch;" +
+                    "window.fetch=function(u,o){if(typeof u==='string'&&u.indexOf('/api/')===0)u='http://'+host+':17660'+u;return origFetch(u,o);};" +
+                    "var OrigES=window.EventSource;" +
+                    "window.EventSource=function(u){if(typeof u==='string'&&u.indexOf('/api/')===0)u='http://'+host+':17660'+u;return new OrigES(u);};})()"
+                v.evaluateJavascript(js, null)
+            }
+        } catch (e: Exception) { }
+        v.evaluateJavascript("(function(){if(window.openTerm)window.openTerm();})()", null)
+    }
+
+    /** Toggle the slide-up Powers terminal: slides up from above the
+     *  chat bar (inserted directly over modelBar in the face column),
+     *  slides back down on close. First open builds + loads the face. */
+    private fun togglePcTermPanel() {
+        val parent = modelBar.parent as? ViewGroup ?: return
+        var panel = pcTermPanel
+        if (panel == null) {
+            panel = buildPcTermPanel()
+            pcTermPanel = panel
+            val idx = parent.indexOfChild(modelBar)
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 340))
+            lp.setMargins(NovaUi.dp(this, 14), NovaUi.dp(this, 2), NovaUi.dp(this, 12), NovaUi.dp(this, 2))
+            parent.addView(panel, idx, lp)
+        }
+        if (pcTermOpen) {
+            pcTermOpen = false
+            val p = panel
+            p.animate().translationY(NovaUi.dp(this, 360).toFloat()).setDuration(220)
+                .withEndAction { p.visibility = View.GONE }
+        } else {
+            pcTermOpen = true
+            panel.visibility = View.VISIBLE
+            panel.translationY = NovaUi.dp(this, 360).toFloat()
+            panel.animate().translationY(0f).setDuration(260)
+            pcTermWeb?.evaluateJavascript("(function(){if(window.openTerm)window.openTerm();})()", null)
+            pcTermBridge?.pushLoad()
+        }
+    }
     /** The mic's fallback glyph (only when the line icon ever
      *  fails to resolve): refreshVoiceBtn hides/shows it in
      *  lockstep with micIcon so the state text never rides
@@ -3370,6 +3484,10 @@ open class NovaMainActivity : Activity() {
         // terminal kept — the tiny >_ beside the model picker
         // (the vc81 spot) opens the Hermes terminal full page
         // in the Powers pane; Exit returns here. No bubble.
+        // Slide-up amendment (owner 2026-12-12): the same tiny >_
+        // icon on top of the chat bar now SLIDES the Powers terminal
+        // up from above the chat bar in place (see togglePcTermPanel)
+        // instead of opening the full-page pane activity.
         val termBtn = LinearLayout(this)
         termBtn.orientation = LinearLayout.HORIZONTAL
         termBtn.gravity = Gravity.CENTER_VERTICAL
@@ -3383,8 +3501,7 @@ open class NovaMainActivity : Activity() {
             NovaTheme.logoLabel()))
         NovaUi.pressClean(termBtn)
         termBtn.setOnClickListener {
-            startActivity(Intent(this, NovaPowersPaneActivity::class.java)
-                .putExtra("openTerminal", true))
+            togglePcTermPanel()
         }
         modelBar.addView(termBtn)
         // The Cabinet build (Episode 14 correction): the
