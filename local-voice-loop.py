@@ -137,23 +137,45 @@ def brain(messages):
     return "I ran those tools but ran out of steps reporting back."
 
 
+def _piper_bin():
+    import shutil
+    found = shutil.which("piper")
+    if found:
+        return found
+    for cand in (os.path.expanduser("~/.local/share/piper-venv/bin/piper"),
+                 os.path.expanduser("~/piper-bin/piper/piper")):
+        if os.path.exists(cand):
+            return cand
+    return ""
+
+
+def _piper_model():
+    for name in ("en_US-amy-medium.onnx", "en_US-lessac-medium.onnx"):
+        p = os.path.expanduser(f"~/.local/share/piper/{name}")
+        if os.path.exists(p):
+            return p
+    return ""
+
+
 def speak(text):
-    """Local TTS: Piper voice model if present, else macOS `say`."""
+    """Local TTS: Piper neural voice if present (natural), else macOS `say`."""
     clean = re.sub(r"[*_`#>\[\]]", "", str(text or "")).strip()
     if not clean:
         return
-    piper = subprocess.run(["which", "piper"], capture_output=True, text=True).stdout.strip()
-    model = os.path.expanduser("~/.local/share/piper/en_US-lessac-medium.onnx")
-    if piper and os.path.exists(model):
+    piper = _piper_bin()
+    model = _piper_model()
+    if piper and model:
         try:
             p = subprocess.run([piper, "--model", model, "--output-raw"], input=clean.encode(),
                                capture_output=True, timeout=60)
             if p.returncode == 0 and p.stdout:
+                print(f"🔊 piper voice: {os.path.basename(model)}", flush=True)
                 sd.play(np.frombuffer(p.stdout, dtype=np.int16), samplerate=22050)
                 sd.wait()
                 return
-        except Exception:
-            pass
+            print(f"[piper] rc={p.returncode} {(p.stderr or b'')[:200]} — falling back to say", flush=True)
+        except Exception as e:
+            print(f"[piper] {e} — falling back to say", flush=True)
     voice = os.environ.get("NOVA_LOCAL_VOICE", "Samantha")
     subprocess.run(["say", "-v", voice, "-r", "180", clean], timeout=120)
 
