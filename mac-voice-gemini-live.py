@@ -184,6 +184,9 @@ async def _handle_client_tool_call(ws, ev):
 
 _tool_tasks = set()
 _COUNTS = {"mic_chunks": 0, "user": 0, "agent": 0, "tools": 0, "interrupts": 0, "pings": 0, "reconnects": 0}
+_LAST_EVENT_AT = time.time()
+_CURRENT_WS = None
+STOP_FILE = "/tmp/nova-live-stopped"
 _SEND_LOCK = None
 _TOOL_SEM = None
 _LOCK_FD = None
@@ -322,7 +325,9 @@ def pick_device(kind):
         return None, "default"
 
 async def recv_loop(ws):
+    global _LAST_EVENT_AT
     async for msg in ws:
+        _LAST_EVENT_AT = time.time()
         try:
             ev = json.loads(msg)
         except Exception:
@@ -388,6 +393,17 @@ async def heartbeat(session_stop):
                 return
             await asyncio.sleep(5)
         print(f"[{_stamp()} heartbeat] {_COUNTS}", flush=True)
+        # Self-heal: pings/events normally arrive every few seconds. If the
+        # stream has gone silent for >75s the socket is half-dead — close it
+        # so the supervisor reconnects instead of hanging mute forever.
+        stale = time.time() - _LAST_EVENT_AT
+        if stale > 75 and _CURRENT_WS is not None:
+            print(f"[{_stamp()} self-heal] no events/pings for {stale:.0f}s — closing socket to force reconnect", flush=True)
+            try:
+                await _CURRENT_WS.close()
+            except Exception:
+                pass
+            return
 
 def startup_dynamic_variables():
     dyn = {
@@ -421,9 +437,10 @@ def _open_output(idx):
 
 
 async def run_session():
-    global _SEND_LOCK, _TOOL_SEM
+    global _SEND_LOCK, _TOOL_SEM, _CURRENT_WS, _LAST_EVENT_AT
     _SEND_LOCK = asyncio.Lock()
     _TOOL_SEM = asyncio.Semaphore(4)
+    _LAST_EVENT_AT = time.time()
     session_stop = asyncio.Event()
     url = signed_url()
     dyn = startup_dynamic_variables()
@@ -435,6 +452,7 @@ async def run_session():
     hb = asyncio.create_task(heartbeat(session_stop))
     try:
         async with websockets.connect(url, max_size=10_000_000, subprotocols=["convai"]) as ws:
+            _CURRENT_WS = ws
             await ws_send(ws, {"type": "conversation_initiation_client_data", "source_info": {"source": "js_sdk", "version": "1.42.0"}, "dynamic_variables": dyn})
             with _open_input(in_idx) as _in, _open_output(out_idx) as _out:
                 await asyncio.gather(send_loop(ws), recv_loop(ws))
@@ -468,16 +486,27 @@ async def main():
     attempt = 0
     while not stop.is_set():
         started = time.time()
+        err = ""
         try:
             await run_session()
             print(f"[{_stamp()} session ended] reconnecting…", flush=True)
         except KeyboardInterrupt:
             raise
         except Exception as e:
+            err = str(e)
             print(f"[{_stamp()} session error] {e}", flush=True)
         if stop.is_set():
             break
         _COUNTS["reconnects"] += 1
+        # Quota/unavailability (3000 "agent not available", e.g. ElevenLabs
+        # character quota exhausted): back off 5 minutes instead of
+        # hammering failed sessions every few seconds.
+        if "3000" in err or "not available" in err.lower() or "quota" in err.lower():
+            delay = 300
+            attempt = 0
+            print(f"[{_stamp()}] quota/unavailable detected — backing off {delay}s (check ElevenLabs subscription characters)", flush=True)
+            await asyncio.sleep(delay)
+            continue
         if time.time() - started > 120:
             attempt = 0
         else:
@@ -490,4 +519,11 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        stop.set(); print("\n✅ Live ended.", flush=True)
+        # Intentional stop (Ctrl-C): leave a marker so the watchdog does
+        # NOT resurrect the loop. Crashes/kills write no marker -> healed.
+        try:
+            with open(STOP_FILE, "w") as f:
+                f.write(time.strftime("%Y-%m-%dT%H:%M:%S"))
+        except Exception:
+            pass
+        stop.set(); print("\n✅ Live ended (intentional stop — watchdog will leave it off).", flush=True)

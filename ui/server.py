@@ -72,6 +72,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.startswith("/api/llm/"):
+            self.send_json({"ok": True})
+            return
         if self.path in ("/", "/index.html"):
             data = open(os.path.join(ROOT, "ui", "index.html"), "rb").read()
             self.send_response(200)
@@ -118,6 +121,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"error": "invalid JSON"}, 400)
                 return
             messages = body.get("messages") if isinstance(body.get("messages"), list) else []
+            try:
+                with open("/tmp/nova-llm-endpoint.log", "a") as lf:
+                    lf.write(json.dumps({
+                        "ts": time.strftime("%H:%M:%S"), "model": body.get("model"),
+                        "n_messages": len(messages),
+                        "roles": [m.get("role") for m in messages if isinstance(m, dict)],
+                        "content_types": [type(m.get("content")).__name__ for m in messages if isinstance(m, dict)],
+                        "n_tools": len(body.get("tools") or []),
+                        "stream": body.get("stream"), "keys": sorted(body.keys()),
+                    }) + "\n")
+            except Exception:
+                pass
             # Personality layer (owner order): canonical SOUL.md from
             # Nova-Powers-CLI + Veda Sky voice persona — smart, witty,
             # Brooklyn urban flow, curses like a real person, proactive
@@ -171,6 +186,12 @@ class Handler(BaseHTTPRequestHandler):
                 result = {"error": "llm timed out after 120s"}
             except Exception as e:
                 result = {"error": str(e)[:300]}
+            try:
+                with open("/tmp/nova-llm-endpoint.log", "a") as lf:
+                    lf.write(json.dumps({"ts": time.strftime("%H:%M:%S"), "result_error": (result.get("error") or "")[:300],
+                                         "text_len": len(str(result.get("text") or "")), "n_tool_calls": len(result.get("toolCalls") or [])}) + "\n")
+            except Exception:
+                pass
             created = int(time.time())
             tool_calls = result.get("toolCalls") or []
             content = str(result.get("text") or "")
