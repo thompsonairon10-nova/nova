@@ -1640,18 +1640,7 @@ open class NovaMainActivity : Activity() {
     private var pcTermPendingDelete: String? = null
     private var pcTermSessionId = "powers"
     @Volatile private var pcTermGen = 0
-    private var pcStepsHeaderIcon: android.widget.TextView? = null
-    private var pcStepsPanel: LinearLayout? = null
-    private var pcStepsScrim: View? = null
-    private var pcStepsBody: LinearLayout? = null
-    private var pcStepsOpen = false
-    private var pcStepsGen = 0
-    private val pcStepsHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var pcStepsPoll: Runnable? = null
-    private var pcStepsDetailsOpen = false
-    private val pcStepsOpenDetails = mutableSetOf<String>()
-    private var pcStepsMirrorLines: List<String> = emptyList()
-    private var pcStepsSawRunning = false
+    private var leftPanelIcon: android.widget.TextView? = null
     private var pcTermOpen = false
     @Volatile private var pcTermPolling = false
     private var pcTermSince = 0
@@ -1948,200 +1937,6 @@ open class NovaMainActivity : Activity() {
         }
         flush(runStart)
         sb.append('\n')
-    }
-
-    /** Right work-details panel (owner order 2026-12-13): one
-     *  scroll — Thoughts first (plain, no bubble), then Steps
-     *  (milestones, plain related icons, per-step dropdowns,
-     *  full trace collapsed under Details), then Diff. Opens
-     *  ONLY from the plain ≣ icon top-left (no bubble on the
-     *  main page, no right-edge tab); auto-dismisses shortly
-     *  after watched work finishes. Steps fall back to the Mac
-     *  terminal mirror lines when no phone-local steps stand. */
-    private fun buildStepsPanel(root: FrameLayout) {
-        val scrim = View(this)
-        scrim.setBackgroundColor(android.graphics.Color.argb(115, 0, 0, 0))
-        scrim.visibility = View.GONE
-        scrim.setOnClickListener { setStepsOpen(false) }
-        root.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        pcStepsScrim = scrim
-        val panel = LinearLayout(this)
-        panel.orientation = LinearLayout.VERTICAL
-        panel.setBackgroundColor(android.graphics.Color.rgb(27, 27, 27))
-        val head = LinearLayout(this)
-        head.orientation = LinearLayout.HORIZONTAL
-        head.gravity = Gravity.CENTER_VERTICAL
-        head.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 14), NovaUi.dp(this, 16), NovaUi.dp(this, 10))
-        val pt = NovaUi.text(this, "Work details", 16f, android.graphics.Color.WHITE, bold = true)
-        head.addView(pt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val px = NovaUi.text(this, "×", 22f, android.graphics.Color.rgb(154, 163, 173))
-        px.contentDescription = "Close work details"
-        px.setOnClickListener { setStepsOpen(false) }
-        head.addView(px)
-        panel.addView(head)
-        val scroll = android.widget.ScrollView(this)
-        val body = LinearLayout(this)
-        body.orientation = LinearLayout.VERTICAL
-        body.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 4), NovaUi.dp(this, 16), NovaUi.dp(this, 20))
-        scroll.addView(body)
-        panel.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        pcStepsBody = body
-        val panelLp = FrameLayout.LayoutParams(NovaUi.dp(this, 308), ViewGroup.LayoutParams.MATCH_PARENT)
-        panelLp.gravity = Gravity.END
-        panel.translationX = NovaUi.dp(this, 320).toFloat()
-        panel.visibility = View.GONE
-        root.addView(panel, panelLp)
-        pcStepsPanel = panel
-    }
-
-    private fun setStepsOpen(open: Boolean) {
-        val panel = pcStepsPanel ?: return
-        if (open == pcStepsOpen) { if (open) refreshStepsPanel(); return }
-        pcStepsOpen = open
-        pcStepsGen++
-        pcStepsPoll?.let { pcStepsHandler.removeCallbacks(it) }
-        if (open) {
-            panel.visibility = View.VISIBLE
-            panel.translationX = NovaUi.dp(this, 320).toFloat()
-            pcStepsScrim?.visibility = View.VISIBLE
-            panel.animate().translationX(0f).setDuration(260)
-            pcStepsSawRunning = false
-            refreshStepsPanel()
-            val poll = object : Runnable {
-                override fun run() {
-                    if (!pcStepsOpen) return
-                    Thread {
-                        try {
-                            val st = NovaPcTerminal.termState(this@NovaMainActivity, 0, "powers")
-                            val arr = st?.optJSONArray("lines")
-                            if (arr != null) {
-                                val ls = mutableListOf<String>()
-                                for (i in 0 until arr.length()) {
-                                    val l = arr.optString(i)
-                                    if (l.isNotBlank()) ls.add(l)
-                                }
-                                pcStepsMirrorLines = ls.takeLast(12)
-                            }
-                        } catch (e: Exception) { }
-                        this@NovaMainActivity.runOnUiThread { if (pcStepsOpen) refreshStepsPanel() }
-                    }.apply { isDaemon = true }.start()
-                    pcStepsHandler.postDelayed(this, 3000)
-                }
-            }
-            pcStepsPoll = poll
-            poll.run()
-        } else {
-            panel.animate().translationX(NovaUi.dp(this, 320).toFloat()).setDuration(220)
-                .withEndAction { if (!pcStepsOpen) { panel.visibility = View.GONE; pcStepsScrim?.visibility = View.GONE } }
-        }
-    }
-
-    private fun refreshStepsPanel() {
-        val body = pcStepsBody ?: return
-        body.removeAllViews()
-        val all = try { NovaSteps.steps() } catch (e: Exception) { emptyList() }
-        fun sect(label: String) {
-            val t = NovaUi.text(this, label, 13f, android.graphics.Color.WHITE, bold = true)
-            t.letterSpacing = 0.08f
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.topMargin = NovaUi.dp(this, 18); lp.bottomMargin = NovaUi.dp(this, 8)
-            body.addView(t, lp)
-        }
-        sect("Thoughts")
-        val thoughts = all.filter { it.type == "thought" }.takeLast(3)
-            .map { listOf(it.tell, it.detail).filter { s2 -> s2.isNotBlank() }.joinToString(" ") }.filter { it.isNotBlank() }
-        body.addView(NovaUi.text(this, if (thoughts.isEmpty()) "No thinking captured yet." else thoughts.joinToString("\n\n"), 13.5f, android.graphics.Color.rgb(185, 194, 205)))
-        sect("Steps")
-        val milestones = all.filter { it.type == "phase" || it.type == "result" || it.state == "running" }.takeLast(4)
-            .ifEmpty { all.takeLast(4) }
-        if (milestones.isEmpty()) {
-            if (pcStepsMirrorLines.isEmpty()) {
-                body.addView(NovaUi.text(this, "No steps yet — send a message and her steps land here.", 13f, android.graphics.Color.rgb(139, 147, 158)))
-            } else {
-                for (line in pcStepsMirrorLines) {
-                    val mrow = LinearLayout(this)
-                    mrow.orientation = LinearLayout.HORIZONTAL
-                    mrow.gravity = Gravity.CENTER_VERTICAL
-                    mrow.setPadding(0, NovaUi.dp(this, 5), 0, NovaUi.dp(this, 5))
-                    val ic = NovaUi.text(this, "⌘", 15f, android.graphics.Color.rgb(154, 163, 173))
-                    ic.gravity = Gravity.CENTER
-                    mrow.addView(ic, LinearLayout.LayoutParams(NovaUi.dp(this, 28), NovaUi.dp(this, 28)))
-                    val mcol = LinearLayout(this)
-                    mcol.orientation = LinearLayout.VERTICAL
-                    mcol.addView(NovaUi.text(this, line.take(110), 13f, android.graphics.Color.WHITE))
-                    mcol.addView(NovaUi.text(this, "Mac terminal", 11.5f, android.graphics.Color.rgb(139, 147, 158)))
-                    mrow.addView(mcol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                    body.addView(mrow)
-                }
-            }
-        }
-        for (st in milestones) {
-            val icon = when {
-                st.type == "thought" -> "🧠"
-                st.title.lowercase().contains("diff") -> "±"
-                st.title.lowercase().contains("verif") -> "🛡"
-                else -> "⌘"
-            }
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.CENTER_VERTICAL
-            row.setPadding(0, NovaUi.dp(this, 6), 0, NovaUi.dp(this, 6))
-            val ic = NovaUi.text(this, icon, 15f, android.graphics.Color.rgb(154, 163, 173))
-            ic.gravity = Gravity.CENTER
-            row.addView(ic, LinearLayout.LayoutParams(NovaUi.dp(this, 28), NovaUi.dp(this, 28)))
-            val col = LinearLayout(this)
-            col.orientation = LinearLayout.VERTICAL
-            val ttl = NovaUi.text(this, st.title.ifEmpty { st.type }, 14f, android.graphics.Color.WHITE, bold = true)
-            col.addView(ttl)
-            val detTxt = listOf(st.detail, st.tell, st.found).filter { s2 -> s2.isNotBlank() }.joinToString(" · ")
-            if (detTxt.isNotEmpty()) col.addView(NovaUi.text(this, detTxt, 12.5f, android.graphics.Color.rgb(139, 147, 158)))
-            val full = NovaUi.text(this, listOf(st.detail, st.tell, st.found, st.toolCallId).filter { s2 -> s2.isNotBlank() }.joinToString("\n"), 11.5f, android.graphics.Color.rgb(124, 133, 144))
-            full.typeface = android.graphics.Typeface.MONOSPACE
-            full.visibility = if (st.id in pcStepsOpenDetails) View.VISIBLE else View.GONE
-            col.addView(full)
-            row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            val chv = NovaUi.text(this, if (st.id in pcStepsOpenDetails) "▾" else "▸", 12f, android.graphics.Color.rgb(90, 101, 114))
-            row.addView(chv)
-            NovaUi.pressClean(row)
-            row.setOnClickListener {
-                if (st.id in pcStepsOpenDetails) pcStepsOpenDetails.remove(st.id) else pcStepsOpenDetails.add(st.id)
-                refreshStepsPanel()
-            }
-            body.addView(row)
-        }
-        val detToggle = NovaUi.text(this, if (pcStepsDetailsOpen) "Details · ${all.size} tool calls, searches & skills ▾" else "Details · ${all.size} tool calls, searches & skills ▸", 12.5f, android.graphics.Color.rgb(125, 211, 252), bold = true)
-        detToggle.setPadding(0, NovaUi.dp(this, 10), 0, NovaUi.dp(this, 6))
-        NovaUi.pressClean(detToggle)
-        detToggle.setOnClickListener { pcStepsDetailsOpen = !pcStepsDetailsOpen; refreshStepsPanel() }
-        body.addView(detToggle)
-        if (pcStepsDetailsOpen) {
-            val mono = NovaUi.text(this, all.joinToString("\n") { "${it.type} · ${it.title.ifEmpty { it.detail.take(60) }}" }, 11.5f, android.graphics.Color.rgb(124, 133, 144))
-            mono.typeface = android.graphics.Typeface.MONOSPACE
-            body.addView(mono)
-        }
-        sect("Diff")
-        val withDiff = all.lastOrNull { it.diffLines.isNotEmpty() }
-        if (withDiff == null) {
-            body.addView(NovaUi.text(this, "No diff in this run yet.", 13f, android.graphics.Color.rgb(139, 147, 158)))
-        } else {
-            for (line in withDiff.diffLines.take(40)) {
-                val c = when {
-                    line.startsWith("+") -> android.graphics.Color.rgb(111, 213, 152)
-                    line.startsWith("-") -> android.graphics.Color.rgb(240, 108, 108)
-                    else -> android.graphics.Color.rgb(139, 147, 158)
-                }
-                val dt = NovaUi.text(this, line, 11.5f, c)
-                dt.typeface = android.graphics.Typeface.MONOSPACE
-                body.addView(dt)
-            }
-        }
-        if (all.any { it.state == "running" }) pcStepsSawRunning = true
-        if (pcStepsOpen && pcStepsSawRunning && all.isNotEmpty() && all.none { it.state == "running" } && all.any { it.state == "done" }) {
-            val gen = pcStepsGen
-            pcStepsHandler.postDelayed({
-                if (pcStepsOpen && gen == pcStepsGen) setStepsOpen(false)
-            }, 1500)
-        }
     }
 
     private fun appendPcTermLines(lines: List<String>) {
@@ -3166,15 +2961,15 @@ open class NovaMainActivity : Activity() {
         backHit.setOnClickListener { goBack() }
         backBtn = backHit
         leftZone.addView(backHit, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
-        // Owner order 2026-12-13: plain ≣ icon, top-left, opens
-        // the right Work-details panel (no bubble anywhere).
-        val stepsIcon = NovaUi.text(this, "≣", 17f, android.graphics.Color.rgb(125, 211, 252), bold = true)
-        stepsIcon.contentDescription = "Work details"
-        stepsIcon.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 12), NovaUi.dp(this, 10), NovaUi.dp(this, 12))
-        NovaUi.pressClean(stepsIcon)
-        stepsIcon.setOnClickListener { setStepsOpen(true) }
-        leftZone.addView(stepsIcon)
-        pcStepsHeaderIcon = stepsIcon
+        // Owner order 2026-12-13: plain 3-line icon, top-left,
+        // slides the LEFT chats panel out (swipe also opens it).
+        val leftIcon = NovaUi.text(this, "☰", 20f, android.graphics.Color.rgb(201, 209, 218), bold = true)
+        leftIcon.contentDescription = "Chats panel"
+        leftIcon.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 12), NovaUi.dp(this, 10), NovaUi.dp(this, 12))
+        NovaUi.pressClean(leftIcon)
+        leftIcon.setOnClickListener { openPanel() }
+        leftZone.addView(leftIcon)
+        leftPanelIcon = leftIcon
         top.addView(leftZone, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         // Centre: the bar's title — plain, centred; hidden on
         // the chat where the logo header carries the status.
@@ -4640,7 +4435,6 @@ open class NovaMainActivity : Activity() {
             bubbleLp.bottomMargin = NovaUi.dp(this, 12)
             root.addView(gPanelRoot, bubbleLp)
         }
-        buildStepsPanel(root)
 
         setContentView(root)
         // vc59 (F3): request the first insets dispatch now the
@@ -7110,8 +6904,7 @@ open class NovaMainActivity : Activity() {
                 // weight-1 spacer child — GONE would collapse
                 // the bar and drag the call pill left (panel).
                 topTitle.visibility = if (name == "chat") View.INVISIBLE else View.VISIBLE
-                pcStepsHeaderIcon?.visibility = if (name == "chat") View.VISIBLE else View.GONE
-                if (name != "chat" && pcStepsOpen) setStepsOpen(false)
+                leftPanelIcon?.visibility = if (name == "chat") View.VISIBLE else View.GONE
                 // vc131: the mark stands on chat exactly where
                 // the title stands down; the readout refreshes
                 // with the screen. BUILD 29 LEG 3: on the chat
