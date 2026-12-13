@@ -103,24 +103,46 @@ object NovaPcTerminal {
 
     /** One poll of the PC term-sync session (native panel feed):
      *  GET /term/state?since=N -> {total, lines} or null. */
-    fun termState(ctx: Context, since: Int): JSONObject? {
+    fun termState(ctx: Context, since: Int, session: String = "powers"): JSONObject? {
         val host = resolveHost(ctx)
         if (host.isEmpty()) return null
         return try {
-            val (code, text) = callTerm(ctx, host, "GET", "http://$host:17656/term/state?since=$since", null) ?: return null
+            val enc = java.net.URLEncoder.encode(session, "UTF-8")
+            val (code, text) = callTerm(ctx, host, "GET", "http://$host:17656/term/state?since=$since&session=$enc", null) ?: return null
             if (code !in 200..299) null else JSONObject(text)
         } catch (e: Exception) { null }
     }
 
     /** Send one line into the PC term-sync session. */
-    fun termSend(ctx: Context, line: String): Boolean {
+    fun termSend(ctx: Context, line: String, session: String = "powers"): Boolean {
         val host = resolveHost(ctx)
         if (host.isEmpty()) return false
         return try {
             val (code, _) = callTerm(ctx, host, "POST", "http://$host:17656/term/input",
-                JSONObject().put("line", line)) ?: return false
+                JSONObject().put("line", line).put("session", session)) ?: return false
             code in 200..299
         } catch (e: Exception) { false }
+    }
+
+    /** Session tabs for the native panel: [{id,label,kind}] or null. */
+    fun termSessions(ctx: Context): org.json.JSONArray? {
+        val host = resolveHost(ctx)
+        if (host.isEmpty()) return null
+        return try {
+            val (code, text) = callTerm(ctx, host, "GET", "http://$host:17656/term/sessions", null) ?: return null
+            if (code !in 200..299) null else JSONObject(text).optJSONArray("sessions")
+        } catch (e: Exception) { null }
+    }
+
+    /** Create a zsh shell session on the PC; returns its id. */
+    fun termNewSession(ctx: Context, label: String = ""): String? {
+        val host = resolveHost(ctx)
+        if (host.isEmpty()) return null
+        return try {
+            val (code, text) = callTerm(ctx, host, "POST", "http://$host:17656/term/sessions",
+                JSONObject().put("label", label)) ?: return null
+            if (code !in 200..299) null else JSONObject(text).optString("id").trim().ifEmpty { null }
+        } catch (e: Exception) { null }
     }
 
     fun publishStep(ctx: Context, text: String, kind: String) {

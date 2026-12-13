@@ -5086,7 +5086,11 @@ object NovaChat {
                     trimmedText.startsWith("/powers:", ignoreCase = true) -> "/powers"
                 else -> ""
             }
-            if (command.isNotEmpty() || (NovaLink.isConnected() && !trimmedText.startsWith("/"))) {
+            // Owner order 2026-12-13: paired regular chat stays
+            // Nova's own road below; only explicit /sister and
+            // /powers commands take the shared-PC road here. The
+            // plain-word Sister door below handles "Sister ...".
+            if (command.isNotEmpty()) {
                 val request = if (command.isNotEmpty()) {
                     trimmedText.substring(command.length).trimStart(' ', ':').trim()
                 } else trimmedText
@@ -5145,20 +5149,18 @@ object NovaChat {
                 surfaceNote("Sister is already working. Stop that request before sending another.")
                 return
             }
-            val run = SisterRun(activeChat().optString("id", ""))
-            val worker = Thread {
-                val out = try { NovaMcp.runSisterTask(sisterRest) } catch (e: Exception) { "Sister (Nova Powers PC) could not be reached: ${e.message ?: "no answer"}" }
-                val deliver = {
-                    if (!run.stopped) appendMessage("nova", "Sister (Nova Powers PC):\n$out", chatId = run.chatId)
-                    if (sisterRun === run) sisterRun = null
-                    try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
+            // Owner order 2026-12-13: "Sister ..." goes to Powers
+            // in the Mac terminal via the shared-PC road (NovaLink
+            // intake -> Sister worker, steps mirrored in the
+            // terminal panel); regular chat stays Nova's own road
+            // above. (The old MCP door pointed at a retired PC.)
+            val chatId = activeChat().optString("id", "")
+            appendMessage("user", "Sister $sisterRest", null, chatId)
+            NovaLink.sendPcJob(sisterRest, chatId) { result ->
+                if (!result.ok) {
+                    appendMessage("note", "Could not send this to Sister (Nova Powers PC): ${result.reason}", null, chatId)
                 }
-                if (act != null) act.runOnUiThread { deliver() } else deliver()
             }
-            run.worker = worker
-            sisterRun = run
-            worker.start()
-            try { onComposerStateChanged?.invoke() } catch (e: Exception) { }
             return
         }
         // vc104 Scope B: "/term" — chat's door into the SAME

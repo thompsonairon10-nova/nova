@@ -1630,6 +1630,8 @@ open class NovaMainActivity : Activity() {
     private var pcTermScroll: android.widget.ScrollView? = null
     private var pcTermInputField: android.widget.EditText? = null
     private var pcTermPill: android.widget.TextView? = null
+    private var pcTermTabsRow: LinearLayout? = null
+    private var pcTermSessionId = "powers"
     private var pcTermOpen = false
     @Volatile private var pcTermPolling = false
     private var pcTermSince = 0
@@ -1690,6 +1692,17 @@ open class NovaMainActivity : Activity() {
         closeBtn.setOnClickListener { togglePcTermPanel() }
         head.addView(closeBtn)
         panel.addView(head)
+        // Session tabs (owner order 2026-12-13): Powers (the Mac
+        // mirror) + zsh shell sessions created on the Mac.
+        val tabsScroll = android.widget.HorizontalScrollView(this)
+        val tabs = LinearLayout(this)
+        tabs.orientation = LinearLayout.HORIZONTAL
+        tabs.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 6), NovaUi.dp(this, 10), NovaUi.dp(this, 2))
+        tabsScroll.addView(tabs)
+        pcTermTabsRow = tabs
+        panel.addView(tabsScroll)
+        renderPcTermChips(listOf(Triple("powers", "Powers", "mirror")))
+        refreshPcTermSessions()
         // Premium from-scratch body: deep gradient (rounded
         // top), glass input field, gradient Run button.
         val panelBg = android.graphics.drawable.GradientDrawable(
@@ -1757,6 +1770,79 @@ open class NovaMainActivity : Activity() {
      *  typed lines go back through termSend into the same
      *  session the Mac terminal drives. Echo lines ("? …")
      *  are hidden — the sent line is shown locally with ❯. */
+    private fun renderPcTermChips(sessions: List<Triple<String, String, String>>) {
+        val row = pcTermTabsRow ?: return
+        row.removeAllViews()
+        fun chipBg(active: Boolean): android.graphics.drawable.GradientDrawable {
+            val d = if (active) {
+                android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(android.graphics.Color.rgb(2, 132, 199), android.graphics.Color.rgb(79, 70, 229)))
+            } else android.graphics.drawable.GradientDrawable()
+            d.cornerRadius = NovaUi.dp(this, 999).toFloat()
+            if (!active) {
+                d.setColor(android.graphics.Color.argb(18, 255, 255, 255))
+                d.setStroke(NovaUi.dp(this, 1), android.graphics.Color.argb(42, 255, 255, 255))
+            }
+            return d
+        }
+        for ((id, label, _) in sessions) {
+            val active = id == pcTermSessionId
+            val chip = NovaUi.text(this, label, 12f,
+                if (active) android.graphics.Color.WHITE else android.graphics.Color.rgb(148, 163, 184), bold = active)
+            chip.gravity = Gravity.CENTER
+            chip.background = chipBg(active)
+            chip.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 6), NovaUi.dp(this, 12), NovaUi.dp(this, 6))
+            NovaUi.pressClean(chip)
+            chip.setOnClickListener { switchPcTermSession(id) }
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.rightMargin = NovaUi.dp(this, 8)
+            row.addView(chip, lp)
+        }
+        val add = NovaUi.text(this, "+ New", 12f, android.graphics.Color.rgb(125, 211, 252), bold = true)
+        add.gravity = Gravity.CENTER
+        add.background = chipBg(false)
+        add.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 6), NovaUi.dp(this, 12), NovaUi.dp(this, 6))
+        NovaUi.pressClean(add)
+        add.setOnClickListener {
+            Thread {
+                val nid = NovaPcTerminal.termNewSession(this)
+                runOnUiThread {
+                    refreshPcTermSessions()
+                    if (nid != null) switchPcTermSession(nid)
+                }
+            }.apply { isDaemon = true }.start()
+        }
+        row.addView(add, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun refreshPcTermSessions() {
+        Thread {
+            val arr = NovaPcTerminal.termSessions(this)
+            val list = mutableListOf<Triple<String, String, String>>()
+            list.add(Triple("powers", "Powers", "mirror"))
+            if (arr != null) for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val id = o.optString("id").trim()
+                if (id.isEmpty() || id == "powers") continue
+                list.add(Triple(id, o.optString("label").trim().ifEmpty { id }, o.optString("kind").trim()))
+            }
+            runOnUiThread { renderPcTermChips(list) }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun switchPcTermSession(id: String) {
+        if (id == pcTermSessionId && pcTermOut?.text?.isNotEmpty() == true) return
+        pcTermSessionId = id
+        pcTermSince = 0
+        pcTermOut?.text = ""
+        appendPcTerm(if (id == "powers")
+            "Powers terminal — live session on this Mac. Type below and Run.\n"
+        else
+            "Shell session on this Mac (zsh). Type below and Run.\n")
+        refreshPcTermSessions()
+    }
+
     private fun appendPcTerm(text: String) {
         val out = pcTermOut ?: return
         var cur = out.text?.toString().orEmpty() + text
@@ -1772,7 +1858,7 @@ open class NovaMainActivity : Activity() {
         field.text?.clear()
         appendPcTerm("❯ $line\n")
         Thread {
-            val ok = NovaPcTerminal.termSend(this, line)
+            val ok = NovaPcTerminal.termSend(this, line, pcTermSessionId)
             if (!ok) runOnUiThread {
                 appendPcTerm("[not sent — Powers terminal on this Mac is unreachable right now (unlinked, or the :17656 session server is off). While linked, commands run from chat too.]\n")
             }
@@ -1785,7 +1871,7 @@ open class NovaMainActivity : Activity() {
         Thread {
             var seenLive = false
             while (pcTermPolling) {
-                val st = NovaPcTerminal.termState(this, pcTermSince)
+                val st = NovaPcTerminal.termState(this, pcTermSince, pcTermSessionId)
                 if (st != null) {
                     if (!seenLive) {
                         seenLive = true
@@ -1797,7 +1883,10 @@ open class NovaMainActivity : Activity() {
                     val lines = st.optJSONArray("lines")
                     val sb = StringBuilder()
                     if (lines != null) {
-                        for (i in 0 until lines.length()) {
+                        // Seed cap: a fresh session shows only the
+                        // tail, never the whole mirror backlog.
+                        val fromIdx = if (pcTermSince == 0) maxOf(0, lines.length() - 80) else 0
+                        for (i in fromIdx until lines.length()) {
                             val l = lines.optString(i)
                             if (l.startsWith("? ")) continue
                             sb.append(l).append('\n')
