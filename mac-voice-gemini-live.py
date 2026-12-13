@@ -185,6 +185,7 @@ async def _handle_client_tool_call(ws, ev):
 _tool_tasks = set()
 _COUNTS = {"mic_chunks": 0, "user": 0, "agent": 0, "tools": 0, "interrupts": 0, "pings": 0, "reconnects": 0}
 _LAST_EVENT_AT = time.time()
+_PENDING_USER_AT = 0.0  # last user turn still awaiting agent/tool response
 _CURRENT_WS = None
 STOP_FILE = "/tmp/nova-live-stopped"
 STATUS_FILE = "/tmp/nova-live-status.json"
@@ -348,6 +349,7 @@ async def recv_loop(ws):
                         b64 = ev["audio"]
                     pcm = base64.b64decode(b64)
                     enqueue_speaker(pcm)
+                    globals()["_PENDING_USER_AT"] = 0.0
                 except Exception as e:
                     print(f"[audio decode] {e} keys={list(ev.keys())} audio_event_type={type(ev.get('audio_event'))}", flush=True)
             elif t == "user_interrupted":
@@ -358,16 +360,19 @@ async def recv_loop(ws):
                     except queue.Empty: break
             elif t == "agent_response":
                 _COUNTS["agent"] += 1
+                globals()["_PENDING_USER_AT"] = 0.0
                 print(f"🤖 {_text_of(ev, 'agent_response_event')}", flush=True)
             elif t == "user_transcript":
                 global _last_yes_at
                 _COUNTS["user"] += 1
+                globals()["_PENDING_USER_AT"] = time.time()
                 txt = _text_of(ev, "user_transcript_event")
                 print(f"👤 {txt}", flush=True)
                 if _YES_RE.search(str(txt or "")):
                     _last_yes_at = time.time()
                     print("✅ spoken yes heard", flush=True)
             elif t == "client_tool_call":
+                globals()["_PENDING_USER_AT"] = 0.0
                 # NEVER await tool execution in the recv loop: ElevenLabs sends
                 # application-level ping health checks that need an immediate
                 # pong (official SDK handles pings separately from tools).
@@ -415,6 +420,18 @@ async def heartbeat(session_stop):
         stale = time.time() - _LAST_EVENT_AT
         if stale > 75 and _CURRENT_WS is not None:
             print(f"[{_stamp()} self-heal] no events/pings for {stale:.0f}s — closing socket to force reconnect", flush=True)
+            try:
+                await _CURRENT_WS.close()
+            except Exception:
+                pass
+            return
+        # Stuck-turn detection (harness best practice): user spoke but no
+        # agent/tool/audio response within 45s while pings still flow —
+        # the turn is wedged server-side; reconnect instead of hanging.
+        pending = globals().get("_PENDING_USER_AT", 0.0)
+        if pending and (time.time() - pending) > 45 and _CURRENT_WS is not None:
+            print(f"[{_stamp()} self-heal] stuck turn: user waiting {time.time()-pending:.0f}s with no response — closing socket to force reconnect", flush=True)
+            globals()["_PENDING_USER_AT"] = 0.0
             try:
                 await _CURRENT_WS.close()
             except Exception:
