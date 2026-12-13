@@ -130,6 +130,18 @@ def main():
         print(json.dumps(status))
         return 0
 
+    # Local (quota-free) loop active -> stand down from ElevenLabs loop mgmt.
+    try:
+        out = subprocess.run(["ps", "-axww", "-o", "pid=,command="], capture_output=True, text=True, timeout=15).stdout
+        local_pids = [l.strip().split(None, 1)[0] for l in out.splitlines()
+                      if "local-voice-loop.py" in l and "python3 -" not in l and "/bin/zsh" not in l]
+    except Exception:
+        local_pids = []
+    if local_pids:
+        status["loop"] = f"local-loop active pids={local_pids}"
+        print(json.dumps(status))
+        return 0
+
     pid = loop_pid()
     if pid:
         log_path, mtime = newest_loop_log()

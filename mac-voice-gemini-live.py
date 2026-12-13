@@ -547,7 +547,16 @@ async def main():
             delay = 300
             attempt = 0
             globals()["_QUOTA_UNTIL"] = time.time() + 300
-            print(f"[{_stamp()}] quota/unavailable detected — backing off {delay}s (check ElevenLabs subscription characters)", flush=True)
+            try:
+                with open(STATUS_FILE, "w") as f:
+                    json.dump({"harness": HARNESS_VERSION, "pid": os.getpid(),
+                               "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "counts": dict(_COUNTS),
+                               "last_event_age_s": round(time.time() - _LAST_EVENT_AT, 1),
+                               "quota_blocked_until": int(_QUOTA_UNTIL),
+                               "session_started": _SESSION_STARTED}, f)
+            except Exception:
+                pass
+            print(f"[{_stamp()} quota/unavailable detected] backing off {delay}s (check ElevenLabs subscription characters)", flush=True)
             await asyncio.sleep(delay)
             continue
         if time.time() - started > 120:
