@@ -1686,6 +1686,27 @@ open class NovaMainActivity : Activity() {
         closeBtn.setOnClickListener { togglePcTermPanel() }
         head.addView(closeBtn)
         panel.addView(head)
+        // Owner banner inside the terminal (2026-12-13): their
+        // picture (Pictures/Nova banner, compressed to
+        // assets/nova-banner.jpg) — static while messages scroll
+        // and fade beneath it.
+        val termBanner = LinearLayout(this)
+        termBanner.orientation = LinearLayout.VERTICAL
+        termBanner.gravity = Gravity.CENTER_HORIZONTAL
+        termBanner.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 14), NovaUi.dp(this, 16), NovaUi.dp(this, 6))
+        val bannerImg = android.widget.ImageView(this)
+        bannerImg.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        try { assets.open("nova-banner.jpg").use { bannerImg.setImageBitmap(android.graphics.BitmapFactory.decodeStream(it)) } } catch (e: Exception) { }
+        bannerImg.contentDescription = "Nova banner"
+        termBanner.addView(bannerImg, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 72)))
+        val bannerTitle = NovaUi.text(this, "NOVA POWERS", 15f, android.graphics.Color.WHITE, bold = true)
+        bannerTitle.letterSpacing = 0.18f
+        bannerTitle.gravity = Gravity.CENTER
+        termBanner.addView(bannerTitle)
+        val bannerSub = NovaUi.text(this, "Sister · Mac terminal", 11.5f, android.graphics.Color.rgb(139, 147, 158))
+        bannerSub.gravity = Gravity.CENTER
+        termBanner.addView(bannerSub)
+        panel.addView(termBanner)
         // Session tabs (owner order 2026-12-13): Powers (the Mac
         // mirror) + zsh shell sessions created on the Mac.
         val tabsScroll = android.widget.HorizontalScrollView(this)
@@ -2048,15 +2069,15 @@ open class NovaMainActivity : Activity() {
      *  slides back down on close. First open builds the native
      *  terminal and starts its Mac session poll. */
     private fun togglePcTermPanel() {
-        val parent = modelBar.parent as? ViewGroup ?: return
         var panel = pcTermPanel
         if (panel == null) {
             panel = buildPcTermPanel()
             pcTermPanel = panel
-            val idx = parent.indexOfChild(modelBar)
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            lp.setMargins(0, 0, 0, 0) // owner 2026-12-13: terminal opens FULL PAGE
-            parent.addView(panel, idx, lp)
+            // Owner order 2026-12-13: FULL PAGE overlay on root —
+            // header/logo/icons hide underneath the terminal;
+            // closing it brings the full chat interface back.
+            val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            root.addView(panel, lp)
         }
         if (pcTermOpen) {
             pcTermOpen = false
@@ -3028,8 +3049,8 @@ open class NovaMainActivity : Activity() {
         headerMarkBitmap()?.let { headerMark.setImageBitmap(it) }
         headerMark.contentDescription = "Nova — her cabinet"
         headerMark.visibility = View.GONE
-        val headerMarkLp = FrameLayout.LayoutParams(NovaUi.dp(this, 36), NovaUi.dp(this, 36))
-        headerMarkLp.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        val headerMarkLp = FrameLayout.LayoutParams(NovaUi.dp(this, 68), NovaUi.dp(this, 68))
+        headerMarkLp.gravity = Gravity.CENTER
         centre.addView(headerMark, headerMarkLp)
         headerMarkImg = headerMark
         headerMark.setOnClickListener { show("setpage", "cabinet") }
@@ -4842,7 +4863,7 @@ open class NovaMainActivity : Activity() {
      * first insets dispatch, and every writer re-runs on
      * that dispatch.
      */
-    private fun chatOverlayInset(): Int = sysTopInset + NovaUi.dp(this, 52)
+    private fun chatOverlayInset(): Int = sysTopInset + NovaUi.dp(this, 84)
 
     /**
      * vc62 J1: THE THREAD BOUND. Sizes the chat host so its
@@ -8334,7 +8355,7 @@ open class NovaMainActivity : Activity() {
         // clears for the floating logo — and the root-level
         // logo drew over them. Clipped, no thread text can
         // enter the cleared band at any scroll position.
-        recycler.clipToPadding = true
+        recycler.clipToPadding = false // owner 2026-12-13: messages roll under the logo with fade, no hard cut
         // vc62 J5: the thread's side padding is the spec's
         // 16dp; top = chatTopInset(), bottom = the J1 8dp
         // settle gap. applyWindowInsetsToChrome keeps the
@@ -8496,6 +8517,16 @@ open class NovaMainActivity : Activity() {
             // aurora wash under it (struck with the flat face);
             // the flat root ground shows through the host.
             chatHost.addView(recycler, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Owner order 2026-12-13: chat messages fade under the
+        // logo as they scroll to the top (gradient scrim).
+        val chatFade = View(this)
+        val chatFadeBg = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(NovaTheme.bg(), android.graphics.Color.TRANSPARENT))
+        chatFade.background = chatFadeBg
+        chatFade.isClickable = false
+        val chatFadeLp = android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 84))
+        chatFadeLp.gravity = Gravity.TOP
+        chatHost.addView(chatFade, chatFadeLp)
         }
         chatRecycler = recycler
         return recycler
@@ -11511,7 +11542,7 @@ open class NovaMainActivity : Activity() {
         // vc215 §ICON: the card seats under the header —
         // the bar is 84dp since the bigger mark (it seated
         // at the old 52dp mark's measure before).
-        cardLp.topMargin = sysTopInset + NovaUi.dp(this, 52)
+        cardLp.topMargin = sysTopInset + NovaUi.dp(this, 84)
         cardLp.rightMargin = NovaUi.dp(this, 12)
         root.addView(card, cardLp)
         chatMenuScrim = scrim
