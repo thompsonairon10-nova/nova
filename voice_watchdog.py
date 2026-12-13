@@ -60,7 +60,7 @@ def newest_loop_log():
 def launch_loop():
     stamp = time.strftime("%Y-%m-%dT%H-%M-%S")
     log_path = f"/tmp/nova-gemini-live-{stamp}.log"
-    script = f"sleep 1; cd {NOVA} && python3 mac-voice-gemini-live.py 2>&1 | tee {log_path}"
+    script = f"sleep 1; cd {NOVA} && /usr/bin/python3 mac-voice-gemini-live.py 2>&1 | tee {log_path}"
     try:
         r = subprocess.run(
             ["osascript", "-e", 'tell application "Terminal" to activate',
@@ -82,7 +82,7 @@ def launch_loop():
         log(f"Terminal launch error {e} — falling back to detached")
     try:
         with open(log_path, "ab") as lf:
-            subprocess.Popen(["python3", "mac-voice-gemini-live.py"], cwd=NOVA,
+            subprocess.Popen(["/usr/bin/python3", "mac-voice-gemini-live.py"], cwd=NOVA,
                              stdout=lf, stderr=subprocess.STDOUT, start_new_session=True)
         log(f"relaunched loop detached (log {log_path})")
         return True
