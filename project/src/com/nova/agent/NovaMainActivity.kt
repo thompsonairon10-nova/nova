@@ -1632,6 +1632,7 @@ open class NovaMainActivity : Activity() {
     private var pcTermPill: android.widget.TextView? = null
     private var pcTermTabsRow: LinearLayout? = null
     private var pcTermSessionId = "powers"
+    @Volatile private var pcTermGen = 0
     private var pcTermOpen = false
     @Volatile private var pcTermPolling = false
     private var pcTermSince = 0
@@ -1833,6 +1834,7 @@ open class NovaMainActivity : Activity() {
 
     private fun switchPcTermSession(id: String) {
         if (id == pcTermSessionId && pcTermOut?.text?.isNotEmpty() == true) return
+        pcTermGen++
         pcTermSessionId = id
         pcTermSince = 0
         pcTermOut?.text = ""
@@ -1842,6 +1844,48 @@ open class NovaMainActivity : Activity() {
             else -> "Shell session on this Mac (zsh). Type below and Run.\n"
         })
         refreshPcTermSessions()
+    }
+
+    /** Professional rendering of mirrored lines (owner order
+     *  2026-12-13): list lines normalized to bullets with their
+     *  indent kept, Sister/Phone speaker prefixes accented.
+     *  Everything else passes through byte-faithful. */
+    private fun appendPcTermLines(lines: List<String>) {
+        val out = pcTermOut ?: return
+        val sb = android.text.SpannableStringBuilder()
+        sb.append(out.text?.toString().orEmpty())
+        val bulletRe = Regex("""^(\s*)[-*•]\s+(.*)$""")
+        for (raw in lines) {
+            val line = raw.trimEnd('\r')
+            val m = bulletRe.find(line)
+            when {
+                m != null -> {
+                    val indent = m.groupValues[1].take(6)
+                    sb.append(indent).append("• ").append(m.groupValues[2]).append('\n')
+                }
+                line.startsWith("Sister ›") || line.startsWith("Nova >") -> {
+                    val cut = line.indexOf('›').let { if (it >= 0) it + 1 else line.indexOf('>') + 1 }
+                    val start = sb.length
+                    sb.append(line).append('\n')
+                    sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(125, 211, 252)),
+                        start, start + cut, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                        start, start + cut, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                line.startsWith("Phone ›") -> {
+                    val cut = line.indexOf('›') + 1
+                    val start = sb.length
+                    sb.append(line).append('\n')
+                    sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(251, 191, 36)),
+                        start, start + cut, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                else -> sb.append(line).append('\n')
+            }
+        }
+        var text: CharSequence = sb
+        if (sb.length > 60000) text = sb.substring(sb.length - 40000).toString()
+        out.text = text
+        pcTermScroll?.post { pcTermScroll?.fullScroll(android.widget.ScrollView.FOCUS_DOWN) }
     }
 
     private fun appendPcTerm(text: String) {
@@ -1872,17 +1916,21 @@ open class NovaMainActivity : Activity() {
         Thread {
             var seenLive = false
             while (pcTermPolling) {
-                val st = NovaPcTerminal.termState(this, pcTermSince, pcTermSessionId)
+                val gen = pcTermGen
+                val sess = pcTermSessionId
+                val st = NovaPcTerminal.termState(this, pcTermSince, sess)
                 if (st != null) {
                     if (!seenLive) {
                         seenLive = true
                         runOnUiThread {
-                            pcTermPill?.text = "● LIVE"
-                            pcTermPill?.setTextColor(android.graphics.Color.rgb(74, 222, 128))
+                            if (gen == pcTermGen) {
+                                pcTermPill?.text = "● LIVE"
+                                pcTermPill?.setTextColor(android.graphics.Color.rgb(74, 222, 128))
+                            }
                         }
                     }
                     val lines = st.optJSONArray("lines")
-                    val sb = StringBuilder()
+                    val collected = mutableListOf<String>()
                     if (lines != null) {
                         // Seed cap: a fresh session shows only the
                         // tail, never the whole mirror backlog.
@@ -1890,11 +1938,15 @@ open class NovaMainActivity : Activity() {
                         for (i in fromIdx until lines.length()) {
                             val l = lines.optString(i)
                             if (l.startsWith("? ")) continue
-                            sb.append(l).append('\n')
+                            collected.add(l)
                         }
                     }
-                    pcTermSince = st.optInt("total", pcTermSince)
-                    if (sb.isNotEmpty()) runOnUiThread { appendPcTerm(sb.toString()) }
+                    // Cursor + append only land if this poll still
+                    // belongs to the visible tab (no carryover).
+                    if (gen == pcTermGen) pcTermSince = st.optInt("total", pcTermSince)
+                    if (collected.isNotEmpty()) runOnUiThread {
+                        if (gen == pcTermGen && sess == pcTermSessionId) appendPcTermLines(collected)
+                    }
                 }
                 try { Thread.sleep(700) } catch (e: InterruptedException) { break }
             }
