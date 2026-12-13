@@ -289,14 +289,23 @@ object NovaTheme {
         // work cyan #25E8F2 on the work cards, live red
         // #FF5D6C on the live card. Every other kind keeps
         // its standing hue (the per-kind identity of record).
-        "decision" -> Color.rgb(157, 107, 255)
-        "day", "calendar" -> Color.rgb(236, 163, 67)
-        "list", "research" -> Color.rgb(37, 232, 242)
+        // Build 156 (owner order 2026-12-09, the Harlem
+        // skin): the families re-land in the Harlem palette
+        // of record — needs-you violet #B388FF, work
+        // teal-green #2EE6C8, live red #FF6B5E, and gold
+        // #F0C75E on the day kind (its standing hue was
+        // already the gold-orange; the registry still has
+        // no law kind for gold to name). Secure takes the
+        // Harlem green #35D99A. Every other kind keeps its
+        // standing hue, exactly as 155 left it.
+        "decision" -> Color.rgb(179, 136, 255)
+        "day", "calendar" -> Color.rgb(240, 199, 94)
+        "list", "research" -> Color.rgb(46, 230, 200)
         "preview", "artifact" -> Color.rgb(154, 119, 239)
-        "live" -> Color.rgb(255, 93, 108)
-        "schedule", "job" -> Color.rgb(37, 232, 242)
-        "secure", "security" -> Color.rgb(56, 178, 164)
-        "approval", "device-proof" -> Color.rgb(157, 107, 255)
+        "live" -> Color.rgb(255, 107, 94)
+        "schedule", "job" -> Color.rgb(46, 230, 200)
+        "secure", "security" -> Color.rgb(53, 217, 154)
+        "approval", "device-proof" -> Color.rgb(179, 136, 255)
         "map" -> Color.rgb(75, 174, 137)
         "product" -> Color.rgb(211, 136, 92)
         "flight-hotel" -> Color.rgb(103, 137, 230)
@@ -304,7 +313,7 @@ object NovaTheme {
         "book" -> Color.rgb(203, 111, 140)
         "book-flow" -> Color.rgb(157, 116, 218)
         "connector" -> Color.rgb(77, 157, 165)
-        "install" -> Color.rgb(37, 232, 242)
+        "install" -> Color.rgb(46, 230, 200)
         "preference" -> Color.rgb(126, 145, 176)
         "size" -> Color.rgb(135, 125, 219)
         else -> Color.rgb(118, 145, 174)

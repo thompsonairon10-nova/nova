@@ -398,7 +398,7 @@ object NovaSettings {
      * catalogue has no honest aggregate yet) carry no pill
      * at all rather than a decorative one.
      */
-    fun indexPill(act: NovaMainActivity, key: String): Pair<String, NovaScreens.PillTone>? = when (key) {
+    fun indexPill(act: android.app.Activity, key: String): Pair<String, NovaScreens.PillTone>? = when (key) {
         "permissions" -> {
             var free = 0
             var ask = 0
@@ -506,7 +506,7 @@ object NovaSettings {
      * runtime regime does not apply — the honest read is the
      * platform's own notification state.
      */
-    fun notificationsBlocked(act: NovaMainActivity): Boolean {
+    fun notificationsBlocked(act: android.app.Activity): Boolean {
         val granted = if (act.applicationInfo.targetSdkVersion <= 32) {
             try {
                 (act.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).areNotificationsEnabled()

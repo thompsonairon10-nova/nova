@@ -24,13 +24,6 @@ import java.util.concurrent.TimeUnit
  * standing confirmation rule for calls & texts is superseded;
  * under Free she places calls and sends texts with no
  * per-action confirmation, live or in a cron run.)
- * God mode is simply how she runs (owner order): there is
- * no toggle. ASK-mode approvals are bypassed at the seam
- * below, broader than the authored-job scope (every cap,
- * not two) under the same fences: 'never' still denies,
- * purchases (always-ask) is never bypassed, and explicit
- * per-instance asks ([awaitExplicitAsk]) still ask. It
- * changes no stored mode.
  */
 object NovaGate {
     enum class Verdict {
@@ -95,32 +88,6 @@ object NovaGate {
      */
     fun authoredScopeAllows(cap: String, mode: String, jobRunActive: Boolean): Boolean =
         jobRunActive && mode == "ask" && (cap == "callsTexts" || cap == "messages")
-
-    /**
-     * Pure seam (fixture-pinned): god mode lets [cap] proceed
-     * without an ask only in 'ask' mode and never for
-     * purchases, whose always-ask lock is the one fence god
-     * mode does not cross. 'never' still denies (his standing
-     * word outranks the bypass), and [awaitExplicitAsk] never
-     * consults this — per-instance consent still asks. There
-     * is no switch to consult: this is the runtime behaviour.
-     */
-    fun godModeAllows(cap: String, mode: String): Boolean =
-        mode == "ask" && cap != "purchases"
-
-    /** Verified completion states (owner architecture, mirrors canonical
-     *  Powers): IMPLEMENTED is not done — COMPLETE only when verification
-     *  covers the last mutating work and no steps remain. Pure. */
-    enum class CompletionState { IN_PROGRESS, IMPLEMENTED, VERIFYING, PARTIALLY_VERIFIED, BLOCKED, COMPLETE }
-
-    fun completionState(actionsRun: Int, lastMutatingAction: Int, lastVerifiedAction: Int, blocked: Boolean = false, remainingSteps: Int = 0): CompletionState = when {
-        blocked -> CompletionState.BLOCKED
-        actionsRun == 0 -> CompletionState.COMPLETE
-        lastMutatingAction > 0 && lastVerifiedAction >= lastMutatingAction ->
-            if (remainingSteps > 0) CompletionState.PARTIALLY_VERIFIED else CompletionState.COMPLETE
-        lastMutatingAction > 0 -> CompletionState.IMPLEMENTED
-        else -> CompletionState.IN_PROGRESS
-    }
 
     /** The shipped cap list (APPR_CAPS), in page order. */
     val CAPS = listOf(
@@ -216,15 +183,6 @@ object NovaGate {
                 // authored send/call — no fresh ask (see the
                 // scope block above; purchases never qualifies).
                 if (authoredScopeAllows(cap, m, authoredJobRunId != null)) {
-                    return Verdict.ALLOW
-                }
-                // God mode is how she runs: the ask itself is
-                // superseded at this seam (see godModeAllows
-                // for the fences: 'never' never reaches here,
-                // purchases never qualifies, explicit asks
-                // never consult this).
-                if (godModeAllows(cap, m)) {
-                    NovaJournal.write("gate", cap, "god mode: ask bypassed — $label")
                     return Verdict.ALLOW
                 }
                 val ask = PendingAsk(askId, cap, label)

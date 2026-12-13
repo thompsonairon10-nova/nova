@@ -44,7 +44,7 @@ object NovaRecovery {
      *  reads the installed certificate from the platform at
      *  runtime; this constant is the comparison it must meet. */
     const val LINEAGE_CERT_SHA256 =
-        "0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6"
+        "88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed"
 
     /** Crash-loop window: unclean exits inside this span
      *  count toward safe recovery (10 minutes). */

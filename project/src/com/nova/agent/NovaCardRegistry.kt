@@ -1,7 +1,14 @@
 package com.nova.agent
 
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -42,12 +49,17 @@ import java.net.URLEncoder
  *  6. schedule — the live reminder/job record
  *     (NovaChat.openReminders / NovaCron.jobById); the
  *     payload snapshot is shown only when the record is
- *     gone, and says so.
+ *     gone, and says so. Confirm writes the acknowledgement
+ *     onto that record (NovaChat.confirmReminderById /
+ *     NovaCron.confirmJob) — never a note-only claim.
  *  7. secure — the masked field + NovaVault.storeKey road
  *     (NovaChatDoors.secureTabCard when a live capture is
  *     open, else the payload-driven field below). The
  *     secret goes ONLY to the vault slot — never to the
  *     transcript, never to any log ([submitSecure]).
+ *     Dismiss closes the card for good: the secure tab's
+ *     own road plus the persisted payload dismissal
+ *     (NovaChat.dismissSecureCard).
  *  8. approval — NovaGate.pending + NovaCards.askCard
  *     (NovaGate.answer on tap); a closed ask renders
  *     read-only.
@@ -126,6 +138,32 @@ object NovaCardMotion {
     // PRESENTATION ONLY: payloads, texts, options, taps and
     // wiring are exactly as they were; the entrance spring
     // and its pinned constants stand untouched below.
+    //
+    // ---------- build 156: the Harlem skin ----------
+    // Owner order 2026-12-09 ("Ok do that with the Harlem
+    // card look with knew keys"): THE SKIN AT THIS SAME
+    // SEAT changes from the 155 gallery treatment to the
+    // Harlem treatment of record (the nova-cards-premium-aaa
+    // Harlem edit): deep-green subway-tile body, gold deco
+    // frame, brownstone base strip, marquee top stripe in
+    // the family accent and gold, a vinyl-disc icon token,
+    // the family label as a green 125th St sign tag, and
+    // the inner block as a cream flyer (light theme) or a
+    // deep-tile panel (dark theme, where the card's own
+    // light ink must stay readable — the flyer's dark ink
+    // belongs to content this skin does not touch).
+    // Family signals survive on the lit left edge, the
+    // marquee stripe, the vinyl ring and the body breath:
+    // needs-you violet, work teal-green, live red, gold
+    // where the palette names it (NovaTheme.cardAccent).
+    // Same seat, same structure, PRESENTATION ONLY.
+
+    /** Harlem palette of record (the artifact's values). */
+    private val harlemGold: Int = Color.rgb(240, 199, 94)
+    private val harlemCream: Int = Color.rgb(255, 248, 231)
+    private val harlemSignGreen: Int = Color.rgb(20, 83, 45)
+    private val harlemTileTop: Int = Color.rgb(23, 61, 42)
+    private val harlemTileBottom: Int = Color.rgb(7, 20, 14)
 
     /** Channel-wise colour mix: [f] of the way from [a] to [b]. */
     private fun mix(a: Int, b: Int, f: Float): Int {
@@ -137,38 +175,156 @@ object NovaCardMotion {
         )
     }
 
-    /** The liquid-glass card body: a soft top-to-bottom
-     *  gradient in the theme's own card grounds, breathed
-     *  toward the family accent at the top, a lit accent rim,
-     *  and the family's lit left edge over it. */
+    /** The deep-green subway-tile body: a rounded vertical
+     *  gradient breathed toward the family accent at the
+     *  top, with cream grout lines laid as offset tile
+     *  courses (15dp rows, 30dp tiles, alternate rows
+     *  shifted half a tile — the subway pattern). */
+    private class SubwayTileDrawable(
+        private val radiusPx: Float,
+        private val rowPx: Float,
+        private val colPx: Float,
+        private val top: Int,
+        private val topLit: Int,
+        private val bottom: Int
+    ) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val path = Path()
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            val rect = RectF(b)
+            path.reset()
+            path.addRoundRect(rect, radiusPx, radiusPx, Path.Direction.CW)
+            canvas.save()
+            canvas.clipPath(path)
+            paint.shader = LinearGradient(
+                0f, b.top.toFloat(), 0f, b.bottom.toFloat(),
+                intArrayOf(topLit, top, bottom),
+                floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP
+            )
+            paint.style = Paint.Style.FILL
+            canvas.drawRect(rect, paint)
+            paint.shader = null
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1f
+            paint.color = Color.argb(18, 255, 243, 214)
+            var y = b.top + rowPx
+            var row = 0
+            while (y < b.bottom) {
+                canvas.drawLine(b.left.toFloat(), y, b.right.toFloat(), y, paint)
+                val off = if (row % 2 == 0) 0f else colPx / 2f
+                var x = b.left + off
+                while (x < b.right) {
+                    canvas.drawLine(x, y - rowPx, x, y, paint)
+                    x += colPx
+                }
+                y += rowPx
+                row++
+            }
+            canvas.restore()
+        }
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+        override fun setColorFilter(filter: android.graphics.ColorFilter?) {
+            paint.colorFilter = filter
+        }
+        @Deprecated("Drawable opacity contract")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    /** The Harlem card body: subway-tile ground, a gold
+     *  deco frame inset inside the rim, the marquee top
+     *  stripe (family accent — gold — family accent), the
+     *  brownstone base strip, and the family's lit left
+     *  edge over it all. */
     fun galleryCard(act: NovaMainActivity, accent: Int): Drawable {
-        val base = NovaTheme.card()
-        val body = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(mix(base, accent, 0.16f), base, NovaTheme.surfaceAlt())
+        fun dp(v: Int): Int = NovaUi.dp(act, v)
+        val body = SubwayTileDrawable(
+            dp(20).toFloat(), dp(15).toFloat(), dp(30).toFloat(),
+            harlemTileTop, mix(harlemTileTop, accent, 0.14f), harlemTileBottom
         )
-        body.cornerRadius = NovaUi.dp(act, 20).toFloat()
-        body.setStroke(NovaUi.dp(act, 1), mix(base, accent, 0.55f))
+        val frame = GradientDrawable()
+        frame.setColor(Color.TRANSPARENT)
+        frame.cornerRadius = dp(14).toFloat()
+        frame.setStroke(dp(1), Color.argb(160, 240, 199, 94))
+        val stripe = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(accent, harlemGold, accent)
+        )
+        stripe.cornerRadius = dp(2).toFloat()
+        val baseStrip = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.rgb(138, 74, 54), Color.rgb(95, 47, 34))
+        )
+        baseStrip.cornerRadius = dp(2).toFloat()
         val edge = GradientDrawable()
         edge.setColor(accent)
-        edge.cornerRadius = NovaUi.dp(act, 2).toFloat()
-        val layers = LayerDrawable(arrayOf(body, edge))
-        layers.setLayerGravity(1, Gravity.LEFT or Gravity.FILL_VERTICAL)
-        layers.setLayerWidth(1, NovaUi.dp(act, 4))
-        layers.setLayerInsetTop(1, NovaUi.dp(act, 14))
-        layers.setLayerInsetBottom(1, NovaUi.dp(act, 14))
+        edge.cornerRadius = dp(2).toFloat()
+        val layers = LayerDrawable(arrayOf(body, frame, stripe, baseStrip, edge))
+        layers.setLayerInset(1, dp(9), dp(9), dp(9), dp(9))
+        layers.setLayerGravity(2, Gravity.TOP or Gravity.FILL_HORIZONTAL)
+        layers.setLayerHeight(2, dp(5))
+        layers.setLayerInsetLeft(2, dp(22))
+        layers.setLayerInsetRight(2, dp(22))
+        layers.setLayerInsetTop(2, dp(3))
+        layers.setLayerGravity(3, Gravity.BOTTOM or Gravity.FILL_HORIZONTAL)
+        layers.setLayerHeight(3, dp(12))
+        layers.setLayerInsetLeft(3, dp(22))
+        layers.setLayerInsetRight(3, dp(22))
+        layers.setLayerInsetBottom(3, dp(3))
+        layers.setLayerGravity(4, Gravity.LEFT or Gravity.FILL_VERTICAL)
+        layers.setLayerWidth(4, dp(4))
+        layers.setLayerInsetTop(4, dp(14))
+        layers.setLayerInsetBottom(4, dp(14))
         return layers
     }
 
-    /** The inner content block's ground: one step deeper
-     *  than the card body in dark, the alt surface in light. */
+    /** The vinyl-disc icon token: a black grooved disc
+     *  ringed in the family accent with a gold groove ring
+     *  inside — the artifact's round tile, as a drawable. */
+    private fun vinylToken(act: NovaMainActivity, accent: Int): Drawable {
+        val disc = GradientDrawable()
+        disc.shape = GradientDrawable.OVAL
+        disc.setColor(Color.rgb(16, 16, 16))
+        disc.setStroke(NovaUi.dp(act, 2), accent)
+        val groove = GradientDrawable()
+        groove.shape = GradientDrawable.OVAL
+        groove.setColor(Color.TRANSPARENT)
+        groove.setStroke(NovaUi.dp(act, 1), Color.argb(170, 240, 199, 94))
+        val layers = LayerDrawable(arrayOf(disc, groove))
+        val inset = NovaUi.dp(act, 5)
+        layers.setLayerInset(1, inset, inset, inset, inset)
+        return layers
+    }
+
+    /** The inner content block's ground: the cream flyer
+     *  in light theme (the card's dark ink reads on it);
+     *  in dark theme a deep-tile panel one step below the
+     *  body with a gold hairline, so the card's own light
+     *  ink stays readable — see the build-156 note above. */
     private fun innerGround(act: NovaMainActivity): Drawable {
-        val fill = if (NovaTheme.dark) {
-            mix(NovaTheme.card(), Color.BLACK, 0.22f)
+        val ground = if (NovaTheme.dark) {
+            GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(10, 31, 22), Color.rgb(6, 18, 13))
+            ).apply {
+                setStroke(
+                    NovaUi.dp(act, 1),
+                    Color.argb(90, 240, 199, 94)
+                )
+            }
         } else {
-            NovaTheme.surfaceAlt()
+            GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(255, 247, 223), Color.rgb(241, 220, 171))
+            ).apply {
+                setStroke(
+                    NovaUi.dp(act, 1),
+                    Color.argb(120, 122, 59, 46)
+                )
+            }
         }
-        return NovaUi.rounded(fill, 14, act, NovaTheme.hairline())
+        ground.cornerRadius = NovaUi.dp(act, 12).toFloat()
+        return ground
     }
 
     /** Apply the card's gallery skin — glass body, icon tile,
@@ -192,17 +348,22 @@ object NovaCardMotion {
             NovaUi.dp(act, 12), NovaUi.dp(act, 12),
             NovaUi.dp(act, 12), NovaUi.dp(act, 12)
         )
-        // Header: icon tile (the family's monogram in a lit
-        // tile) left, the family label as a state pill right.
+        // Header (build 156, the Harlem form): the vinyl
+        // token (the family's monogram in cream poster type
+        // on a black grooved disc ringed in the family
+        // accent) left, and the family label as a 125th St
+        // sign tag right — street-sign green, cream letters,
+        // cream border, the poster's condensed type. The
+        // label text itself is unchanged; the family signal
+        // rides the token ring, the lit edge and the stripe.
         val header = LinearLayout(act)
         header.orientation = LinearLayout.HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
-        val base = NovaTheme.card()
-        val tile = NovaUi.text(act, skin.label.substring(0, 1), 13f, skin.accent, bold = true)
+        val poster = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        val tile = NovaUi.text(act, skin.label.substring(0, 1), 13f, harlemCream, bold = true)
         tile.gravity = Gravity.CENTER
-        tile.background = NovaUi.rounded(
-            mix(base, skin.accent, 0.18f), 10, act, mix(base, skin.accent, 0.45f)
-        )
+        tile.typeface = poster
+        tile.background = vinylToken(act, skin.accent)
         val tileLp = LinearLayout.LayoutParams(NovaUi.dp(act, 30), NovaUi.dp(act, 30))
         tileLp.rightMargin = NovaUi.dp(act, 9)
         header.addView(tile, tileLp)
@@ -210,14 +371,16 @@ object NovaCardMotion {
             View(act),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         )
-        val pill = NovaUi.text(act, skin.label, 9.5f, skin.accent, bold = true)
+        val pill = NovaUi.text(act, skin.label, 9.5f, harlemCream, bold = true)
         pill.letterSpacing = 0.12f
+        pill.typeface = poster
         pill.setPadding(
             NovaUi.dp(act, 10), NovaUi.dp(act, 4),
             NovaUi.dp(act, 10), NovaUi.dp(act, 4)
         )
         pill.background = NovaUi.rounded(
-            mix(base, skin.accent, 0.16f), 999, act, mix(base, skin.accent, 0.40f)
+            harlemSignGreen, 6, act,
+            Color.argb(220, 255, 248, 231)
         )
         header.addView(pill)
         val headerLp = LinearLayout.LayoutParams(
@@ -574,7 +737,12 @@ object NovaCardRegistry {
             "preview" -> previewCard(act, payload, message)
             "live" -> liveCard(act, payload)
             "schedule" -> scheduleCard(act, payload)
-            "secure" -> secureCard(act, payload)
+            // A dismissed secure card stands down for good:
+            // the dismissal is persisted on the payload
+            // (NovaChat.dismissSecureCard), so no re-render
+            // resurrects the entry face.
+            "secure" -> if (payload.optBoolean("dismissed", false)) return null
+                else secureCard(act, payload, message.optString("id", ""))
             "approval" -> approvalCard(act, payload)
             "map" -> mapCard(act, payload)
             "product" -> productCard(act, payload)
@@ -713,19 +881,42 @@ object NovaCardRegistry {
         titleRow(act, card, "Set — confirm it")
         val record = scheduleRecord(payload)
         for (line in scheduleLines(payload, record)) noteRow(act, card, line)
-        if (record != null) {
+        if (record != null && record.optBoolean("confirmed", false)) {
+            // The acknowledgement already stands on the live
+            // record (NovaChat.confirmReminderById /
+            // NovaCron.confirmJob) — the card says so and
+            // offers no second tap.
+            noteRow(act, card, "Confirmed.")
+        } else if (record != null) {
             val row = LinearLayout(act)
             row.orientation = LinearLayout.HORIZONTAL
             row.setPadding(0, NovaUi.dp(act, 8), 0, 0)
             row.addView(
                 NovaUi.button(act, "Confirm", primary = true) {
-                    val name = record.optString("name", record.optString("text", ""))
-                    val whenText = if (record.has("fireAt")) {
-                        NovaCronMath.formatTime(record.optLong("fireAt", 0L))
+                    // The tap writes the acknowledgement onto
+                    // the owning store's record first — the
+                    // reminder (NovaChat) or the job
+                    // (NovaCron), resolved in scheduleRecord's
+                    // own order — and the note tells only what
+                    // the write did. A record that vanished
+                    // since the render confirms nothing and
+                    // the card says so.
+                    val reminderId = payload.optString("reminderId", "")
+                    val jobId = payload.optString("jobId", "")
+                    val confirmed = (reminderId.isNotEmpty() && NovaChat.confirmReminderById(reminderId)) ||
+                        (jobId.isNotEmpty() && NovaCron.confirmJob(jobId))
+                    if (confirmed) {
+                        val name = record.optString("name", record.optString("text", ""))
+                        val whenText = if (record.has("fireAt")) {
+                            NovaCronMath.formatTime(record.optLong("fireAt", 0L))
+                        } else {
+                            record.optString("scheduleText", "")
+                        }
+                        NovaChat.surfaceNote("Confirmed — “$name” at $whenText.")
                     } else {
-                        record.optString("scheduleText", "")
+                        NovaChat.surfaceNote("That record is gone — nothing was confirmed.")
                     }
-                    NovaChat.surfaceNote("Confirmed — “$name” at $whenText.")
+                    NovaChat.onTranscriptChanged?.invoke()
                 },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             )
@@ -734,7 +925,7 @@ object NovaCardRegistry {
         return card
     }
 
-    private fun secureCard(act: NovaMainActivity, payload: JSONObject): View {
+    private fun secureCard(act: NovaMainActivity, payload: JSONObject, messageId: String): View {
         // The live capture's own card is the first road —
         // the standing secure-tab machinery, unchanged.
         val tab = try {
@@ -779,7 +970,31 @@ object NovaCardRegistry {
         val dismissLp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         dismissLp.leftMargin = NovaUi.dp(act, 8)
         row.addView(
-            NovaUi.button(act, "Dismiss", primary = false) { field.setText("") },
+            NovaUi.button(act, "Dismiss", primary = false) {
+                // Dismiss dismisses: the field clears, any
+                // live capture dies unsaved by the secure
+                // tab's own road (NovaChatDoors
+                // .secureTabDismiss, the NovaCards Dismiss),
+                // and the dismissal persists on this card's
+                // payload (NovaChat.dismissSecureCard) so
+                // the card itself goes and no re-render
+                // brings the entry face back. The note is
+                // the tab road's own when a capture stood;
+                // otherwise the same words post here.
+                field.setText("")
+                val hadCapture = try {
+                    NovaChatDoors.secureTab() != null
+                } catch (e: Exception) {
+                    false
+                }
+                NovaChatDoors.secureTabDismiss()
+                NovaChat.dismissSecureCard(messageId)
+                card.visibility = View.GONE
+                if (!hadCapture) {
+                    NovaChat.surfaceNote("Secure entry closed — nothing was saved.")
+                }
+                NovaChat.onTranscriptChanged?.invoke()
+            },
             dismissLp
         )
         card.addView(row)

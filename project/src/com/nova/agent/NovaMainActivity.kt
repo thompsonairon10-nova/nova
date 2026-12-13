@@ -49,7 +49,7 @@ object NovaEvents {
  * INV-493 — is REMOVED root-and-branch with NovaAppFlow
  * entire, owner order 2026-11-18 20:46 EST.)
  */
-class NovaMainActivity : Activity() {
+open class NovaMainActivity : Activity() {
     companion object {
         const val HEALTH_PERMISSIONS_REQUEST = 7742
         /** vc69 T1: Android VPN consent for Nova's own tunnel
@@ -1721,6 +1721,10 @@ class NovaMainActivity : Activity() {
     @Volatile private var attachStageGen = 0
 
     var screen: String = "chat"
+    // Combine 163: entered through the Powers Settings door —
+    // Back from the Settings index returns to Powers (finish),
+    // never lands on the old chat layout.
+    private var settingsDoorFromPowers = false
         private set
     /** vc93 (A3-30 companion): the screen show() is navigating
      *  AWAY from, recorded at the landing assignment below —
@@ -2188,6 +2192,7 @@ class NovaMainActivity : Activity() {
             // done or skipped).
             NovaFirstRun.maybeRun(this, nameSeeded)
             buildFace()
+            consumePowersSettingsDoor()
             // Defect-fix lane (defect 4): the face's first
             // composer wears the active chat's stored draft.
             restoreComposerDraft()
@@ -2204,6 +2209,19 @@ class NovaMainActivity : Activity() {
      * The target account's own gate is demanded there; this
      * door never carries a session across accounts.
      */
+    /** Combine 163 (owner: same exact NovaPhone settings in
+     *  Powers Settings): the Powers pane's exact settings rows
+     *  open THIS activity's exact native settings pages through
+     *  NovaPhoneSettingsActivity with extra novaSettingsKey.
+     *  Same pages, same values, same writes as NovaPhone. */
+    fun consumePowersSettingsDoor() {
+        val key = intent?.getStringExtra("novaSettingsKey") ?: return
+        intent.removeExtra("novaSettingsKey")
+        settingsDoorFromPowers = true
+        show("settings")
+        if (key.isNotEmpty() && key != "index") show("setpage", key)
+    }
+
     fun returnToAccountGate() {
         // THE RE-SEAL (W-SEAL), leaving leg: suspend + drop the
         // link stream (it was authenticated as the outgoing
@@ -3062,6 +3080,15 @@ class NovaMainActivity : Activity() {
         filesPillDels = NovaUi.text(this, "", 13f, NovaTheme.diffDel(), bold = true)
         filesPillDels.setPadding(NovaUi.dp(this, 6), 0, 0, 0)
         filesPillInner.addView(filesPillDels)
+        // The pill's tap opens the turn's full step list —
+        // the same toggleStepList road the under-logo pill
+        // tap already rides (open forces the rebuild on the
+        // next chrome tick; the same tap, or the list's
+        // Close row, closes it). Same look; the chip is
+        // simply alive now.
+        filesPillInner.isClickable = true
+        filesPillInner.contentDescription = "Files changed — tap for the step list"
+        filesPillInner.setOnClickListener { toggleStepList() }
         filesPillBar.addView(filesPillInner)
         // Appearance build: THE OPENING SPACER — a plain
         // space in the FACE column between the dock row and
@@ -3082,11 +3109,13 @@ class NovaMainActivity : Activity() {
         // (NovaComposerLock), not the chat column, so panel
         // resizes never re-measure it; it still reads as
         // sitting above the composer, under the thread, on
-        // the chat screen. vc73 Amendment 9: its tap — the L8
-        // files-changed producer that offered the changed
-        // files to the preview panel — is DELETED with the
-        // panel; the pill is a live indicator only now and
-        // carries no click listener.
+        // the chat screen. vc73 Amendment 9: its old tap —
+        // the L8 files-changed producer that offered the
+        // changed files to the preview panel — is DELETED
+        // with the panel. The pill's tap today is the step
+        // list's own toggle (toggleStepList, wired on the
+        // chip above): the live indicator opens the work
+        // behind the count, nothing more.
         column.addView(filesPillBar)
 
         // Composer (chat only) — Muse's form (vc58, D2/D8, his
@@ -3337,6 +3366,27 @@ class NovaMainActivity : Activity() {
         // strings untouched.
         modelBar.setPadding(0, NovaUi.dp(this, 2), 0, NovaUi.dp(this, 2))
         modelBar.addView(modelRow)
+        // 183 (owner order 2026-12-12): old layout back whole,
+        // terminal kept — the tiny >_ beside the model picker
+        // (the vc81 spot) opens the Hermes terminal full page
+        // in the Powers pane; Exit returns here. No bubble.
+        val termBtn = LinearLayout(this)
+        termBtn.orientation = LinearLayout.HORIZONTAL
+        termBtn.gravity = Gravity.CENTER_VERTICAL
+        termBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 4),
+            NovaUi.dp(this, 4), NovaUi.dp(this, 4))
+        termBtn.contentDescription = "Open terminal"
+        val termIcon = NovaUi.lineIcon(this, "ic_step_terminal", 16,
+            NovaTheme.logoLabel())
+        if (termIcon != null) termBtn.addView(termIcon)
+        else termBtn.addView(NovaUi.text(this, ">_", 13f,
+            NovaTheme.logoLabel()))
+        NovaUi.pressClean(termBtn)
+        termBtn.setOnClickListener {
+            startActivity(Intent(this, NovaPowersPaneActivity::class.java)
+                .putExtra("openTerminal", true))
+        }
+        modelBar.addView(termBtn)
         // The Cabinet build (Episode 14 correction): the
         // context TOKEN count, flat at the bar's right end —
         // the picker on one side, the count on the other,
@@ -6650,6 +6700,7 @@ class NovaMainActivity : Activity() {
      */
     fun goBack() {
         try { NovaJournal.write("nav", "goBack", "from=$screen stack=${screenStack.size}") } catch (e: Exception) { }
+        if (settingsDoorFromPowers && screen == "settings") { finish(); return }
         val prev = if (screenStack.isEmpty()) null else screenStack.removeLast()
         navigatingBack = true
         try {
@@ -12243,6 +12294,7 @@ class NovaMainActivity : Activity() {
             deliverPendingAssist()
         }
         handleOAuthIntent(intent)
+        if (NovaAccounts.gate() == NovaLoginLogic.Gate.UNLOCKED) consumePowersSettingsDoor()
     }
 
     /** vc117: take shared-in text (ACTION_SEND / text/plain)

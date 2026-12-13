@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Nova Combine 15.5.164 (vc257) build note 130: NovaPhone everything, side panel looks like Nova, settings tap-and-use, terminal added, all fake out. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="248"
-    android:versionName="15.5.156">
+    android:versionCode="278"
+    android:versionName="15.5.185">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
@@ -219,6 +220,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:extractNativeLibs="false">
         <!-- NATIVE REBUILD: the launcher face is now the Kotlin
              NovaMainActivity (drawn natively by Android). The shipped
@@ -234,28 +236,6 @@
              its composer draft. uiMode is deliberately EXCLUDED: the system-theme
              leg in onResume is written around recreation, and draft survival
              (NovaComposerDraft) makes that recreation non-destructive. -->
-        <activity
-            android:name=".NovaMainActivity"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:configChanges="keyboardHidden|screenSize|orientation|smallestScreenSize"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <!-- vc117: the share-in entrance — text shared from
-                 another app (ACTION_SEND, text/plain) lands on
-                 NovaMainActivity, which routes it through
-                 NovaChat.sendUser like anything he types, so
-                 intake, the doors and the repo rule apply to
-                 shared text identically. -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-        </activity>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -282,6 +262,44 @@
             </intent-filter>
         </activity>
 
+        <!-- Owner order 2026-12-12: old layout back whole,
+             terminal kept. NovaMainActivity (the nova repo's
+             native face) is the launcher again, entry exactly
+             as the nova repo declares it; the Powers pane
+             stands as the terminal door (Hermes full page,
+             opened from the model bar's >_ button) and keeps
+             its /powers deep link. Nothing taken out: chat
+             websocket phone side, exact-clone settings/panel
+             and wired subtabs from 182 all stand. -->
+        <activity
+            android:name=".NovaMainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="keyboardHidden|screenSize|orientation|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".NovaPowersPaneActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="keyboardHidden|screenSize|orientation|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.nova.agent" android:path="/powers" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".NovaAccessibilityService"
             android:label="Nova hands and eyes"
