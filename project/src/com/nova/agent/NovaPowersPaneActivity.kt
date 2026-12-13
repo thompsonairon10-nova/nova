@@ -70,18 +70,14 @@ class NovaPowersPaneActivity : Activity() {
         // Pair card turns it off (manual Connect only). The PC
         // server accepts this same baked code on LAN only.
         const val BAKED_PAIR_CODE =
-            "NOVA1-eyJ2IjoxLC" +
-            "JoIjoiZGVza3RvcC" +
-            "10c2wybDMwLnRhaW" +
-            "w5MGE5MTYudHMubm" +
-            "V0IiwicCI6MTc2NT" +
-            "UsInMiOiIyZWZhM2" +
-            "Q2NGVmMjRmMjY1NT" +
-            "JiNjY1YzljYzE5ZD" +
-            "g5ODhhY2VhODdlMz" +
-            "IwMzlmMjc4OTEwNT" +
-            "djMGJmMGZmODRkIn" +
-            "0"
+            "NOVA1-eyJ2IjoxLCJoIj" +
+            "oiYWlyb25zLW1hY2Jvb2" +
+            "stcHJvLnRhaWw5MGE5MT" +
+            "YudHMubmV0IiwicCI6MT" +
+            "c2NTUsInMiOiJkNnVMUm" +
+            "NOSkZFVjd1RkQ2YTlsM2" +
+            "ozYlM3eXV6bDBLTVQ4QW" +
+            "tyekYzQnFvIn0"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

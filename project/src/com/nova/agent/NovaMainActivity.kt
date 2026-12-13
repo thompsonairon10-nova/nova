@@ -1626,91 +1626,195 @@ open class NovaMainActivity : Activity() {
     // slides up from above the chat bar instead of opening the full-page
     // Powers pane activity. Same bundled face + bridge as the pane.
     private var pcTermPanel: LinearLayout? = null
-    private var pcTermWeb: android.webkit.WebView? = null
-    private var pcTermBridge: NovaPhoneTermBridge? = null
+    private var pcTermOut: android.widget.TextView? = null
+    private var pcTermScroll: android.widget.ScrollView? = null
+    private var pcTermInputField: android.widget.EditText? = null
+    private var pcTermPill: android.widget.TextView? = null
     private var pcTermOpen = false
+    @Volatile private var pcTermPolling = false
+    private var pcTermSince = 0
+    private var pcTermStatusShown = false
     private var micIcon: android.widget.ImageView? = null
 
     /** Build the slide-up Powers terminal panel (created once, lazily):
-     *  header row + the bundled Powers face WebView with the same
-     *  NovaPhoneTerm bridge the pane activity uses. */
+     *  header row + a NEW native terminal view (owner order
+     *  2026-12-13: created for the app, not taken from any repo
+     *  face): scrolling output over an input row, polled from
+     *  the Mac term-sync session (:17656) via NovaPcTerminal. */
     private fun buildPcTermPanel(): LinearLayout {
         val panel = LinearLayout(this)
         panel.orientation = LinearLayout.VERTICAL
         panel.setBackgroundColor(NovaTheme.chatStripGround())
         panel.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 6), NovaUi.dp(this, 8), NovaUi.dp(this, 6))
+        // Premium from-scratch header (owner order 2026-12-13):
+        // gradient orb + stacked title/sub, live pill, × close.
+        fun orbBg(): android.graphics.drawable.GradientDrawable {
+            val d = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(android.graphics.Color.rgb(2, 132, 199), android.graphics.Color.rgb(79, 70, 229)))
+            d.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            d.cornerRadius = NovaUi.dp(this, 15).toFloat()
+            return d
+        }
         val head = LinearLayout(this)
         head.orientation = LinearLayout.HORIZONTAL
         head.gravity = Gravity.CENTER_VERTICAL
-        val title = NovaUi.text(this, ">_  POWERS TERMINAL", 12f, NovaTheme.logoLabel())
-        head.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val closeBtn = NovaUi.text(this, "×", 18f, NovaTheme.logoLabel())
+        head.setPadding(NovaUi.dp(this, 6), NovaUi.dp(this, 8), NovaUi.dp(this, 6), NovaUi.dp(this, 4))
+        val orb = android.widget.TextView(this)
+        orb.text = ">_"
+        orb.setTextColor(android.graphics.Color.WHITE)
+        orb.textSize = 13f
+        orb.typeface = android.graphics.Typeface.MONOSPACE
+        orb.setTypeface(orb.typeface, android.graphics.Typeface.BOLD)
+        orb.gravity = Gravity.CENTER
+        orb.background = orbBg()
+        head.addView(orb, LinearLayout.LayoutParams(NovaUi.dp(this, 30), NovaUi.dp(this, 30)))
+        val titles = LinearLayout(this)
+        titles.orientation = LinearLayout.VERTICAL
+        val titleLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        titleLp.leftMargin = NovaUi.dp(this, 10)
+        val title = NovaUi.text(this, "POWERS TERMINAL", 13f, android.graphics.Color.WHITE, bold = true)
+        title.letterSpacing = 0.14f
+        titles.addView(title)
+        val subtitle = NovaUi.text(this, "Mac session · :17656", 10.5f, android.graphics.Color.rgb(125, 147, 181))
+        titles.addView(subtitle)
+        head.addView(titles, titleLp)
+        val pill = NovaUi.text(this, "○ CONNECTING", 10f, android.graphics.Color.rgb(251, 191, 36), bold = true)
+        pill.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 3), NovaUi.dp(this, 8), NovaUi.dp(this, 3))
+        pcTermPill = pill
+        head.addView(pill)
+        val closeBtn = NovaUi.text(this, "×", 20f, android.graphics.Color.rgb(148, 163, 184))
         closeBtn.contentDescription = "Close terminal"
         closeBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 2), NovaUi.dp(this, 6), NovaUi.dp(this, 2))
         NovaUi.pressClean(closeBtn)
         closeBtn.setOnClickListener { togglePcTermPanel() }
         head.addView(closeBtn)
         panel.addView(head)
-        val web = android.webkit.WebView(this)
-        web.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
-            mediaPlaybackRequiresUserGesture = false
+        // Premium from-scratch body: deep gradient (rounded
+        // top), glass input field, gradient Run button.
+        val panelBg = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(android.graphics.Color.rgb(13, 20, 36), android.graphics.Color.rgb(5, 8, 15)))
+        val r24 = NovaUi.dp(this, 24).toFloat()
+        panelBg.cornerRadii = floatArrayOf(r24, r24, r24, r24, 0f, 0f, 0f, 0f)
+        panel.background = panelBg
+        val scroll = android.widget.ScrollView(this)
+        val out = android.widget.TextView(this)
+        out.typeface = android.graphics.Typeface.MONOSPACE
+        out.textSize = 12f
+        out.setTextColor(android.graphics.Color.rgb(165, 243, 192))
+        out.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 6), NovaUi.dp(this, 12), NovaUi.dp(this, 6))
+        out.isFocusable = false
+        scroll.addView(out)
+        pcTermOut = out
+        pcTermScroll = scroll
+        panel.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val inputRow = LinearLayout(this)
+        inputRow.orientation = LinearLayout.HORIZONTAL
+        inputRow.gravity = Gravity.CENTER_VERTICAL
+        inputRow.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 8), NovaUi.dp(this, 10), NovaUi.dp(this, 10))
+        val input = android.widget.EditText(this)
+        input.hint = "type a command for Powers…"
+        input.isSingleLine = true
+        input.textSize = 13f
+        input.setHintTextColor(android.graphics.Color.rgb(91, 107, 133))
+        input.setTextColor(android.graphics.Color.rgb(217, 251, 232))
+        val fieldBg = android.graphics.drawable.GradientDrawable()
+        fieldBg.cornerRadius = NovaUi.dp(this, 12).toFloat()
+        fieldBg.setColor(android.graphics.Color.argb(18, 255, 255, 255))
+        fieldBg.setStroke(NovaUi.dp(this, 1), android.graphics.Color.argb(42, 255, 255, 255))
+        input.background = fieldBg
+        input.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
+        pcTermInputField = input
+        val inputLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        inputLp.rightMargin = NovaUi.dp(this, 8)
+        inputRow.addView(input, inputLp)
+        val runBtn = NovaUi.text(this, "Run →", 13f, android.graphics.Color.WHITE, bold = true)
+        runBtn.gravity = Gravity.CENTER
+        val runBg = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(android.graphics.Color.rgb(2, 132, 199), android.graphics.Color.rgb(79, 70, 229)))
+        runBg.cornerRadius = NovaUi.dp(this, 12).toFloat()
+        runBtn.background = runBg
+        runBtn.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 9), NovaUi.dp(this, 16), NovaUi.dp(this, 9))
+        NovaUi.pressClean(runBtn)
+        runBtn.setOnClickListener { sendPcTermLine() }
+        inputRow.addView(runBtn)
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
+                actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                sendPcTermLine(); true
+            } else false
         }
-        val bridge = NovaPhoneTermBridge(this) { pcTermWeb }
-        pcTermBridge = bridge
-        web.addJavascriptInterface(bridge, "NovaPhoneTerm")
-        web.webViewClient = object : android.webkit.WebViewClient() {
-            override fun onPageFinished(v: android.webkit.WebView, url: String) {
-                wirePcTermPage(v)
-            }
-        }
-        pcTermWeb = web
-        panel.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        panel.addView(inputRow)
         panel.visibility = View.GONE
-        web.loadUrl("file:///android_asset/nova-powers.html")
         return panel
     }
 
-    /** Same PC wiring as NovaPowersPaneActivity.buildFace: resolve the
-     *  PC host (saved, else the baked pair code while auto-link is on),
-     *  rewrite /api calls to the PC Powers web UI, open the terminal. */
-    private fun wirePcTermPage(v: android.webkit.WebView) {
-        try {
-            val prefs = getSharedPreferences("nova_powers", MODE_PRIVATE)
-            val autoLink = prefs.getBoolean("auto_link", true)
-            var pcHost = prefs.getString("pc_host", "")?.trim().orEmpty()
-            if (pcHost.isEmpty() && autoLink) {
-                try {
-                    val payload = NovaPowersPaneActivity.BAKED_PAIR_CODE.removePrefix("NOVA1-")
-                    val json = String(android.util.Base64.decode(payload,
-                        android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP))
-                    pcHost = org.json.JSONObject(json).optString("h").trim()
-                } catch (e: Exception) { }
+    /** Native Powers terminal feed (built fresh for the app —
+     *  no bundled web face): output lines arrive from the Mac
+     *  term-sync session (:17656) via NovaPcTerminal.termState;
+     *  typed lines go back through termSend into the same
+     *  session the Mac terminal drives. Echo lines ("? …")
+     *  are hidden — the sent line is shown locally with ❯. */
+    private fun appendPcTerm(text: String) {
+        val out = pcTermOut ?: return
+        var cur = out.text?.toString().orEmpty() + text
+        if (cur.length > 60000) cur = cur.substring(cur.length - 40000)
+        out.text = cur
+        pcTermScroll?.post { pcTermScroll?.fullScroll(android.widget.ScrollView.FOCUS_DOWN) }
+    }
+
+    private fun sendPcTermLine() {
+        val field = pcTermInputField ?: return
+        val line = field.text?.toString()?.trim().orEmpty()
+        if (line.isEmpty()) return
+        field.text?.clear()
+        appendPcTerm("❯ $line\n")
+        Thread {
+            val ok = NovaPcTerminal.termSend(this, line)
+            if (!ok) runOnUiThread {
+                appendPcTerm("[not sent — Powers terminal on this Mac is unreachable right now (unlinked, or the :17656 session server is off). While linked, commands run from chat too.]\n")
             }
-            if (pcHost.isNotEmpty()) prefs.edit().putString("pc_host", pcHost).apply()
-            v.evaluateJavascript(
-                "window.__NOVA_AUTO_LINK__=" + autoLink + ";" +
-                    if (autoLink) "window.__NOVA_BAKED_PAIR__=" + org.json.JSONObject.quote(NovaPowersPaneActivity.BAKED_PAIR_CODE) + ";" else "",
-                null)
-            if (pcHost.isNotEmpty()) {
-                val js = "(function(){var host=" + org.json.JSONObject.quote(pcHost) + ";" +
-                    "window.__NOVA_PC_HOST__=host;" +
-                    "try{localStorage.setItem('novaPcHost',host);}catch(e){}" +
-                    "var origFetch=window.fetch;" +
-                    "window.fetch=function(u,o){if(typeof u==='string'&&u.indexOf('/api/')===0)u='http://'+host+':17660'+u;return origFetch(u,o);};" +
-                    "var OrigES=window.EventSource;" +
-                    "window.EventSource=function(u){if(typeof u==='string'&&u.indexOf('/api/')===0)u='http://'+host+':17660'+u;return new OrigES(u);};})()"
-                v.evaluateJavascript(js, null)
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun startPcTermPoll() {
+        if (pcTermPolling) return
+        pcTermPolling = true
+        Thread {
+            var seenLive = false
+            while (pcTermPolling) {
+                val st = NovaPcTerminal.termState(this, pcTermSince)
+                if (st != null) {
+                    if (!seenLive) {
+                        seenLive = true
+                        runOnUiThread {
+                            pcTermPill?.text = "● LIVE"
+                            pcTermPill?.setTextColor(android.graphics.Color.rgb(74, 222, 128))
+                        }
+                    }
+                    val lines = st.optJSONArray("lines")
+                    val sb = StringBuilder()
+                    if (lines != null) {
+                        for (i in 0 until lines.length()) {
+                            val l = lines.optString(i)
+                            if (l.startsWith("? ")) continue
+                            sb.append(l).append('\n')
+                        }
+                    }
+                    pcTermSince = st.optInt("total", pcTermSince)
+                    if (sb.isNotEmpty()) runOnUiThread { appendPcTerm(sb.toString()) }
+                }
+                try { Thread.sleep(700) } catch (e: InterruptedException) { break }
             }
-        } catch (e: Exception) { }
-        v.evaluateJavascript("(function(){if(window.openTerm)window.openTerm();})()", null)
+        }.apply { isDaemon = true }.start()
     }
 
     /** Toggle the slide-up Powers terminal: slides up from above the
      *  chat bar (inserted directly over modelBar in the face column),
-     *  slides back down on close. First open builds + loads the face. */
+     *  slides back down on close. First open builds the native
+     *  terminal and starts its Mac session poll. */
     private fun togglePcTermPanel() {
         val parent = modelBar.parent as? ViewGroup ?: return
         var panel = pcTermPanel
@@ -1724,6 +1828,7 @@ open class NovaMainActivity : Activity() {
         }
         if (pcTermOpen) {
             pcTermOpen = false
+            pcTermPolling = false
             val p = panel
             p.animate().translationY(NovaUi.dp(this, 360).toFloat()).setDuration(220)
                 .withEndAction { p.visibility = View.GONE }
@@ -1732,8 +1837,19 @@ open class NovaMainActivity : Activity() {
             panel.visibility = View.VISIBLE
             panel.translationY = NovaUi.dp(this, 360).toFloat()
             panel.animate().translationY(0f).setDuration(260)
-            pcTermWeb?.evaluateJavascript("(function(){if(window.openTerm)window.openTerm();})()", null)
-            pcTermBridge?.pushLoad()
+            if (!pcTermStatusShown) {
+                pcTermStatusShown = true
+                val host = NovaPcTerminal.resolveHost(this)
+                if (host.isEmpty()) {
+                    pcTermPill?.text = "○ UNLINKED"
+                    pcTermPill?.setTextColor(android.graphics.Color.rgb(148, 163, 184))
+                }
+                appendPcTerm(if (host.isEmpty())
+                    "Not linked to Powers (this Mac) yet — pair once and this terminal goes live.\n"
+                else
+                    "Powers terminal — live session on this Mac ($host). Type below and Run.\n")
+            }
+            startPcTermPoll()
         }
     }
     /** The mic's fallback glyph (only when the line icon ever

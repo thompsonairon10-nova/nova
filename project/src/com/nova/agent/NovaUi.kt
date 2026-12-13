@@ -105,6 +105,18 @@ object NovaUi {
     fun flatCard(ctx: Context, radiusDp: Int, borderColor: Int = NovaTheme.hairline()): GradientDrawable =
         rounded(NovaTheme.card(), radiusDp, ctx, borderColor)
 
+    /** Premium card (owner order 2026-12-13, AAA pass): subtle
+     *  vertical sheen card -> surfaceAlt, generous 18dp radius,
+     *  hairline rim. Theme-aware in both modes; elevation 0. */
+    fun premiumCard(ctx: Context): GradientDrawable {
+        val d = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(NovaTheme.card(), NovaTheme.surfaceAlt()))
+        d.cornerRadius = dp(ctx, 18).toFloat()
+        d.setStroke(dp(ctx, 1), NovaTheme.hairline())
+        return d
+    }
+
     /** Panel: solid surface-2 fill, 1px line border (drawer
      *  rows, tiles, pills, panel surfaces). */
     fun flatPanel(ctx: Context, radiusDp: Int, borderColor: Int = NovaTheme.hairline()): GradientDrawable =

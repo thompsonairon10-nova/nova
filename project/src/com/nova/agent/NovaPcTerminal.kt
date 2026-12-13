@@ -20,8 +20,14 @@ object NovaPcTerminal {
     private fun prefs(ctx: Context) =
         ctx.getSharedPreferences("nova_powers", Context.MODE_PRIVATE)
 
-    fun pcHost(ctx: Context): String =
-        prefs(ctx).getString("pc_host", "")?.trim().orEmpty()
+    /** Retired baked host (workshop PC): a saved pc_host equal to
+     *  it is stale auto-link residue, never a real pairing. */
+    private const val LEGACY_BAKED_HOST = "desktop-tsl2l30.tail90a916.ts.net"
+
+    fun pcHost(ctx: Context): String {
+        val saved = prefs(ctx).getString("pc_host", "")?.trim().orEmpty()
+        return if (saved == LEGACY_BAKED_HOST) "" else saved
+    }
 
     private fun http(
         url: String, method: String, token: String?,
@@ -63,6 +69,60 @@ object NovaPcTerminal {
         } catch (e: Exception) { null }
     }
 
+    /** Resolve the PC host: saved pair wins; else the baked pair
+     *  code while auto-link stands on (same road the old WebView
+     *  wiring used). Saves back for next time. */
+    fun resolveHost(ctx: Context): String {
+        val prefs = ctx.getSharedPreferences("nova_powers", Context.MODE_PRIVATE)
+        val saved = prefs.getString("pc_host", "")?.trim().orEmpty()
+        // Explicit pairing wins (never the retired baked host).
+        // The baked host is deliberately NOT saved: pairing owns
+        // pc_host writes, so a future baked code takes effect.
+        if (saved.isNotEmpty() && saved != LEGACY_BAKED_HOST) return saved
+        if (!prefs.getBoolean("auto_link", true)) return ""
+        return try {
+            val payload = NovaPowersPaneActivity.BAKED_PAIR_CODE.removePrefix("NOVA1-")
+            val json = String(android.util.Base64.decode(payload,
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP))
+            JSONObject(json).optString("h").trim()
+        } catch (e: Exception) { "" }
+    }
+
+    /** Authed term-sync call with one token refresh on 403 (a
+     *  stored token from a previous PC is dropped + refetched). */
+    private fun callTerm(ctx: Context, host: String, method: String, url: String, body: JSONObject?): Pair<Int, String>? {
+        val tok = termToken(ctx, host) ?: return null
+        var r = http(url, method, tok, body, 8000)
+        if (r.first == 403) {
+            ctx.getSharedPreferences("nova_powers", Context.MODE_PRIVATE).edit().remove("term_token").apply()
+            val tok2 = termToken(ctx, host) ?: return null
+            r = http(url, method, tok2, body, 8000)
+        }
+        return r
+    }
+
+    /** One poll of the PC term-sync session (native panel feed):
+     *  GET /term/state?since=N -> {total, lines} or null. */
+    fun termState(ctx: Context, since: Int): JSONObject? {
+        val host = resolveHost(ctx)
+        if (host.isEmpty()) return null
+        return try {
+            val (code, text) = callTerm(ctx, host, "GET", "http://$host:17656/term/state?since=$since", null) ?: return null
+            if (code !in 200..299) null else JSONObject(text)
+        } catch (e: Exception) { null }
+    }
+
+    /** Send one line into the PC term-sync session. */
+    fun termSend(ctx: Context, line: String): Boolean {
+        val host = resolveHost(ctx)
+        if (host.isEmpty()) return false
+        return try {
+            val (code, _) = callTerm(ctx, host, "POST", "http://$host:17656/term/input",
+                JSONObject().put("line", line)) ?: return false
+            code in 200..299
+        } catch (e: Exception) { false }
+    }
+
     fun publishStep(ctx: Context, text: String, kind: String) {
         try {
             val host = pcHost(ctx)
@@ -87,7 +147,7 @@ object NovaPcTerminal {
      * Worker thread only (bounded wait ~120s).
      */
     fun runOnPc(ctx: Context, command: String): String? {
-        val host = pcHost(ctx)
+        val host = resolveHost(ctx)
         if (host.isEmpty()) return null
         val first = command.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.lowercase() ?: return null
         if (first == "exit" || first == "quit") return null

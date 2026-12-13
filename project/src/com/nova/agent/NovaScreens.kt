@@ -1020,7 +1020,7 @@ object NovaScreens {
     fun v14Card(act: NovaMainActivity, parent: LinearLayout): LinearLayout {
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
-        card.background = NovaUi.flatCard(act, NovaTheme.Radius.MEDIUM)
+        card.background = NovaUi.premiumCard(act) // owner 2026-12-13: AAA premium card surface
         val pad = NovaUi.dp(act, NovaTheme.Spacing.LG)
         card.setPadding(pad, pad, pad, pad)
         val lp = LinearLayout.LayoutParams(
