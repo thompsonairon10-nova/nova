@@ -134,7 +134,29 @@ def main():
     if pid:
         log_path, mtime = newest_loop_log()
         age = (time.time() - mtime) if mtime else None
-        if age is not None and age > LOG_STALE_SECS:
+        # Quota-aware: during a known ElevenLabs quota backoff the loop is
+        # asleep by design (no fresh log lines) — that is not a hang.
+        quota_blocked = False
+        try:
+            for cand in glob.glob("/tmp/nova-gemini-live*.log"):
+                if time.time() - os.path.getmtime(cand) > 600:
+                    continue
+                if "quota/unavailable detected" in open(cand, errors="ignore").read()[-4000:]:
+                    quota_blocked = True
+                    break
+        except Exception:
+            pass
+        # Harness-v2 status file fresher than the log is also liveness proof.
+        status_fresh = False
+        try:
+            sp = "/tmp/nova-live-status.json"
+            if os.path.exists(sp) and time.time() - os.path.getmtime(sp) < 120:
+                status_fresh = True
+        except Exception:
+            pass
+        if quota_blocked and age is not None and age < 400:
+            status["loop"] = f"quota-blocked pid={pid} (expected backoff)"
+        elif age is not None and age > LOG_STALE_SECS and not status_fresh:
             log(f"loop pid {pid} alive but log stale {age:.0f}s — treating as hung, killing for restart")
             try:
                 os.kill(pid, 15)

@@ -187,6 +187,10 @@ _COUNTS = {"mic_chunks": 0, "user": 0, "agent": 0, "tools": 0, "interrupts": 0, 
 _LAST_EVENT_AT = time.time()
 _CURRENT_WS = None
 STOP_FILE = "/tmp/nova-live-stopped"
+STATUS_FILE = "/tmp/nova-live-status.json"
+HARNESS_VERSION = 2
+_QUOTA_UNTIL = 0.0
+_SESSION_STARTED = time.time()
 _SEND_LOCK = None
 _TOOL_SEM = None
 _LOCK_FD = None
@@ -393,6 +397,18 @@ async def heartbeat(session_stop):
                 return
             await asyncio.sleep(5)
         print(f"[{_stamp()} heartbeat] {_COUNTS}", flush=True)
+        try:
+            with open(STATUS_FILE, "w") as f:
+                json.dump({
+                    "harness": HARNESS_VERSION, "pid": os.getpid(),
+                    "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                    "counts": dict(_COUNTS),
+                    "last_event_age_s": round(time.time() - _LAST_EVENT_AT, 1),
+                    "quota_blocked_until": int(_QUOTA_UNTIL) if _QUOTA_UNTIL > time.time() else 0,
+                    "session_started": _SESSION_STARTED,
+                }, f)
+        except Exception:
+            pass
         # Self-heal: pings/events normally arrive every few seconds. If the
         # stream has gone silent for >75s the socket is half-dead — close it
         # so the supervisor reconnects instead of hanging mute forever.
@@ -437,10 +453,19 @@ def _open_output(idx):
 
 
 async def run_session():
-    global _SEND_LOCK, _TOOL_SEM, _CURRENT_WS, _LAST_EVENT_AT
+    global _SEND_LOCK, _TOOL_SEM, _CURRENT_WS, _LAST_EVENT_AT, _SESSION_STARTED
     _SEND_LOCK = asyncio.Lock()
     _TOOL_SEM = asyncio.Semaphore(4)
     _LAST_EVENT_AT = time.time()
+    _SESSION_STARTED = time.time()
+    try:
+        with open(STATUS_FILE, "w") as f:
+            json.dump({"harness": HARNESS_VERSION, "pid": os.getpid(),
+                       "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "counts": dict(_COUNTS),
+                       "last_event_age_s": 0, "quota_blocked_until": int(_QUOTA_UNTIL) if _QUOTA_UNTIL > time.time() else 0,
+                       "session_started": _SESSION_STARTED}, f)
+    except Exception:
+        pass
     session_stop = asyncio.Event()
     url = signed_url()
     dyn = startup_dynamic_variables()
@@ -504,6 +529,7 @@ async def main():
         if "3000" in err or "not available" in err.lower() or "quota" in err.lower():
             delay = 300
             attempt = 0
+            globals()["_QUOTA_UNTIL"] = time.time() + 300
             print(f"[{_stamp()}] quota/unavailable detected — backing off {delay}s (check ElevenLabs subscription characters)", flush=True)
             await asyncio.sleep(delay)
             continue
