@@ -58,9 +58,19 @@ def newest_loop_log():
 
 
 def launch_loop():
+    # Owner preference: while the local (quota-free) loop is the chosen
+    # mode, the watchdog revives THAT loop and never the ElevenLabs one.
+    # Mode comes from the status file written by whichever loop ran last.
+    use_local = False
+    try:
+        st = json.load(open("/tmp/nova-live-status.json"))
+        use_local = bool(st.get("local"))
+    except Exception:
+        pass
+    target = "local-voice-loop.py" if use_local else "mac-voice-gemini-live.py"
     stamp = time.strftime("%Y-%m-%dT%H-%M-%S")
-    log_path = f"/tmp/nova-gemini-live-{stamp}.log"
-    script = f"sleep 1; cd {NOVA} && /usr/bin/python3 mac-voice-gemini-live.py 2>&1 | tee {log_path}"
+    log_path = f"/tmp/nova-{'local' if use_local else 'gemini'}-live-{stamp}.log"
+    script = f"sleep 1; cd {NOVA} && /usr/bin/python3 {target} 2>&1 | tee {log_path}"
     try:
         r = subprocess.run(
             ["osascript", "-e", 'tell application "Terminal" to activate',
@@ -82,7 +92,7 @@ def launch_loop():
         log(f"Terminal launch error {e} — falling back to detached")
     try:
         with open(log_path, "ab") as lf:
-            subprocess.Popen(["/usr/bin/python3", "mac-voice-gemini-live.py"], cwd=NOVA,
+            subprocess.Popen(["/usr/bin/python3", target], cwd=NOVA,
                              stdout=lf, stderr=subprocess.STDOUT, start_new_session=True)
         log(f"relaunched loop detached (log {log_path})")
         return True
