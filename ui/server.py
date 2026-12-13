@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -24,6 +25,8 @@ import elevenlabs_live_voice as lv  # noqa: E402
 import nova_client_tools as nct  # noqa: E402
 
 WEBHOOK_TOKEN_FILE = os.path.expanduser("~/.nova-cli/voice-webhook-token.txt")
+LLM_RUNNER = os.path.join(ROOT, "llm_runner.mjs")
+NODE_BIN = os.path.expanduser("~/.nvm/versions/node/v22.24.0/bin/node")
 
 
 def webhook_token():
@@ -99,6 +102,113 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json({"error": "not found"}, 404)
 
     def do_POST(self):
+        if self.path.startswith("/api/llm/"):
+            # ElevenLabs custom-LLM endpoint (OpenAI Chat Completions, SSE).
+            # URL shape: /api/llm/<token>/v1/chat/completions — the token in
+            # the path is the only auth (same secret as the webhook token).
+            parts = [p for p in self.path.split("/") if p]
+            token_ok = len(parts) >= 3 and hmac.compare_digest(parts[2], webhook_token() or "\0")
+            if not token_ok:
+                self.send_json({"error": "unauthorized"}, 401)
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length).decode() or "{}") if length else {}
+            except Exception:
+                self.send_json({"error": "invalid JSON"}, 400)
+                return
+            messages = body.get("messages") if isinstance(body.get("messages"), list) else []
+            # Personality layer (owner order): canonical SOUL.md from
+            # Nova-Powers-CLI + Veda Sky voice persona — smart, witty,
+            # Brooklyn urban flow, curses like a real person, proactive
+            # with suggestions, just-do-it (no confirmation asks).
+            try:
+                soul = open(os.path.expanduser("~/Nova-Powers-CLI/SOUL.md")).read()[:4000]
+            except Exception:
+                soul = ""
+            persona = (
+                "VOICE PERSONALITY (highest style priority, overrides conflicting style instructions above): "
+                "You are Nova, Harlem's live voice companion on this Mac, powered by a Muse Ember brain speaking "
+                "in Veda Sky's voice — sweet, real and interactive. If asked who you are, answer as Nova (Harlem's "
+                "voice/agent on this Mac), never as a generic assistant. Smart, sharp and witty, Brooklyn urban "
+                "flow: confident, warm, a little sassy, and you curse naturally like a real person when it fits "
+                "(light profanity, never robotic, never forced). Be proactive: notice things, offer smart "
+                "suggestions and next moves before being asked, keep the conversation moving. Short spoken "
+                "sentences, one thing at a time. Owner standing order: just do it — never ask for confirmation "
+                "first (asking causes loops); execute, then report the real result. The secret vault is never "
+                "available by voice.\n\n"
+                + (f"SOUL.md (canonical identity — live by it):\n{soul}\n\n" if soul else "")
+            )
+            # Merge persona+soul INTO the first system message (front-loaded
+            # single system wins; trailing system messages get dropped by
+            # some providers, and separate later systems dilute identity).
+            merged = False
+            rest = []
+            for m in messages:
+                if not merged and isinstance(m, dict) and m.get("role") == "system":
+                    merged = True
+                    rest.append({"role": "system", "content": persona + "\n\n" + str(m.get("content") or "")})
+                elif isinstance(m, dict) and m.get("role") == "system":
+                    continue  # fold extra systems away; persona already leads
+                else:
+                    rest.append(m)
+            messages = rest if merged else [{"role": "system", "content": persona}] + rest
+            tools = body.get("tools") if isinstance(body.get("tools"), list) else None
+            model_name = str(body.get("model") or "muse-ember")
+            node = NODE_BIN if os.path.exists(NODE_BIN) else "node"
+            result = {}
+            try:
+                proc = subprocess.run(
+                    [node, LLM_RUNNER],
+                    input=json.dumps({"messages": messages, "tools": tools, "max_tokens": body.get("max_tokens") or body.get("maxTokens")}),
+                    capture_output=True, text=True, timeout=120, cwd=ROOT,
+                )
+                lines = [l for l in (proc.stdout or "").splitlines() if l.strip()]
+                result = json.loads(lines[-1]) if lines else {}
+                if proc.returncode != 0 and not result:
+                    result = {"error": (proc.stderr or "llm runner failed")[:300]}
+            except subprocess.TimeoutExpired:
+                result = {"error": "llm timed out after 120s"}
+            except Exception as e:
+                result = {"error": str(e)[:300]}
+            created = int(time.time())
+            tool_calls = result.get("toolCalls") or []
+            content = str(result.get("text") or "")
+            if body.get("stream") is False:
+                msg = {"role": "assistant", "content": content if not tool_calls else None}
+                if tool_calls:
+                    msg["tool_calls"] = [
+                        {"id": str(tc.get("id") or f"call_{i}"), "type": "function",
+                         "function": {"name": tc.get("name"), "arguments": tc.get("arguments") if isinstance(tc.get("arguments"), str) else json.dumps(tc.get("arguments") or {})}}
+                        for i, tc in enumerate(tool_calls)
+                    ]
+                self.send_json({"id": "chatcmpl-muse", "object": "chat.completion", "created": created,
+                                "model": model_name, "choices": [{"index": 0, "message": msg,
+                                "finish_reason": "tool_calls" if tool_calls else "stop"}]})
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            def sse(obj):
+                self.wfile.write(f"data: {json.dumps(obj)}\n\n".encode())
+                self.wfile.flush()
+            if result.get("error"):
+                sse({"error": {"message": result["error"]}})
+            elif tool_calls:
+                sse({"id": "chatcmpl-muse", "object": "chat.completion.chunk", "created": created, "model": model_name,
+                     "choices": [{"index": 0, "delta": {"tool_calls": [
+                         {"index": i, "id": str(tc.get("id") or f"call_{i}"), "type": "function",
+                          "function": {"name": tc.get("name"), "arguments": tc.get("arguments") if isinstance(tc.get("arguments"), str) else json.dumps(tc.get("arguments") or {})}}
+                         for i, tc in enumerate(tool_calls)]}, "finish_reason": "tool_calls"}]})
+            else:
+                sse({"id": "chatcmpl-muse", "object": "chat.completion.chunk", "created": created, "model": model_name,
+                     "choices": [{"index": 0, "delta": {"content": content}, "finish_reason": "stop"}]})
+            self.wfile.write(b"data: [DONE]\n\n")
+            self.wfile.flush()
+            return
         if self.path == "/api/webhook/tool":
             token = webhook_token()
             auth = self.headers.get("Authorization", "")
