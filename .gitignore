@@ -10,3 +10,4 @@ cam/*.log
 cam/*.pid
 cam/*.png
 cam/*.err
+build/
