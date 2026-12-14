@@ -1640,6 +1640,56 @@ open class NovaMainActivity : Activity() {
     private var pcTermPendingDelete: String? = null
     private var pcTermSessionId = "powers"
     @Volatile private var pcTermGen = 0
+    // Work side panel inside the Powers terminal (owner 2026-12-13):
+    // plain top-right icon (no bubble), auto-opens when she starts
+    // working, x closes, ONE narration thought line up top, step
+    // dropdowns fed by the real [step:] mirror lines. Fresh task =
+    // clean panel (muted chatter, same as fancy).
+    private var pcWorkPanel: LinearLayout? = null
+    private var pcWorkStepsBox: LinearLayout? = null
+    private var pcWorkDiffBox: android.widget.TextView? = null
+    private var pcWorkDiffSec: LinearLayout? = null
+    private var pcWorkOutBox: android.widget.TextView? = null
+    private var pcWorkOutSec: LinearLayout? = null
+    private var pcWorkFilesBox: LinearLayout? = null
+    private var pcWorkFilesSec: LinearLayout? = null
+    private var pcWorkThought: android.widget.TextView? = null
+    private var pcWorkCounter: android.widget.TextView? = null
+    private var pcWorkFill: View? = null
+    private var pcWorkFillWrap: FrameLayout? = null
+    private var pcWorkTab: PcPanelTabView? = null
+    private var pcWorkOpen = false
+    private var pcWorkUserClosed = false
+    private class PcStep(val tool: String) {
+        var done = false
+        var row: LinearLayout? = null
+        var detail: android.widget.TextView? = null
+        var chev: android.widget.TextView? = null
+        var wrap: LinearLayout? = null
+        val lines = mutableListOf<String>()
+    }
+    private val pcWorkSteps = mutableListOf<PcStep>()
+    private val pcWorkFilesSeen = mutableSetOf<String>()
+    private val pcWorkUrlsSeen = mutableSetOf<String>()
+
+    /** Plain panel icon: outlined panel with right sidebar — no
+     *  bubble, no badge. Teal while the work panel is open. */
+    private inner class PcPanelTabView(ctx: android.content.Context) : android.view.View(ctx) {
+        var panelOpen = false
+        override fun onDraw(c: android.graphics.Canvas) {
+            val sw = NovaUi.dp(context, 2).toFloat()
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            paint.style = android.graphics.Paint.Style.STROKE
+            paint.strokeWidth = sw
+            paint.color = if (panelOpen) android.graphics.Color.rgb(45, 212, 191) else android.graphics.Color.rgb(201, 209, 218)
+            val l = paddingLeft + sw; val t = paddingTop + sw
+            val r = width - paddingRight - sw; val b = height - paddingBottom - sw
+            c.drawRect(l, t, r, b, paint)
+            val dx = l + (r - l) * 0.62f
+            c.drawLine(dx, t, dx, b, paint)
+        }
+        fun refresh() { invalidate() }
+    }
     private var leftPanelIcon: android.widget.TextView? = null
     private var pcTermOpen = false
     @Volatile private var pcTermPolling = false
@@ -1679,6 +1729,17 @@ open class NovaMainActivity : Activity() {
         title.letterSpacing = 0.14f
         titles.addView(title)
         head.addView(titles, titleLp)
+        val workTab = PcPanelTabView(this)
+        workTab.contentDescription = "Work panel"
+        workTab.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 8), NovaUi.dp(this, 8), NovaUi.dp(this, 8))
+        NovaUi.pressClean(workTab)
+        workTab.setOnClickListener { togglePcWorkPanel() }
+        head.addView(workTab, LinearLayout.LayoutParams(NovaUi.dp(this, 38), NovaUi.dp(this, 38)))
+        val pill = NovaUi.text(this, "○ NOT CONNECTED", 10.5f, android.graphics.Color.rgb(148, 163, 184), bold = true)
+        pill.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 4), NovaUi.dp(this, 8), NovaUi.dp(this, 4))
+        head.addView(pill)
+        pcTermPill = pill
+        pcWorkTab = workTab
         val closeBtn = NovaUi.text(this, "×", 20f, android.graphics.Color.rgb(148, 163, 184))
         closeBtn.contentDescription = "Close terminal"
         closeBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 2), NovaUi.dp(this, 6), NovaUi.dp(this, 2))
@@ -1854,6 +1915,22 @@ open class NovaMainActivity : Activity() {
             }.apply { isDaemon = true }.start()
         }
         row.addView(add, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // + Shell (owner order 2026-12-13): a REAL zsh session on
+        // the Mac — type real commands (installs included) in the
+        // phone terminal, they run on the PC, like the PC terminal.
+        val addShell = NovaUi.text(this, "+ Shell", 12.5f, android.graphics.Color.rgb(167, 243, 192), bold = true)
+        addShell.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 10), NovaUi.dp(this, 8), NovaUi.dp(this, 10))
+        NovaUi.pressClean(addShell)
+        addShell.setOnClickListener {
+            Thread {
+                val nid = NovaPcTerminal.termNewSession(this, "", "shell")
+                runOnUiThread {
+                    refreshPcTermSessions()
+                    if (nid != null) switchPcTermSession(nid)
+                }
+            }.apply { isDaemon = true }.start()
+        }
+        row.addView(addShell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     private fun showPcTermDeleteConfirm(id: String, label: String) {
@@ -1896,6 +1973,7 @@ open class NovaMainActivity : Activity() {
     private fun switchPcTermSession(id: String) {
         if (id == pcTermSessionId && pcTermOut?.text?.isNotEmpty() == true) return
         pcTermGen++
+        pcWorkResetTurn()
         pcTermSessionId = id
         pcTermSince = 0
         pcTermOut?.text = ""
@@ -1967,6 +2045,405 @@ open class NovaMainActivity : Activity() {
         sb.append('\n')
     }
 
+    private fun buildPcWorkPanel(): LinearLayout {
+        val panel = LinearLayout(this)
+        panel.orientation = LinearLayout.VERTICAL
+        panel.setBackgroundColor(android.graphics.Color.rgb(13, 15, 17))
+        panel.elevation = NovaUi.dp(this, 12).toFloat()
+        panel.visibility = View.GONE
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.setPadding(NovaUi.dp(this, 14), NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 10))
+        head.addView(NovaUi.text(this, "Nova's work", 13.5f, android.graphics.Color.WHITE, bold = true))
+        val counter = NovaUi.text(this, "", 11f, android.graphics.Color.rgb(139, 147, 158))
+        counter.typeface = android.graphics.Typeface.MONOSPACE
+        val clp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        clp.leftMargin = NovaUi.dp(this, 10)
+        head.addView(counter, clp)
+        pcWorkCounter = counter
+        head.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        val x = NovaUi.text(this, "×", 20f, android.graphics.Color.rgb(139, 147, 158))
+        x.contentDescription = "Close work panel"
+        x.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 2), NovaUi.dp(this, 6), NovaUi.dp(this, 2))
+        NovaUi.pressClean(x)
+        x.setOnClickListener { pcWorkUserClosed = true; setPcWorkOpen(false) }
+        head.addView(x)
+        panel.addView(head)
+        val barWrap = FrameLayout(this)
+        barWrap.setBackgroundColor(android.graphics.Color.rgb(31, 31, 31))
+        val fill = View(this)
+        fill.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(android.graphics.Color.rgb(45, 212, 191), android.graphics.Color.rgb(74, 222, 128)))
+        barWrap.addView(fill, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
+        panel.addView(barWrap, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 5)))
+        pcWorkFill = fill
+        pcWorkFillWrap = barWrap
+        val thought = NovaUi.text(this, "💭  Idle — her current thought lands here while she works.", 12.5f, android.graphics.Color.rgb(165, 180, 196))
+        thought.setPadding(NovaUi.dp(this, 14), NovaUi.dp(this, 10), NovaUi.dp(this, 14), NovaUi.dp(this, 10))
+        panel.addView(thought)
+        pcWorkThought = thought
+        val body = LinearLayout(this)
+        body.orientation = LinearLayout.VERTICAL
+        body.setPadding(NovaUi.dp(this, 14), NovaUi.dp(this, 12), NovaUi.dp(this, 14), NovaUi.dp(this, 18))
+        fun section(titleText: String, visible: Boolean): Pair<LinearLayout, LinearLayout> {
+            val sec = LinearLayout(this)
+            sec.orientation = LinearLayout.VERTICAL
+            sec.visibility = if (visible) View.VISIBLE else View.GONE
+            val h = NovaUi.text(this, titleText, 11f, android.graphics.Color.rgb(139, 147, 158), bold = true)
+            h.letterSpacing = 0.12f
+            h.setPadding(0, 0, 0, NovaUi.dp(this, 8))
+            sec.addView(h)
+            val box = LinearLayout(this)
+            box.orientation = LinearLayout.VERTICAL
+            sec.addView(box)
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.bottomMargin = NovaUi.dp(this, 16)
+            body.addView(sec, lp)
+            return Pair(sec, box)
+        }
+        val stepsSec = section("STEP BY STEP — TAP A STEP FOR ITS DROPDOWN", true)
+        pcWorkStepsBox = stepsSec.second
+        stepsSec.second.addView(NovaUi.text(this, "No steps yet this turn — watch her work land here.", 12.5f, android.graphics.Color.rgb(139, 147, 158)))
+        val diffSec = section("DIFF", false)
+        pcWorkDiffSec = diffSec.first
+        val diffBox = NovaUi.text(this, "", 11.5f, android.graphics.Color.rgb(190, 200, 214))
+        diffBox.typeface = android.graphics.Typeface.MONOSPACE
+        diffSec.second.addView(diffBox)
+        pcWorkDiffBox = diffBox
+        val outSec = section("OUTPUT", false)
+        pcWorkOutSec = outSec.first
+        val outBox = NovaUi.text(this, "", 11.5f, android.graphics.Color.rgb(167, 243, 192))
+        outBox.typeface = android.graphics.Typeface.MONOSPACE
+        outSec.second.addView(outBox)
+        pcWorkOutBox = outBox
+        val filesSec = section("FILES TOUCHED", false)
+        pcWorkFilesSec = filesSec.first
+        pcWorkFilesBox = filesSec.second
+        val scroll = android.widget.ScrollView(this)
+        scroll.addView(body)
+        panel.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        return panel
+    }
+
+    private fun setPcWorkOpen(open: Boolean) {
+        val p = pcWorkPanel ?: return
+        pcWorkOpen = open
+        pcWorkTab?.panelOpen = open
+        pcWorkTab?.refresh()
+        val w = (p.layoutParams?.width ?: NovaUi.dp(this, 340)).toFloat()
+        if (open) {
+            p.visibility = View.VISIBLE
+            p.translationX = w
+            p.animate().translationX(0f).setDuration(280).start()
+        } else {
+            p.animate().translationX(w).setDuration(240)
+                .withEndAction { if (!pcWorkOpen) p.visibility = View.GONE }.start()
+        }
+    }
+
+    private fun togglePcWorkPanel() {
+        val open = !pcWorkOpen
+        pcWorkUserClosed = !open
+        setPcWorkOpen(open)
+    }
+
+    private fun pcWorkAutoOpen() { if (!pcWorkUserClosed) setPcWorkOpen(true) }
+
+    private fun pcWorkNarrate(text: String) {
+        val t = pcWorkThought ?: return
+        t.animate().alpha(0f).setDuration(120).withEndAction {
+            t.text = "💭  " + text
+            t.animate().alpha(1f).setDuration(180).start()
+        }.start()
+    }
+
+    private fun pcWorkCounterUpdate(fin: Boolean) {
+        val c = pcWorkCounter ?: return
+        val done = pcWorkSteps.count { it.done }
+        c.text = if (fin) "done — ${pcWorkSteps.size} step" + if (pcWorkSteps.size == 1) "" else "s"
+            else if (pcWorkSteps.isEmpty()) "" else "step ${pcWorkSteps.size} · $done done"
+        val wrap = pcWorkFillWrap
+        val fill = pcWorkFill
+        if (wrap != null && fill != null && wrap.width > 0) {
+            val frac = if (fin) 1f else if (pcWorkSteps.isEmpty()) 0f else done.toFloat() / pcWorkSteps.size.toFloat()
+            val lp = fill.layoutParams as? FrameLayout.LayoutParams
+            if (lp != null) {
+                lp.width = (wrap.width * frac).toInt()
+                fill.layoutParams = lp
+            }
+        }
+    }
+
+    private fun pcWorkResetTurn() {
+        pcWorkSteps.clear()
+        pcWorkFilesSeen.clear()
+        pcWorkUrlsSeen.clear()
+        val box = pcWorkStepsBox
+        box?.removeAllViews()
+        box?.addView(NovaUi.text(this, "No steps yet this turn — watch her work land here.", 12.5f, android.graphics.Color.rgb(139, 147, 158)))
+        pcWorkDiffBox?.text = ""
+        pcWorkDiffSec?.visibility = View.GONE
+        pcWorkOutBox?.text = ""
+        pcWorkOutSec?.visibility = View.GONE
+        pcWorkFilesBox?.removeAllViews()
+        pcWorkFilesSec?.visibility = View.GONE
+        pcWorkUserClosed = false
+        pcWorkCounterUpdate(false)
+    }
+
+    private fun pcWorkIcon(tool: String): String = when (tool) {
+        "read_file", "read_window" -> "📄"
+        "edit_file", "surgical_edit", "write_file" -> "✏️"
+        "run_command" -> "▶️"
+        "debug_run", "rerun_last" -> "🐛"
+        "compile_all" -> "🔨"
+        "list_dir" -> "📁"
+        "open_browser", "web_fetch", "browser" -> "🌐"
+        "search_web", "search_resources", "grep", "search_files", "glob" -> "🔍"
+        "app_forge" -> "🏗️"
+        "memory" -> "🧠"
+        "computer" -> "🖥️"
+        "git" -> "🌿"
+        "adb_action", "phone_link", "droid_phone", "phone_debug" -> "📱"
+        "sister" -> "⚡"
+        else -> "⚙️"
+    }
+
+    private fun pcWorkVerb(tool: String): String = when (tool) {
+        "read_file", "read_window" -> "Reading a file to see how it works"
+        "edit_file", "surgical_edit" -> "Editing a file now"
+        "write_file" -> "Writing a file now"
+        "run_command" -> "Running a command"
+        "list_dir" -> "Looking through a folder"
+        "open_browser", "web_fetch" -> "Opening a page"
+        "search_web", "search_resources" -> "Searching the web"
+        "grep", "search_files", "glob" -> "Searching the source"
+        "app_forge" -> "Building the app screen"
+        "memory" -> "Checking memory"
+        "computer" -> "Working on this Mac"
+        "git" -> "Checking git"
+        "adb_action", "phone_link", "droid_phone", "phone_debug" -> "Working on your phone"
+        "sister" -> "Claimed the task — working on it"
+        else -> "Running $tool"
+    }
+
+    private fun pcWorkNewStep(tool: String, what: String, rawLine: String): PcStep {
+        pcWorkSteps.forEach { s ->
+            s.detail?.visibility = View.GONE
+            s.chev?.rotation = 0f
+        }
+        val st = PcStep(tool)
+        pcWorkSteps.add(st)
+        val box = pcWorkStepsBox
+        if (box != null) {
+            val first = box.getChildAt(0) as? android.widget.TextView
+            if (box.childCount == 1 && first?.text?.toString()?.startsWith("No steps yet") == true) box.removeAllViews()
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.TOP
+            row.setPadding(0, NovaUi.dp(this, 6), 0, NovaUi.dp(this, 6))
+            val icon = NovaUi.text(this, pcWorkIcon(tool), 15f, android.graphics.Color.WHITE)
+            icon.width = NovaUi.dp(this, 22)
+            icon.gravity = Gravity.CENTER_HORIZONTAL
+            row.addView(icon)
+            val main = LinearLayout(this)
+            main.orientation = LinearLayout.VERTICAL
+            main.addView(NovaUi.text(this, what, 13f, android.graphics.Color.rgb(232, 232, 232)))
+            val toolTv = NovaUi.text(this, tool, 11f, android.graphics.Color.rgb(139, 147, 158))
+            toolTv.typeface = android.graphics.Typeface.MONOSPACE
+            main.addView(toolTv)
+            row.addView(main, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val chev = NovaUi.text(this, "▸", 12f, android.graphics.Color.rgb(139, 147, 158))
+            row.addView(chev)
+            st.row = row
+            st.chev = chev
+            val detail = NovaUi.text(this, rawLine, 11f, android.graphics.Color.rgb(159, 178, 200))
+            detail.typeface = android.graphics.Typeface.MONOSPACE
+            detail.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 6), NovaUi.dp(this, 8), NovaUi.dp(this, 6))
+            detail.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.rgb(7, 10, 14))
+            st.detail = detail
+            st.lines.add(rawLine)
+            val wrap = LinearLayout(this)
+            wrap.orientation = LinearLayout.VERTICAL
+            val dlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            dlp.leftMargin = NovaUi.dp(this, 30)
+            wrap.addView(detail)
+            st.wrap = wrap
+            row.setOnClickListener {
+                val opening = detail.visibility != View.VISIBLE
+                detail.visibility = if (opening) View.VISIBLE else View.GONE
+                chev.rotation = if (opening) 90f else 0f
+            }
+            val col = LinearLayout(this)
+            col.orientation = LinearLayout.VERTICAL
+            col.addView(row)
+            col.addView(wrap, dlp)
+            box.addView(col)
+            detail.visibility = View.VISIBLE
+            chev.rotation = 90f
+        }
+        pcWorkCounterUpdate(false)
+        return st
+    }
+
+    private fun pcWorkDetailAppend(st: PcStep, line: String) {
+        st.lines.add(line)
+        val d = st.detail ?: return
+        val cur = d.text?.toString().orEmpty()
+        val next = if (cur.isEmpty()) line else cur + "\n" + line
+        d.text = if (next.length > 4000) next.substring(next.length - 4000) else next
+    }
+
+    private fun pcWorkNoteFile(path: String, tag: String) {
+        if (path.isEmpty()) return
+        if (!pcWorkFilesSeen.add("$tag|$path")) return
+        val box = pcWorkFilesBox ?: return
+        pcWorkFilesSec?.visibility = View.VISIBLE
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        val t = NovaUi.text(this, tag, 10f, android.graphics.Color.rgb(126, 226, 184), bold = true)
+        t.setPadding(NovaUi.dp(this, 4), NovaUi.dp(this, 1), NovaUi.dp(this, 4), NovaUi.dp(this, 1))
+        row.addView(t)
+        val p = NovaUi.text(this, if (path.length > 56) "…" + path.takeLast(55) else path, 11.5f, android.graphics.Color.rgb(215, 221, 229))
+        p.typeface = android.graphics.Typeface.MONOSPACE
+        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        lp.leftMargin = NovaUi.dp(this, 8)
+        row.addView(p, lp)
+        box.addView(row)
+    }
+
+    private fun pcWorkThumbCard(url: String): LinearLayout {
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.HORIZONTAL
+        card.gravity = Gravity.CENTER_VERTICAL
+        card.setPadding(NovaUi.dp(this, 6), NovaUi.dp(this, 6), NovaUi.dp(this, 6), NovaUi.dp(this, 6))
+        val host = try { java.net.URL(url).host } catch (e: Exception) { "" }
+        val img = android.widget.ImageView(this)
+        img.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(this, 72), NovaUi.dp(this, 48))
+        card.addView(img)
+        val texts = LinearLayout(this)
+        texts.orientation = LinearLayout.VERTICAL
+        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        lp.leftMargin = NovaUi.dp(this, 10)
+        val title = NovaUi.text(this, host.ifEmpty { url }, 12f, android.graphics.Color.WHITE, bold = true)
+        val sub = NovaUi.text(this, url, 10.5f, android.graphics.Color.rgb(125, 211, 252))
+        texts.addView(title)
+        texts.addView(sub)
+        card.addView(texts, lp)
+        Thread {
+            var bmp: android.graphics.Bitmap? = null
+            var metaTitle: String? = null
+            val hosts = listOf(NovaPcTerminal.resolveHost(this), "192.168.7.187").filter { it.isNotEmpty() }.distinct()
+            outer@ for (h in hosts) {
+                for (base in listOf("https://$h:8443", "http://$h:17660")) {
+                    try {
+                        val enc = java.net.URLEncoder.encode(url, "UTF-8")
+                        val conn = (java.net.URL("$base/api/thumb-meta?u=$enc").openConnection() as java.net.HttpURLConnection).apply {
+                            connectTimeout = 5000; readTimeout = 5000
+                        }
+                        if (conn.responseCode != 200) continue
+                        val meta = org.json.JSONObject(conn.inputStream.readBytes().decodeToString())
+                        metaTitle = meta.optString("title").ifEmpty { null }
+                        val imgPath = meta.optString("image").ifEmpty { meta.optString("favicon") }
+                        if (imgPath.isEmpty()) continue
+                        val abs = if (imgPath.startsWith("http")) imgPath else base + imgPath
+                        val ib = (java.net.URL(abs).openConnection() as java.net.HttpURLConnection).apply { connectTimeout = 5000; readTimeout = 5000 }
+                        if (ib.responseCode != 200) continue
+                        bmp = android.graphics.BitmapFactory.decodeStream(ib.inputStream)
+                        if (bmp != null) break@outer
+                    } catch (e: Exception) { }
+                }
+            }
+            val fBmp = bmp
+            val fTitle = metaTitle
+            runOnUiThread {
+                if (fBmp != null) img.setImageBitmap(fBmp)
+                if (!fTitle.isNullOrEmpty()) title.text = fTitle
+            }
+        }.apply { isDaemon = true }.start()
+        return card
+    }
+
+    private fun parsePcWorkLine(raw: String) {
+        if (pcWorkPanel == null) return
+        val line = raw.trim()
+        if (line.isEmpty() || line.startsWith("{")) return
+        val urlRe = Regex("""https?://[^\s"'\)\]]+""")
+        val fileRe = Regex("""[\w./\-]+\.(?:kt|java|mjs|js|ts|tsx|yml|yaml|json|md|html|xml|py|sh)""")
+        when {
+            line.startsWith("[step:start]") -> {
+                pcWorkResetTurn()
+                pcWorkAutoOpen()
+                pcWorkNarrate("Starting — she's claimed the task and is working on it.")
+                pcWorkNewStep("sister", "Claimed the task — working on it", line)
+            }
+            line.startsWith("[step:step]") -> {
+                val body = line.removePrefix("[step:step]").trim()
+                val tool = body.removePrefix("Sister running ").removeSuffix("...").trim().substringBefore(' ').ifEmpty { "step" }
+                pcWorkAutoOpen()
+                pcWorkNewStep(tool, pcWorkVerb(tool), line)
+                pcWorkNarrate("Now — " + pcWorkVerb(tool) + ".")
+                fileRe.findAll(body).forEach { m ->
+                    val pth = m.value
+                    val tag = when {
+                        tool.contains("write") -> "CREATE"
+                        tool.contains("edit") -> "EDIT"
+                        tool.contains("read") -> "READ"
+                        else -> "FILE"
+                    }
+                    pcWorkNoteFile(pth, tag)
+                }
+            }
+            line.startsWith("[step:done]") -> {
+                pcWorkSteps.forEach { it.done = true; it.detail?.visibility = View.GONE; it.chev?.rotation = 0f }
+                pcWorkCounterUpdate(true)
+                pcWorkNarrate("Done — she's finished the task. Tap any step for its detail.")
+            }
+            else -> {
+                val st = pcWorkSteps.lastOrNull { !it.done } ?: pcWorkSteps.lastOrNull()
+                if (st != null) {
+                    pcWorkDetailAppend(st, line)
+                    val isDiff = line.startsWith("diff --git") || line.startsWith("@@") ||
+                        (line.startsWith("+") && !line.startsWith("++")) ||
+                        (line.startsWith("-") && !line.startsWith("--"))
+                    if (isDiff) {
+                        pcWorkDiffSec?.visibility = View.VISIBLE
+                        val box = pcWorkDiffBox
+                        if (box != null) {
+                            val cur = box.text?.toString().orEmpty()
+                            val next = if (cur.isEmpty()) line else cur + "\n" + line
+                            box.text = if (next.length > 6000) next.substring(next.length - 6000) else next
+                        }
+                        fileRe.find(line)?.let { pcWorkNoteFile(it.value, "EDIT") }
+                    } else if (st.tool == "run_command" || st.tool == "debug_run" || st.tool == "compile_all" || line.startsWith("$ ")) {
+                        pcWorkOutSec?.visibility = View.VISIBLE
+                        val box = pcWorkOutBox
+                        if (box != null) {
+                            val cur = box.text?.toString().orEmpty()
+                            val next = if (cur.isEmpty()) line else cur + "\n" + line
+                            box.text = if (next.length > 6000) next.substring(next.length - 6000) else next
+                        }
+                    }
+                    urlRe.findAll(line).forEach { m ->
+                        val u = m.value
+                        if (pcWorkUrlsSeen.add(u)) {
+                            val wrap = st.wrap
+                            if (wrap != null) {
+                                val holder = LinearLayout(this)
+                                holder.orientation = LinearLayout.VERTICAL
+                                holder.addView(pcWorkThumbCard(u))
+                                wrap.addView(holder)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun appendPcTermLines(lines: List<String>) {
         val out = pcTermOut ?: return
         val sb = android.text.SpannableStringBuilder()
@@ -1975,6 +2452,7 @@ open class NovaMainActivity : Activity() {
         for (raw in lines) {
             val line = raw.trimEnd('\r')
             val clean = line.replace(Regex("\u001B\\[[0-9;]*m"), "")
+            parsePcWorkLine(clean)
             val m = bulletRe.find(clean)
             when {
                 m != null -> {
@@ -2032,17 +2510,17 @@ open class NovaMainActivity : Activity() {
         if (pcTermPolling) return
         pcTermPolling = true
         Thread {
-            var seenLive = false
+            var pillOn = false
             while (pcTermPolling) {
                 val gen = pcTermGen
                 val sess = pcTermSessionId
                 val st = NovaPcTerminal.termState(this, pcTermSince, sess)
                 if (st != null) {
-                    if (!seenLive) {
-                        seenLive = true
+                    if (!pillOn) {
+                        pillOn = true
                         runOnUiThread {
                             if (gen == pcTermGen) {
-                                pcTermPill?.text = "● LIVE"
+                                pcTermPill?.text = "● CONNECTED"
                                 pcTermPill?.setTextColor(android.graphics.Color.rgb(74, 222, 128))
                             }
                         }
@@ -2066,6 +2544,15 @@ open class NovaMainActivity : Activity() {
                         if (gen == pcTermGen && sess == pcTermSessionId) appendPcTermLines(collected)
                     }
                 }
+                if (st == null && pillOn) {
+                    pillOn = false
+                    runOnUiThread {
+                        if (gen == pcTermGen) {
+                            pcTermPill?.text = "○ NOT CONNECTED"
+                            pcTermPill?.setTextColor(android.graphics.Color.rgb(148, 163, 184))
+                        }
+                    }
+                }
                 try { Thread.sleep(700) } catch (e: InterruptedException) { break }
             }
         }.apply { isDaemon = true }.start()
@@ -2085,10 +2572,16 @@ open class NovaMainActivity : Activity() {
             // closing it brings the full chat interface back.
             val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             root.addView(panel, lp)
+            val wp = buildPcWorkPanel()
+            pcWorkPanel = wp
+            val wpW = minOf((resources.displayMetrics.widthPixels * 0.88).toInt(), NovaUi.dp(this, 380))
+            val wlp = FrameLayout.LayoutParams(wpW, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END)
+            root.addView(wp, wlp)
         }
         if (pcTermOpen) {
             pcTermOpen = false
             pcTermPolling = false
+            if (pcWorkOpen) setPcWorkOpen(false)
             val p = panel
             p.animate().translationY(NovaUi.dp(this, 900).toFloat()).setDuration(220)
                 .withEndAction { p.visibility = View.GONE }
@@ -2102,7 +2595,7 @@ open class NovaMainActivity : Activity() {
                 pcTermStatusShown = true
                 val host = NovaPcTerminal.resolveHost(this)
                 if (host.isEmpty()) {
-                    pcTermPill?.text = "○ UNLINKED"
+                    pcTermPill?.text = "○ NOT CONNECTED"
                     pcTermPill?.setTextColor(android.graphics.Color.rgb(148, 163, 184))
                 }
                 appendPcTerm(if (host.isEmpty())
@@ -9986,10 +10479,25 @@ open class NovaMainActivity : Activity() {
                     iconLp.leftMargin = NovaUi.dp(this, NovaHisRow.CIRCLE_MARGIN_DP)
                     hisRow.addView(hisMessageCircle(hisAcct, att, NovaHisRow.CIRCLE_DP), iconLp)
                     val rowLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    val hisNameTxt = hisAcct.optString("name").trim()
+                    if (hisNameTxt.isNotEmpty()) {
+                        val nameRow = LinearLayout(this)
+                        nameRow.gravity = Gravity.END
+                        val nm = NovaUi.text(this, hisNameTxt, 12f, theme.muted, bold = true)
+                        nm.setPadding(0, 0, NovaUi.dp(this, 4), NovaUi.dp(this, 3))
+                        nameRow.addView(nm)
+                        wrap.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                    }
                     wrap.addView(hisRow, rowLp)
                 } else {
                     val hisLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     hisLp.gravity = Gravity.END
+                    val youRow = LinearLayout(this)
+                    youRow.gravity = Gravity.END
+                    val youNm = NovaUi.text(this, "You", 12f, theme.muted, bold = true)
+                    youNm.setPadding(0, 0, NovaUi.dp(this, 4), NovaUi.dp(this, 3))
+                    youRow.addView(youNm)
+                    wrap.addView(youRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                     wrap.addView(hisBody, hisLp)
                 }
                 addStampRow(wrap, m, endAligned = true)
@@ -10108,6 +10616,15 @@ open class NovaMainActivity : Activity() {
                 // the body forms from displayTextFor's first
                 // element, so unsplit markup never prints.
                 val noteText = NovaChat.displayTextFor(m.optString("text")).first
+                // Owner order 2026-12-13 (build 206): the automatic
+                // "MCP / phone link live again" line no longer posts
+                // under messages — link state reads CONNECTED /
+                // NOT CONNECTED on the terminal pill instead.
+                val autoLiveLine = noteText.lowercase().let {
+                    it.contains("again") && it.contains("live") &&
+                        (it.contains("mcp") || it.contains("phone link"))
+                }
+                if (!autoLiveLine) {
                 // CHAT RENDER (2026-11-22): a note's text goes
                 // through the linkified body path — before
                 // this, a URL in a note (one-off work notes
@@ -10201,6 +10718,7 @@ open class NovaMainActivity : Activity() {
                     val cv = NovaCardRegistry.render(this, noteUni.optString("kind", ""), noteUni.optJSONObject("payload") ?: JSONObject(), m)
                     if (cv != null) wrap.addView(cv)
                 }
+                }
             }
             kind == "sister" -> {
                 // SPEAKER MARK (Level 5 Lane F, owner law
@@ -10219,11 +10737,17 @@ open class NovaMainActivity : Activity() {
                 // render records already in his chats under
                 // their own name; nothing new can arrive
                 // under this kind.
-                val sisTag = NovaUi.text(this, "Sister", 12f, theme.muted, bold = true)
+                val sisTag = NovaUi.text(this, "Sister", 12f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237), bold = true)
                 sisTag.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                 wrap.addView(sisTag)
-                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")).first, 16f, NovaTheme.chatInk(), 1.5f, markedUp = true)
-                sisBody.background = NovaUi.bubbleNova(this)
+                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")).first, 16f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149), 1.5f, markedUp = true)
+                sisBody.setOnLongClickListener {
+                    val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", NovaChat.displayTextFor(m.optString("text")).first))
+                    android.widget.Toast.makeText(this, "Copied her message", android.widget.Toast.LENGTH_SHORT).show()
+                    true
+                }
+                sisBody.background = NovaUi.bubbleNova(this, if (NovaTheme.dark) android.graphics.Color.rgb(46, 32, 84) else android.graphics.Color.rgb(237, 233, 254))
                 sisBody.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
                 val sisLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 sisLp.gravity = Gravity.START
@@ -10304,9 +10828,21 @@ open class NovaMainActivity : Activity() {
                 // resolutions return the shipped values and
                 // her face is byte-identical to before.
                 val herAcct = NovaAccounts.sessionAccount()
-                val herFill = NovaBubbleColourLogic.herFill(herAcct, NovaTheme.herBubble())
-                val herInk = NovaBubbleColourLogic.herInk(herAcct, herFill, NovaTheme.chatInk())
+                // Owner order 2026-12-13 (build 205): HER side wears
+                // purple — her bubble fill + her ink. His side is
+                // untouched (his colour, his words, same as before).
+                val herFill = if (NovaTheme.dark) android.graphics.Color.rgb(46, 32, 84) else android.graphics.Color.rgb(237, 233, 254)
+                val herInk = if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149)
                 val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
+                // Owner order 2026-12-13: long-press her message
+                // copies it whole (gate-cleaned plain text) — the
+                // tap-and-hold way, with a visible "Copied" toast.
+                herBody.setOnLongClickListener {
+                    val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", herFullText))
+                    android.widget.Toast.makeText(this, "Copied her message", android.widget.Toast.LENGTH_SHORT).show()
+                    true
+                }
                 // vc93 A2-3: while this message is the reveal
                 // target, register its body view (with its id and
                 // full text) as the reveal ticker's in-place
@@ -10391,24 +10927,7 @@ open class NovaMainActivity : Activity() {
                 // the end of time: the pace governed the
                 // lines' landing while the job ran, not their
                 // standing as its record.
-                val railEps = m.optJSONArray("episodes") ?: m.optJSONArray("steps")
-                if (railEps != null && railEps.length() > 0 &&
-                    NovaStepsView.railLines(railEps).isNotEmpty()
-                ) {
-                    val railLp = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                    railLp.bottomMargin = NovaUi.dp(this, 6)
-                    wrap.addView(
-                        NovaStepsView.railView(
-                            this, railEps, railExpanded,
-                            { id -> toggleRailLine(id) },
-                            Long.MAX_VALUE
-                        ),
-                        railLp
-                    )
-                }
+                // Owner order 2026-12-13 (build 206): no step lines beside her messages — just her name + her words. (Record stays on the message; rendering removed.)
                 // vc230 §ONE-LINE-SETTLE-CLEAR (owner's settled
                 // words, 2026-12-05 — build 138, device proof
                 // against 137): the vc224 settled form above is
@@ -10439,6 +10958,9 @@ open class NovaMainActivity : Activity() {
                     } else {
                         herBody.setPadding(0, 0, 0, 0)
                     }
+                    val herName = NovaUi.text(this, "Nova", 12f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237), bold = true)
+                    herName.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
+                    wrap.addView(herName)
                     wrap.addView(herBody, herLp)
                 }
                 addStampRow(wrap, m, endAligned = false)

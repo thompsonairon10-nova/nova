@@ -3312,7 +3312,7 @@ object NovaChat {
     fun messageStampText(ts: Long): String {
         if (ts <= 0L) return ""
         return try {
-            java.text.SimpleDateFormat("MMM d · h:mm a", java.util.Locale.US).format(java.util.Date(ts))
+            java.text.SimpleDateFormat("MMM d, yyyy · h:mm a", java.util.Locale.US).format(java.util.Date(ts))
         } catch (e: Exception) {
             ""
         }

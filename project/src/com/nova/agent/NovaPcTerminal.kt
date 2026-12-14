@@ -134,13 +134,17 @@ object NovaPcTerminal {
         } catch (e: Exception) { null }
     }
 
-    /** Create a zsh shell session on the PC; returns its id. */
-    fun termNewSession(ctx: Context, label: String = ""): String? {
+    /** Create a session on the PC; returns its id. kind "shell" =
+     *  a real zsh session (owner order 2026-12-13: type real
+     *  commands in the phone terminal, they run on the PC — like
+     *  the PC terminal); anything else = a Powers CLI tab. */
+    fun termNewSession(ctx: Context, label: String = "", kind: String = ""): String? {
         val host = resolveHost(ctx)
         if (host.isEmpty()) return null
         return try {
-            val (code, text) = callTerm(ctx, host, "POST", "http://$host:17656/term/sessions",
-                JSONObject().put("label", label)) ?: return null
+            val body = JSONObject().put("label", label)
+            if (kind.isNotEmpty()) body.put("kind", kind)
+            val (code, text) = callTerm(ctx, host, "POST", "http://$host:17656/term/sessions", body) ?: return null
             if (code !in 200..299) null else JSONObject(text).optString("id").trim().ifEmpty { null }
         } catch (e: Exception) { null }
     }
