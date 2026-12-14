@@ -1693,12 +1693,19 @@ open class NovaMainActivity : Activity() {
         val termBanner = LinearLayout(this)
         termBanner.orientation = LinearLayout.VERTICAL
         termBanner.gravity = Gravity.CENTER_HORIZONTAL
-        termBanner.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 14), NovaUi.dp(this, 16), NovaUi.dp(this, 6))
+        termBanner.setPadding(0, NovaUi.dp(this, 14), 0, NovaUi.dp(this, 6))
         val bannerImg = android.widget.ImageView(this)
-        bannerImg.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        try { assets.open("nova-banner.jpg").use { bannerImg.setImageBitmap(android.graphics.BitmapFactory.decodeStream(it)) } } catch (e: Exception) { }
+        bannerImg.scaleType = android.widget.ImageView.ScaleType.FIT_XY
+        var bannerBmp: android.graphics.Bitmap? = null
+        try { assets.open("nova-banner.jpg").use { bannerBmp = android.graphics.BitmapFactory.decodeStream(it) } } catch (e: Exception) { }
+        if (bannerBmp != null) bannerImg.setImageBitmap(bannerBmp)
         bannerImg.contentDescription = "Nova banner"
-        termBanner.addView(bannerImg, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 72)))
+        // Owner order 2026-12-13: banner fills the whole top
+        // width, aspect-exact height (no stretch, no crop).
+        val bannerH = bannerBmp?.let { bmp ->
+            (resources.displayMetrics.widthPixels.toFloat() * bmp.height.toFloat() / bmp.width.toFloat()).toInt().coerceAtLeast(1)
+        } ?: NovaUi.dp(this, 72)
+        termBanner.addView(bannerImg, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, bannerH))
         val bannerTitle = NovaUi.text(this, "NOVA POWERS", 15f, android.graphics.Color.WHITE, bold = true)
         bannerTitle.letterSpacing = 0.18f
         bannerTitle.gravity = Gravity.CENTER
