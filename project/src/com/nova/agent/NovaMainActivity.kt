@@ -4525,7 +4525,7 @@ open class NovaMainActivity : Activity() {
             ) {
                 NovaNotify.postCardWaiting(
                     appCtx,
-                    NovaPendingCards.snapshot().firstOrNull()?.label ?: "A card"
+                    NovaPendingCards.snapshot().firstOrNull()?.label ?: "Something for you"
                 )
             }
             runOnUiThread {
@@ -8541,7 +8541,8 @@ open class NovaMainActivity : Activity() {
      * (updateLiveTailInPlace, the diff ticker, the reveal's
      * in-place updater) keeps its targets.
      */
-    private fun styledCard(kind: String, view: View): View = NovaCardMotion.applySkin(this, kind, view)
+    // Owner order 2026-12-13: cards OFF in chat - plain rows now, no skin/surface.
+    private fun styledCard(kind: String, view: View): View = view
 
     private fun buildChatItemView(item: NovaChatListModel.Item): View {
         return when (item.kind) {
@@ -11426,7 +11427,9 @@ open class NovaMainActivity : Activity() {
      *  for that model (NovaBrains.setModelSize) and the
      *  transcript re-renders without the card. */
     private fun buildSizeCard(list: LinearLayout, modelId: String, entry: NovaBrains.ModelEntry) {
-        val card = NovaScreens.v14Card(this, list)
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        list.addView(card)
         card.addView(NovaUi.text(this, "${entry.name} has sizes", 15f, theme.text, bold = true))
         NovaScreens.mutedText(this, card, "Which size should she use for this model? Your pick is remembered for this model.")
         if (!NovaBrains.sizeEffortCarried(entry.provider)) {
