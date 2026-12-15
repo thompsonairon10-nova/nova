@@ -1,5 +1,7 @@
 # Nova Phone
 
+The vc315 source includes the `adaptive-runtime-memory` skill in the skill shelf.
+
 See [adaptive runtime recovery](documents/ADAPTIVE-RUNTIME.md) for the current recovery change and verification limits.
 
 Android app source (`com.nova.agent`) — Nova, the phone-side assistant. It ships with its

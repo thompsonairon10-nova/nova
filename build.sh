@@ -74,6 +74,7 @@ set -eu
 # every shipped build unchanged. No release machinery: the
 # public release is deleted by owner order (2026-11-19).
 TREE=$(cd "$(dirname "$0")" && pwd)
+python3 "$TREE/tests/test_phone_terminal_history_contract.py" || exit 1
 TOOLCHAIN=${NOVA_TOOLCHAIN:-$HOME/workspace/nova-apk/toolchain}
 export JAVA_HOME=$TOOLCHAIN/jdk17
 export PATH=$JAVA_HOME/bin:$PATH

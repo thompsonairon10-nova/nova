@@ -29,3 +29,11 @@ The follow-up fixes shell working-directory path duplication and treats
 a killed shell as a wall without advancing the failure streak. The
 fixture now checks the current round-cap call site. The live device
 and APK remain untested.
+
+## Context compressor and reusable skill
+
+Powers compacts older tool receipts before context fitting while keeping
+recent output and the original conversation intact. The Nova skill
+`adaptive-runtime-memory` and the Powers skill of the same name describe
+relevant memory retrieval, bounded recovery and verified experience records.
+Private memory records and credentials are excluded from the source sync.

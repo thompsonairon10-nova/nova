@@ -1659,6 +1659,50 @@ open class NovaMainActivity : Activity() {
     private val pcTermModel = mutableListOf<Any>()
     private var pcTermGroupSeq = 0
     private var pcTermStatusShown = false
+
+    // Per-tab terminal state (owner 2026-12-15, wipe fix): each
+    // tab's model + poll cursor are stashed when the tab is left
+    // (tab switch or panel close) and restored when it is shown
+    // again — switching away and back no longer wipes the tab.
+    // Stashed models are deep copies (groups copied), so the
+    // inactive tab is never mutated by the active one.
+    private val pcTermStash = mutableMapOf<String, Pair<Int, List<Any>>>()
+
+    private fun pcTermSnapshot(): List<Any> =
+        pcTermModel.map { item ->
+            if (item is PcTermGroup) {
+                val g = PcTermGroup(item.id)
+                g.lines.addAll(item.lines)
+                g.open = item.open
+                g
+            } else item
+        }
+
+    private fun pcTermStashCurrent() {
+        val cur = pcTermSessionId
+        pcTermStash[cur] = Pair(pcTermSince, pcTermSnapshot())
+    }
+
+    private fun pcTermRestore(id: String) {
+        val saved = pcTermStash[id]
+        pcTermSince = saved?.first ?: 0
+        pcTermModel.clear()
+        if (saved != null) {
+            for (item in saved.second) {
+                if (item is PcTermGroup) {
+                    val g = PcTermGroup(item.id)
+                    g.lines.addAll(item.lines)
+                    g.open = item.open
+                    pcTermModel.add(g)
+                } else {
+                    pcTermModel.add(item)
+                }
+            }
+            val maxId = saved.second.filterIsInstance<PcTermGroup>().maxOfOrNull { it.id } ?: 0
+            if (maxId > pcTermGroupSeq) pcTermGroupSeq = maxId
+        }
+        renderPcTerm()
+    }
     private var micIcon: android.widget.ImageView? = null
 
     /** Build the slide-up Powers terminal panel (created once, lazily):
@@ -1964,18 +2008,23 @@ open class NovaMainActivity : Activity() {
 
     private fun switchPcTermSession(id: String) {
         if (id == pcTermSessionId && pcTermOut?.text?.isNotEmpty() == true) return
+        pcTermStashCurrent()
+        pcTermPolling = false
         pcTermGen++
         pcTermSessionId = id
-        pcTermSince = 0
-        pcTermModel.clear()
-        pcTermOut?.text = ""
         pcTermLiveStepText = ""
-        appendPcTerm(when {
-            id == "powers" -> "Powers terminal — live session on this Mac. Type below and Run.\n"
-            id.startsWith("ps-") -> "New Powers session on this Mac. Type below and Run.\n"
-            else -> "Shell session on this Mac (zsh). Type below and Run.\n"
-        })
+        pcTermRestore(id)
+        // Only banner a tab that has no saved history; a restored
+        // tab already shows its lines — no duplicate banner.
+        if (pcTermModel.isEmpty()) {
+            appendPcTerm(when {
+                id == "powers" -> "Powers terminal — live session on this Mac. Type below and Run.\n"
+                id.startsWith("ps-") -> "New Powers session on this Mac. Type below and Run.\n"
+                else -> "Shell session on this Mac (zsh). Type below and Run.\n"
+            })
+        }
         refreshPcTermSessions()
+        if (pcTermOpen) startPcTermPoll()
     }
 
     /** Professional rendering of mirrored lines (owner order
@@ -2471,65 +2520,52 @@ open class NovaMainActivity : Activity() {
         pcTermPolling = true
         pcTermGen++
         val myGen = pcTermGen
+        val sess = pcTermSessionId
         Thread {
-            var pillOn = false
             while (pcTermPolling && myGen == pcTermGen) {
-                val gen = myGen
-                val sess = pcTermSessionId
-                val st = try { NovaPcTerminal.termState(this, pcTermSince, sess) } catch (e: Exception) { null }
-                if (st != null) {
-                    if (!pillOn) {
-                        pillOn = true
-                        runOnUiThread {
-                            if (gen == pcTermGen) {
-                                pcTermPill?.text = "● CONNECTED"
-                                pcTermPill?.setTextColor(android.graphics.Color.rgb(74, 222, 128))
+                val since = pcTermSince
+                val st = try { NovaPcTerminal.termState(this, since, sess) } catch (e: Exception) { null }
+                val total = st?.optInt("total", -1) ?: -1
+                val lines = st?.optJSONArray("lines")
+                val valid = st != null && total >= 0 && lines != null
+                // Apply the response and cursor together on the UI thread.
+                // Wait for that application before issuing the next request.
+                val applied = java.util.concurrent.CountDownLatch(1)
+                runOnUiThread {
+                    try {
+                        if (myGen == pcTermGen && sess == pcTermSessionId && pcTermOpen) {
+                            pcTermPill?.text = if (valid) "● CONNECTED" else "○ NOT CONNECTED"
+                            pcTermPill?.setTextColor(if (valid)
+                                android.graphics.Color.rgb(74, 222, 128)
+                            else android.graphics.Color.rgb(148, 163, 184))
+                            if (valid && lines != null) {
+                                if (total < since) {
+                                    pcTermSince = 0
+                                    pcTermModel.clear()
+                                    pcTermLiveStepText = ""
+                                    renderPcTerm()
+                                } else {
+                                    val collected = mutableListOf<String>()
+                                    val first = if (since == 0) maxOf(0, lines.length() - 80) else 0
+                                    for (i in first until lines.length()) {
+                                        val line = lines.optString(i)
+                                        if (!line.startsWith("? ")) collected.add(line)
+                                    }
+                                    if (collected.isNotEmpty()) appendPcTermLines(collected)
+                                    pcTermSince = total
+                                }
                             }
                         }
-                    }
-                    val totalNow = st.optInt("total", pcTermSince)
-                    if (totalNow < pcTermSince) {
-                        // Server cleared/truncated (owner Clear door):
-                        // drop the local model and resync from zero.
-                        if (gen == pcTermGen) pcTermSince = 0
-                        runOnUiThread {
-                            if (gen == pcTermGen && sess == pcTermSessionId) {
-                                pcTermModel.clear()
-                                pcTermOut?.text = ""
-                            }
-                        }
-                        try { Thread.sleep(700) } catch (e: InterruptedException) { break }
-                        continue
-                    }
-                    val lines = st.optJSONArray("lines")
-                    val collected = mutableListOf<String>()
-                    if (lines != null) {
-                        // Seed cap: a fresh session shows only the
-                        // tail, never the whole mirror backlog.
-                        val fromIdx = if (pcTermSince == 0) maxOf(0, lines.length() - 80) else 0
-                        for (i in fromIdx until lines.length()) {
-                            val l = lines.optString(i)
-                            if (l.startsWith("? ")) continue
-                            collected.add(l)
-                        }
-                    }
-                    // Cursor + append only land if this poll still
-                    // belongs to the visible tab (no carryover).
-                    if (gen == pcTermGen) pcTermSince = st.optInt("total", pcTermSince)
-                    if (collected.isNotEmpty()) runOnUiThread {
-                        if (gen == pcTermGen && sess == pcTermSessionId) appendPcTermLines(collected)
+                    } finally {
+                        applied.countDown()
                     }
                 }
-                if (st == null && pillOn) {
-                    pillOn = false
-                    runOnUiThread {
-                        if (gen == pcTermGen) {
-                            pcTermPill?.text = "○ NOT CONNECTED"
-                            pcTermPill?.setTextColor(android.graphics.Color.rgb(148, 163, 184))
-                        }
+                try {
+                    while (!applied.await(700, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                        if (!pcTermPolling || myGen != pcTermGen) return@Thread
                     }
-                }
-                try { Thread.sleep(700) } catch (e: InterruptedException) { break }
+                    Thread.sleep(700)
+                } catch (e: InterruptedException) { break }
             }
         }.apply { isDaemon = true }.start()
     }
@@ -2553,11 +2589,14 @@ open class NovaMainActivity : Activity() {
             pcTermOpen = false
             pcTermPolling = false
             pcTermGen++
+            pcTermStashCurrent()
             val p = panel
+            p.animate().cancel()
             p.animate().translationY(NovaUi.dp(this, 900).toFloat()).setDuration(220)
-                .withEndAction { p.visibility = View.GONE }
+                .withEndAction { if (!pcTermOpen) p.visibility = View.GONE }
         } else {
             pcTermOpen = true
+            panel.animate().cancel()
             panel.visibility = View.VISIBLE
             panel.translationY = NovaUi.dp(this, 900).toFloat()
             panel.animate().translationY(0f).setDuration(260)
