@@ -1651,7 +1651,7 @@ open class NovaMainActivity : Activity() {
     @Volatile private var pcTermPolling = false
     @Volatile private var pcTermSince = 0
     // Terminal message model (owner 2026-12-14): her lines render
-    // plain; tool/command bursts collapse into tap-to-expand groups.
+    // plain; tool/command lines stand flat (owner 2026-12-15: no tap-to-show).
     private class PcTermGroup(val id: Int) {
         val lines = mutableListOf<String>()
         var open = false
@@ -1779,10 +1779,8 @@ open class NovaMainActivity : Activity() {
         stepBubbleLp.topMargin = NovaUi.dp(this, NovaUnderLogo.ZONE_WORD_GAP_DP)
         termBanner.addView(stepBubble, stepBubbleLp)
         pcTermStepBubble = stepBubble
-        stepBubble.setOnClickListener {
-            val g = pcTermModel.filterIsInstance<PcTermGroup>().lastOrNull()
-            if (g != null) { g.open = !g.open; renderPcTerm() }
-        }
+        // No bubble tap (owner 2026-12-15): tools stand flat
+        // below, nothing to expand.
         panel.addView(termBanner)
         // Session tabs (owner order 2026-12-13): Powers (the Mac
         // mirror) + zsh shell sessions created on the Mac.
@@ -2241,7 +2239,7 @@ open class NovaMainActivity : Activity() {
                 val out = pcTermOut ?: return
                 out.text = pcTermModel.joinToString("\n") { item ->
                     when (item) {
-                        is PcTermGroup -> (if (item.open) "▾" else "▸") + " 💻 Tools & commands (${item.lines.size})"
+                        is PcTermGroup -> item.lines.joinToString("\n")
                         is Pair<*, *> -> (item as? Pair<Int, String>)?.second ?: ""
                         else -> ""
                     }
@@ -2263,20 +2261,11 @@ open class NovaMainActivity : Activity() {
                 is PcTermGroup -> {
                     inNovaBubble = false
                     bubbleKind = 0
-                    val header = (if (item.open) "▾" else "▸") + " 💻 Tools & commands (${item.lines.size}) — tap to " + (if (item.open) "hide" else "show")
-                    val hs = sb.length
-                    sb.append(header).append('\n')
-                    sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(148, 163, 184)), hs, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), hs, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    sb.setSpan(object : android.text.style.ClickableSpan() {
-                        override fun onClick(w: android.view.View) {
-                            item.open = !item.open
-                            renderPcTerm()
-                        }
-                    }, hs, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    if (item.open) {
-                        val bs = sb.length
-                        for (gl in item.lines) sb.append(gl).append('\n')
+                    // Tools flat (owner 2026-12-15): NO tap-to-show
+                    // header — every tool line stands in place.
+                    val bs = sb.length
+                    for (gl in item.lines) sb.append(gl).append('\n')
+                    if (sb.length > bs) {
                         sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(100, 116, 139)), bs, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                 }
