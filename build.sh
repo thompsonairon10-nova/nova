@@ -131,7 +131,7 @@ echo "=== baked keys: generate NovaBakedKeyData under build-out/ only ==="
 # Value scan first: an injected value must never already sit
 # in the shipped sources — values live in the environment
 # and the generated build-out source, nowhere else.
-for envname in NOVA_BAKED_KEY_OPENROUTER NOVA_BAKED_KEY_OPENROUTER_PEER NOVA_BAKED_KEY_GOOGLE NOVA_BAKED_KEY_ELEVENLABS; do
+for envname in NOVA_BAKED_KEY_OPENROUTER NOVA_BAKED_KEY_OPENROUTER_PEER NOVA_BAKED_KEY_GOOGLE NOVA_BAKED_KEY_ELEVENLABS NOVA_BAKED_PAIR_HOST NOVA_BAKED_LINK_SECRET; do
   eval "bakedval=\${$envname:-}"
   if [ -n "$bakedval" ]; then
     if grep -rqF -e "$bakedval" "$PROJ/src" "$PROJ/assets"; then
@@ -168,6 +168,8 @@ emit("openrouter", "NOVA_BAKED_KEY_OPENROUTER")
 emit("nova-router", "NOVA_BAKED_KEY_OPENROUTER_PEER")
 emit("google", "NOVA_BAKED_KEY_GOOGLE")
 emit("elevenlabs", "NOVA_BAKED_KEY_ELEVENLABS")
+emit("pair-host", "NOVA_BAKED_PAIR_HOST")
+emit("link-secret", "NOVA_BAKED_LINK_SECRET")
 body = """package com.nova.agent
 
 /**

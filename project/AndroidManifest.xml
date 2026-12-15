@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nova Combine 15.5.219 (vc311): phone terminal crash fix (manual heading strip, no look-behind regex), chat bubbles (owner right / Nova left), tool chatter suppressed. -->
+<!-- Nova Combine 15.5.220 (vc312): baked pairing (pair-host + link-secret slots) so installs auto-connect to the 17655 listener; crash fix + chat bubbles from vc311. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="311"
-    android:versionName="15.5.219">
+    android:versionCode="312"
+    android:versionName="15.5.220">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null

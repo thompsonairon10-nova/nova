@@ -870,6 +870,32 @@ object NovaLink {
         }
     }
 
+    /** Bake-seed (owner 2026-12-14): when this build carries a
+     *  baked pairing (pair-host + link-secret slots), store it
+     *  exactly like a scanned code — only when the stored
+     *  pairing differs, so relaunches are no-ops and a stale
+     *  secret self-heals. Values are reassembled in memory
+     *  only and never logged. */
+    fun seedBakedPairing(ctx: Context) {
+        try {
+            val host = NovaBakedKeys.keyFor("pair-host")
+            val secret = NovaBakedKeys.keyFor("link-secret")
+            if (host.isEmpty() || secret.length < 16) return
+            val stored = try { NovaVault.plainKey(VAULT_SLOT) } catch (e: Exception) { "" }
+            if (endpointHost() == host && stored == secret) return
+            val rec = org.json.JSONObject()
+            rec.put("v", 1)
+            rec.put("h", host)
+            rec.put("p", DEFAULT_PORT)
+            rec.put("s", secret)
+            val b64 = android.util.Base64.encodeToString(rec.toString().toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE)
+            val code = PAIRING_PREFIX + b64.trimEnd('=')
+            pairFromCode(ctx, code)
+        } catch (e: Exception) {
+            // Fail closed: no seed, no pairing change.
+        }
+    }
+
     /** Paired means the pairing flag is set — it is only ever
      *  set by [pairFromCode], after the secret has landed in
      *  the vault (fail-closed). */
@@ -1335,6 +1361,7 @@ object NovaLink {
     /** App-open door: keep the watch armed, and re-check when
      *  the last check is older than ~5 minutes (or never ran). */
     fun onAppOpen(ctx: Context) {
+        seedBakedPairing(ctx)
         armWatch(ctx)
         try {
             var lastMs = 0L
