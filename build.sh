@@ -323,10 +323,10 @@ echo "hollow-jar guard: every dexed plain jar contributes >= 1 class"
 
 echo "=== aapt2 compile + link ==="
 aapt2 compile --dir "$PROJ/res" -o "$OUT/res-compiled/res.zip"
-VC=$(grep -o 'android:versionCode="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
-VN=$(grep -o 'android:versionName="[^"]*"' "$PROJ/AndroidManifest.xml" | sed 's/.*="//; s/"$//')
-MINSDK=$(grep -o 'android:minSdkVersion="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
-TGSDK=$(grep -o 'android:targetSdkVersion="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
+VC=$(grep -m1 -o 'android:versionCode="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
+VN=$(grep -m1 -o 'android:versionName="[^"]*"' "$PROJ/AndroidManifest.xml" | sed 's/.*="//; s/"$//')
+MINSDK=$(grep -m1 -o 'android:minSdkVersion="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
+TGSDK=$(grep -m1 -o 'android:targetSdkVersion="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
 [ -n "$VC" ] && [ -n "$VN" ] && [ -n "$MINSDK" ] && [ -n "$TGSDK" ] || { echo "FATAL: could not read version/SDK from AndroidManifest.xml"; exit 1; }
 echo "building versionCode=$VC versionName=$VN minSdk=$MINSDK targetSdk=$TGSDK"
 if find "$PROJ/assets" \( -name '*.pyc' -o -name '__pycache__' \) | grep -q .; then
@@ -499,7 +499,6 @@ internal object NovaKbPin {
 }
 EOF
 echo "kb pin stamped: sha256 $KB_SHA (versionCode $VC)"
-aapt2 link -o "$OUT/unsigned.apk" -I "$ANDROID_JAR" --manifest "$PROJ/AndroidManifest.xml" -A "$PROJ/assets" "$OUT/res-compiled/res.zip" --min-sdk-version "$MINSDK" --target-sdk-version "$TGSDK" --version-code "$VC" --version-name "$VN"
 aapt2 link -o "$OUT/unsigned.apk" -I "$ANDROID_JAR" --manifest "$PROJ/AndroidManifest.xml" -A "$PROJ/assets" "$OUT/res-compiled/res.zip" --min-sdk-version "$MINSDK" --target-sdk-version "$TGSDK" --version-code "$VC" --version-name "$VN"
 ls -lh "$OUT/unsigned.apk"
 
@@ -690,13 +689,19 @@ KS_PASS=${NOVA_KS_PASS:-android}
 KEY_PASS=${NOVA_KEY_PASS:-android}
 KEY_ALIAS=${NOVA_KEY_ALIAS:-androiddebugkey}
 if [ ! -f "$KEYSTORE" ]; then
-  keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+  if [ -z "${NOVA_ALLOW_NEW_KEYSTORE:-}" ]; then
+    echo "FATAL: signing keystore not found at $KEYSTORE — refusing to silently generate a new signer (an install over any existing build would fail). Set NOVA_ALLOW_NEW_KEYSTORE=1 only for a fresh debug-signed install." >&2
+    exit 1
+  fi
+  keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || { echo "FATAL: could not generate the explicitly-allowed new keystore." >&2; exit 1; }
 fi
+keytool -list -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "FATAL: keystore preflight failed (password/alias mismatch for $KEYSTORE) — fix the signing env before building." >&2; exit 1; }
+rm -f "$FINAL"
 "$AS35" sign --alignment-preserved true --ks "$KEYSTORE" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" --ks-key-alias "$KEY_ALIAS" --out "$FINAL" "$OUT/aligned.apk"
 ls -lh "$FINAL"
 
 echo "=== verify + post-build gates ==="
-"$BT/apksigner" verify --verbose --print-certs "$FINAL"
+"$AS35" verify --verbose --print-certs "$FINAL"
 "$ZA" -c -P 16 -v 4 "$FINAL" > /dev/null || { echo "FATAL: signed APK fails zipalign -c -P 16"; exit 1; }
 if zipinfo -1 "$FINAL" | grep -q '^nova-native/'; then echo "FATAL: nova-native/** entries in signed APK"; exit 1; fi
 BADGE=$("$BT/aapt2" dump badging "$FINAL")

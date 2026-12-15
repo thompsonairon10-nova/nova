@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nova Combine 15.5.164 (vc257) build note 130: NovaPhone everything, side panel looks like Nova, settings tap-and-use, terminal added, all fake out. -->
+<!-- Nova Combine 15.5.219 (vc311): phone terminal crash fix (manual heading strip, no look-behind regex), chat bubbles (owner right / Nova left), tool chatter suppressed. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="300"
-    android:versionName="15.5.207">
+    android:versionCode="311"
+    android:versionName="15.5.219">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
@@ -541,7 +541,8 @@
 
         <service
             android:name=".NovaRecognitionService"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.BIND_SPEECH_SERVICE">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
             </intent-filter>
