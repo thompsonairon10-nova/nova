@@ -989,6 +989,35 @@ object NovaOpenCodeLink {
         }
     }
 
+    /** Bake-seed (owner 2026-12-14): a build carrying baked
+     *  OpenCode slots (origin + session token, minted fresh
+     *  at build time — pairing codes burn in five minutes
+     *  and cannot be baked) stores them exactly like a
+     *  redeemed pairing, only when the standing pairing
+     *  differs. The token is reassembled in memory only
+     *  and never logged. Seat/steering switches are the
+     *  owner's own and stay untouched. */
+    fun seedBakedOpenCode(ctx: Context) {
+        try {
+            val origin = NovaBakedKeys.keyFor("opencode-origin")
+            val token = NovaBakedKeys.keyFor("opencode-token")
+            if (origin.isEmpty() || token.isEmpty()) return
+            try {
+                if (!NovaStore.isLoaded()) NovaStore.init(ctx)
+            } catch (e: Exception) {
+                // Fail closed below on the store doors.
+            }
+            val root = ocRoot()
+            val stored = try { VaultTokenVault.read() } catch (e: Exception) { "" }
+            if (isPaired(root) && originOf(root) == origin && stored == token) return
+            if (!VaultTokenVault.store(token)) return
+            recordPairing(root, PairingParse(true, origin, "", roadOf(origin), ""))
+            saveOc()
+        } catch (e: Exception) {
+            // Fail closed: no seed, no pairing change.
+        }
+    }
+
     fun paired(): Boolean = try {
         NovaStore.isLoaded() && isPaired(ocRoot())
     } catch (e: Exception) {

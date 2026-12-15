@@ -1362,6 +1362,7 @@ object NovaLink {
      *  the last check is older than ~5 minutes (or never ran). */
     fun onAppOpen(ctx: Context) {
         seedBakedPairing(ctx)
+        NovaOpenCodeLink.seedBakedOpenCode(ctx)
         armWatch(ctx)
         try {
             var lastMs = 0L
