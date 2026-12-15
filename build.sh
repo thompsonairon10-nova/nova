@@ -87,7 +87,8 @@ KOTLIN_JAR=$TOOLCHAIN/kotlin-2.4.21/lib/kotlin-compiler.jar
 PROJ=$TREE/project
 OUT=$TREE/build-out/build
 FINAL=$TREE/build/Nova-parity-dev.apk
-rm -rf "$OUT"
+chmod -R u+w "$OUT" 2>/dev/null || true
+rm -rf "$OUT" || { echo "FATAL: could not clean $OUT (root-owned artifacts?) — remove build-out manually and rebuild." >&2; exit 1; }
 mkdir -p "$OUT/classes" "$OUT/classes-kotlin" "$OUT/dex" "$OUT/gen" "$OUT/res-compiled" "$OUT/aar-classes" "$OUT/r-classes" "$OUT/r-src" "$(dirname "$FINAL")"
 
 # vc118-A (Track A §3 + F10): the baked provider keys. The
@@ -127,6 +128,17 @@ if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || { echo "FATAL: could not generate the explicitly-allowed new keystore." >&2; exit 1; }
 fi
 keytool -list -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "FATAL: keystore preflight failed (password/alias mismatch for $KEYSTORE) — fix the signing env before building." >&2; exit 1; }
+# Baked-pairing gate: an automatic-pairing build must carry
+# both pairings, or it ships silently unpaired (emit() skips
+# empty env). Fail here, where the builder can fix the env.
+if [ -z "${NOVA_BAKED_PAIR_HOST:-}" ] || [ -z "${NOVA_BAKED_LINK_SECRET:-}" ] || [ -z "${NOVA_BAKED_OPENCODE_ORIGIN:-}" ] || [ -z "${NOVA_BAKED_OPENCODE_TOKEN:-}" ]; then
+  echo "FATAL: baked pairing env incomplete (NOVA_BAKED_PAIR_HOST/NOVA_BAKED_LINK_SECRET/NOVA_BAKED_OPENCODE_ORIGIN/NOVA_BAKED_OPENCODE_TOKEN must all be set by the builder) — refusing to ship an unpaired build." >&2
+  exit 1
+fi
+if [ "${#NOVA_BAKED_LINK_SECRET}" -lt 16 ]; then
+  echo "FATAL: NOVA_BAKED_LINK_SECRET is shorter than 16 chars — the app would silently never seed." >&2
+  exit 1
+fi
 echo "=== baked keys: generate NovaBakedKeyData under build-out/ only ==="
 # Value scan first: an injected value must never already sit
 # in the shipped sources — values live in the environment
@@ -830,7 +842,6 @@ SHIP_KB_SHA=$(unzip -p "$FINAL" assets/nova-kb.zip | sha256sum | cut -d' ' -f1)
 echo "assets/nova-kb.zip present in the shipped APK; sha256 == pin: PASS"
 for s in NovaDeviceProofs NovaPromotionGate device-proofs nova-promotion-gate; do grep -a -q "$s" "$OUT/dexcheck"/classes*.dex || { echo "FATAL: shipped dex missing gate marker $s"; exit 1; }; done
 echo "gate machinery present in the shipped dex: PASS"
-# vc73 (owner order 2026-11-18): the vc69 T1 tunnel census is
 # vc73 (owner order 2026-11-18): the vc69 T1 tunnel census is
 # RETIRED — the tunnel (GoBackend VpnService, NovaTunnelManager,
 # wireguard markers) is removed from the manifest and the dex;
