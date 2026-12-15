@@ -2201,7 +2201,10 @@ open class NovaMainActivity : Activity() {
                 val isBullet = trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")
                 val isNarration = !isBullet && !clean.startsWith(" ") && !clean.startsWith("\t")
                 if (isNarration) {
-                    pcTermModel.add(Pair(4, raw.trimEnd('\r')))
+                    // Owner 2026-12-15: just the word out — a
+                    // leading "Thought:" label never stands.
+                    val shown = trimmed.removePrefix("Thought:").trim()
+                    pcTermModel.add(Pair(4, if (shown.isNotEmpty()) shown else raw.trimEnd('\r')))
                     var thoughts = pcTermModel.count { (it as? Pair<*, *>)?.first == 4 }
                     while (thoughts > 2) {
                         val idx = pcTermModel.indexOfFirst { (it as? Pair<*, *>)?.first == 4 }
