@@ -28,3 +28,9 @@ source/com/nova/agent/NovaToolDropbox.kt	Assigned secret (password)	=args.optStr
 # token is the android.jar path inside the shipped compile-check
 # script's own text, not a credential.
 source/com/nova/agent/NovaSourceWork.kt	High-entropy token	APK_TOOLS_HOME/platforms	the matched token is a path inside the shipped compile-check script's own text, not a credential
+# Adjudicated at vc313 bake, 2026-12-14: one hit on the bake-seed
+# source (NovaLink.kt seedBakedPairing) — the already-adjudicated
+# function-call shape (the NovaLink.kt:150 precedent): the assigned
+# value is exactly a function-call expression reading the baked
+# link-secret slot (never a literal); a different value still fails.
+source/com/nova/agent/NovaLink.kt	Assigned secret (secret)	=NovaBakedKeys.keyFor	the assigned value is exactly a function-call expression reading the baked link-secret slot, not a literal credential
