@@ -17,3 +17,15 @@ connection changes were made for this work.
 
 To roll back, preserve local edits and revert the specific recovery
 commit. Re-run the focused fixture and compile the source.
+
+## Follow-up verification
+
+The production Kotlin sources compiled with the current toolchain.
+The refreshed host recovery fixture passed all 58 checks against the
+freshly compiled classes. The previous test setup had stale compiled
+classes and a source assertion referring to a retired symbol.
+
+The follow-up fixes shell working-directory path duplication and treats
+a killed shell as a wall without advancing the failure streak. The
+fixture now checks the current round-cap call site. The live device
+and APK remain untested.

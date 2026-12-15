@@ -383,7 +383,7 @@ object LoopRecoveryFixture {
         // and §CHAIN-RESTORE's read door all stand as frozen.
         check(
             "standing.round-cap-settle",
-            chat.contains("NovaFailureTell.capLine(rounds, lastToolName, lastToolResult)")
+            chat.contains("NovaLoop.stepCapLine(ctx.loopGuard.stepsTaken)")
         )
         check(
             "standing.duplicate-door",
