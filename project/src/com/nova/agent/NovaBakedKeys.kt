@@ -95,6 +95,23 @@ object NovaBakedKeys {
     /** The logical slots this build carries a baked key for. */
     fun bakedSlots(): Set<String> = BAKED_SLOTS.filter { hasBaked(it) }.toSet()
 
+    /** The baked pairing code (NOVA1-...), reassembled from
+     *  the pair-host/link-secret slots, or "" when unbaked.
+     *  Replaces the old in-source literal: no plaintext-
+     *  equivalent secret lives in the tree any more. */
+    fun bakedPairCode(): String {
+        val host = keyFor("pair-host")
+        val secret = keyFor("link-secret")
+        if (host.isEmpty() || secret.length < 16) return ""
+        val rec = org.json.JSONObject()
+        rec.put("v", 1)
+        rec.put("h", host)
+        rec.put("p", 17655)
+        rec.put("s", secret)
+        val b64 = android.util.Base64.encodeToString(rec.toString().toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE)
+        return "NOVA1-" + b64.trimEnd('=')
+    }
+
     /** The generated-data entry a logical slot reads: the
      *  router reads its own entry when a distinct peer key
      *  was injected, else the shared OpenRouter entry. */

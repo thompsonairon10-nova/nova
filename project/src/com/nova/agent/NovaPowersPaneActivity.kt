@@ -65,19 +65,11 @@ class NovaPowersPaneActivity : Activity() {
         // shell then loads the bundled exact layout and a
         // saved LAN host takes over once paired/changed.
         const val PUBLIC_FUNNEL_URL = ""
-        // 167 (owner): pair code baked in source so she links
-        // up automatically on launch; auto-link toggle in the
-        // Pair card turns it off (manual Connect only). The PC
-        // server accepts this same baked code on LAN only.
-        const val BAKED_PAIR_CODE =
-            "NOVA1-eyJ2IjoxLCJoIj" +
-            "oiYWlyb25zLW1hY2Jvb2" +
-            "stcHJvLnRhaWw5MGE5MT" +
-            "YudHMubmV0IiwicCI6MT" +
-            "c2NTUsInMiOiJkNnVMUm" +
-            "NOSkZFVjd1RkQ2YTlsM2" +
-            "ozYlM3eXV6bDBLTVQ4QW" +
-            "tyekYzQnFvIn0"
+        // Baked pair code assembled from the build-time
+        // pair-host/link-secret slots — no literal secret
+        // lives in source any more (vc313 audit P0-3).
+        val BAKED_PAIR_CODE: String
+            get() = NovaBakedKeys.bakedPairCode()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -180,12 +172,7 @@ class NovaPowersPaneActivity : Activity() {
         // Baked pair code carries the PC host: stays paired
         // with no manual host entry while Droid paired is on.
         if (pcHost.isEmpty() && autoLink) {
-            try {
-                val payload = BAKED_PAIR_CODE.removePrefix("NOVA1-")
-                val json = String(android.util.Base64.decode(payload,
-                    android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP))
-                pcHost = JSONObject(json).optString("h").trim()
-            } catch (e: Exception) { }
+            pcHost = NovaBakedKeys.keyFor("pair-host")
         }
         if (pcHost.isNotEmpty()) prefs.edit().putString("pc_host", pcHost).apply()
         val view = WebView(this)

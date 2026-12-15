@@ -1643,7 +1643,7 @@ open class NovaMainActivity : Activity() {
     private var leftPanelIcon: android.widget.TextView? = null
     private var pcTermOpen = false
     @Volatile private var pcTermPolling = false
-    private var pcTermSince = 0
+    @Volatile private var pcTermSince = 0
     // Terminal message model (owner 2026-12-14): her lines render
     // plain; tool/command bursts collapse into tap-to-expand groups.
     private class PcTermGroup(val id: Int) {
@@ -2208,6 +2208,7 @@ open class NovaMainActivity : Activity() {
                         }
                         else -> {
                             if (kind == 3) { inNovaBubble = false; bubbleKind = 0 }
+                            if (kind == 0 && text.isBlank()) { inNovaBubble = false; bubbleKind = 0 }
                             val m = bulletRe.find(text.replace(Regex("\u001B\\[[0-9;]*m"), ""))
                             val s0 = sb.length
                             if (m != null) {
@@ -2244,7 +2245,10 @@ open class NovaMainActivity : Activity() {
         }
         out.text = rendered
         out.movementMethod = android.text.method.LinkMovementMethod.getInstance()
-        pcTermScroll?.post { pcTermScroll?.fullScroll(android.widget.ScrollView.FOCUS_DOWN) }
+        val sc = pcTermScroll
+        if (sc != null && !sc.canScrollVertically(1)) {
+            sc.post { sc.fullScroll(android.widget.ScrollView.FOCUS_DOWN) }
+        }
     }
 
     private fun showPcTermModels() {
@@ -2369,10 +2373,12 @@ open class NovaMainActivity : Activity() {
     private fun startPcTermPoll() {
         if (pcTermPolling) return
         pcTermPolling = true
+        pcTermGen++
+        val myGen = pcTermGen
         Thread {
             var pillOn = false
-            while (pcTermPolling) {
-                val gen = pcTermGen
+            while (pcTermPolling && myGen == pcTermGen) {
+                val gen = myGen
                 val sess = pcTermSessionId
                 val st = try { NovaPcTerminal.termState(this, pcTermSince, sess) } catch (e: Exception) { null }
                 if (st != null) {
@@ -2450,6 +2456,7 @@ open class NovaMainActivity : Activity() {
         if (pcTermOpen) {
             pcTermOpen = false
             pcTermPolling = false
+            pcTermGen++
             val p = panel
             p.animate().translationY(NovaUi.dp(this, 900).toFloat()).setDuration(220)
                 .withEndAction { p.visibility = View.GONE }

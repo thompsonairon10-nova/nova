@@ -80,12 +80,7 @@ object NovaPcTerminal {
         // pc_host writes, so a future baked code takes effect.
         if (saved.isNotEmpty() && saved != LEGACY_BAKED_HOST) return saved
         if (!prefs.getBoolean("auto_link", true)) return ""
-        return try {
-            val payload = NovaPowersPaneActivity.BAKED_PAIR_CODE.removePrefix("NOVA1-")
-            val json = String(android.util.Base64.decode(payload,
-                android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP))
-            JSONObject(json).optString("h").trim()
-        } catch (e: Exception) { "" }
+        return NovaBakedKeys.keyFor("pair-host")
     }
 
     /** Authed term-sync call with one token refresh on 403 (a

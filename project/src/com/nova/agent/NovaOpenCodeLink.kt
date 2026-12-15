@@ -268,6 +268,7 @@ object NovaOpenCodeLink {
      *  NOT recorded here — it lives in the vault only. */
     fun recordPairing(root: JSONObject, parsed: PairingParse) {
         root.put("paired", true)
+        root.put("bakeSeeded", true)
         root.put("origin", parsed.origin)
         root.put("road", parsed.road?.label ?: "")
         root.put("verified", false)
@@ -999,15 +1000,17 @@ object NovaOpenCodeLink {
      *  owner's own and stay untouched. */
     fun seedBakedOpenCode(ctx: Context) {
         try {
-            val origin = NovaBakedKeys.keyFor("opencode-origin")
-            val token = NovaBakedKeys.keyFor("opencode-token")
-            if (origin.isEmpty() || token.isEmpty()) return
+            val origin = NovaBakedKeys.keyFor("opencode-origin").trim()
+            val token = NovaBakedKeys.keyFor("opencode-token").trim()
+            if (origin.isEmpty() || token.length < 8 || token.any { it.isWhitespace() }) return
+            if (originOk(origin) != null) return
             try {
                 if (!NovaStore.isLoaded()) NovaStore.init(ctx)
             } catch (e: Exception) {
                 // Fail closed below on the store doors.
             }
             val root = ocRoot()
+            if (root.optBoolean("bakeSeeded", false)) return
             val stored = try { VaultTokenVault.read() } catch (e: Exception) { "" }
             if (isPaired(root) && originOf(root) == origin && stored == token) return
             if (!VaultTokenVault.store(token)) return

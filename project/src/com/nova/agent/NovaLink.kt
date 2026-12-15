@@ -881,16 +881,12 @@ object NovaLink {
             val host = NovaBakedKeys.keyFor("pair-host")
             val secret = NovaBakedKeys.keyFor("link-secret")
             if (host.isEmpty() || secret.length < 16) return
+            val seeded = try { NovaStore.isLoaded() && NovaStore.settings().optBoolean("linkBakeSeeded", false) } catch (e: Exception) { false }
+            if (seeded) return
             val stored = try { NovaVault.plainKey(VAULT_SLOT) } catch (e: Exception) { "" }
             if (endpointHost() == host && stored == secret) return
-            val rec = org.json.JSONObject()
-            rec.put("v", 1)
-            rec.put("h", host)
-            rec.put("p", DEFAULT_PORT)
-            rec.put("s", secret)
-            val b64 = android.util.Base64.encodeToString(rec.toString().toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE)
-            val code = PAIRING_PREFIX + b64.trimEnd('=')
-            pairFromCode(ctx, code)
+            val code = NovaBakedKeys.bakedPairCode()
+            if (code.isNotEmpty()) pairFromCode(ctx, code)
         } catch (e: Exception) {
             // Fail closed: no seed, no pairing change.
         }
@@ -971,6 +967,7 @@ object NovaLink {
             s.put("linkHost", parsed.host)
             s.put("linkPort", parsed.port)
             s.put("linkVerified", false)
+            s.put("linkBakeSeeded", true)
             NovaStore.saveNow()
         } catch (e: Exception) {
             return ParseResult(
