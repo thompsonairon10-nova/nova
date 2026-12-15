@@ -111,6 +111,22 @@ if [ -z "${NOVA_BAKED_KEY_OPENROUTER:-}" ]; then
   echo "FATAL: NOVA_BAKED_KEY_OPENROUTER is not set in the build environment — vc118-A bakes the provider keys in at build time, and a build with no router key injected must fail here rather than ship a keyless 'baked' build (Track A F10). Inject the key through the build environment (never the tree) and rebuild."
   exit 1
 fi
+# Signing preflight (fix-all): fail in seconds on a bad/missing
+# keystore instead of after a full compile. Vars defined here
+# once and reused at the sign step.
+KEYSTORE=${NOVA_KEYSTORE:-$HOME/workspace/nova-apk/debug.keystore}
+KS_PASS=${NOVA_KS_PASS:-android}
+KEY_PASS=${NOVA_KEY_PASS:-android}
+KEY_ALIAS=${NOVA_KEY_ALIAS:-androiddebugkey}
+if [ ! -f "$KEYSTORE" ]; then
+  if [ -z "${NOVA_ALLOW_NEW_KEYSTORE:-}" ]; then
+    echo "FATAL: signing keystore not found at $KEYSTORE — refusing to silently generate a new signer (an install over any existing build would fail). Set NOVA_ALLOW_NEW_KEYSTORE=1 only for a fresh debug-signed install." >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$KEYSTORE")"
+  keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || { echo "FATAL: could not generate the explicitly-allowed new keystore." >&2; exit 1; }
+fi
+keytool -list -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "FATAL: keystore preflight failed (password/alias mismatch for $KEYSTORE) — fix the signing env before building." >&2; exit 1; }
 echo "=== baked keys: generate NovaBakedKeyData under build-out/ only ==="
 # Value scan first: an injected value must never already sit
 # in the shipped sources — values live in the environment
@@ -684,18 +700,7 @@ if unzip -l "$OUT/with-dex.apk" | grep -q "lib/arm64-v8a/liblandlock-apply.so"; 
 
 echo "=== zipalign + sign (AS35 only) ==="
 "$ZA" -f -P 16 4 "$OUT/with-dex.apk" "$OUT/aligned.apk"
-KEYSTORE=${NOVA_KEYSTORE:-$HOME/workspace/nova-apk/debug.keystore}
-KS_PASS=${NOVA_KS_PASS:-android}
-KEY_PASS=${NOVA_KEY_PASS:-android}
-KEY_ALIAS=${NOVA_KEY_ALIAS:-androiddebugkey}
-if [ ! -f "$KEYSTORE" ]; then
-  if [ -z "${NOVA_ALLOW_NEW_KEYSTORE:-}" ]; then
-    echo "FATAL: signing keystore not found at $KEYSTORE — refusing to silently generate a new signer (an install over any existing build would fail). Set NOVA_ALLOW_NEW_KEYSTORE=1 only for a fresh debug-signed install." >&2
-    exit 1
-  fi
-  keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || { echo "FATAL: could not generate the explicitly-allowed new keystore." >&2; exit 1; }
-fi
-keytool -list -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "FATAL: keystore preflight failed (password/alias mismatch for $KEYSTORE) — fix the signing env before building." >&2; exit 1; }
+# Keystore vars + preflight run up front (see baked-key gate).
 rm -f "$FINAL"
 "$AS35" sign --alignment-preserved true --ks "$KEYSTORE" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" --ks-key-alias "$KEY_ALIAS" --out "$FINAL" "$OUT/aligned.apk"
 ls -lh "$FINAL"
