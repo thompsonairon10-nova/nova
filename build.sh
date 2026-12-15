@@ -74,6 +74,15 @@ set -eu
 # every shipped build unchanged. No release machinery: the
 # public release is deleted by owner order (2026-11-19).
 TREE=$(cd "$(dirname "$0")" && pwd)
+# Refresh generated knowledge in a source checkout before packaging.
+if [ -d "$TREE/.git" ] || [ -f "$TREE/.git" ]; then
+  if command -v graphify >/dev/null 2>&1 || [ -x "$HOME/.local/bin/graphify" ]; then
+    bash "$TREE/tools/refresh-repository-knowledge.sh"
+  else
+    echo "Graphify unavailable; refreshing document catalogs only. Refresh the graph before delivery." >&2
+    (cd "$TREE" && python3 tools/build-document-index.py)
+  fi
+fi
 python3 "$TREE/tests/test_phone_terminal_history_contract.py" || exit 1
 TOOLCHAIN=${NOVA_TOOLCHAIN:-$HOME/workspace/nova-apk/toolchain}
 export JAVA_HOME=$TOOLCHAIN/jdk17
