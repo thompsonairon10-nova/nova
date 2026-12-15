@@ -233,22 +233,16 @@ object LoopRecoveryFixture {
         tr2.note("shell", sedG, "B", "C", failPatch2)
         check("progress.failure-that-moves-state-resets", tr2.streakOf("shell", g) == 0)
 
-        // ---------- the unmeasurable fallback ----------
-        // No state can be measured (no files named, no path
-        // arg): the failure's identity governs. A moved error
-        // is progress; the same error twice is the streak.
+        // Without a state measurement, changed error wording is
+        // insufficient evidence of progress.
         val tr3 = NovaLoopRecovery.Tracker()
         val bpArgs = args("goal" to "compile the module")
         val errA = "Error: compilation failed — unresolved reference: alpha"
         val errB = "Error: compilation failed — type mismatch: beta"
         tr3.note("build_project", bpArgs, "", "", errA)
         check("fallback.first-failure-counts", tr3.streakOf("build_project", "") == 1)
-        tr3.note("build_project", bpArgs, "", "", errB)
-        check("fallback.moved-error-is-progress", tr3.streakOf("build_project", "") == 0)
-        tr3.note("build_project", bpArgs, "", "", errB)
-        check("fallback.same-error-counts-again", tr3.streakOf("build_project", "") == 1)
         check(
-            "fallback.same-error-twice-pivots",
+            "fallback.changed-error-pivots",
             tr3.note("build_project", bpArgs, "", "", errB) is
                 NovaLoopRecovery.Tracker.Decision.Pivot
         )

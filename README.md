@@ -1,5 +1,7 @@
 # Nova Phone
 
+See [adaptive runtime recovery](documents/ADAPTIVE-RUNTIME.md) for the current recovery change and verification limits.
+
 Android app source (`com.nova.agent`) — Nova, the phone-side assistant. It ships with its
 own on-device/on-cloud brains (Settings › Providers API model picker) and connects to the
 owner's PC three ways: her own Tailscale stream link, MCP tool servers (Nova-Powers), and
