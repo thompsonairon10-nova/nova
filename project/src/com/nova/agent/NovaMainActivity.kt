@@ -1637,9 +1637,9 @@ open class NovaMainActivity : Activity() {
     private var pcTermStepBubble: android.widget.TextView? = null
     private var pcTermLiveStepText: String = ""
     // Terminal thoughts cap (owner 2026-12-15): inside the phone
-    // terminal chat, narration/thought bursts show at most 2
-    // lines; messages and tool/navigation groups are exempt.
-    private var pcTermThoughtRun = 0
+    // terminal, the view holds only the LATEST 2 thought lines
+    // total (kind-4 entries below); messages and tool/navigation
+    // groups are exempt and unlimited by this cap.
     private var pcTermTabsRow: LinearLayout? = null
     private var pcTermConfirmBar: LinearLayout? = null
     private var pcTermConfirmText: android.widget.TextView? = null
@@ -1705,7 +1705,6 @@ open class NovaMainActivity : Activity() {
             pcTermModel.clear()
             pcTermOut?.text = ""
             pcTermLiveStepText = ""
-            pcTermThoughtRun = 0
             updatePcTermStepBubble()
             Thread {
                 NovaPcTerminal.termClear(this, pcTermSessionId)
@@ -1973,7 +1972,6 @@ open class NovaMainActivity : Activity() {
         pcTermModel.clear()
         pcTermOut?.text = ""
         pcTermLiveStepText = ""
-        pcTermThoughtRun = 0
         appendPcTerm(when {
             id == "powers" -> "Powers terminal — live session on this Mac. Type below and Run.\n"
             id.startsWith("ps-") -> "New Powers session on this Mac. Type below and Run.\n"
@@ -2185,28 +2183,37 @@ open class NovaMainActivity : Activity() {
         }
         if (pcTermIsChatter(clean)) return
         when {
-            clean.startsWith("Sister ›") || clean.startsWith("Nova >") -> { pcTermThoughtRun = 0; pcTermModel.add(Pair(1, pcTermStripHeading(clean))) }
-            clean.startsWith("Phone ›") -> { pcTermThoughtRun = 0; pcTermModel.add(Pair(2, pcTermStripHeading(clean))) }
-            pcTermIsToolLine(clean) -> { pcTermThoughtRun = 0
+            clean.startsWith("Sister ›") || clean.startsWith("Nova >") -> pcTermModel.add(Pair(1, pcTermStripHeading(clean)))
+            clean.startsWith("Phone ›") -> pcTermModel.add(Pair(2, pcTermStripHeading(clean)))
+            pcTermIsToolLine(clean) -> {
                 val last = pcTermModel.lastOrNull()
                 val g = if (last is PcTermGroup) last else PcTermGroup(++pcTermGroupSeq).also { pcTermModel.add(it) }
                 g.lines.add(pcTermIconLine(clean))
                 while (g.lines.size > 500) g.lines.removeAt(0)
             }
             else -> {
-                // Narration/thought plain lines only (owner
-                // 2026-12-15): bullets, indented output and
-                // continuations are exempt; a thought burst
-                // past 2 lines is dropped from the terminal
-                // view (it still stands in the Mac mirror log).
+                // Thoughts (owner 2026-12-15): inside the phone
+                // terminal the view holds ONLY the latest 2
+                // narration/thought lines total (tagged kind 4);
+                // older thought lines drop from view (they still
+                // stand in the Mac mirror log). Messages, tool /
+                // navigation groups, bullets and indented output
+                // are exempt and stay.
                 val trimmed = clean.trim()
                 val isBullet = trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")
                 val isNarration = !isBullet && !clean.startsWith(" ") && !clean.startsWith("\t")
                 if (isNarration) {
-                    pcTermThoughtRun++
-                    if (pcTermThoughtRun > 2) return
+                    pcTermModel.add(Pair(4, raw.trimEnd('\r')))
+                    var thoughts = pcTermModel.count { (it as? Pair<*, *>)?.first == 4 }
+                    while (thoughts > 2) {
+                        val idx = pcTermModel.indexOfFirst { (it as? Pair<*, *>)?.first == 4 }
+                        if (idx < 0) break
+                        pcTermModel.removeAt(idx)
+                        thoughts--
+                    }
+                } else {
+                    pcTermModel.add(Pair(0, raw.trimEnd('\r')))
                 }
-                pcTermModel.add(Pair(0, raw.trimEnd('\r')))
             }
         }
         while (pcTermModel.size > 400) pcTermModel.removeAt(0)
