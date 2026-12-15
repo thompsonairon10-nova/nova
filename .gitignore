@@ -11,3 +11,10 @@ cam/*.pid
 cam/*.png
 cam/*.err
 build/
+
+# Keep portable Graphify outputs; exclude local caches and machine state.
+/graphify-out/*
+!/graphify-out/graph.json
+!/graphify-out/graph.html
+!/graphify-out/GRAPH_REPORT.md
+!/graphify-out/SKILL-TOOL-REFERENCES.md

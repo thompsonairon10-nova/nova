@@ -1,0 +1,71 @@
+# Skill and tool references
+
+Explicit code-formatted or function-call mentions in skill documents, matched to tool declarations. A mention does not prove a tool is available or was executed.
+
+- [project/assets/skills/autonomous-ai-agents/agent-merge-conflict-arbiter/SKILL.md](../project/assets/skills/autonomous-ai-agents/agent-merge-conflict-arbiter/SKILL.md) — `shell`
+- [project/assets/skills/autonomous-ai-agents/dynamic-workflow/SKILL.md](../project/assets/skills/autonomous-ai-agents/dynamic-workflow/SKILL.md) — `messenger`, `shell`, `sms`, `web_fetch`, `web_search`
+- [project/assets/skills/blockchain/hyperliquid/SKILL.md](../project/assets/skills/blockchain/hyperliquid/SKILL.md) — `shell`
+- [project/assets/skills/creative/anatomy/SKILL.md](../project/assets/skills/creative/anatomy/SKILL.md) — `shell`
+- [project/assets/skills/creative/architecture-diagram/SKILL.md](../project/assets/skills/creative/architecture-diagram/SKILL.md) — `shell`
+- [project/assets/skills/creative/ascii-art/SKILL.md](../project/assets/skills/creative/ascii-art/SKILL.md) — `shell`
+- [project/assets/skills/creative/auteur/SKILL.md](../project/assets/skills/creative/auteur/SKILL.md) — `shell`, `web_fetch`
+- [project/assets/skills/creative/baoyu-infographic/SKILL.md](../project/assets/skills/creative/baoyu-infographic/SKILL.md) — `shell`
+- [project/assets/skills/creative/design-md/SKILL.md](../project/assets/skills/creative/design-md/SKILL.md) — `shell`
+- [project/assets/skills/creative/excalidraw/SKILL.md](../project/assets/skills/creative/excalidraw/SKILL.md) — `shell`, `x`
+- [project/assets/skills/creative/humanizer/SKILL.md](../project/assets/skills/creative/humanizer/SKILL.md) — `shell`
+- [project/assets/skills/creative/popular-web-designs/SKILL.md](../project/assets/skills/creative/popular-web-designs/SKILL.md) — `shell`, `web_fetch`
+- [project/assets/skills/creative/pretext/SKILL.md](../project/assets/skills/creative/pretext/SKILL.md) — `shell`
+- [project/assets/skills/creative/simple-english/SKILL.md](../project/assets/skills/creative/simple-english/SKILL.md) — `shell`
+- [project/assets/skills/creative/sketch/SKILL.md](../project/assets/skills/creative/sketch/SKILL.md) — `shell`
+- [project/assets/skills/creative/social-media-content-calendar/SKILL.md](../project/assets/skills/creative/social-media-content-calendar/SKILL.md) — `web_fetch`
+- [project/assets/skills/creative/system-atlas/SKILL.md](../project/assets/skills/creative/system-atlas/SKILL.md) — `shell`
+- [project/assets/skills/devops/sdlc-review/SKILL.md](../project/assets/skills/devops/sdlc-review/SKILL.md) — `shell`
+- [project/assets/skills/email/agentmail/SKILL.md](../project/assets/skills/email/agentmail/SKILL.md) — `shell`
+- [project/assets/skills/email/customer-outreach/SKILL.md](../project/assets/skills/email/customer-outreach/SKILL.md) — `email_draft`, `email_list`, `email_read`, `email_reply`, `email_search`, `email_send`
+- [project/assets/skills/email/email-inbox-triage/SKILL.md](../project/assets/skills/email/email-inbox-triage/SKILL.md) — `email_draft`, `email_list`, `email_read`, `email_reply`, `email_search`, `email_send`
+- [project/assets/skills/finance/3-statement-model/SKILL.md](../project/assets/skills/finance/3-statement-model/SKILL.md) — `web_fetch`, `web_search`
+- [project/assets/skills/finance/comps-analysis/SKILL.md](../project/assets/skills/finance/comps-analysis/SKILL.md) — `web_fetch`, `web_search`
+- [project/assets/skills/finance/dcf-model/SKILL.md](../project/assets/skills/finance/dcf-model/SKILL.md) — `web_fetch`, `web_search`
+- [project/assets/skills/finance/lbo-model/SKILL.md](../project/assets/skills/finance/lbo-model/SKILL.md) — `web_fetch`, `web_search`
+- [project/assets/skills/finance/merger-model/SKILL.md](../project/assets/skills/finance/merger-model/SKILL.md) — `web_fetch`, `web_search`
+- [project/assets/skills/finance/stocks/SKILL.md](../project/assets/skills/finance/stocks/SKILL.md) — `shell`
+- [project/assets/skills/media/youtube-content/SKILL.md](../project/assets/skills/media/youtube-content/SKILL.md) — `shell`, `youtube`
+- [project/assets/skills/note-taking/obsidian/SKILL.md](../project/assets/skills/note-taking/obsidian/SKILL.md) — `shell`
+- [project/assets/skills/nova/accounts-and-mail/SKILL.md](../project/assets/skills/nova/accounts-and-mail/SKILL.md) — `email_draft`
+- [project/assets/skills/nova/intake/SKILL.md](../project/assets/skills/nova/intake/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [project/assets/skills/nova/source-graph-documents/SKILL.md](../project/assets/skills/nova/source-graph-documents/SKILL.md) — `shell`
+- [project/assets/skills/productivity/document-to-action-items/SKILL.md](../project/assets/skills/productivity/document-to-action-items/SKILL.md) — `web_fetch`
+- [project/assets/skills/productivity/live-dashboard/SKILL.md](../project/assets/skills/productivity/live-dashboard/SKILL.md) — `web_fetch`
+- [project/assets/skills/productivity/maps/SKILL.md](../project/assets/skills/productivity/maps/SKILL.md) — `web_search`
+- [project/assets/skills/productivity/memento-flashcards/SKILL.md](../project/assets/skills/productivity/memento-flashcards/SKILL.md) — `shell`, `youtube`
+- [project/assets/skills/productivity/microsoft-office/SKILL.md](../project/assets/skills/productivity/microsoft-office/SKILL.md) — `shell`
+- [project/assets/skills/productivity/pdf/SKILL.md](../project/assets/skills/productivity/pdf/SKILL.md) — `shell`
+- [project/assets/skills/productivity/product-price-monitor/SKILL.md](../project/assets/skills/productivity/product-price-monitor/SKILL.md) — `web_fetch`, `web_search`
+- [project/assets/skills/productivity/property-listings/SKILL.md](../project/assets/skills/productivity/property-listings/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [project/assets/skills/research/arxiv/SKILL.md](../project/assets/skills/research/arxiv/SKILL.md) — `web_fetch`
+- [project/assets/skills/research/blogwatcher/SKILL.md](../project/assets/skills/research/blogwatcher/SKILL.md) — `web_fetch`
+- [project/assets/skills/research/competitor-news-monitor/SKILL.md](../project/assets/skills/research/competitor-news-monitor/SKILL.md) — `web_fetch`, `web_search`
+- [project/assets/skills/research/darwinian-evolver/SKILL.md](../project/assets/skills/research/darwinian-evolver/SKILL.md) — `shell`
+- [project/assets/skills/research/domain-intel/SKILL.md](../project/assets/skills/research/domain-intel/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [project/assets/skills/research/grounded-citations/SKILL.md](../project/assets/skills/research/grounded-citations/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [project/assets/skills/research/llm-wiki/SKILL.md](../project/assets/skills/research/llm-wiki/SKILL.md) — `web_fetch`
+- [project/assets/skills/research/osint-investigation/SKILL.md](../project/assets/skills/research/osint-investigation/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [project/assets/skills/research/qmd/SKILL.md](../project/assets/skills/research/qmd/SKILL.md) — `shell`
+- [project/assets/skills/research/research-paper-writing/SKILL.md](../project/assets/skills/research/research-paper-writing/SKILL.md) — `messenger`, `shell`, `sms`, `web_fetch`, `web_search`
+- [project/assets/skills/research/rss-feeds/SKILL.md](../project/assets/skills/research/rss-feeds/SKILL.md) — `shell`, `web_fetch`
+- [project/assets/skills/security/oss-forensics/SKILL.md](../project/assets/skills/security/oss-forensics/SKILL.md) — `shell`, `web_fetch`
+- [project/assets/skills/security/sherlock/SKILL.md](../project/assets/skills/security/sherlock/SKILL.md) — `shell`
+- [project/assets/skills/social-media/reddit-reading/SKILL.md](../project/assets/skills/social-media/reddit-reading/SKILL.md) — `shell`, `web_fetch`
+- [project/assets/skills/software-development/ast-grep/SKILL.md](../project/assets/skills/software-development/ast-grep/SKILL.md) — `shell`
+- [project/assets/skills/software-development/code-wiki/SKILL.md](../project/assets/skills/software-development/code-wiki/SKILL.md) — `shell`
+- [project/assets/skills/software-development/github/SKILL.md](../project/assets/skills/software-development/github/SKILL.md) — `github`, `shell`
+- [project/assets/skills/software-development/grill-me/SKILL.md](../project/assets/skills/software-development/grill-me/SKILL.md) — `shell`
+- [project/assets/skills/software-development/requesting-code-review/SKILL.md](../project/assets/skills/software-development/requesting-code-review/SKILL.md) — `github`
+- [project/assets/skills/software-development/rest-graphql-debug/SKILL.md](../project/assets/skills/software-development/rest-graphql-debug/SKILL.md) — `shell`, `web_fetch`
+- [project/assets/skills/software-development/simplify-code/SKILL.md](../project/assets/skills/software-development/simplify-code/SKILL.md) — `shell`
+- [project/assets/skills/software-development/skill-authoring/SKILL.md](../project/assets/skills/software-development/skill-authoring/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [project/assets/skills/software-development/spike/SKILL.md](../project/assets/skills/software-development/spike/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [project/assets/skills/software-development/systematic-debugging/SKILL.md](../project/assets/skills/software-development/systematic-debugging/SKILL.md) — `shell`, `web_fetch`, `web_search`
+- [project/assets/skills/software-development/test-driven-development/SKILL.md](../project/assets/skills/software-development/test-driven-development/SKILL.md) — `shell`
+- [project/assets/skills/web-development/publish-site/SKILL.md](../project/assets/skills/web-development/publish-site/SKILL.md) — `shell`, `web_fetch`
+- [project/assets/skills/web-development/scrollcraft/SKILL.md](../project/assets/skills/web-development/scrollcraft/SKILL.md) — `web_fetch`
