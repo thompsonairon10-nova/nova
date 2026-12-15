@@ -171,3 +171,7 @@ whole handshake+call with 2s/4s/8s/16s backoff (honest named failure after the
 last try). Internet drops, VPN re-keys, and PC sleep/wake recover on their own —
 when the road returns, the next attempt succeeds with no re-pairing or restarts.
 
+
+## Authorized work guidance
+
+The agent guidance prioritizes direct execution of authorized tasks, clear reporting of genuine blockers, and existing security and approval gates. See the Nova phone prompt and the Powers AUTHORITY.md for the full guidance.
