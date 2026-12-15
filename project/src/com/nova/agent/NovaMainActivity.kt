@@ -4710,7 +4710,7 @@ open class NovaMainActivity : Activity() {
         // light field, not a piece of the joinery. THERE
         // IS NO NECK: the bubble itself is pulled up to
         // NovaUnderLogo's seat (zoneSeatDp — the word's
-        // baseline less the tuck), so the bubble's own top
+        // baseline plus the 6dp gap, vc237 §STEPS-DROP), so the bubble's own top
         // edge meets the WORD's baseline directly: one
         // continuous surface, emblem → word → bubble.
         // Built GONE; tickChrome stands it with the zone
