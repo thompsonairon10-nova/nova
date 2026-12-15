@@ -106,3 +106,12 @@ credentials, private keys and pairing data out of this log.
 - An initial build was stopped before completion to include the final source changes. The subsequent build succeeded. A mirror-path setup attempt also failed and was corrected before the successful tests.
 - Signed APK vc322 (15.5.230) was copied to phone Downloads and its SHA-256 matched. SHA-256 5bd71f2f8bbe3f106b9f170b660685d91882b1453f7f19be47757050830efa23
 - Installation and live phone rendering were not tested. MCP connections and pairing were untouched.
+
+
+### YouTube Powerful 10 across all repositories — 2026-12-15
+
+- The Powers skill and source notes are available in Nova, Powers and Combine. Nova has a bundled, indexed skill. Both agents receive brief guidance to use it for multi-step work within their existing permissions.
+- Refreshed Graphify and the searchable document indexes with text fallbacks in all three repositories.
+- Focused Power-10 tests passed in all three repositories. Powers JavaScript syntax check passed. Android compilation, build gates, APK integrity, v3 signature and signer comparison with vc317 passed.
+- Signed APK vc323 (15.5.231) was copied to phone Downloads and its SHA-256 matched. SHA-256 0e5234e3ac141264b9aeaa9bba5fe68b2e9ecf91bc65a2e670132767d2895b7a
+- Installation and live agent behavior were not tested. MCP connections and pairing were untouched.

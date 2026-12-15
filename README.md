@@ -193,3 +193,7 @@ See [compiled documents and text fallback](documents/COMPILED-DOCUMENTS.md) for 
 ### Powers conversation
 
 The Powers phone conversation shows your messages, agent replies, and short updates about what is happening and why. The banner bubble remains unchanged. Raw tool output stays out of the conversation. See the Powers Terminal step guide for details.
+
+### YouTube Powerful 10
+
+See [Power-10 source notes](documents/YOUTUBE-POWERFUL-10.md) for Nova’s bundled discipline practices.
