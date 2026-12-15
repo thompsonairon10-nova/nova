@@ -134,17 +134,13 @@ object NovaPcTerminal {
         } catch (e: Exception) { null }
     }
 
-    /** Create a session on the PC; returns its id. kind "shell" =
-     *  a real zsh session (owner order 2026-12-13: type real
-     *  commands in the phone terminal, they run on the PC — like
-     *  the PC terminal); anything else = a Powers CLI tab. */
-    fun termNewSession(ctx: Context, label: String = "", kind: String = ""): String? {
+    /** Create a zsh shell session on the PC; returns its id. */
+    fun termNewSession(ctx: Context, label: String = ""): String? {
         val host = resolveHost(ctx)
         if (host.isEmpty()) return null
         return try {
-            val body = JSONObject().put("label", label)
-            if (kind.isNotEmpty()) body.put("kind", kind)
-            val (code, text) = callTerm(ctx, host, "POST", "http://$host:17656/term/sessions", body) ?: return null
+            val (code, text) = callTerm(ctx, host, "POST", "http://$host:17656/term/sessions",
+                JSONObject().put("label", label)) ?: return null
             if (code !in 200..299) null else JSONObject(text).optString("id").trim().ifEmpty { null }
         } catch (e: Exception) { null }
     }
@@ -159,6 +155,40 @@ object NovaPcTerminal {
             val (code, _) = callTerm(ctx, host, "DELETE", "http://$host:17656/term/sessions/$enc", null) ?: return false
             code in 200..299
         } catch (e: Exception) { false }
+    }
+
+    /** Clear one term-sync session's messages on the PC (owner
+     *  2026-12-14): empties that session's mirror/buffer there. */
+    fun termClear(ctx: Context, session: String = "powers"): Boolean {
+        val host = resolveHost(ctx)
+        if (host.isEmpty()) return false
+        return try {
+            val (code, _) = callTerm(ctx, host, "POST", "http://$host:17656/term/clear",
+                JSONObject().put("session", session)) ?: return false
+            code in 200..299
+        } catch (e: Exception) { false }
+    }
+
+    /** Full OpenRouter model catalog for the terminal Model dropdown
+     *  (owner 2026-12-14): GET fancy :17660/api/models — the API key
+     *  stays server-side with the fancy server; the phone only gets
+     *  ids. Returns (ids, selected) or null on any failure. */
+    fun termModelsList(ctx: Context): Pair<List<String>, String>? {
+        val host = resolveHost(ctx)
+        if (host.isEmpty()) return null
+        return try {
+            val tok = termToken(ctx, host)
+            val (code, text) = http("http://$host:17660/api/models", "GET", tok, null, 15000)
+            if (code !in 200..299) return null
+            val root = JSONObject(text)
+            val arr = root.optJSONArray("models") ?: return null
+            val ids = mutableListOf<String>()
+            for (i in 0 until arr.length()) {
+                val id = arr.optJSONObject(i)?.optString("id", "")?.trim() ?: ""
+                if (id.isNotEmpty()) ids.add(id)
+            }
+            if (ids.isEmpty()) null else Pair(ids, root.optString("selected", ""))
+        } catch (e: Exception) { null }
     }
 
     fun publishStep(ctx: Context, text: String, kind: String) {

@@ -2807,6 +2807,23 @@ object NovaChat {
         return true
     }
 
+    /**
+     * Fresh-account wipe (owner 2026-12-14): every chat, every
+     * draft and the active pointer go; the next activeChat()
+     * mints one clean main chat. The account registry and
+     * settings are untouched — conversation data only.
+     */
+    fun freshResetChats() {
+        val arr = chats()
+        while (arr.length() > 0) arr.remove(0)
+        val store = NovaStore.store()
+        store.remove("activeChatId")
+        try { store.remove(NovaComposerDraft.STORE_KEY) } catch (e: Exception) { }
+        bumpHistoryEpoch()
+        NovaStore.saveNow()
+        onTranscriptChanged?.invoke()
+    }
+
     /** One excerpt line for the compact brief: whitespace
      *  collapsed, cut at [limit] with an ellipsis. Pure. */
     fun briefExcerpt(text: String, limit: Int): String {
