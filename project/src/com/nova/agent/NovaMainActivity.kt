@@ -2203,7 +2203,7 @@ open class NovaMainActivity : Activity() {
                             val safeCut = rCut.coerceIn(0, maxOf(0, sb.length - 1 - start))
                             sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(251, 191, 36)), start, start + safeCut, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                             sb.setSpan(android.text.style.BackgroundColorSpan(android.graphics.Color.rgb(23, 32, 23)), start, sb.length - 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_RIGHT), start, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_OPPOSITE), start, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                             bubbleKind = 2
                         }
                         else -> {
@@ -2225,7 +2225,7 @@ open class NovaMainActivity : Activity() {
                                 if (trimEnd > s0) {
                                     if (bubbleKind == 2) {
                                         sb.setSpan(android.text.style.BackgroundColorSpan(android.graphics.Color.rgb(23, 32, 23)), s0, trimEnd, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                                        sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_RIGHT), s0, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                                        sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_OPPOSITE), s0, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                                     } else {
                                         sb.setSpan(android.text.style.BackgroundColorSpan(android.graphics.Color.rgb(17, 17, 17)), s0, trimEnd, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                                     }
