@@ -527,8 +527,9 @@ object NovaCabinetHome {
         val arr = JSONArray()
         for (n in nodes) arr.put(nodeToJson(n))
         return JSONObject()
-            .put("version", 1)
+            .put("version", 2)
             .put("builtAt", System.currentTimeMillis())
+            .put("sourceFp", sourceFingerprint(storeDir))
             .put("creator", CREATOR)
             .put("counts", counts)
             .put("nodes", arr)
@@ -555,28 +556,55 @@ object NovaCabinetHome {
         }
     }
 
-    /** Saved-list freshness (owner 2026-12-15): the persisted
-     *  index stands until a source actually changes — the
-     *  store file, the synced brain file, or the vault dir
-     *  newer than the index's builtAt stamp. New learnings
-     *  land through those files, so the saved list picks them
-     *  up on the next stale check; opening Cabinet otherwise
-     *  reads the saved list with no rescan. */
-    private fun indexStale(storeDir: File, builtAt: Long): Boolean {
-        if (builtAt <= 0L) return true
+    /** Saved-list freshness (owner 2026-12-15, hardened): the
+     *  persisted index stands until a source actually changes,
+     *  compared by a source fingerprint — store path+mtime+len,
+     *  brain mtime+len, and every vault file's sorted relative
+     *  path + mtime + len. A plain mtime check on the vault
+     *  root missed edits and additions inside existing
+     *  subdirectories, same-timestamp or backdated changes, and
+     *  store-path switches; the fingerprint catches all of
+     *  them. The cabinet index file itself is excluded from
+     *  the walk so persisting never self-invalidates. An index
+     *  saved without a fingerprint (pre-fix) counts as stale
+     *  and rebuilds once. */
+    private fun sourceFingerprint(storeDir: File): String {
+        val sb = StringBuilder()
         try {
             val storeF = NovaStore.currentFile()
-            if (storeF != null && storeF.lastModified() > builtAt) return true
-        } catch (_: Exception) {}
+            sb.append("store:").append(storeF?.absolutePath ?: "")
+                .append('|').append(storeF?.lastModified() ?: -1L)
+                .append('|').append(storeF?.length() ?: -1L).append('\n')
+        } catch (_: Exception) { sb.append("store:err\n") }
         try {
             val bf = File("/sdcard/Nova/brain/memory.json")
-            if (bf.isFile && bf.lastModified() > builtAt) return true
-        } catch (_: Exception) {}
+            sb.append("brain:")
+                .append(if (bf.isFile) bf.lastModified().toString() + "|" + bf.length()
+                        else "absent")
+                .append('\n')
+        } catch (_: Exception) { sb.append("brain:err\n") }
         try {
             val vd = NovaMemoryVault.rootDir(storeDir)
-            if (vd.isDirectory && vd.lastModified() > builtAt) return true
-        } catch (_: Exception) {}
-        return false
+            val idxAbs = try { indexFile(storeDir).absolutePath } catch (_: Exception) { null }
+            if (vd.isDirectory) {
+                val entries = mutableListOf<String>()
+                vd.walkTopDown().forEach { f ->
+                    if (f.isFile && f.absolutePath != idxAbs) {
+                        entries.add(f.relativeTo(vd).path + "|" +
+                            f.lastModified() + "|" + f.length())
+                    }
+                }
+                entries.sort()
+                for (e in entries) sb.append("vault:").append(e).append('\n')
+            }
+        } catch (_: Exception) { sb.append("vault:err\n") }
+        return sb.toString()
+    }
+
+    private fun indexStale(storeDir: File, saved: JSONObject): Boolean {
+        val fp = saved.optString("sourceFp", "")
+        if (fp.isEmpty()) return true
+        return fp != sourceFingerprint(storeDir)
     }
 
     /** The saved index when fresh, else one rebuild + persist
@@ -584,7 +612,7 @@ object NovaCabinetHome {
      *  rebuilding on every open). Fail-open to a fresh build. */
     fun freshIndex(storeDir: File, root: JSONObject): JSONObject {
         val saved = loadIndex(storeDir)
-        if (saved != null && !indexStale(storeDir, saved.optLong("builtAt", 0L))) return saved
+        if (saved != null && !indexStale(storeDir, saved)) return saved
         val built = buildIndex(storeDir, root)
         persistIndex(storeDir, built)
         return built
