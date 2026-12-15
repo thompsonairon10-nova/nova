@@ -1634,6 +1634,8 @@ open class NovaMainActivity : Activity() {
     private var pcTermScroll: android.widget.ScrollView? = null
     private var pcTermInputField: android.widget.EditText? = null
     private var pcTermPill: android.widget.TextView? = null
+    private var pcTermStepBubble: android.widget.TextView? = null
+    private var pcTermLiveStepText: String = ""
     private var pcTermTabsRow: LinearLayout? = null
     private var pcTermConfirmBar: LinearLayout? = null
     private var pcTermConfirmText: android.widget.TextView? = null
@@ -1698,6 +1700,8 @@ open class NovaMainActivity : Activity() {
         clearBtn.setOnClickListener {
             pcTermModel.clear()
             pcTermOut?.text = ""
+            pcTermLiveStepText = ""
+            updatePcTermStepBubble()
             Thread {
                 NovaPcTerminal.termClear(this, pcTermSessionId)
             }.apply { isDaemon = true }.start()
@@ -1749,6 +1753,32 @@ open class NovaMainActivity : Activity() {
         val bannerSub = NovaUi.text(this, "Sister · Mac terminal", 11.5f, android.graphics.Color.rgb(139, 147, 158))
         bannerSub.gravity = Gravity.CENTER
         termBanner.addView(bannerSub)
+        // Steps bubble (owner 2026-12-15): the banner above stands
+        // UNTOUCHED — image, NOVA POWERS and Sister · Mac terminal
+        // exactly as shipped. The bubble sits right underneath the
+        // Sister · Mac terminal words, words alone in the pill
+        // (NovaUnderLogo dress: surfaceAlt, radius, pads, silver
+        // ink, single line). It carries the Mac terminal's live
+        // step line while she works; tap expands the latest tools
+        // group below. Built GONE; updatePcTermStepBubble drives it.
+        val stepBubble = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
+        stepBubble.gravity = Gravity.CENTER
+        stepBubble.setSingleLine(true)
+        stepBubble.maxLines = 1
+        stepBubble.ellipsize = android.text.TextUtils.TruncateAt.END
+        stepBubble.background = NovaUi.rounded(NovaTheme.surfaceAlt(), NovaUnderLogo.BUBBLE_RADIUS_DP, this, NovaTheme.hairline())
+        stepBubble.setPadding(NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_H_DP), NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_V_DP),
+            NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_H_DP), NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_V_DP))
+        stepBubble.visibility = View.GONE
+        val stepBubbleLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        stepBubbleLp.gravity = Gravity.CENTER_HORIZONTAL
+        stepBubbleLp.topMargin = NovaUi.dp(this, NovaUnderLogo.ZONE_WORD_GAP_DP)
+        termBanner.addView(stepBubble, stepBubbleLp)
+        pcTermStepBubble = stepBubble
+        stepBubble.setOnClickListener {
+            val g = pcTermModel.filterIsInstance<PcTermGroup>().lastOrNull()
+            if (g != null) { g.open = !g.open; renderPcTerm() }
+        }
         panel.addView(termBanner)
         // Session tabs (owner order 2026-12-13): Powers (the Mac
         // mirror) + zsh shell sessions created on the Mac.
@@ -1937,6 +1967,7 @@ open class NovaMainActivity : Activity() {
         pcTermSince = 0
         pcTermModel.clear()
         pcTermOut?.text = ""
+        pcTermLiveStepText = ""
         appendPcTerm(when {
             id == "powers" -> "Powers terminal — live session on this Mac. Type below and Run.\n"
             id.startsWith("ps-") -> "New Powers session on this Mac. Type below and Run.\n"
@@ -2098,9 +2129,54 @@ open class NovaMainActivity : Activity() {
         return t.startsWith("[Sister-Worker] Claimed") || t.startsWith("[Sister-Worker] Completed") || t.startsWith("[step:")
     }
 
+    // Terminal steps bubble text (owner 2026-12-15): the Mac
+    // mirror's live step line compressed to the honest four-word
+    // form — the deed leads, the tool's object closes.
+    private fun pcTermStepBubbleText(stepLine: String): String {
+        val tool = stepLine.removePrefix("[step:step] Sister running ").trim()
+            .split(Regex("\\s+")).firstOrNull()?.trimEnd('.') ?: return ""
+        if (tool.isEmpty()) return ""
+        val words = tool.split('_').filter { it.isNotBlank() }
+        val phrase = when (words.firstOrNull()) {
+            "phone" -> "Checking phone " + (words.getOrNull(1) ?: "status")
+            "run" -> "Running terminal command"
+            "read" -> "Reading file"
+            "write", "edit", "surgical" -> "Editing file"
+            "list" -> "Listing folder"
+            "search", "grep", "glob" -> if (words.getOrNull(1) == "web") "Searching the web" else "Searching files"
+            "web" -> if (words.getOrNull(1) == "fetch") "Fetching page" else "Searching the web"
+            "git" -> "Running git command"
+            else -> "Running " + words.joinToString(" ")
+        }
+        val ws = phrase.split(Regex("\\s+")).filter { it.isNotBlank() }
+        return if (ws.size <= 4) ws.joinToString(" ")
+        else (listOf(ws.first()) + ws.takeLast(3)).joinToString(" ")
+    }
+
+    private fun updatePcTermStepBubble() {
+        val b = pcTermStepBubble ?: return
+        val t = pcTermLiveStepText.trim()
+        if (t.isEmpty()) {
+            if (b.visibility != View.GONE) b.visibility = View.GONE
+            if (b.text.isNotEmpty()) b.text = ""
+        } else {
+            if (b.text.toString() != t) b.text = t
+            if (b.visibility != View.VISIBLE) b.visibility = View.VISIBLE
+        }
+    }
+
     private fun pcTermAddLine(raw: String) {
         val clean = raw.trimEnd('\r').replace(Regex("\u001B\\[[0-9;]*m"), "")
         if (clean.isBlank()) return
+        // Steps bubble feed (owner 2026-12-15): live step lines set
+        // it; her finished answer or a step-done clears it. The
+        // chatter suppression below still keeps these lines out
+        // of the message flow itself.
+        when {
+            clean.startsWith("[step:step] Sister running ") -> pcTermLiveStepText = pcTermStepBubbleText(clean)
+            clean.startsWith("[step:done]") -> pcTermLiveStepText = ""
+            clean.startsWith("Sister ›") || clean.startsWith("Nova >") -> pcTermLiveStepText = ""
+        }
         if (pcTermIsChatter(clean)) return
         when {
             clean.startsWith("Sister ›") || clean.startsWith("Nova >") -> pcTermModel.add(Pair(1, pcTermStripHeading(clean)))
@@ -2146,6 +2222,7 @@ open class NovaMainActivity : Activity() {
                 out.movementMethod = android.text.method.LinkMovementMethod.getInstance()
             } catch (_: Exception) { try { pcTermOut?.text = "" } catch (_: Exception) {} }
         }
+        updatePcTermStepBubble()
     }
 
     private fun renderPcTermInner() {
