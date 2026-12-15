@@ -400,6 +400,52 @@ object NovaCabinetHome {
             }
         } catch (e: Exception) {
         }
+        // Brain-sync learnings (owner 2026-12-14, build 212): Mac-synced
+        // facts + experience tail from /sdcard/Nova/brain/memory.json
+        // render here read-only (l2 prefix "brain:"), alongside her
+        // phone-distilled notes. Additive only; absent file = no-op.
+        try {
+            val brainFile = File("/sdcard/Nova/brain/memory.json")
+            if (brainFile.isFile) {
+                val root = JSONObject(brainFile.readText(Charsets.UTF_8))
+                val factsObj = root.optJSONObject("facts")
+                if (factsObj != null) {
+                    val factNodes = mutableListOf<Node>()
+                    val keys = factsObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val rec = factsObj.optJSONObject(k) ?: continue
+                        val created = try { java.time.Instant.parse(rec.optString("ts", "")).toEpochMilli() } catch (e: Exception) { 0L }
+                        val v = rec.opt("value")
+                        val l1 = (if (v is String) v else v?.toString() ?: "").replace('\n', ' ').take(160)
+                        factNodes.add(Node(id = "brain-fact-" + k.hashCode(), section = "knowledge",
+                            l0 = k, l1 = l1, l2 = "brain:memory.json#fact:" + k,
+                            hand = HAND_HERS, created = created, changed = created,
+                            links = emptyList(), pinned = false))
+                    }
+                    factNodes.sortByDescending { it.created }
+                    out.addAll(factNodes.take(100))
+                }
+                val expArr = root.optJSONArray("experience")
+                if (expArr != null) {
+                    for (i in 0 until expArr.length()) {
+                        val rec = expArr.optJSONObject(i) ?: continue
+                        val created = try { java.time.Instant.parse(rec.optString("ts", "")).toEpochMilli() } catch (e: Exception) { 0L }
+                        val task = rec.optString("task", "").replace('\n', ' ')
+                        val outcome = rec.optString("outcome", "")
+                        val lesson = rec.optString("lesson", "").replace('\n', ' ').take(160)
+                        out.add(Node(id = "brain-exp-" + i + "-" + task.hashCode(),
+                            section = "knowledge",
+                            l0 = (if (outcome == "verified") "✓ " else "✗ ") + task.take(80),
+                            l1 = lesson.ifEmpty { rec.optString("evidence", "").replace('\n', ' ').take(160) },
+                            l2 = "brain:memory.json#experience:" + i,
+                            hand = HAND_HERS, created = created, changed = created,
+                            links = emptyList(), pinned = false))
+                    }
+                }
+            }
+        } catch (e: Exception) {
+        }
         return out
     }
 
@@ -526,10 +572,33 @@ object NovaCabinetHome {
                     if (f.isFile) f.readText(Charsets.UTF_8) else null
                 }
                 l2.startsWith("store:") -> openStoreAddress(root, storeDir, l2.removePrefix("store:"))
+                l2.startsWith("brain:") -> openBrainAddress(l2)
                 else -> null
             }
         } catch (e: Exception) {
             null
+        }
+    }
+
+    private fun openBrainAddress(l2: String): String? {
+        val spec = l2.removePrefix("brain:")
+        if (!spec.startsWith("memory.json#")) return null
+        val root = JSONObject(File("/sdcard/Nova/brain/memory.json").readText(Charsets.UTF_8))
+        val frag = spec.removePrefix("memory.json#")
+        return when {
+            frag.startsWith("fact:") -> {
+                val rec = root.optJSONObject("facts")?.optJSONObject(frag.removePrefix("fact:")) ?: return null
+                val v = rec.opt("value")
+                val body = if (v is String) v else v?.toString() ?: ""
+                listOf(body, rec.optString("evidence", ""), rec.optString("ts", "")).filter { it.isNotEmpty() }.joinToString("\n")
+            }
+            frag.startsWith("experience:") -> {
+                val i = frag.removePrefix("experience:").toIntOrNull() ?: return null
+                val rec = root.optJSONArray("experience")?.optJSONObject(i) ?: return null
+                listOf(rec.optString("task", ""), rec.optString("outcome", ""), rec.optString("lesson", ""), rec.optString("evidence", ""), rec.optString("what", ""))
+                    .filter { it.isNotEmpty() }.joinToString("\n")
+            }
+            else -> null
         }
     }
 

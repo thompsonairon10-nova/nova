@@ -129,13 +129,15 @@ object NovaPcTerminal {
         } catch (e: Exception) { null }
     }
 
-    /** Create a zsh shell session on the PC; returns its id. */
-    fun termNewSession(ctx: Context, label: String = ""): String? {
+    /** Create a PC session tab; [kind] "shell" = zsh tab,
+     *  anything else = Powers tab (server default). */
+    fun termNewSession(ctx: Context, label: String = "", kind: String = ""): String? {
         val host = resolveHost(ctx)
         if (host.isEmpty()) return null
         return try {
-            val (code, text) = callTerm(ctx, host, "POST", "http://$host:17656/term/sessions",
-                JSONObject().put("label", label)) ?: return null
+            val body = JSONObject().put("label", label)
+            if (kind.isNotEmpty()) body.put("kind", kind)
+            val (code, text) = callTerm(ctx, host, "POST", "http://$host:17656/term/sessions", body) ?: return null
             if (code !in 200..299) null else JSONObject(text).optString("id").trim().ifEmpty { null }
         } catch (e: Exception) { null }
     }
