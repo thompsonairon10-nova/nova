@@ -7,27 +7,32 @@ it in the same session -- under a capability-based sandbox.
 
 Two runtimes, one registry:
   * "python"  -- fallback runtime available today (stdlib only, subprocess
-                 with timeout, scrubbed env, capability-checked host shim).
+                 in a fail-closed OS sandbox, bounded output, scrubbed env,
+                 capability-checked host shim).
   * "wasm"    -- Rust -> wasm32-wasip2 component, validated by header and
                  run by wasmtime when the toolchain lands (QUEUED-HEAVY-STEPS.md).
                  Registration validates and records the tool; invocation
                  raises ToolchainMissing until wasmtime is present.
 
-Sandbox layers (mirroring upstream's 4):
+Sandbox layers:
   1. Compilation/workspace isolation -- each tool lives in tools/<name>/ alone.
-  2. Component validation -- manifest schema, name rules, entrypoint exists,
-     Python AST scan / WASM magic+version header check.
-  3. Capability-based access -- bitflag-style set per tool; the host shim
-     denies file/http/kv/shell access not declared in the manifest.
-  4. Runtime limits -- wall-clock timeout, output byte cap, shell-injection
-     regex scan of tool source and arguments.
+  2. Component validation -- manifest schema, contained entrypoint, Python AST
+     checks / WASM magic+version header check. AST and pattern checks are
+     diagnostics only, never the security boundary.
+  3. OS enforcement -- macOS sandbox-exec or Linux bubblewrap. Python tools
+     cannot read other owner-home files or write outside their own workspace.
+     Network and subprocess access require explicit manifest capabilities.
+     Unsupported hosts fail closed.
+  4. Runtime limits -- bounded wall-clock time and output. The host shim also
+     denies file/http/kv/shell services not declared in the manifest.
 
-No credentials are read, stored, or passed to tools. Tool env is scrubbed
-to PATH/HOME-of-the-tool-workspace only.
+Credentials are not passed in the tool environment. The OS sandbox limits
+owner-home reads and workspace writes. Capability declarations are meaningful
+only together with the platform sandbox, never through source scanning alone.
 """
 from __future__ import annotations
 
-import argparse, ast, json, os, re, subprocess, sys, time
+import argparse, ast, json, os, re, selectors, shutil, signal, subprocess, sys, tempfile, time
 from pathlib import Path
 
 LANE = Path(__file__).resolve().parent.parent
@@ -39,6 +44,7 @@ NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
 INJECTION_RE = re.compile(r"(\$\(|`|;\s*(rm|curl|wget|nc|bash|sh)\b|os\.system|subprocess|eval\(|exec\()", re.I)
 MAX_OUTPUT = 64 * 1024
 DEFAULT_TIMEOUT = 10
+MAX_TIMEOUT = 30
 
 class SnagaError(Exception): pass
 class CapabilityDenied(SnagaError): pass
@@ -69,7 +75,9 @@ def validate_manifest(m: dict) -> dict:
     if m["runtime"] not in ("python", "wasm"): raise SnagaError(f"bad runtime: {m['runtime']!r}")
     bad = set(m["capabilities"]) - ALL_CAPABILITIES
     if bad: raise SnagaError(f"unknown capabilities: {sorted(bad)}")
-    if not (TOOLS_DIR / m["name"] / m["entrypoint"]).exists():
+    workspace = (TOOLS_DIR / m["name"]).resolve()
+    entrypoint = (workspace / m["entrypoint"]).resolve()
+    if workspace not in entrypoint.parents or not entrypoint.is_file():
         raise SnagaError(f"entrypoint not found: {m['entrypoint']}")
     return m
 
@@ -170,6 +178,7 @@ def invoke(name: str, args: dict | None = None, timeout: int = DEFAULT_TIMEOUT) 
     reg = load_registry()
     if name not in reg["tools"]: raise SnagaError(f"unknown tool: {name}")
     m = reg["tools"][name]
+    validate_manifest(m)
     args = args or {}
     if INJECTION_RE.search(json.dumps(args)) and "shell_exec" not in m["capabilities"]:
         raise CapabilityDenied("arguments failed shell-injection scan and tool lacks 'shell_exec'")
@@ -182,14 +191,138 @@ def invoke(name: str, args: dict | None = None, timeout: int = DEFAULT_TIMEOUT) 
         if not _which("wasmtime"): raise ToolchainMissing("wasmtime not installed -- queued")
         cmd = ["wasmtime", "run", str(wasm), "--", json.dumps(args)]
     else:
-        cmd = [sys.executable, str(ws / m["entrypoint"]), json.dumps(args)]
-    env = {"PATH": os.environ.get("PATH", ""), "HOME": str(ws), "PYTHONPATH": str(ws)}
-    p = subprocess.run(cmd, cwd=ws, env=env, capture_output=True, text=True, timeout=timeout)
-    out = p.stdout[:MAX_OUTPUT]
-    if p.returncode != 0:
-        raise SnagaError(f"tool {name} failed rc={p.returncode}: {p.stderr[:2000]}")
+        timeout = max(1, min(int(timeout), MAX_TIMEOUT))
+        tools_root = TOOLS_DIR.resolve(strict=True)
+        ws = ws.resolve(strict=True)
+        if tools_root not in ws.parents:
+            raise SnagaError("tool workspace must stay inside the registry tools directory")
+        entry = (ws / m["entrypoint"]).resolve(strict=True)
+        if ws not in entry.parents:
+            raise SnagaError("tool entrypoint must stay inside its workspace")
+        cmd = _sandbox_command(ws, entry, json.dumps(args), set(m["capabilities"]))
+    env = {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "HOME": str(ws),
+        "TMPDIR": str(ws),
+        "PYTHONPATH": str(ws),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+    }
+    try:
+        stdout, stderr, returncode = _run_bounded(cmd, cwd=ws, env=env, timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise SnagaError(f"tool {name} timed out after {timeout} seconds") from exc
+    if returncode != 0:
+        detail = stderr.decode("utf-8", errors="replace")[:2000]
+        raise SnagaError(f"tool {name} failed rc={returncode}: {detail}")
+    out = stdout.decode("utf-8", errors="replace")
     try: return json.loads(out)
     except json.JSONDecodeError: return {"ok": True, "raw": out}
+
+
+def _sandbox_command(workspace: Path, entrypoint: Path, args_json: str,
+                     capabilities: set[str]) -> list[str]:
+    """Return an OS-sandboxed command, refusing runtimes without a boundary."""
+    pycode = (
+        "import json,runpy,sys; "
+        "sys.argv=[sys.argv[1],sys.argv[2]]; "
+        "runpy.run_path(sys.argv[0],run_name='__main__')"
+    )
+    python_cmd = [sys.executable, "-I", "-c", pycode, str(entrypoint), args_json]
+    system = sys.platform
+    if system == "darwin":
+        sandbox = shutil.which("sandbox-exec")
+        if not sandbox:
+            raise SnagaError("OS sandbox unavailable; Python tool was not run")
+        home = Path.home().resolve()
+        ws = workspace.resolve()
+        literal = lambda value: json.dumps(str(value))
+        rules = [
+            "(version 1)",
+            "(allow default)",
+            "(deny network*)" if "http_get" not in capabilities else "(allow network*)",
+            "(deny file-write* (require-not (subpath " + literal(ws) + ")))" ,
+            "(deny file-read* (require-all (subpath " + literal(home) + ") (require-not (subpath " + literal(ws) + "))))",
+            "(deny file-read* (require-all (subpath \"/Users\") (require-not (subpath " + literal(ws) + "))))",
+            "(deny file-read* (subpath \"/Volumes\"))",
+        ]
+        if "file_write" not in capabilities:
+            rules.append("(deny file-write* (subpath " + literal(ws) + "))")
+        if "shell_exec" not in capabilities:
+            # Block child processes. An exec in the already-confined process
+            # cannot escape the file/network policy and is needed by sandbox-exec
+            # itself to start the configured Python interpreter.
+            rules.append("(deny process-fork)")
+        return [sandbox, "-p", "\n".join(rules), "--", *python_cmd]
+    if system.startswith("linux"):
+        bwrap = shutil.which("bwrap")
+        if not bwrap:
+            raise SnagaError("bubblewrap is required for Linux Python tools; tool was not run")
+        home = Path.home().resolve()
+        ws = workspace.resolve()
+        cmd = [bwrap, "--die-with-parent", "--new-session", "--unshare-net",
+               "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+               "--tmpfs", "/tmp", "--tmpfs", str(home)]
+        # Recreate only the path needed to expose this tool's own workspace.
+        relative = ws.relative_to(home)
+        cursor = home
+        for part in relative.parts[:-1]:
+            cursor = cursor / part
+            cmd.extend(["--dir", str(cursor)])
+        cmd.extend(["--dir", str(ws)])
+        mount = "--bind" if "file_write" in capabilities else "--ro-bind"
+        cmd.extend([mount, str(ws), str(ws), "--chdir", str(ws)])
+        if "http_get" in capabilities:
+            # Network access is explicitly part of this tool's manifest.
+            cmd.remove("--unshare-net")
+        cmd.extend(["--", *python_cmd])
+        return cmd
+    raise SnagaError(f"OS sandbox unsupported on {system}; Python tool was not run")
+
+
+def _run_bounded(cmd: list[str], cwd: Path, env: dict[str, str], timeout: int) -> tuple[bytes, bytes, int]:
+    """Drain output continuously while retaining at most MAX_OUTPUT per stream."""
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, start_new_session=(os.name == "posix"))
+    assert proc.stdout is not None and proc.stderr is not None
+    selector = selectors.DefaultSelector()
+    streams = {proc.stdout: bytearray(), proc.stderr: bytearray()}
+    for stream in streams:
+        os.set_blocking(stream.fileno(), False)
+        selector.register(stream, selectors.EVENT_READ)
+    deadline = time.monotonic() + timeout
+    try:
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            for key, _ in selector.select(min(remaining, 0.25)):
+                try:
+                    chunk = os.read(key.fd, 8192)
+                except BlockingIOError:
+                    continue
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    key.fileobj.close()
+                    continue
+                retained = streams[key.fileobj]
+                if len(retained) < MAX_OUTPUT:
+                    retained.extend(chunk[:MAX_OUTPUT - len(retained)])
+        return bytes(streams[proc.stdout]), bytes(streams[proc.stderr]), proc.wait(timeout=max(0.1, deadline - time.monotonic()))
+    except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        if proc.poll() is None:
+            if os.name == "posix":
+                try: os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError: pass
+            else:
+                proc.kill()
+        proc.wait()
+        raise
+    finally:
+        selector.close()
+        for stream in (proc.stdout, proc.stderr):
+            if not stream.closed:
+                stream.close()
 
 def _which(x): 
     from shutil import which; return which(x)
