@@ -115,3 +115,23 @@ credentials, private keys and pairing data out of this log.
 - Focused Power-10 tests passed in all three repositories. Powers JavaScript syntax check passed. Android compilation, build gates, APK integrity, v3 signature and signer comparison with vc317 passed.
 - Signed APK vc323 (15.5.231) was copied to phone Downloads and its SHA-256 matched. SHA-256 0e5234e3ac141264b9aeaa9bba5fe68b2e9ecf91bc65a2e670132767d2895b7a
 - Installation and live agent behavior were not tested. MCP connections and pairing were untouched.
+
+
+### Nova vc329 — Kotlin 2.4 / R8 9.1.57 — 2026-12-15
+
+- Built vc329 (15.5.237) from the current Nova source with Kotlin 2.4.21 and
+  pinned D8/R8 9.1.57. The APK signing certificate matches vc328.
+- The phone terminal history contract passed 4/4. Secret scans, structural
+  checks, DEX and bridge censuses, bundled asset pins, ZIP integrity, and APK
+  signature verification passed.
+- Reused the exact decoded build inputs from the existing vc328 APK in process
+  memory. No pairing flow ran and no MCP or connection settings were written.
+- D8 reported invalid local-variable debug information in two methods from
+  bundled `kotlinx-coroutines-core-jvm-1.6.4.jar`; Kotlin emitted source
+  warnings. These were nonfatal. The standalone Kotlin 2.4 metadata probe with
+  R8 9.1.57 passed without metadata rewrite warnings.
+- APK SHA-256: `43788a8088aabc43d9fa62dabda8e18fce6c2502a0b02e342e2f8d2823e37aaa`.
+- APK verification passed; package `com.nova.agent`, versionCode 329,
+  versionName 15.5.237, minSdk 26. The same APK was copied to Mac Downloads,
+  workspace outputs, and phone Downloads; all three local/remote checksums
+  matched. No install was attempted.

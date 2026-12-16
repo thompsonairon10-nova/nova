@@ -18,3 +18,4 @@ build/
 !/graphify-out/graph.html
 !/graphify-out/GRAPH_REPORT.md
 !/graphify-out/SKILL-TOOL-REFERENCES.md
+.venv/

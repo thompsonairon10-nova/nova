@@ -11,6 +11,10 @@ doubles impossible) or the UI server, detached.
 Intentional stops are respected: Ctrl-C in the loop writes
 /tmp/nova-live-stopped; while that marker exists the watchdog stands
 down. `go_live` in Powers clears the marker before launching.
+
+Gemini Live bridge is MANUAL ONLY (owner order 2026-12-14): this
+watchdog never launches it. Start/stop it from Powers (`/gemini
+start|stop`, the `live` command, or the web Gemini Live button).
 """
 import glob
 import json
@@ -42,7 +46,7 @@ def loop_pid():
     try:
         out = subprocess.run(["ps", "-axww", "-o", "pid=,command="], capture_output=True, text=True, timeout=15).stdout
         for line in out.splitlines():
-            if "mac-voice-gemini-live.py" in line and "python3 -" not in line:
+            if ("mac-voice-gemini-live.py" in line or "gemini_live_bridge.py" in line) and "python3 -" not in line:
                 return int(line.strip().split(None, 1)[0])
     except Exception:
         pass
@@ -50,27 +54,47 @@ def loop_pid():
 
 
 def newest_loop_log():
-    files = glob.glob("/tmp/nova-gemini-live*.log")
+    files = glob.glob("/tmp/nova-gemini-live*.log") + glob.glob("/tmp/nova-gemini-bridge-live*.log")
     if not files:
         return None, None
     newest = max(files, key=os.path.getmtime)
     return newest, os.path.getmtime(newest)
 
 
+def gemini_key_present() -> bool:
+    # Presence only — the key value never leaves ~/nova/.env.
+    try:
+        for line in open(os.path.join(NOVA, ".env")):
+            if line.startswith("GEMINI_API_KEY=") and line.split("=", 1)[1].strip():
+                return True
+    except Exception:
+        pass
+    return bool(os.environ.get("GEMINI_API_KEY"))
+
+
 def launch_loop():
     # Owner preference: while the local (quota-free) loop is the chosen
     # mode, the watchdog revives THAT loop and never the ElevenLabs one.
     # Mode comes from the status file written by whichever loop ran last.
+    # Gemini Live bridge is MANUAL ONLY (owner order 2026-12-14): the
+    # watchdog never launches it — Powers `/gemini start` or the Gemini
+    # Live button starts it; see the manual-mode stand-down in main().
     use_local = False
     try:
         st = json.load(open("/tmp/nova-live-status.json"))
         use_local = bool(st.get("local"))
     except Exception:
         pass
-    target = "local-voice-loop.py" if use_local else "mac-voice-gemini-live.py"
+    pybin = "/usr/bin/python3"
+    if use_local:
+        target = "local-voice-loop.py"
+        logname = "local"
+    else:
+        target = "mac-voice-gemini-live.py"
+        logname = "gemini"
     stamp = time.strftime("%Y-%m-%dT%H-%M-%S")
-    log_path = f"/tmp/nova-{'local' if use_local else 'gemini'}-live-{stamp}.log"
-    script = f"sleep 1; cd {NOVA} && /usr/bin/python3 {target} 2>&1 | tee {log_path}"
+    log_path = f"/tmp/nova-{logname}-live-{stamp}.log"
+    script = f"sleep 1; cd {NOVA} && {pybin} {target} 2>&1 | tee {log_path}"
     try:
         r = subprocess.run(
             ["osascript", "-e", 'tell application "Terminal" to activate',
@@ -92,7 +116,7 @@ def launch_loop():
         log(f"Terminal launch error {e} — falling back to detached")
     try:
         with open(log_path, "ab") as lf:
-            subprocess.Popen(["/usr/bin/python3", target], cwd=NOVA,
+            subprocess.Popen([pybin, target], cwd=NOVA,
                              stdout=lf, stderr=subprocess.STDOUT, start_new_session=True)
         log(f"relaunched loop detached (log {log_path})")
         return True
@@ -149,6 +173,33 @@ def main():
         local_pids = []
     if local_pids:
         status["loop"] = f"local-loop active pids={local_pids}"
+        print(json.dumps(status))
+        return 0
+
+    # Gemini Live bridge active -> it IS the loop; stand down (its
+    # handler threads may block on the run_command confirm, which
+    # must never read as a hang).
+    try:
+        out = subprocess.run(["ps", "-axww", "-o", "pid=,command="], capture_output=True, text=True, timeout=15).stdout
+        gemini_pids = [l.strip().split(None, 1)[0] for l in out.splitlines()
+                       if "gemini_live_bridge.py" in l and "python3 -" not in l]
+    except Exception:
+        gemini_pids = []
+    if gemini_pids:
+        status["loop"] = f"gemini-live active pids={gemini_pids}"
+        print(json.dumps(status))
+        return 0
+
+    # Gemini manual mode: the bridge ran last (status gemini:true) and is
+    # not running now -> do NOT auto-start anything in its place. It
+    # starts only when the owner starts it from Powers (2026-12-14).
+    try:
+        st = json.load(open("/tmp/nova-live-status.json"))
+        gemini_manual = bool(st.get("gemini"))
+    except Exception:
+        gemini_manual = False
+    if gemini_manual:
+        status["loop"] = "gemini manual mode — not auto-started (use /gemini start in Powers)"
         print(json.dumps(status))
         return 0
 

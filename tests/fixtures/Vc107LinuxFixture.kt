@@ -396,7 +396,7 @@ object Vc107LinuxFixture {
         }
         check("env.prefix", env["PREFIX"] == paths.prefix)
         check("env.home", env["HOME"] == paths.home)
-        check("env.path", env["PATH"] == "${paths.prefix}/bin:${paths.prefix}/lib/jvm/java-17-openjdk/bin:/system/bin", env["PATH"] ?: "")
+        check("env.path", env["PATH"] == "${paths.prefix}/bin:${paths.prefix}/lib/jvm/java-17-openjdk/bin:/system/bin:${paths.prefix}/opt/android/bin", env["PATH"] ?: "")
         check("env.java-home", env["JAVA_HOME"] == "${paths.prefix}/lib/jvm/java-17-openjdk", env["JAVA_HOME"] ?: "")
         check("env.ld-library-path", env["LD_LIBRARY_PATH"] == "${paths.prefix}/lib")
         check("env.pythonhome", env["PYTHONHOME"] == paths.prefix)

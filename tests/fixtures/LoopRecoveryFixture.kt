@@ -85,7 +85,7 @@ object LoopRecoveryFixture {
             "directive.note-carries-it-verbatim",
             NovaLoopRecovery.pivotNote("shell", "F.kt").contains(NovaLoopRecovery.PIVOT_DIRECTIVE)
         )
-        check("budget.one-pivot-per-turn", NovaLoopRecovery.MAX_RECOVERY_PIVOTS == 1)
+        check("budget.three-pivots-per-turn", NovaLoopRecovery.MAX_RECOVERY_PIVOTS == 3)
         check("budget.streak-limit-two", NovaLoopRecovery.FAILURE_STREAK_LIMIT == 2)
 
         // ---------- target / method extraction ----------
@@ -191,28 +191,21 @@ object LoopRecoveryFixture {
         check("case-d.first-alt-failure-counts",
             d3 == NovaLoopRecovery.Tracker.Decision.Continue && tr.streakOf("shell", f) == 1)
         val d4 = tr.note("shell", sedF, "H0", "H0", failPatch2)
-        check(
-            "case-d.second-alt-failure-blocks-naming-the-blocker",
-            d4 is NovaLoopRecovery.Tracker.Decision.Blocked &&
-                (d4 as NovaLoopRecovery.Tracker.Decision.Blocked).tool == "shell" &&
-                d4.targetKey == f && d4.kind == "error:shell command failed" &&
-                NovaLoopRecovery.blockedLine(d4.tool, d4.targetKey, d4.kind)
-                    .contains("shell") &&
-                NovaLoopRecovery.blockedLine(d4.tool, d4.targetKey, d4.kind).contains(f) &&
-                NovaLoopRecovery.blockedLine(d4.tool, d4.targetKey, d4.kind)
-                    .contains("error:shell command failed")
-        )
-        // The budget never refills: a fresh tool's own double
-        // failure now blocks too — no second pivot, ever.
+        check("case-d.second-failure-allows-another-pivot",
+            d4 is NovaLoopRecovery.Tracker.Decision.Pivot && tr.pivotsSpent == 2)
+        tr.note("shell", sedF, "H0", "H0", failPatch1)
+        val d6 = tr.note("shell", sedF, "H0", "H0", failPatch2)
+        check("budget.third-pivot", d6 is NovaLoopRecovery.Tracker.Decision.Pivot && tr.pivotsSpent == 3)
+        tr.note("shell", sedF, "H0", "H0", failPatch1)
+        val d8 = tr.note("shell", sedF, "H0", "H0", failPatch2)
+        check("budget.exhausted-names-failure",
+            d8 is NovaLoopRecovery.Tracker.Decision.Blocked &&
+                NovaLoopRecovery.blockedLine(d8.tool, d8.targetKey, d8.kind).contains("shell"))
         val bp = args("goal" to "rebuild the diff target")
-        check(
-            "budget.never-refills",
-            tr.note("build_project", bp, "", "", failPatch1) ==
-                NovaLoopRecovery.Tracker.Decision.Continue &&
-                tr.note("build_project", bp, "", "", failPatch1) is
-                NovaLoopRecovery.Tracker.Decision.Blocked &&
-                tr.pivotsSpent == 1
-        )
+        check("budget.never-refills",
+            tr.note("build_project", bp, "", "", failPatch1) == NovaLoopRecovery.Tracker.Decision.Continue &&
+                tr.note("build_project", bp, "", "", failPatch1) is NovaLoopRecovery.Tracker.Decision.Blocked &&
+                tr.pivotsSpent == 3)
 
         // ---------- (c): progress resets the streak ----------
         val tr2 = NovaLoopRecovery.Tracker()

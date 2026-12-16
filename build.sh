@@ -600,12 +600,31 @@ echo "=== d8 (two passes — vc77 memory accommodation) ==="
 # vc77 lane note (recorded in FENCE-RECORD-VC77): the stock
 # single-pass d8 step (wrapper default -Xmx2G) was OOM-killed by
 # the kernel three times on 2026-11-18 while ~8 build lanes
-# shared this 8 GB VM. Same tool (build-tools 35 d8.jar, D8
-# main), same flags and inputs — split into two passes (app
+# shared this 8 GB VM. Same D8 main, flags and inputs — split
+# into two passes (app
 # classes, then library jars) at a capped heap, outputs numbered
 # into one multidex set, the same shape d8 itself emits when a
-# dex fills. No input is added, dropped or altered.
-D8JAR=$TOOLCHAIN/build-tools-35/android-15/lib/d8.jar
+# dex fills. R8 9.1.57 reads Kotlin 2.4 metadata. No input is
+# added, dropped or altered.
+# Kotlin 2.4.21 emits metadata newer than the D8 bundled in the
+# Android 35 SDK. Keep the compatible R8 tool versioned beside the
+# local toolchain rather than replacing the SDK's bundled D8.
+D8JAR=${NOVA_R8_JAR:-$TOOLCHAIN/r8-9.1.57.jar}
+if [ ! -f "$D8JAR" ]; then
+  echo "FATAL: R8 9.1.57 is required for Kotlin 2.4.21. Install it at $TOOLCHAIN/r8-9.1.57.jar or set NOVA_R8_JAR." >&2
+  exit 1
+fi
+D8_SHA256=$(shasum -a 256 "$D8JAR" | awk '{print $1}')
+if [ "$D8_SHA256" != "2c21870df0294bba3d5597a3de8f79e385650ea309d6dc55ffbeaa700bad18a5" ]; then
+  echo "FATAL: the configured R8 jar does not match the pinned 9.1.57 artifact." >&2
+  exit 1
+fi
+D8_VERSION=$("$JAVA_HOME/bin/java" -cp "$D8JAR" com.android.tools.r8.D8 --version 2>&1)
+case "$D8_VERSION" in
+  "D8 9.1.57"*) ;;
+  *) echo "FATAL: expected D8 9.1.57, found: $D8_VERSION" >&2; exit 1 ;;
+esac
+echo "Using $D8_VERSION (pinned SHA-256 $D8_SHA256)"
 rm -rf "$OUT/dex-libs" && mkdir -p "$OUT/dex-libs"
 "$JAVA_HOME/bin/java" -Xmx768M -cp "$D8JAR" com.android.tools.r8.D8 --lib "$ANDROID_JAR" --min-api 26 --output "$OUT/dex" $(find "$OUT/classes" -name '*.class') $(find "$OUT/classes-kotlin" -name '*.class') "$OUT/r-classes.jar"
 echo "=== d8 pass 3: direct-route payload — REMOVED (vc206, Section B1) ==="

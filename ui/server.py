@@ -76,7 +76,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"ok": True})
             return
         if self.path in ("/", "/index.html"):
-            data = open(os.path.join(ROOT, "ui", "index.html"), "rb").read()
+            try:
+                data = open(os.path.join(ROOT, "ui", "index.html"), "rb").read()
+            except FileNotFoundError:
+                self.send_json({"error": "Nova UI index page missing (ui/index.html)"}, 404)
+                return
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
