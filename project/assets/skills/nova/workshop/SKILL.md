@@ -22,6 +22,16 @@ This skill is Nova's own, written for the tools she actually has on this phone: 
 
 How a workshop job runs: prove before claiming (ensure_language / ensure_tool), install by the pinned route only, journal every install, read before speaking (read_anything), open before describing (unpack_anything), and let /workshop's live probes be the state of record. The rules that govern, from the reference library:
 
+### Navigate source with Graphify
+
+When a source repository includes `graphify-out/`, use its `GRAPH_REPORT.md` for
+an overview and `graph.html` or `graph.json` to navigate symbols and relationships.
+Follow the `source-graph-documents` skill for symbol lookup and coverage limits.
+Treat graph results as navigation clues: open the referenced source file and verify
+the code before describing behavior or claiming a fix. If Graphify is unavailable
+inside NovaLinux, inspect the checked-in graph artifacts or ask the development host
+to refresh them; do not claim the graph was refreshed unless that command ran there.
+
 ### install_program (get a program on this phone)
 
 FOR putting a program on the PC: winget's catalogue first, a download from the source given second. WHEN a job needs a program that isn't here. MUST NOT treat a signature warning as a block (the installer's signature is reported as a fact - his PC, his call) and never install from an unnamed source. ON FAILURE she names the route that failed and the other route's result; a program she couldn't install is a program she says is missing.
