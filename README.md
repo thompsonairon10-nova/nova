@@ -15,6 +15,12 @@ an OpenCode server pairing.
 ./build.sh   # requires JDK + Android SDK; signing via KS_PASS / KEY_PASS env vars
 ```
 
+The normal bake includes NovaLink and OpenCode auto-seeding. If there is no
+valid saved OpenCode token, a local build may intentionally omit only that
+optional seed by setting `NOVA_SKIP_OPENCODE_BAKE=1`; NovaLink still requires
+its existing host and link secret, and OpenCode can be paired later through
+the phone app's normal link flow. The build refuses a partial OpenCode seed.
+
 Signing material never lives in this repo — release signing stays on the owner's PC
 (bake road). Run the fixture lanes (`run-fixtures-*.sh`) before shipping changes to
 pure-logic seams.
@@ -38,6 +44,14 @@ Obsidian: each computer keeps one shared Nova vault folder (symlinks to
 all three repos + the brain store; canonical setup script lives in
 `Nova-Powers-CLI/autostart/macos/setup-obsidian-vault.sh`) — free app,
 git is the sync, the vault itself is local-only and never committed.
+
+Nova's phone vault is separate and remains local-first: learning and other
+vault-note changes rebuild its on-device index for offline use. The optional
+NovaBus sync sends vault Markdown notes to the manually paired PC only while
+the owner-controlled switch is ON. It coalesces changes, retries after
+connectivity returns, and keeps manual `bus_sync` available. It does not send
+source files or Graphify code-graph artifacts; source Graphify data stays with
+the local source repo and is navigated independently.
 
 ## Connections
 
@@ -198,6 +212,8 @@ See the [generic wording audit](documents/GENERIC-WORDING-AUDIT.md) for findings
 
 See the [Graphify source guide](GRAPHIFY-SOURCE-GUIDE.md) for the source graph and refresh instructions.
 
+See [Nova chat message rendering](documents/NOVA-CHAT-MESSAGE-RENDERING.md) for message links, code visibility, and action-card motion.
+
 See [compiled documents and text fallback](documents/COMPILED-DOCUMENTS.md) for the index and refresh instructions.
 
 ### Powers conversation
@@ -211,8 +227,6 @@ See [Power-10 source notes](documents/YOUTUBE-POWERFUL-10.md) for Nova’s bundl
 ### Repository knowledge refresh
 
 After every source update or build, run `bash tools/refresh-repository-knowledge.sh` from the repository root. It regenerates the searchable document index, generated code catalogs, original-text fallback bundle and Graphify document/source references. Edit the original Markdown or text files. Protected documents are excluded from generated text and graph content. Review Graphify's partial-extraction warnings and verify the relevant tests.
-
-See [Nova chat message rendering](documents/NOVA-CHAT-MESSAGE-RENDERING.md) for message links, code visibility, and action-card motion.
 
 ### Desktop control and recovery
 
@@ -232,14 +246,19 @@ See [Phone and Mac routing](PHONE-MAC-ROUTING.md) for ADB selection, accessibili
 
 ## Shared Powers Terminal model
 
-The main Powers tab and additional Powers tabs use the shared Mac Powers model
-selection. Choosing an OpenRouter model or Mac local model in a phone Powers
-tab saves that selection on the Mac. Following Powers sessions read it before
-their next request. Nova's main chat model and shell tabs remain separate.
+The model picker from any phone terminal tab targets the canonical Mac Powers
+session using its existing `/openrouter` or `/local` command. The Mac terminal
+service records the selection for the main Powers REPL and spawned Powers
+tabs, which apply it before the next request. Shell commands and Nova's main
+chat model remain separate. A reply already in progress keeps its model.
 
-The Mac terminal sync service and any previously started Powers tab processes
-must load the updated code before this behavior applies. A saved selection
-does not verify access to the model provider.
+The phone shows each sent message locally once. Matching `Phone ›` mirror
+echoes are suppressed per session for 30 seconds, including repeated frames;
+clearing that session clears its suppression state.
+
+On the Mac Powers CLI, `/models [filter]` runs the picker in the current
+Terminal and supports arrow/PageUp/PageDown plus Enter or mouse selection.
+`/commands [search]` lists and filters the full Powers slash-command catalog.
 
 ## Recovery and temporary previews
 
@@ -285,17 +304,18 @@ read and preserved by a compatible compiler. The build script verifies the
 tool version and pinned SHA-256. Keep the downloaded R8 jar in the local APK
 toolchain as `r8-9.1.57.jar`; see Google's [Kotlin/D8/R8 compatibility table](https://developer.android.com/build/kotlin-support?hl=en).
 
-The latest verified APK is vc329 (15.5.237). Its full build and signing gates
-passed with the same Nova certificate as vc328. The compiler still reports
-source warnings, and D8 reports invalid local-variable debug information in
-two methods from the bundled `kotlinx-coroutines-core-jvm-1.6.4.jar`; these
-diagnostics did not fail the build. See `BUILD-DELIVERY-LOG.md` for the exact
-build and delivery checks.
+The latest verified APK is vc330 (15.5.238). See `BUILD-DELIVERY-LOG.md` for
+the exact build, signer, and phone transfer checks. Compiler warnings remain
+listed with the build receipt.
 
 ## December 16 source audit
 
 The phone source requires `project/src/com/nova/agent/NovaSandbox.kt` for the
 `sandbox_test` tool and `project/assets/powers-terminal-commands.json` for
 the searchable Powers command list. Include both in source snapshots and
-builds. The canonical manifest is vc329 (15.5.237); Combine mirrors that
+builds. The canonical manifest is vc330 (15.5.238); Combine mirrors that
 version. The existing MCP, NovaLink and Tailscale pairings were unchanged.
+
+### Chat ADB controls
+
+“Turn ADB on” and “Turn ADB off” address both USB and wireless debugging through the existing chat automation approval gate. Nova requires its existing Android WRITE_SECURE_SETTINGS grant, reads each setting back, and reports partial failures. No permission is granted automatically; Android protected prompts remain intact. Saved pairing records and PC-link configuration are not edited. Settings readback does not prove transport connectivity. Live device toggling remains unverified.

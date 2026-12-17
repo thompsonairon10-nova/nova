@@ -135,3 +135,33 @@ credentials, private keys and pairing data out of this log.
   versionName 15.5.237, minSdk 26. The same APK was copied to Mac Downloads,
   workspace outputs, and phone Downloads; all three local/remote checksums
   matched. No install was attempted.
+
+### Nova vc329 rebuild — 2026-12-16
+
+- Rebuilt the current Nova source as package `com.nova.agent`, versionCode 329,
+  versionName 15.5.237. OpenRouter and ElevenLabs remain baked from the local
+  vault. The existing NovaLink seed uses the saved 17655 pairing material.
+- The supplied OpenCode connect URL returned HTTP 401. The local vault has no
+  saved `opencode-link` token, so this APK intentionally omits only the
+  OpenCode auto-seed. The normal in-app OpenCode link flow remains available.
+  No listener, pairing record, or connection setting was changed.
+- `build.sh` now requires the explicit `NOVA_SKIP_OPENCODE_BAKE=1` opt-in to
+  build without an OpenCode seed; partial OpenCode seed values still fail.
+  README documents the option.
+- The first attempt stopped at the Snaga bundle gate because an ignored Python
+  bytecode cache was in the bundle input. The cache was preserved outside that
+  input, and the second build completed. Phone terminal history contract tests
+  passed 4/4 and the packaging gates passed.
+- APK SHA-256: `821794071bf4cba9b0047c5ef9c9a365bacaf306ce0f396af9babbb54bd8c72d`.
+  APK signature verification passed for v2 and v3, the signer matched the
+  preserved previous APK, and ZIP alignment passed. Kotlin emitted warnings;
+  they were nonfatal.
+- Installation remains held for owner approval.
+
+## 2026-12-16 — vc330 / 15.5.238
+
+Build passed with existing compiler warnings. Existing lineage signer matched installed-218 reference; packaging gates passed. Six terminal history checks and echo fixture passed. Fixed the failed build call from remove(session) to clear(session), updating its source contract assertion. Added gated chat ADB on/off for both debugging settings with settings readback; live device behavior remains unverified. Pairing records and listeners were not changed. OpenCode auto-seed remains intentionally omitted.
+
+APK SHA-256: `11ba05c907126c4e89f8d42a9621843cb8c95618054850a774fac2247a8ac304`. Mac Downloads copy prepared; phone transfer initiated. Installation HELD. Old artifacts retained.
+
+Delivery verified: ADB push completed (895168980 bytes). Phone Downloads/Nova-vc330-15.5.238.apk SHA-256 matches the Mac build exactly. No installation performed.

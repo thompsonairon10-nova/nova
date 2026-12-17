@@ -139,11 +139,21 @@ if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || { echo "FATAL: could not generate the explicitly-allowed new keystore." >&2; exit 1; }
 fi
 keytool -list -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "FATAL: keystore preflight failed (password/alias mismatch for $KEYSTORE) — fix the signing env before building." >&2; exit 1; }
-# Baked-pairing gate: an automatic-pairing build must carry
-# both pairings, or it ships silently unpaired (emit() skips
-# empty env). Fail here, where the builder can fix the env.
-if [ -z "${NOVA_BAKED_PAIR_HOST:-}" ] || [ -z "${NOVA_BAKED_LINK_SECRET:-}" ] || [ -z "${NOVA_BAKED_OPENCODE_ORIGIN:-}" ] || [ -z "${NOVA_BAKED_OPENCODE_TOKEN:-}" ]; then
-  echo "FATAL: baked pairing env incomplete (NOVA_BAKED_PAIR_HOST/NOVA_BAKED_LINK_SECRET/NOVA_BAKED_OPENCODE_ORIGIN/NOVA_BAKED_OPENCODE_TOKEN must all be set by the builder) — refusing to ship an unpaired build." >&2
+# NovaLink's existing pairing remains required. OpenCode's optional
+# auto-seed can be omitted explicitly when no valid saved OpenCode token
+# exists; the app's normal OpenCode link flow remains available.
+if [ -z "${NOVA_BAKED_PAIR_HOST:-}" ] || [ -z "${NOVA_BAKED_LINK_SECRET:-}" ]; then
+  echo "FATAL: NovaLink baked pairing env incomplete (NOVA_BAKED_PAIR_HOST and NOVA_BAKED_LINK_SECRET are required)." >&2
+  exit 1
+fi
+if [ -z "${NOVA_BAKED_OPENCODE_ORIGIN:-}" ] && [ -z "${NOVA_BAKED_OPENCODE_TOKEN:-}" ]; then
+  if [ "${NOVA_SKIP_OPENCODE_BAKE:-}" != "1" ]; then
+    echo "FATAL: OpenCode auto-seed is absent. Set NOVA_SKIP_OPENCODE_BAKE=1 to intentionally build without pre-seeding OpenCode; the phone can still pair through its normal link flow." >&2
+    exit 1
+  fi
+  echo "OpenCode auto-seed: intentionally omitted; normal in-app link flow remains available."
+elif [ -z "${NOVA_BAKED_OPENCODE_ORIGIN:-}" ] || [ -z "${NOVA_BAKED_OPENCODE_TOKEN:-}" ]; then
+  echo "FATAL: partial OpenCode auto-seed; provide both origin and token or omit both with NOVA_SKIP_OPENCODE_BAKE=1." >&2
   exit 1
 fi
 if [ "${#NOVA_BAKED_LINK_SECRET}" -lt 16 ]; then
