@@ -7938,6 +7938,9 @@ open class NovaMainActivity : Activity() {
     private var chatItems: List<NovaChatListModel.Item> = emptyList()
     private var chatItemsChatId: String = ""
     private var chatMsgById: Map<Long, JSONObject> = emptyMap()
+    private data class HistoryCardState(val count: Int, val summary: String, val expanded: Boolean)
+    private var historyCardState = HistoryCardState(0, "", false)
+    private val expandedHistoryChats = mutableSetOf<String>()
     private var chatContentRangeSeen = -1
     // vc93 A2-13: the dead MESSAGE_BLOCK_GAP_DP constant is
     // DELETED — it claimed a 24dp inter-block gap (12 + 12)
@@ -9260,6 +9263,7 @@ open class NovaMainActivity : Activity() {
 
     private fun buildChatItemView(item: NovaChatListModel.Item): View {
         return when (item.kind) {
+            NovaChatListModel.Kind.HISTORY -> buildHistorySummaryCard()
             NovaChatListModel.Kind.HELLO -> {
                 // Appearance build: buildItems no longer emits
                 // HELLO (the empty-chat greeting line is removed
@@ -9409,6 +9413,11 @@ open class NovaMainActivity : Activity() {
         chatMannerById = manners
         val size = sizeCardModel()
         chatSizeCard = size
+        val activeChatId = NovaChat.activeChat().optString("id")
+        val historyCount = minOf(50, maxOf(0, msgs.length() - 20))
+        val historySummary = if (historyCount > 0) summarizeOlderMessages(msgs, historyCount) else ""
+        val historyExpanded = activeChatId in expandedHistoryChats
+        historyCardState = HistoryCardState(historyCount, historySummary, historyExpanded)
         val thinkingVersion = if (turnLive) {
             val texts = NovaStepsView.thinkingTexts(NovaChat.liveThinkingEpisodes)
             if (texts.isEmpty()) {
@@ -9501,7 +9510,7 @@ open class NovaMainActivity : Activity() {
             }
         } else 0L
         return NovaChatListModel.Input(
-            chatId = NovaChat.activeChat().optString("id"),
+            chatId = activeChatId,
             messages = snaps,
             askIds = NovaGate.pending.map { it.id },
             mannerIds = NovaPhoneHands.pendingManner.map { it.id },
@@ -9530,8 +9539,61 @@ open class NovaMainActivity : Activity() {
             streamVersion = streamVersion,
             diffsVersion = diffsVersion,
             stepsVersion = stepsVersion,
-            showDiffs = NovaCodeDisplayPolicy.latestUserAskedForDiff(NovaChat.messages())
+            showDiffs = NovaCodeDisplayPolicy.latestUserAskedForDiff(NovaChat.messages()),
+            historySummaryCount = historyCount,
+            historySummary = historySummary,
+            historyExpanded = historyExpanded
         )
+    }
+
+    /** A local, extractive digest for the hidden batch; it never
+     * rewrites or removes the stored messages. */
+    private fun summarizeOlderMessages(messages: JSONArray, count: Int): String {
+        val userLines = mutableListOf<String>()
+        val novaLines = mutableListOf<String>()
+        for (i in 0 until minOf(count, messages.length(), 50)) {
+            val m = messages.optJSONObject(i) ?: continue
+            val kind = m.optString("kind")
+            if (kind != "user" && kind != "nova") continue
+            val text = m.optString("text").replace(Regex("\\s+"), " ").trim()
+            if (text.isEmpty()) continue
+            val sentence = text.split(Regex("(?<=[.!?])\\s+")).firstOrNull().orEmpty().take(130)
+            val target = if (kind == "user") userLines else novaLines
+            if (sentence.isNotEmpty() && sentence !in target) target.add(sentence)
+        }
+        fun highlights(source: List<String>): List<String> {
+            if (source.size <= 3) return source
+            return listOf(source.first(), source[source.size / 2], source.last()).distinct()
+        }
+        val lines = mutableListOf<String>()
+        if (userLines.isNotEmpty()) lines.add("You: " + highlights(userLines).joinToString(" · "))
+        if (novaLines.isNotEmpty()) lines.add("Nova: " + highlights(novaLines).joinToString(" · "))
+        return lines.joinToString("\n").take(560).ifEmpty { "Earlier conversation messages are available below." }
+    }
+
+    private fun buildHistorySummaryCard(): View {
+        val state = historyCardState
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.background = NovaUi.flatPanel(this, 16)
+        card.setPadding(NovaUi.dp(this, 13), NovaUi.dp(this, 11), NovaUi.dp(this, 13), NovaUi.dp(this, 10))
+        val title = if (state.expanded) "Earlier conversation · ${state.count} messages" else "Earlier conversation · ${state.count} messages summarized"
+        card.addView(NovaUi.text(this, title, 13f, theme.text, bold = true))
+        if (state.summary.isNotEmpty()) {
+            val summary = NovaUi.text(this, state.summary, 12f, theme.muted)
+            summary.setPadding(0, NovaUi.dp(this, 4), 0, NovaUi.dp(this, 7))
+            card.addView(summary)
+        }
+        val action = NovaUi.text(this, if (state.expanded) "Hide older messages  ↑" else "Show older messages  ↓", 12f, theme.accent, bold = true)
+        action.setPadding(0, NovaUi.dp(this, 5), 0, NovaUi.dp(this, 3))
+        action.contentDescription = if (state.expanded) "Hide older messages" else "Show older messages"
+        action.setOnClickListener {
+            val id = NovaChat.activeChat().optString("id")
+            if (historyCardState.expanded) expandedHistoryChats.remove(id) else expandedHistoryChats.add(id)
+            scheduleChatRender()
+        }
+        card.addView(action)
+        return card
     }
 
     /** A stored message's version stamp for the reconcile:

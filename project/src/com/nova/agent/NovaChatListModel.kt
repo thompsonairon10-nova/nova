@@ -45,7 +45,7 @@ package com.nova.agent
  */
 object NovaChatListModel {
 
-    enum class Kind { HELLO, MESSAGE, ASK, MANNER, SIZE, DEVICEPROOF, WORKING, THINKING, STREAM, DIFFS, STEPS }
+    enum class Kind { HELLO, MESSAGE, ASK, MANNER, SIZE, DEVICEPROOF, WORKING, THINKING, STREAM, DIFFS, STEPS, HISTORY }
 
     data class Item(val kind: Kind, val id: Long, val version: Long)
 
@@ -79,7 +79,11 @@ object NovaChatListModel {
          *  standing positional constructions keep their shape. */
         val stepsVersion: Long = 0L,
         /** Diffs are visible only for a turn whose owner explicitly asked. */
-        val showDiffs: Boolean = false
+        val showDiffs: Boolean = false,
+        /** A reversible display-only fold of up to 50 oldest messages. */
+        val historySummaryCount: Int = 0,
+        val historySummary: String = "",
+        val historyExpanded: Boolean = false
     )
 
     sealed class Op {
@@ -103,6 +107,7 @@ object NovaChatListModel {
         Kind.STREAM -> 0x08L
         Kind.DIFFS -> 0x09L
         Kind.STEPS -> 0x0BL
+        Kind.HISTORY -> 0x0CL
     }
 
     fun stableIdFor(kind: Kind, key: String): Long =
@@ -112,6 +117,11 @@ object NovaChatListModel {
 
     fun buildItems(input: Input): List<Item> {
         val out = ArrayList<Item>(input.messages.size + 8)
+        val historyCount = input.historySummaryCount.coerceIn(0, minOf(50, input.messages.size))
+        if (historyCount > 0) {
+            val historyVersion = historyCount.toLong() * 31 + input.historySummary.hashCode() * 31L + if (input.historyExpanded) 1L else 0L
+            out.add(Item(Kind.HISTORY, stableIdFor(Kind.HISTORY, input.chatId), historyVersion))
+        }
         // Appearance build (owner order 2026-11-24 13:56 EST):
         // an empty thread builds NO items — the HELLO greeting
         // line ("Hey, I'm Nova. Ask me anything…") that used to
@@ -122,7 +132,8 @@ object NovaChatListModel {
         // NovaMainActivity.refreshOpeningFace off this list
         // being empty). Kind.HELLO and its id tag stand in the
         // enum so the kind-tagged id space is unchanged.
-        for (m in input.messages) {
+        for ((index, m) in input.messages.withIndex()) {
+            if (!input.historyExpanded && index < historyCount) continue
             out.add(Item(Kind.MESSAGE, stableIdFor(Kind.MESSAGE, m.storedId), m.version))
         }
         for (id in input.askIds) out.add(Item(Kind.ASK, stableIdFor(Kind.ASK, id), 1L))
