@@ -207,6 +207,8 @@ See [Power-10 source notes](documents/YOUTUBE-POWERFUL-10.md) for Nova’s bundl
 
 After every source update or build, run `bash tools/refresh-repository-knowledge.sh` from the repository root. It regenerates the searchable document index, generated code catalogs, original-text fallback bundle and Graphify document/source references. Edit the original Markdown or text files. Protected documents are excluded from generated text and graph content. Review Graphify's partial-extraction warnings and verify the relevant tests.
 
+See [Nova chat message rendering](documents/NOVA-CHAT-MESSAGE-RENDERING.md) for message links, code visibility, and action-card motion.
+
 ### Desktop control and recovery
 
 See [desktop control, recovery and knowledge maintenance](documents/DESKTOP-RECOVERY-KNOWLEDGE.md) for setup, privacy, limits and verification.

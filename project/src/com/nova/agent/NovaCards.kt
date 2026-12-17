@@ -19,24 +19,23 @@ import org.json.JSONObject
  */
 object NovaCards {
 
-    /** Bring inline conversation choices up into view without
-     * moving or enclosing the message that explains them. */
-    fun raiseChoices(act: NovaMainActivity, row: LinearLayout) {
-        for (i in 0 until row.childCount) {
-            val choice = row.getChildAt(i)
-            choice.animate().cancel()
-            choice.translationY = NovaUi.dp(act, 150).toFloat()
-            choice.alpha = 0f
-            choice.post {
-                if (!choice.isAttachedToWindow) return@post
-                choice.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setStartDelay(i * 90L)
-                    .setDuration(1250L)
-                    .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
-                    .start()
+    /** Lift a newly surfaced action item from below the visible chat area. */
+    fun raiseActionCard(act: NovaMainActivity, card: View) {
+        card.animate().cancel()
+        card.alpha = 0f
+        card.translationY = (act.resources.displayMetrics.heightPixels * 0.72f).coerceAtLeast(NovaUi.dp(act, 240).toFloat())
+        card.post {
+            if (!card.isAttachedToWindow) {
+                card.alpha = 1f
+                card.translationY = 0f
+                return@post
             }
+            card.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .setDuration(1_050L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
+                .start()
         }
     }
 
@@ -44,6 +43,7 @@ object NovaCards {
         val t = act.theme
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
+        card.background = NovaUi.flatPanel(act, 16)
         card.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         lp.topMargin = NovaUi.dp(act, 8)
@@ -121,7 +121,6 @@ object NovaCards {
         btnRow.addView(btn("Always", "always"), askBtnLp(false))
         btnRow.addView(btn("No", "deny"), askBtnLp(false))
         btnRow.addView(btn("Never", "never"), askBtnLp(false))
-        raiseChoices(act, btnRow)
         card.addView(btnRow)
         return card
     }
@@ -153,6 +152,7 @@ object NovaCards {
         val t = act.theme
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
+        card.background = NovaUi.flatPanel(act, 16)
         card.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         lp.topMargin = NovaUi.dp(act, 8)
@@ -266,7 +266,6 @@ object NovaCards {
         }
         btnRow.addView(btn("Live — watch her do it", true, true), btnLp(true))
         btnRow.addView(btn("Quiet — just get it done", false, false), btnLp(false))
-        raiseChoices(act, btnRow)
         card.addView(btnRow)
         return card
     }
@@ -537,7 +536,6 @@ object NovaCards {
         btnRow.addView(btn(approveLabel, "approve", true), dpBtnLp(true))
         btnRow.addView(btn("Hold", "hold", false), dpBtnLp(false))
         btnRow.addView(btn("Correct the record", "correct", false), dpBtnLp(false))
-        raiseChoices(act, btnRow)
         card.addView(btnRow)
         return card
     }
