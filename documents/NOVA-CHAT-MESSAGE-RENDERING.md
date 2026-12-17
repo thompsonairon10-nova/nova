@@ -20,7 +20,7 @@ A reply containing an HTML page is previewed in place from the assistant message
 
 The in-chat thinking box is not rendered. The chat model receives `stepsVersion = 0L`, so live step narration does not appear in the conversation. Stored step records are not removed by this presentation setting.
 
-Approval, preference, size, device-proof, and message-carried choice/action cards remain in the conversation. When a supported action item is newly inserted or first becomes an action-bearing message, its whole row rises from below the chat viewport and fades in over about one second. Existing history does not animate when switching chats, and a row animates only once per chat session. Approval and preference cards use the existing rounded panel surface.
+Approval, preference, size, device-proof, and message-carried choice/action cards remain in the conversation. Decision/choice cards render in a bottom-attached sheet container that rises over the chat slowly; the inline card row is hidden while the sheet is active. When a supported action item is newly inserted or first becomes an action-bearing message, its whole row rises from below the chat viewport and fades in over about one second. Existing history does not animate when switching chats, and a row animates only once per chat session. Approval and preference cards use the existing rounded panel surface.
 
 ## Source locations
 
