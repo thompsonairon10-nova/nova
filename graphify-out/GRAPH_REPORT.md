@@ -1,4 +1,4 @@
-# Graph Report - fix-nova2  (2026-12-17)
+# Graph Report - refresh-nova  (2026-12-17)
 
 ## Corpus Check
 - 1923 files · ~6,198,831 words
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bd37f42d`
+- Built from commit: `c0902fd9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -10165,7 +10165,7 @@ Nodes (4):
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `NovaTurnContext` connect `NovaChat` to `NovaStepPayload`, `.rosterStaffingBlock`, `NovaAutoResume`, `NovaEngineWiring`, `tickChrome`, `NovaLoop`, `NovaAgentPerms`, `.executeTool`, `.main`, `NovaAudit`, `.sendInternal`, `NovaSelfMaintain`, `.alternativesFor`, `.appendMessage`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `NovaChat` (e.g. with `1. RUNTIME.md — Android` and `"Sister" addressing + automatic Nova-Powers use`) actually correct?**
   _`NovaChat` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `JAVA_HOME`, `PATH`, `JAVA_HOME` to the rest of the system?**
@@ -10173,7 +10173,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `NovaGeneratedDocumentCatalog` be split into smaller, more focused modules?**
   _Cohesion score 0.0068487010775050644 - nodes in this community are weakly interconnected._
 - **Why does `nova tool: shell` connect `nova tool: shell` to `nova tool: messenger`, `README.md`, `Architecture Diagram Skill`, `System Atlas Skill`, `Procedure`, `Obsidian Vault`, `Microsoft Office Skill`, `NovaBrains.kt`, `Hyperliquid Skill`, `Pretext Creative Demos`, `AgentMail Skill`, `PDF Skill`, `Simple English: Write Like an Aerospace Manual`, `RSS Feeds Skill`, `Reddit Reading Skill`, `Grill Me`, `Simplify Code — Parallel Review & Cleanup`, `Element Format Reference`, `Sketch`, `QMD — Query Markup Documents`, `Sherlock OSINT Username Search`, `Agent Merge-Conflict Arbiter`, `Design Catalog`, `Test-Driven Development (TDD)`, `Stocks Skill`, `humanizer`, `Publish Site`, `Procedure`, `ASCII Art Skill`, `nova tool: github`, `Infographic Generator`, `Darwinian Evolver`, `Auteur Skill`, `Anatomy`, `DESIGN.md Skill`, `SDLC Review Skill`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Are the 46 inferred relationships involving `Document` (e.g. with `AutoSuggest` and `AutoSuggestFromHistory`) actually correct?**
   _`Document` has 46 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Window` be split into smaller, more focused modules?**
