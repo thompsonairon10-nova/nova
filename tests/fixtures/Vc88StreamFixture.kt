@@ -161,7 +161,7 @@ object Vc88StreamFixture {
         )
         check(
             "vc88 stream sink: renderChat still renders the streaming preview through NovaMark over streamingText",
-            mainSrc.contains("NovaMark.apply(NovaChat.streamingText)")
+            mainSrc.contains("NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))")
         )
 
         // ---------- (b2) the thinking stays — kept at settle ----------
@@ -273,7 +273,7 @@ object Vc88StreamFixture {
         )
         check(
             "vc88 stream wiring: messageView renders her body through revealDisplayText (target-only) into the same NovaMark branch (DEFECT-FIX FREEZE RE-PIN, pre-freeze 2026-11-22: defect 1's block-splitting computes herText through the split — the reveal target keeps the single-body path whole: blocks skipped while isRevealMsg, herText = revealDisplayText over the full stored text)",
-            mainSrc.contains("val herBlocks = if (isRevealMsg) emptyList()") &&
+            mainSrc.contains("val herFullText = NovaChat.displayTextFor(m.optString(\"text\")).first") &&
                 mainSrc.contains("NovaChat.revealDisplayText(m.optString(\"id\"), herFullText)") &&
                 // MESSAGE-COLOURS correction, pre-freeze (owner orders 2026-11-26 06:43–06:44 EST): the herBody call's ink argument is now herInk — the message-colours resolution whose standing default is the chatInk token passed into the seam; the pinned truth (her body built through the same NovaMark branch) is unchanged, only the literal's shape moved.
                 mainSrc.contains("val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)")

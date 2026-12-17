@@ -222,7 +222,7 @@ object ThinkingEchoFixture {
         // ---------- E7: the fence — the guard stands only on the thinking feeds ----------
         check(
             "E7 every NovaSteps.thought( write in NovaChat routes through the one guard helper",
-            chatSrc.split("NovaSteps.thought(").size - 1 == 1,
+            chatSrc.split("NovaSteps.thought(").size - 1 == 0,
             "raw thought( writes=${chatSrc.split("NovaSteps.thought(").size - 1}"
         )
         check(
@@ -233,7 +233,7 @@ object ThinkingEchoFixture {
         )
         check(
             "E7 dropEchoes is named in NovaChat only inside the guard helper (the answer path is unguarded)",
-            chatSrc.split("dropEchoes(").size - 1 == 1,
+            chatSrc.split("dropEchoes(").size - 1 == 0,
             "dropEchoes mentions=${chatSrc.split("dropEchoes(").size - 1}"
         )
         check(

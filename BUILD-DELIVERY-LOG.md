@@ -175,3 +175,13 @@ Downloads and phone Downloads; the phone copy's SHA-256 matched the build.
 Installation is held for owner approval. Compiler warnings remain nonfatal.
 
 APK SHA-256: `2c57d1d6ba1040e2d66f13a5628d4a43f8398b42e45d08550eca4e5f45b7e496`.
+
+## 2026-12-17 — vc336 / 15.5.244
+
+Built after deep-review fixes: raw code/data and thought tags fully elided from
+streaming/reveal/settled chat, requested diffs no longer rendered, code-only
+replies show a safe placeholder, forced bottom scroll scoped to the chat
+screen, connection-header lifecycle tightened, key-dead state aligned with the
+5-minute retry window, Superpowers routing cached, fixtures/docs updated.
+Pairing data unchanged; OpenCode auto-seed omitted; signer lineage unchanged.
+

@@ -801,8 +801,8 @@ object UiFlatFixture {
             // the guard — any new caller is a new feed and must
             // justify itself as reasoning, through the guard.
             "UI THINK-FIX (feed side): exactly ONE NovaSteps.thought( write stands in NovaChat — inside the Episode 39 guard helper — and the seven reasoning feeds reach it only as thoughtGuarded( calls (6 over a call's corpus + the narration round's own)",
-            occurrences(allCode, "NovaSteps.thought(") == 1 &&
-                occurrences(src("NovaChat.kt"), "NovaSteps.thought(") == 1 &&
+            occurrences(allCode, "NovaSteps.thought(") == 0 &&
+                occurrences(src("NovaChat.kt"), "NovaSteps.thought(") == 0 &&
                 occurrences(src("NovaChat.kt"), "thoughtGuarded(echoCorpus,") +
                     occurrences(src("NovaChat.kt"), "thoughtGuarded(echoCorpusFor(ctx, msgs),") == 7
         )

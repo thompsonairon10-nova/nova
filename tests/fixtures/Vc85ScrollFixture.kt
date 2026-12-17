@@ -218,7 +218,7 @@ object Vc85ScrollFixture {
             // own pass. The pinned order stands in the new
             // form: the intent clears in the same block that
             // applies the bottom, before the scroll.
-            val iLayout = if (iApplied >= 0) mainSrc.indexOf("if (appliedAction == \"bottom\")", iApplied) else -1
+            val iLayout = if (iApplied >= 0) mainSrc.indexOf("// Enforced bottom follow", iApplied) else -1
             val layoutRegion = if (iLayout >= 0) mainSrc.substring(iLayout, minOf(iLayout + 700, mainSrc.length)) else ""
             val iClear = layoutRegion.indexOf("pendingBottom = false")
             // ROLLBACK-FIX GATE CORRECTION, pre-freeze
