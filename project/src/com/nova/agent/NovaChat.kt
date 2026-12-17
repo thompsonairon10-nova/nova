@@ -6680,6 +6680,18 @@ object NovaChat {
             } catch (e: Exception) {
                 ""
             }
+            // Any build order previews itself in chat by default;
+            // the owner's "show me" cue is an extra presentation
+            // preference, never a prerequisite for a live preview.
+            val buildPreviewBlock = try {
+                if (NovaShowMe.isWebBuild(userText) ||
+                    NovaChatDoors.builderOrderKind(userText, userText.lowercase()) == NovaChatDoors.BuilderOrder.BUILD
+                ) {
+                    NovaShowMe.BUILD_PREVIEW_PROMPT
+                } else ""
+            } catch (e: Exception) {
+                ""
+            }
             // BUILD 69 (in-hand rule): the per-turn decision —
             // when this ask names a pull already in THIS chat
             // and no re-read exception stands, the prompt
@@ -6709,7 +6721,7 @@ object NovaChat {
             val system = NovaContext.systemPrompt(actx) + preferenceBlock + REACTION_PROMPT + OPTIONS_PROMPT +
                 SUGGESTION_OUTCOMES_PROMPT +
                 rosterBlock + skillBlock +
-                skillsBlock + projectBlock + answerBlock + showBlock + inHandBlock
+                skillsBlock + projectBlock + answerBlock + buildPreviewBlock + showBlock + inHandBlock
             // Context window (the context-window close note §5.3): the FULL
             // history, trimmed only by the active brain's offered
             // window under the 1,100,000 ceiling; the current

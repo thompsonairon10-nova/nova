@@ -69,6 +69,11 @@ Nova's MCP client (`NovaMcp.kt`): Streamable HTTP, JSON-RPC per call
   `Authorization: Bearer …`). Read live from the store on every call — edits apply next call.
 - Tools for Nova: `list_resources` (tools/list + resources/list), `read_resource`,
   `call_mcp_tool` (server + tool + arguments object/JSON text).
+- **Phone workflows:** Nova uses her existing `phone_hands` accessibility tool for
+  named taps, typing, and bounded multi-step screen drives; MCP servers continue to
+  use the existing Settings › Connectors list and pairing. A drive rereads the live
+  screen between actions, stops on ambiguity or no progress, and requires visible
+  evidence before reporting completion. This does not add or change a phone pairing.
 - Results capped at **12,000 chars**; failures name server, step, and reason.
 - Powers `verify` results arrive as compact evidence: PASS/FAIL, verified flag,
   exit code, timeout/cancel status, duration, working directory, log path,
