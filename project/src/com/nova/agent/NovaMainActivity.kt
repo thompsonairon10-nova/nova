@@ -9290,15 +9290,6 @@ open class NovaMainActivity : Activity() {
     // Keep contextual prompts inline in the conversation.
     private fun styledCard(kind: String, view: View): View = view
 
-    private fun buildChatItemView(item: NovaChatListModel.Item): View {
-        val built = when (item.kind) {
-            NovaChatListModel.Kind.HISTORY -> buildHistorySummaryCard()
-            NovaChatListModel.Kind.HELLO -> {
-                // Appearance build: buildItems no longer emits
-                // HELLO (the empty-chat greeting line is removed
-                // — owner order 2026-11-24 13:56 EST); the arm
-                // stands so the kind's id space stays valid, and
-                // binds an empty view if a stale item ever came.
     private fun isActionChatItem(item: NovaChatListModel.Item): Boolean {
         if (item.kind in setOf(
                 NovaChatListModel.Kind.ASK, NovaChatListModel.Kind.MANNER,
@@ -9315,6 +9306,15 @@ open class NovaMainActivity : Activity() {
         ).any { key -> message.optJSONObject(key) != null }
     }
 
+    private fun buildChatItemView(item: NovaChatListModel.Item): View {
+        val built = when (item.kind) {
+            NovaChatListModel.Kind.HISTORY -> buildHistorySummaryCard()
+            NovaChatListModel.Kind.HELLO -> {
+                // Appearance build: buildItems no longer emits
+                // HELLO (the empty-chat greeting line is removed
+                // — owner order 2026-11-24 13:56 EST); the arm
+                // stands so the kind's id space stays valid, and
+                // binds an empty view if a stale item ever came.
                 View(this)
             }
             NovaChatListModel.Kind.MESSAGE -> {
@@ -9425,6 +9425,8 @@ open class NovaMainActivity : Activity() {
                 diffBox
             }
         }
+        if (pendingActionCardRise.remove(item.id)) NovaCards.raiseActionCard(this, built)
+        return built
     }
 
     /**
@@ -9434,8 +9436,6 @@ open class NovaMainActivity : Activity() {
      * version stamp is the only per-row work, and it is
      * arithmetic over fields messageView would read anyway —
      * no tokenization, no decoding, no view construction
-        if (pendingActionCardRise.remove(item.id)) NovaCards.raiseActionCard(this, built)
-        return built
      * (the Stage A caches keep even a bind's cost down).
      */
     private fun chatModelInput(msgs: JSONArray, turnLive: Boolean): NovaChatListModel.Input {
@@ -9819,15 +9819,6 @@ open class NovaMainActivity : Activity() {
      *  unchanged: website URLs and bare domains open the
      *  browser, phone numbers the dialer, emails the mail
      *  client, on BOTH sides' bodies. */
-    private fun selectableBody(s: String, sizeSp: Float, color: Int, lineHeightMult: Float = 1.5f, markedUp: Boolean = false): TextView {
-        // vc206 (Section D): every chat body size rides his font
-        // scale through this seam (NovaSettingsLook.fontScale;
-        // 1.0 = today's exact sizes, the default).
-        val tv = NovaUi.text(this, s, sizeSp * NovaSettingsLook.fontScale(), color)
-        tv.setTextIsSelectable(true)
-        tv.setLineSpacing(0f, lineHeightMult)
-        if (markedUp) {
-            // vc88 CHANGE 23(i): HER messages render through
     private fun chatLinkSpan(target: String): android.text.style.ClickableSpan = object : android.text.style.ClickableSpan() {
         override fun onClick(widget: View) {
             if (target.startsWith("copy-command:")) {
@@ -9876,6 +9867,15 @@ open class NovaMainActivity : Activity() {
         return spanned.getSpans(0, spanned.length, android.text.style.ClickableSpan::class.java).isNotEmpty()
     }
 
+    private fun selectableBody(s: String, sizeSp: Float, color: Int, lineHeightMult: Float = 1.5f, markedUp: Boolean = false): TextView {
+        // vc206 (Section D): every chat body size rides his font
+        // scale through this seam (NovaSettingsLook.fontScale;
+        // 1.0 = today's exact sizes, the default).
+        val tv = NovaUi.text(this, s, sizeSp * NovaSettingsLook.fontScale(), color)
+        tv.setTextIsSelectable(true)
+        tv.setLineSpacing(0f, lineHeightMult)
+        if (markedUp) {
+            // vc88 CHANGE 23(i): HER messages render through
             // NovaMark — her **bold** and [label](url) markup
             // become spans and no marker survives as literal
             // text. NovaMark.apply composes with the link
@@ -9895,6 +9895,9 @@ open class NovaMainActivity : Activity() {
             val spanned = markedBodyCache[s.length * 31 + s.hashCode()] ?: NovaMark.apply(s).also {
                 markedBodyCache[s.length * 31 + s.hashCode()] = it
             }
+            // Links open their matching app; recognized inline terminal commands
+            // copy for safe pasting and never execute from a chat tap.
+            val hasLinks = activateChatLinks(spanned, s)
             tv.text = spanned
             if (hasLinks) {
                 tv.setLinkTextColor(NovaTheme.linkInk())
@@ -9904,9 +9907,6 @@ open class NovaMainActivity : Activity() {
         }
         val links = NovaLinkify.findLinks(s)
         if (links.isNotEmpty()) {
-            // Links open their matching app; recognized inline terminal commands
-            // copy for safe pasting and never execute from a chat tap.
-            val hasLinks = activateChatLinks(spanned, s)
             val spanned = android.text.SpannableString(s)
             for (span in links) {
                 spanned.setSpan(
@@ -12011,8 +12011,8 @@ open class NovaMainActivity : Activity() {
                 }
                 drop.addView(row)
                 val details = NovaUi.text(this,
-                    NovaOpenCodeConsole.entries(this).firstOrNull { it.id == entry.id }?.let { model ->
-                        if (available) model.detail else "${model.detail} · unavailable in Nova"
+                    NovaOpenCodeConsole.detail(this, entry.id)?.let { modelDetail ->
+                        if (available) modelDetail else "$modelDetail · unavailable in Nova"
                     } ?: "OpenCode Console model",
                     11.5f, theme.muted)
                 details.setPadding(NovaUi.dp(this, 34), 0, NovaUi.dp(this, 8), NovaUi.dp(this, 5))
