@@ -9754,14 +9754,14 @@ open class NovaMainActivity : Activity() {
             hit.contentDescription = label
             hit.isClickable = true
             hit.isFocusable = true
-            val icon = NovaUi.lineIcon(this, iconName, 16, theme.muted)
-            val visual: View = icon ?: NovaUi.text(this, glyph, 16f, theme.muted)
+            val icon = NovaUi.lineIcon(this, iconName, 12, theme.muted)
+            val visual: View = icon ?: NovaUi.text(this, glyph, 12f, theme.muted)
             if (visual is TextView) visual.gravity = Gravity.CENTER
-            hit.addView(visual, FrameLayout.LayoutParams(NovaUi.dp(this, 20), NovaUi.dp(this, 20), Gravity.CENTER))
+            hit.addView(visual, FrameLayout.LayoutParams(NovaUi.dp(this, 14), NovaUi.dp(this, 14), Gravity.CENTER))
             hit.setOnClickListener { act() }
             NovaUi.pressClean(hit)
-            val lp = LinearLayout.LayoutParams(NovaUi.dp(this, 32), NovaUi.dp(this, 32))
-            lp.rightMargin = NovaUi.dp(this, 5)
+            val lp = LinearLayout.LayoutParams(NovaUi.dp(this, 24), NovaUi.dp(this, 24))
+            lp.rightMargin = NovaUi.dp(this, 4)
             row.addView(hit, lp)
         }
         action("Copy", "ic_step_copy", "▢") {
