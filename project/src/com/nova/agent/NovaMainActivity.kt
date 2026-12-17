@@ -9254,7 +9254,8 @@ open class NovaMainActivity : Activity() {
      * (updateLiveTailInPlace, the diff ticker, the reveal's
      * in-place updater) keeps its targets.
      */
-    // Owner order 2026-12-13: cards OFF in chat - plain rows now, no skin/surface.
+    // Keep contextual prompts inline in the conversation. Their
+    // choice controls animate individually in NovaCards.raiseChoices.
     private fun styledCard(kind: String, view: View): View = view
 
     private fun buildChatItemView(item: NovaChatListModel.Item): View {
@@ -9603,21 +9604,10 @@ open class NovaMainActivity : Activity() {
 
     // ---------- message actions + message rows (V14) ----------
 
-    /** A v14 bordered pill outline (1px rgba(127,134,152,.45),
-     *  r999) — the tools-row / chip stroke of DP-22.
-     *  vc71 (GLASS): the outline-only pill (a TRANSPARENT fill
-     *  with a hairline stroke) is a see-through surface under
-     *  the opacity law — it becomes panel glass at r999. */
+    /** Message actions are quiet, unboxed icons directly under
+     * either speaker's message. */
     private fun borderedPillDrawable(): android.graphics.drawable.Drawable =
         NovaUi.flatPanel(this, 999)
-
-    /**
-     * Message actions, V14 form (DP-22): the tools row is a row
-     * of SMALL BORDERED PILL buttons (1px rgba(127,134,152,.45),
-     * muted ink, r999, 11sp) — Copy / Share / Reply, the F-AB
-     * actions unchanged, present on her completed messages only
-     * (NovaChat.showsMessageActions is the gate, as before).
-     */
     /** Defect-fix lane (defect 1; IMPL-1 §D2): the reply-chip
      *  refresh, shared by the message actions row and
      *  NovaHtmlCard's Reply pill — one road, one behaviour. */
@@ -9638,27 +9628,33 @@ open class NovaMainActivity : Activity() {
         // the vc93 A2-6 40dp row band is OUT and the row hugs
         // the pills; each pill stays individually tappable at
         // its own size.
-        fun action(label: String, act: () -> Unit) {
-            val v = NovaUi.text(this, label, 11f, theme.muted)
-            v.background = borderedPillDrawable()
-            v.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 1), NovaUi.dp(this, 8), NovaUi.dp(this, 2))
-            v.setOnClickListener { act() }
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        fun action(label: String, iconName: String, glyph: String, act: () -> Unit) {
+            val hit = FrameLayout(this)
+            hit.contentDescription = label
+            hit.isClickable = true
+            hit.isFocusable = true
+            val icon = NovaUi.lineIcon(this, iconName, 16, theme.muted)
+            val visual: View = icon ?: NovaUi.text(this, glyph, 16f, theme.muted)
+            if (visual is TextView) visual.gravity = Gravity.CENTER
+            hit.addView(visual, FrameLayout.LayoutParams(NovaUi.dp(this, 20), NovaUi.dp(this, 20), Gravity.CENTER))
+            hit.setOnClickListener { act() }
+            NovaUi.pressClean(hit)
+            val lp = LinearLayout.LayoutParams(NovaUi.dp(this, 32), NovaUi.dp(this, 32))
             lp.rightMargin = NovaUi.dp(this, 5)
-            row.addView(v, lp)
+            row.addView(hit, lp)
         }
-        action("Copy") {
+        action("Copy", "ic_step_copy", "▢") {
             val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
             cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", text))
             NovaChat.surfaceNote("Copied.")
         }
-        action("Share") {
+        action("Share", "ic_line_share", "↗") {
             val send = Intent(Intent.ACTION_SEND)
             send.type = "text/plain"
             send.putExtra(Intent.EXTRA_TEXT, text)
             startActivity(Intent.createChooser(send, "Share message"))
         }
-        action("Reply") {
+        action("Reply", "ic_line_chevron_left", "↩") {
             val quote = NovaChat.anchorReply(id)
             if (quote != null) showReplyChip(quote)
         }
@@ -9668,7 +9664,7 @@ open class NovaMainActivity : Activity() {
         // between the tap and the removal; NovaChat.deleteMessage
         // owns the refusals (busy / reveal target / missing) and
         // never deletes a published file from his storage.
-        action("Delete") {
+        action("Delete", "ic_step_delete", "⌫") {
             val dlg = android.app.Dialog(this)
             val col = LinearLayout(this)
             col.orientation = LinearLayout.VERTICAL
@@ -11041,11 +11037,14 @@ open class NovaMainActivity : Activity() {
                 // resolutions return the shipped values and
                 // her face is byte-identical to before.
                 val herAcct = NovaAccounts.sessionAccount()
-                // Owner order 2026-12-13 (build 205): HER side wears
-                // purple — her bubble fill + her ink. His side is
-                // untouched (his colour, his words, same as before).
-                val herFill = if (NovaTheme.dark) android.graphics.Color.rgb(46, 32, 84) else android.graphics.Color.rgb(237, 233, 254)
-                val herInk = if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149)
+                // Appearance owns Nova's message colours. Keep the
+                // established purple as the automatic theme, then
+                // apply explicit background and text picks from the
+                // signed-in account consistently on every render.
+                val herDefaultFill = if (NovaTheme.dark) android.graphics.Color.rgb(46, 32, 84) else android.graphics.Color.rgb(237, 233, 254)
+                val herDefaultInk = if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149)
+                val herFill = NovaBubbleColourLogic.herFill(herAcct, herDefaultFill)
+                val herInk = NovaBubbleColourLogic.herInk(herAcct, herFill, herDefaultInk)
                 val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
                 // Owner order 2026-12-13: long-press her message
                 // copies it whole (gate-cleaned plain text) — the
@@ -12192,6 +12191,7 @@ open class NovaMainActivity : Activity() {
             lp.rightMargin = NovaUi.dp(this, 8)
             row.addView(b, lp)
         }
+        NovaCards.raiseChoices(this, row)
         card.addView(row)
     }
 
