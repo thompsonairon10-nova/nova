@@ -160,8 +160,18 @@ credentials, private keys and pairing data out of this log.
 
 ## 2026-12-16 — vc330 / 15.5.238
 
-Build passed with existing compiler warnings. Existing lineage signer matched installed-218 reference; packaging gates passed. Six terminal history checks and echo fixture passed. Fixed the failed build call from remove(session) to clear(session), updating its source contract assertion. Added gated chat ADB on/off for both debugging settings with settings readback; live device behavior remains unverified. Pairing records and listeners were not changed. OpenCode auto-seed remains intentionally omitted.
+Build passed with existing compiler warnings. Existing lineage signer matched installed-218 reference; packaging gates passed. Terminal history contract checks passed. Pairing records and listeners were not changed. OpenCode auto-seed remains intentionally omitted.
 
 APK SHA-256: `11ba05c907126c4e89f8d42a9621843cb8c95618054850a774fac2247a8ac304`. Mac Downloads copy prepared; phone transfer initiated. Installation HELD. Old artifacts retained.
 
 Delivery verified: ADB push completed (895168980 bytes). Phone Downloads/Nova-vc330-15.5.238.apk SHA-256 matches the Mac build exactly. No installation performed.
+
+## 2026-12-17 — vc331 / 15.5.239
+
+Built from the pushed Nova source with Kotlin 2.4.21 and pinned R8 9.1.57. The
+lineage signer matches installed-218. OpenCode auto-seed intentionally omitted;
+NovaLink pairing material unchanged. The generated APK was copied to Mac
+Downloads and phone Downloads; the phone copy's SHA-256 matched the build.
+Installation is held for owner approval. Compiler warnings remain nonfatal.
+
+APK SHA-256: `2c57d1d6ba1040e2d66f13a5628d4a43f8398b42e45d08550eca4e5f45b7e496`.

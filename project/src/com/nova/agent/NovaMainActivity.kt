@@ -8743,17 +8743,8 @@ open class NovaMainActivity : Activity() {
         // here touches the view's scroll state at all.
         val input = chatModelInput(msgs, turnLive)
         val newItems = NovaChatListModel.buildItems(input)
-        val ops = NovaChatListModel.diff(chatItemsChatId, chatItems, input.chatId, newItems)
-        chatItems = newItems
-        chatItemsChatId = input.chatId
-        chatAdapter?.applyOps(ops)
-        // vc214 amendment §STEPS: the rail's pace scheduler —
-        // while the STEPS item stands and a line is still to
-        // land, one delayed render is kept for the next
-        // landing instant (the stamp keeps a burst of renders
-        // from queueing duplicates). The render it fires is
         val sameChat = chatItemsChatId == input.chatId
-        // the ordinary chat render; the item's version folds
+        val ops = NovaChatListModel.diff(chatItemsChatId, chatItems, input.chatId, newItems)
         if (!sameChat) {
             pendingActionCardRise.clear()
             risenActionCardIds.clear()
@@ -8772,6 +8763,15 @@ open class NovaMainActivity : Activity() {
                 }
             }
         }
+        chatItems = newItems
+        chatItemsChatId = input.chatId
+        chatAdapter?.applyOps(ops)
+        // vc214 amendment §STEPS: the rail's pace scheduler —
+        // while the STEPS item stands and a line is still to
+        // land, one delayed render is kept for the next
+        // landing instant (the stamp keeps a burst of renders
+        // from queueing duplicates). The render it fires is
+        // the ordinary chat render; the item's version folds
         // the visible-line count, so the landing lands as the
         // item's Change and nothing else moves.
         if (newItems.any { it.kind == NovaChatListModel.Kind.STEPS }) {
@@ -10000,8 +10000,16 @@ open class NovaMainActivity : Activity() {
             sb.setSpan(android.text.style.ForegroundColorSpan(NovaTheme.syntaxColor(run.kind)),
                 run.start, run.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
+        val terminalBlock = !seg.text.contains('\n') && NovaLinkify.isTerminalCommand(seg.text)
+        if (terminalBlock) {
+            sb.setSpan(chatLinkSpan("copy-command:" + seg.text.trim()), 0, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
         body.text = sb
         body.setTextIsSelectable(true)
+        if (terminalBlock) {
+            body.setLinkTextColor(NovaTheme.linkInk())
+            body.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        }
         val scroll = android.widget.ScrollView(this)
         scroll.addView(body)
         box.addView(scroll, LinearLayout.LayoutParams(
@@ -10009,16 +10017,8 @@ open class NovaMainActivity : Activity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.setPadding(0, NovaUi.dp(this, 8), 0, 0)
-        val terminalBlock = !seg.text.contains('\n') && NovaLinkify.isTerminalCommand(seg.text)
-        if (terminalBlock) {
-            sb.setSpan(chatLinkSpan("copy-command:" + seg.text.trim()), 0, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
         row.minimumHeight = NovaUi.dp(this, 40)
         fun pill(label: String, act: () -> Unit) {
-        if (terminalBlock) {
-            body.setLinkTextColor(NovaTheme.linkInk())
-            body.movementMethod = android.text.method.LinkMovementMethod.getInstance()
-        }
             val v = NovaUi.text(this, label, 12f, theme.muted)
             v.background = borderedPillDrawable()
             v.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 2), NovaUi.dp(this, 10), NovaUi.dp(this, 3))

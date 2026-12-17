@@ -246,19 +246,14 @@ See [Phone and Mac routing](PHONE-MAC-ROUTING.md) for ADB selection, accessibili
 
 ## Shared Powers Terminal model
 
-The model picker from any phone terminal tab targets the canonical Mac Powers
-session using its existing `/openrouter` or `/local` command. The Mac terminal
-service records the selection for the main Powers REPL and spawned Powers
-tabs, which apply it before the next request. Shell commands and Nova's main
-chat model remain separate. A reply already in progress keeps its model.
+The main Powers tab and additional Powers tabs use the shared Mac Powers model
+selection. Choosing an OpenRouter model or Mac local model in a phone Powers
+tab saves that selection on the Mac. Following Powers sessions read it before
+their next request. Nova's main chat model and shell tabs remain separate.
 
-The phone shows each sent message locally once. Matching `Phone ›` mirror
-echoes are suppressed per session for 30 seconds, including repeated frames;
-clearing that session clears its suppression state.
-
-On the Mac Powers CLI, `/models [filter]` runs the picker in the current
-Terminal and supports arrow/PageUp/PageDown plus Enter or mouse selection.
-`/commands [search]` lists and filters the full Powers slash-command catalog.
+The Mac terminal sync service and any previously started Powers tab processes
+must load the updated code before this behavior applies. A saved selection
+does not verify access to the model provider.
 
 ## Recovery and temporary previews
 
@@ -304,7 +299,7 @@ read and preserved by a compatible compiler. The build script verifies the
 tool version and pinned SHA-256. Keep the downloaded R8 jar in the local APK
 toolchain as `r8-9.1.57.jar`; see Google's [Kotlin/D8/R8 compatibility table](https://developer.android.com/build/kotlin-support?hl=en).
 
-The latest verified APK is vc330 (15.5.238). See `BUILD-DELIVERY-LOG.md` for
+The latest verified APK is vc331 (15.5.239). See `BUILD-DELIVERY-LOG.md` for
 the exact build, signer, and phone transfer checks. Compiler warnings remain
 listed with the build receipt.
 
@@ -315,7 +310,3 @@ The phone source requires `project/src/com/nova/agent/NovaSandbox.kt` for the
 the searchable Powers command list. Include both in source snapshots and
 builds. The canonical manifest is vc330 (15.5.238); Combine mirrors that
 version. The existing MCP, NovaLink and Tailscale pairings were unchanged.
-
-### Chat ADB controls
-
-“Turn ADB on” and “Turn ADB off” address both USB and wireless debugging through the existing chat automation approval gate. Nova requires its existing Android WRITE_SECURE_SETTINGS grant, reads each setting back, and reports partial failures. No permission is granted automatically; Android protected prompts remain intact. Saved pairing records and PC-link configuration are not edited. Settings readback does not prove transport connectivity. Live device toggling remains unverified.
