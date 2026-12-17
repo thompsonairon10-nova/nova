@@ -12292,7 +12292,8 @@ object NovaChat {
                     NovaBus.saveBus()
                     NovaBus.journalBus("switch", NovaBus.switchJournalLine(on))
                     if (on) {
-                        "The bus switch is ON — the road to the paired PC is open. Run a crossing with bus_sync (action sync)."
+                        NovaBus.requestAutoSync()
+                        "The bus switch is ON — vault changes now cross automatically when Nova is online. You can still ask for bus_sync action sync to cross now."
                     } else {
                         "The bus switch is OFF — the road is closed and nothing crosses."
                     }
@@ -12321,6 +12322,7 @@ object NovaChat {
                     nowMs = System.currentTimeMillis()
                 )
                 NovaBus.saveBus()
+                NovaMemoryVault.refreshIndex(dir)
                 outcome.report
             }
             else -> "Unknown bus_sync action \"$action\" — the actions are status, pair, unpair, switch and sync."

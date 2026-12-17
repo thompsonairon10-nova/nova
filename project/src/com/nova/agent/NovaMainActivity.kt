@@ -6460,6 +6460,8 @@ open class NovaMainActivity : Activity() {
      */
     override fun onResume() {
         super.onResume()
+        try { NovaStore.currentFile()?.parentFile?.let { NovaMemoryVault.requestIndexRefresh(it) } } catch (e: Exception) { }
+        NovaBus.requestAutoSync()
         // BUILD 69 (mic road — the permission door checked by
         // the app herself): if the microphone grant is missing
         // and she has not already asked from her own face, she

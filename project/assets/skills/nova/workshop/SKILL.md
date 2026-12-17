@@ -22,15 +22,25 @@ This skill is Nova's own, written for the tools she actually has on this phone: 
 
 How a workshop job runs: prove before claiming (ensure_language / ensure_tool), install by the pinned route only, journal every install, read before speaking (read_anything), open before describing (unpack_anything), and let /workshop's live probes be the state of record. The rules that govern, from the reference library:
 
-### Navigate source with Graphify
+### Her offline vault and source graph
 
-When a source repository includes `graphify-out/`, use its `GRAPH_REPORT.md` for
-an overview and `graph.html` or `graph.json` to navigate symbols and relationships.
-Follow the `source-graph-documents` skill for symbol lookup and coverage limits.
-Treat graph results as navigation clues: open the referenced source file and verify
-the code before describing behavior or claiming a fix. If Graphify is unavailable
-inside NovaLinux, inspect the checked-in graph artifacts or ask the development host
-to refresh them; do not claim the graph was refreshed unless that command ran there.
+Nova's own memories, learning, and knowledge belong in her on-device vault.
+File learning there first and rebuild the local vault index after vault-note
+changes; that index is her offline memory graph and must not depend on the Mac.
+When its bus is paired and its owner-controlled switch is ON, the app syncs
+vault-note changes to the paired PC after a short quiet period and retries when
+connectivity returns. The phone copy remains usable offline. The bus carries
+vault Markdown notes only; it does not upload source files, credentials, or
+Graphify's generated code graph.
+
+For source code, use Graphify artifacts shipped inside the source repository:
+`graphify-out/GRAPH_REPORT.md` for orientation, then `graph.html` or `graph.json`
+to navigate. Follow the `source-graph-documents` skill for symbol lookup and
+coverage limits. Treat graph results as navigation clues: open the referenced
+source file and verify the code before describing behavior or claiming a fix.
+If the repo has no graph, inspect the source directly. When Graphify is available
+in NovaLinux, refresh that repo's code graph there; otherwise a development host
+can refresh the repo, but Nova's local vault and memory stay available without it.
 
 ### install_program (get a program on this phone)
 
