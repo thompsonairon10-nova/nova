@@ -9547,7 +9547,7 @@ open class NovaMainActivity : Activity() {
                 // renders through NovaMark too, so mid-stream
                 // ** markers and [label](url) syntax never
                 // show as literal text while she is writing.
-                val streamTv = NovaUi.text(this, "", 16f, NovaTheme.chatInk())
+                val streamTv = NovaUi.text(this, "", 16f, novaMessageInk())
                 // Defect-fix lane (defect 3, Stage A):
                 // registered as the live tail — stream ticks
                 // update this view in place
@@ -10026,6 +10026,27 @@ open class NovaMainActivity : Activity() {
             }
         }
         return spanned.getSpans(0, spanned.length, android.text.style.ClickableSpan::class.java).isNotEmpty()
+    }
+
+    private fun novaMessageFill(account: JSONObject? = NovaAccounts.sessionAccount()): Int {
+        val defaultFill = if (NovaTheme.dark) {
+            android.graphics.Color.rgb(46, 32, 84)
+        } else {
+            android.graphics.Color.rgb(237, 233, 254)
+        }
+        return NovaBubbleColourLogic.herFill(account, defaultFill)
+    }
+
+    private fun novaMessageInk(
+        account: JSONObject? = NovaAccounts.sessionAccount(),
+        fill: Int = novaMessageFill(account)
+    ): Int {
+        val defaultInk = if (NovaTheme.dark) {
+            android.graphics.Color.rgb(196, 181, 253)
+        } else {
+            android.graphics.Color.rgb(76, 29, 149)
+        }
+        return NovaBubbleColourLogic.herInk(account, fill, defaultInk)
     }
 
     private fun selectableBody(s: String, sizeSp: Float, color: Int, lineHeightMult: Float = 1.5f, markedUp: Boolean = false): TextView {
@@ -11389,14 +11410,11 @@ open class NovaMainActivity : Activity() {
                 // resolutions return the shipped values and
                 // her face is byte-identical to before.
                 val herAcct = NovaAccounts.sessionAccount()
-                // Appearance owns Nova's message colours. Keep the
-                // established purple as the automatic theme, then
-                // apply explicit background and text picks from the
-                // signed-in account consistently on every render.
-                val herDefaultFill = if (NovaTheme.dark) android.graphics.Color.rgb(46, 32, 84) else android.graphics.Color.rgb(237, 233, 254)
-                val herDefaultInk = if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149)
-                val herFill = NovaBubbleColourLogic.herFill(herAcct, herDefaultFill)
-                val herInk = NovaBubbleColourLogic.herInk(herAcct, herFill, herDefaultInk)
+                // Keep the settled bubble on the same appearance-resolved
+                // ink as the live stream, so its text does not recolor at
+                // the moment the turn settles.
+                val herFill = novaMessageFill(herAcct)
+                val herInk = novaMessageInk(herAcct, herFill)
                 val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
                 // Owner order 2026-12-13: long-press her message
                 // copies it whole (gate-cleaned plain text) — the
