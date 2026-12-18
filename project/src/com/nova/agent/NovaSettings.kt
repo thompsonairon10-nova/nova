@@ -823,110 +823,6 @@ object NovaSettings {
     // openDefaultAppsSettings below SURVIVE — they serve the
     // Notifications page's default-assistant door (B4).
 
-    /**
-     * THE GRANT DOOR (live-switches build, 2026-11-26 —
-     * corrected build v2 under the owner's correction of
-     * record, 2026-11-26 20:01 EST): "Her hands
-     * (accessibility)" on the Permissions page — a grant
-     * door, not a preference, standing as its OWN thing
-     * beside the two manner switches (which stay two, one
-     * per road, exactly as he built them). It carries her
-     * words for what the grant is, a pill + sentence read
-     * LIVE from the system state
-     * (NovaPhoneHands.handsState() — the direct-doors
-     * supplement's three honest positions: connected,
-     * switched-on-but-not-connected, and off), and the
-     * button that opens Android's Accessibility Settings.
-     * The switch itself ("Nova hands and eyes") is the
-     * owner's tap, because Android reserves that grant to
-     * him for every app, and she never grants herself
-     * anything: this door writes NO setting of any kind —
-     * not a manner, not a flag — and never displays a state
-     * the system doesn't hold (guardrails G1 + G2). The
-     * card stood inside the Assistant page's hands section
-     * until this build; a grant lives with the permissions,
-     * so it stands here only, now.
-     */
-    private fun handsGrantCard(act: NovaMainActivity, inner: LinearLayout) {
-        // THE STATE READ (direct-doors supplement, 2026-11-23 —
-        // defect (a) of the loud road): this card used to read
-        // the service's instance-only isEnabled flag — this
-        // process's static instance alone — so with the owner's
-        // switch ON but the service unbound after an update,
-        // the card reported OFF (the 49/50 misread). The card
-        // reads NovaPhoneHands.handsState() — the live system
-        // state in three honest positions: connected,
-        // switched-on-but-not-connected, and off.
-        val handsState = try {
-            NovaPhoneHands.handsState()
-        } catch (e: Exception) {
-            NovaPhoneHands.HandsState.OFF
-        }
-        val card = NovaScreens.v14Card(act, inner)
-        cardHeadWithPill(
-            act, card, "Her hands (accessibility)",
-            when (handsState) {
-                NovaPhoneHands.HandsState.CONNECTED -> "ON" to NovaScreens.PillTone.ON
-                NovaPhoneHands.HandsState.ENABLED_UNBOUND -> "ON — NOT CONNECTED" to NovaScreens.PillTone.WARN
-                NovaPhoneHands.HandsState.OFF -> "OFF" to NovaScreens.PillTone.OFF
-            }
-        )
-        NovaScreens.bodyText(
-            act, card,
-            "Lets Nova tap, type, swipe and read screens on this phone through Android's accessibility service. Android's own page opens from here; the grant is your tap."
-        )
-        NovaScreens.bodyText(
-            act, card,
-            when (handsState) {
-                NovaPhoneHands.HandsState.CONNECTED ->
-                    "Nova hands and eyes is on — she can tap, type, swipe and read this phone's screens, and flip its settings, when you ask her to."
-                NovaPhoneHands.HandsState.ENABLED_UNBOUND ->
-                    "Nova hands and eyes is switched ON but not connected — the service itself isn't running right now (it may have stopped, or Android hasn't reconnected it since an update), so she can't tap yet. The button below opens Android's Accessibility Settings; one off-and-on of the switch reconnects her, and that tap is yours."
-                NovaPhoneHands.HandsState.OFF ->
-                    "Nova hands and eyes is off — she can't touch this phone's screens or flip its settings yet. The button opens Android's Accessibility Settings; the switch there is yours to tap, because Android keeps that grant for you. She will never turn it on for herself."
-            }
-        )
-        NovaScreens.secondaryButton(act, card, "Open accessibility settings") {
-            try {
-                act.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            } catch (e: Exception) {
-                NovaChat.surfaceNote("Could not open Accessibility Settings: ${e.message}")
-            }
-        }
-    }
-
-    /**
-     * PHONE HANDS (2026-11-21; manner form per the owner's
-     * rider 2026-11-22 05:36 EST, landed at this build's
-     * freeze): this section joins the existing Assistant page
-     * rather than adding a category (the Settings category
-     * census is pinned). It carries her rooted permission and
-     * her helper, below.
-     *
-     * LIVE-SWITCHES BUILD (2026-11-26, corrected build v2
-     * under the owner's correction of record, 20:01 EST):
-     * the "Her hands" grant card moved to the Permissions
-     * page as the one grant door ("Her hands
-     * (accessibility)", see [handsGrantCard]) — a grant
-     * lives with the permissions. The manner switch STANDS
-     * here, as it did: the phone-hands road's own switch
-     * ("Show her work live", NovaPhoneHands.savedLive), one
-     * of the owner's TWO manner switches — the self-drive
-     * road's manner is its own switch on its own key, and
-     * neither rules the other (his two-switch design of
-     * record; the merge proposed earlier this day is out,
-     * permanently). The first-drive card in the chat writes
-     * this same setting when it asks.
-     */
-    // vc206: handsSection stood here — the manner card +
-    // the rooted-permission and helper sections it carried
-    // below it. Its only caller was the removed assistant
-    // page, so it goes with that page (B2 + B3). The "Show
-    // her work live" manner switch stands untouched on the
-    // Permissions page, which carries its own switchRow over
-    // the same NovaPhoneHands.savedLive key — one switch,
-    // its standing surface unmoved.
-
     /** Android's Default apps settings door (the fallback
      *  NovaBridge.openDefaultAssistantSettings mirrors:
      *  Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS). */
@@ -1097,12 +993,16 @@ object NovaSettings {
         // the QUIET / LIVE drive manner stands HERE, on the
         // Permissions page with her other permissions, as a
         // switch he can flip any time.
-        // Phone-work visibility and the accessibility grant
+        // Phone-work visibility follows the paired ADB connection.
         // are independent. ADB phone control does not depend
         // on either this visibility switch or Nova's own-app
         // driving mode.
         NovaScreens.section(act, inner, "On your phone")
-        handsGrantCard(act, inner)
+        NovaScreens.bodyText(
+            act, inner,
+            if (NovaAdbUi.connected(act)) "ADB phone control: Connected."
+            else "ADB phone control: Disconnected — reconnect through Wireless debugging."
+        )
         // HER ROOTED PERMISSION — RESTORED (vc210 amendment,
         // owner's order 2026-11-30 15:58 EST: "Add it back"):
         // the section below is the form that last stood in
