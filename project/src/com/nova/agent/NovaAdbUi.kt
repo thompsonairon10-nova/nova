@@ -23,7 +23,7 @@ object NovaAdbUi {
         return null
     }
 
-    private fun adb(args: String): String = "\"\$APK_TOOLS_HOME/bin/adb\" $args"
+    private fun adb(args: String): String = "adb $args"
 
     fun connected(ctx: Context): Boolean = run(ctx, adb("get-state"))?.lineSequence()?.any { it.trim() == "device" } == true
 
@@ -108,6 +108,9 @@ object NovaAdbUi {
             val focus = clickText(ctx, label)
             if (!focus.startsWith("OK")) return focus
         }
+        val focused = NovaAutoRun.parseStructured(readStructured(ctx)).firstOrNull { it.editable && it.focused }
+            ?: return "BLOCKED: ADB could not verify a focused editable field."
+        if (focused.reserved != "none") return "BLOCKED: This is a protected field; enter its value directly on the phone."
         val encoded = text.replace(" ", "%s")
         val result = run(ctx, adb("shell input text " + NovaLinuxCore.shellQuote(encoded)))
         return if (result != null) "OK: Text entered through ADB; verify it on screen." else "BLOCKED: ADB typing failed."
