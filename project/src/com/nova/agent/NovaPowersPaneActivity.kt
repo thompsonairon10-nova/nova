@@ -700,6 +700,26 @@ class NovaPhoneTermBridge(
             if (cache != null) root.put("cache", NovaFeeds.cacheToJson(cache))
             return root.toString()
         }
+        if (k == "book") {
+            val customers = JSONArray()
+            NovaBook.search("").forEach { customers.put(JSONObject(it.toString())) }
+            return JSONObject().put("ok", true).put("profile", NovaBook.profile())
+                .put("customers", customers).toString()
+        }
+        if (k == "video") {
+            val jobs = JSONArray()
+            NovaVideoJobs.jobs().forEach { job ->
+                val gates = JSONArray()
+                job.optJSONObject("gates")?.let { g ->
+                    val it = g.keys()
+                    while (it.hasNext()) { val key = it.next(); gates.put(JSONObject().put("key", key).put("state", g.optString(key))) }
+                }
+                jobs.put(JSONObject().put("prompt", job.optString("prompt"))
+                    .put("status", NovaVideoJobs.stateLine(job)).put("id", job.optString("id"))
+                    .put("state", job.optString("status")).put("picked", NovaVideoJobs.isPicked(job)).put("gates", gates))
+            }
+            return JSONObject().put("ok", true).put("jobs", jobs).toString()
+        }
         if (k !in setOf("ideas", "goals")) return err("unknown feature")
         val source = NovaStore.store().optJSONArray(k) ?: JSONArray()
         val copy = JSONArray()
@@ -716,6 +736,34 @@ class NovaPhoneTermBridge(
             NovaFeedsDevice.requestRefresh(act)
             pushLoadDelayed(1200)
             return JSONObject().put("ok", true).put("did", "Feed refresh requested").toString()
+        }
+        if (k == "video" && action == "ask") {
+            val prompt = text.trim()
+            if (prompt.isEmpty()) return err("describe the video first")
+            (ctx as? Activity)?.runOnUiThread { NovaChat.sendUser(prompt) }
+            return JSONObject().put("ok", true).put("did", "Video request sent through Nova chat").toString()
+        }
+        if (k == "book" && action == "addCustomer") {
+            val form = try { JSONObject(text) } catch (e: Exception) { return err("customer details were not readable") }
+            val name = form.optString("name").trim()
+            if (name.isEmpty()) return err("enter a customer name")
+            NovaBook.addCustomer(name, form.optString("company"), listOf(form.optString("email")), emptyList(), "phone", null, "", form.optString("notes"))
+            NovaStore.saveNow()
+            return JSONObject().put("ok", true).toString()
+        }
+        if (k == "video") {
+            val job = NovaVideoJobs.jobs().firstOrNull { it.optString("id") == id } ?: return err("video job is no longer here")
+            var changed = job
+            val accepted = when (action) {
+                "approve-cut" -> NovaVideoJobs.approve(job, NovaVideoJobs.GATE_CUT_LIST)
+                "approve-post" -> NovaVideoJobs.approve(job, NovaVideoJobs.GATE_POST)
+                "pick" -> { NovaVideoJobs.setPick(job, !NovaVideoJobs.isPicked(job)); true }
+                "redo" -> { changed = NovaVideoJobs.redo(job, System.currentTimeMillis()); true }
+                else -> return err("unknown video action")
+            }
+            if (!accepted) return err("that video action is not allowed in its current state")
+            NovaVideoJobs.saveJob(changed)
+            return JSONObject().put("ok", true).toString()
         }
         if (k !in setOf("ideas", "goals")) return err("action is not available for this feature")
         val store = NovaStore.store()
