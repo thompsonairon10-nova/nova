@@ -1,7 +1,7 @@
 # Graph Report - linux-first-nova  (2026-12-17)
 
 ## Corpus Check
-- 1925 files · ~6,201,478 words
+- 1925 files · ~6,202,043 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 188 file(s) not represented in the graph (top: .xml 81, (none) 49, .jar 17)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `906e3fc1`
+- Built from commit: `75501730`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
