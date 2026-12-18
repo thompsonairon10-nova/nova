@@ -61,7 +61,7 @@ echo "$QBLOCK" | grep -q 'android.intent.category.LAUNCHER' || { echo "FATAL: <q
 echo "$QBLOCK" | grep -q 'android.intent.action.VIEW' || { echo "FATAL: <queries> VIEW missing"; exit 1; }
 echo "$XMLTREE" | grep -q 'NovaReminderReceiver' || { echo "FATAL: NovaReminderReceiver missing"; exit 1; }
 echo "$XMLTREE" | grep -q 'NovaNotificationListener' || { echo "FATAL: NovaNotificationListener missing"; exit 1; }
-echo "$XMLTREE" | grep -q 'NovaAccessibilityService' || { echo "FATAL: NovaAccessibilityService missing"; exit 1; }
+if echo "$XMLTREE" | grep -Eq 'NovaAccessibilityService|BIND_ACCESSIBILITY_SERVICE'; then echo "FATAL: Android Accessibility service wiring must not ship." >&2; exit 1; fi
 echo "$XMLTREE" | grep -q 'NovaMainActivity' || { echo "FATAL: NovaMainActivity missing from manifest"; exit 1; }
 for p in android.permission.BLUETOOTH_CONNECT android.permission.ANSWER_PHONE_CALLS android.permission.READ_PHONE_STATE android.permission.READ_CALENDAR android.permission.WRITE_CALENDAR android.permission.SCHEDULE_EXACT_ALARM android.permission.RECEIVE_BOOT_COMPLETED android.permission.ACCESS_WIFI_STATE android.permission.ACCESS_NETWORK_STATE com.android.alarm.permission.SET_ALARM android.permission.REQUEST_INSTALL_PACKAGES; do echo "$BADGE" | grep -q "$p" || { echo "FATAL: badging missing permission $p"; exit 1; }; done
 # vc73 (owner order 2026-11-18): the carried-page byte-identity
