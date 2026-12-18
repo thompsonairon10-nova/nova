@@ -715,7 +715,8 @@ class NovaPhoneTermBridge(
                     while (it.hasNext()) { val key = it.next(); gates.put(JSONObject().put("key", key).put("state", g.optString(key))) }
                 }
                 jobs.put(JSONObject().put("prompt", job.optString("prompt"))
-                    .put("status", NovaVideoJobs.stateLine(job)).put("gates", gates))
+                    .put("status", NovaVideoJobs.stateLine(job)).put("id", job.optString("id"))
+                    .put("state", job.optString("status")).put("picked", NovaVideoJobs.isPicked(job)).put("gates", gates))
             }
             return JSONObject().put("ok", true).put("jobs", jobs).toString()
         }
@@ -741,6 +742,26 @@ class NovaPhoneTermBridge(
             if (prompt.isEmpty()) return err("describe the video first")
             (ctx as? Activity)?.runOnUiThread { NovaChat.sendUser(prompt) }
             return JSONObject().put("ok", true).put("did", "Video request sent through Nova chat").toString()
+        }
+        if (k == "book" && action == "addCustomer") {
+            val form = try { JSONObject(text) } catch (e: Exception) { return err("customer details were not readable") }
+            val name = form.optString("name").trim()
+            if (name.isEmpty()) return err("enter a customer name")
+            NovaBook.addCustomer(name, form.optString("company"), listOf(form.optString("email")), emptyList(), "phone", null, "", form.optString("notes"))
+            NovaStore.saveNow()
+            return JSONObject().put("ok", true).toString()
+        }
+        if (k == "video") {
+            val job = NovaVideoJobs.jobs().firstOrNull { it.optString("id") == id } ?: return err("video job is no longer here")
+            when (action) {
+                "approve-cut" -> NovaVideoJobs.approve(job, NovaVideoJobs.GATE_CUT_LIST)
+                "approve-post" -> NovaVideoJobs.approve(job, NovaVideoJobs.GATE_POST)
+                "pick" -> NovaVideoJobs.setPick(job, !NovaVideoJobs.isPicked(job))
+                "redo" -> NovaVideoJobs.redo(job, System.currentTimeMillis())
+                else -> return err("unknown video action")
+            }
+            NovaVideoJobs.saveJob(job)
+            return JSONObject().put("ok", true).toString()
         }
         if (k !in setOf("ideas", "goals")) return err("action is not available for this feature")
         val store = NovaStore.store()
