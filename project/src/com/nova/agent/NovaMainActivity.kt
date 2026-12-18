@@ -21,6 +21,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.WebSettings
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArrayList
@@ -39,15 +42,11 @@ object NovaEvents {
 }
 
 /**
- * NovaMainActivity — the native face's host. One activity, native
- * views only: top bar, screen container, composer (chat) and the
- * docked panel row (the chats dock beside
- * the chat column — vc73 Amendment 9 removed the preview/work
- * docks, vc107 the terminal dock). The face
- * itself carries no WebView. (vc90 Change 4: the one WebView
- * that could appear — NovaAppFlow's contained app preview,
- * INV-493 — is REMOVED root-and-branch with NovaAppFlow
- * entire, owner order 2026-11-18 20:46 EST.)
+ * NovaMainActivity owns Nova's account, phone and native feature
+ * lifecycles. The chat face is rendered from the bundled HTML/CSS
+ * asset; its NovaPhoneTermBridge calls the same NovaChat and
+ * settings doors used by the native screens. Feature destinations
+ * remain native while they are migrated into the web face.
  */
 open class NovaMainActivity : Activity() {
     companion object {
@@ -84,6 +83,7 @@ open class NovaMainActivity : Activity() {
         // picks — the result leg hands every picked URI to
         // NovaUpload, which files each piece to its home).
         const val UPLOAD_PICK_REQUEST = 3008
+        const val HTML_ATTACH_PICK_REQUEST = 3009
 
         // vc92 Lane H (App lock): process state — the face was backgrounded.
         @Volatile
@@ -245,6 +245,7 @@ open class NovaMainActivity : Activity() {
 
     lateinit var theme: NovaTheme.Tokens
     private lateinit var root: FrameLayout
+    private var htmlFace: WebView? = null
     private lateinit var screenBox: LinearLayout
     private lateinit var topBar: LinearLayout
     private var connectionHeader: NovaConnectionHeader? = null
@@ -567,16 +568,6 @@ open class NovaMainActivity : Activity() {
      *  Activity-instance UI state like the record doors beside
      *  it. */
     private val railExpanded = HashSet<String>()
-    /** vc214 amendment §STEPS: the "Show her work live"
-     *  toggle row underneath the chat bar (the face-column
-     *  row built in buildFace below the composer bar), and
-     *  the value it currently shows — the chrome tick keeps
-     *  the row true when the same setting is flipped at its
-     *  Settings home. The row writes the ONE standing setting
-     *  (NovaPhoneHands.LIVE_KEY) through its standing door;
-     *  the self-drive manner switch is a different key and is
-     *  never merged with it. */
-    private var workLiveRow: LinearLayout? = null
     /** vc215 §STEPS-VSCODE: the seat line's dropdown list
      *  (her router chain), built in the face column directly
      *  above the model bar; GONE unless the seat was tapped. */
@@ -584,7 +575,6 @@ open class NovaMainActivity : Activity() {
     private var modelDropProvider: String = "openrouter"
     private var openCodeCatalogRefreshInFlight = false
     private var openCodeCatalogAutoAttempted = false
-    private var workLiveShown: Boolean? = null
     /** vc214 amendment §STEPS: the reveal instant a delayed
      *  render is currently scheduled for (0 = none) — the
      *  rail's pace scheduler's stamp, so a burst of renders
@@ -4810,30 +4800,6 @@ open class NovaMainActivity : Activity() {
         composerLp.setMargins(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 10))
         column.addView(composerBar, composerLp)
 
-        // vc214 amendment §STEPS (owner's settled form,
-        // 2026-12-01): THE TOGGLE UNDERNEATH THE CHAT BAR —
-        // the standing "Show her work live" switch takes its
-        // place in the face column directly under the composer
-        // bar, in the strip's own ground. It is the SAME
-        // switch as its Settings home (NovaScreens.switchRow
-        // over NovaPhoneHands.savedLive / setSavedLive — the
-        // one setting, a fourth surface for it beside the
-        // Settings switch, the manner card and the per-ask
-        // override); the "Drive her app live" switch is a
-        // different key on a different road and is never
-        // merged with it. OFF folds the chat's steps rail away
-        // to just the doing-line (the job still runs); ON
-        // stands the rail in the chat while she works.
-        // refreshWorkLiveRow builds its switch; the chrome
-        // tick re-reads it when the setting moves elsewhere.
-        val wlRow = LinearLayout(this)
-        wlRow.orientation = LinearLayout.VERTICAL
-        wlRow.setBackgroundColor(NovaTheme.chatStripGround())
-        wlRow.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 1), NovaUi.dp(this, 16), NovaUi.dp(this, 7))
-        workLiveRow = wlRow
-        refreshWorkLiveRow()
-        column.addView(wlRow)
-
         // V14 L2: the bottom tab bar is REMOVED from the chat
         // shell entirely — no tab row is built or added here.
         // Tab navigation lives in the left panel's rows
@@ -5224,6 +5190,7 @@ open class NovaMainActivity : Activity() {
         }
 
         setContentView(root)
+        attachHtmlChatFace()
         // vc59 (F3): request the first insets dispatch now the
         // face is attached, so the chrome padding lands with
         // the first frames instead of after a later relayout.
@@ -5322,6 +5289,52 @@ open class NovaMainActivity : Activity() {
         // NovaAssistIntake while no signed-in face existed
         // delivers now, through the same send funnel.
         deliverPendingAssist()
+    }
+
+    /** The bundled Nova HTML/CSS face is the visible chat surface.
+     *  This keeps this activity as the owner of account, phone and
+     *  chat lifecycles while the existing HTML uses the same native
+     *  chat/settings bridge as the Powers face. */
+    private fun attachHtmlChatFace() {
+        try {
+            htmlFace?.let { old -> (old.parent as? ViewGroup)?.removeView(old); old.destroy() }
+            val prefs = getSharedPreferences("nova_powers", MODE_PRIVATE)
+            val autoLink = prefs.getBoolean("auto_link", true)
+            var pcHost = prefs.getString("pc_host", "")?.trim().orEmpty()
+            if (pcHost.isEmpty() && autoLink) pcHost = NovaBakedKeys.keyFor("pair-host")
+            if (pcHost.isNotEmpty()) prefs.edit().putString("pc_host", pcHost).apply()
+            val view = WebView(this)
+            htmlFace = view
+            view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            view.settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                cacheMode = WebSettings.LOAD_DEFAULT
+                mediaPlaybackRequiresUserGesture = false
+            }
+            val bridge = NovaPhoneTermBridge(this) { htmlFace }
+            view.addJavascriptInterface(bridge, "NovaPhoneTerm")
+            view.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(v: WebView, url: String) {
+                    v.evaluateJavascript(
+                        "window.__NOVA_AUTO_LINK__=" + autoLink + ";" +
+                            "try{localStorage.setItem('novaAutoLink','" + (if (autoLink) "1" else "0") + "');}catch(e){}" +
+                            if (autoLink) "window.__NOVA_BAKED_PAIR__=" + JSONObject.quote(NovaPowersPaneActivity.BAKED_PAIR_CODE) + ";" else "",
+                        null)
+                    if (pcHost.isNotEmpty()) {
+                        val js = """(function(){var host=${JSONObject.quote(pcHost)};window.__NOVA_PC_HOST__=host;try{localStorage.setItem('novaPcHost',host)}catch(e){};var f=window.fetch;window.fetch=function(u,o){if(typeof u==='string'&&u.indexOf('/api/')===0)u='http://'+host+':17660'+u;return f(u,o)};var E=window.EventSource;window.EventSource=function(u){if(typeof u==='string'&&u.indexOf('/api/')===0)u='http://'+host+':17660'+u;return new E(u)}})();"""
+                        v.evaluateJavascript(js, null)
+                    }
+                    v.evaluateJavascript("window.__novaWtLoad&&window.__novaWtLoad()", null)
+                }
+            }
+            root.addView(view, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT))
+            view.loadUrl("file:///android_asset/nova-powers.html")
+        } catch (e: Exception) {
+            NovaLog.w("NovaMainActivity:htmlFace", e)
+        }
     }
 
     private val renderHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -5746,13 +5759,6 @@ open class NovaMainActivity : Activity() {
         if (::filesPillBar.isInitialized && filesPillBar.visibility == View.VISIBLE) {
             h += filesPillBar.height
         }
-        // vc214 amendment §STEPS: the work-live toggle row
-        // stands in the same stack, underneath the composer —
-        // the pill clears it too, measured the same way.
-        val wlr = workLiveRow
-        if (wlr != null && wlr.visibility == View.VISIBLE) {
-            h += wlr.height
-        }
         // vc215 §STEPS-VSCODE: the seat dropdown, while it
         // stands open above the model bar, is in the stack
         // too — measured the same way.
@@ -5777,13 +5783,6 @@ open class NovaMainActivity : Activity() {
      * applyWindowInsetsToChrome).
      */
     private fun tickChrome() {
-        // vc214 amendment §STEPS: the under-composer toggle
-        // shows the ONE standing setting — when the same
-        // setting is flipped at its Settings home, this tick
-        // re-reads it and the row is rebuilt true.
-        if (workLiveShown != null && workLiveShown != NovaPhoneHands.savedLive()) {
-            refreshWorkLiveRow()
-        }
         // vc83 item 1: the foreground-marker heartbeat — while
         // the face is resumed, the marker file stays fresh
         // (rewritten at most every 20 s; the receiver believes
@@ -6104,7 +6103,7 @@ open class NovaMainActivity : Activity() {
             // zone down (and the chat rail up) on the flip.
             val show = NovaUnderLogo.shouldShow(
                 screen == "chat", logoUp, line.isNotEmpty()
-            ) && !overlayUp && !NovaPhoneHands.savedLive()
+            ) && !overlayUp
             if (!show) {
                 // The zone clears when zoneLine returns no
                 // line — no step running (Episode 60, build
@@ -6507,6 +6506,7 @@ open class NovaMainActivity : Activity() {
      */
     override fun onResume() {
         super.onResume()
+        try { htmlFace?.onResume() } catch (e: Exception) { }
         try { NovaStore.currentFile()?.parentFile?.let { NovaMemoryVault.requestIndexRefresh(it) } } catch (e: Exception) { }
         NovaBus.requestAutoSync()
         // BUILD 69 (mic road — the permission door checked by
@@ -6677,6 +6677,7 @@ open class NovaMainActivity : Activity() {
     }
 
     override fun onPause() {
+        try { htmlFace?.onPause() } catch (e: Exception) { }
         // vc93 A4-9: the chrome tick loop PAUSES with the face —
         // it no longer wakes every 150 ms while the activity is
         // backgrounded (its marker heartbeat is faceResumed-
@@ -6738,6 +6739,15 @@ open class NovaMainActivity : Activity() {
         faceEventsListener = null
         typingDotsView = null
         renderHandler.removeCallbacksAndMessages(null)
+        try {
+            htmlFace?.let { web ->
+                (web.parent as? ViewGroup)?.removeView(web)
+                web.removeJavascriptInterface("NovaPhoneTerm")
+                web.stopLoading()
+                web.destroy()
+            }
+        } catch (e: Exception) { }
+        htmlFace = null
         revealHandler.removeCallbacksAndMessages(null)
         voiceTickHandler.removeCallbacksAndMessages(null)
         thinkingTextHandler.removeCallbacksAndMessages(null)
@@ -7463,6 +7473,7 @@ open class NovaMainActivity : Activity() {
     }
 
     fun show(name: String, arg: String = "", cause: String = "") {
+        htmlFace?.visibility = if (name == "chat") View.VISIBLE else View.GONE
         // Defect-fix lane (defect 4, 2026-11-22): EVERY real
         // navigation is journaled with its cause — the kick-out
         // hunt reads this trail (an unexplained show() away
@@ -7720,7 +7731,6 @@ open class NovaMainActivity : Activity() {
         // vc214 amendment §STEPS: the work-live toggle row
         // underneath the chat bar lives and dies with the
         // chat screen, exactly like the composer above it.
-        workLiveRow?.visibility = if (name == "chat") View.VISIBLE else View.GONE
         // vc59 F10: the picker bar lives and dies with the chat
         // screen, exactly like the composer it sits above.
         if (::modelBar.isInitialized) modelBar.visibility = if (name == "chat") View.VISIBLE else View.GONE
@@ -9046,7 +9056,6 @@ open class NovaMainActivity : Activity() {
      * card's ask object here; the SIZE item reads its
      * (modelId, entry) pair from chatSizeCard. */
     private var chatAskById: Map<Long, NovaGate.PendingAsk> = emptyMap()
-    private var chatMannerById: Map<Long, NovaPhoneHands.MannerAsk> = emptyMap()
     private var chatSizeCard: Pair<String, NovaBrains.ModelEntry>? = null
 
     /** The message-version stamp's rider key sets — every
@@ -9342,7 +9351,7 @@ open class NovaMainActivity : Activity() {
 
     private fun isActionChatItem(item: NovaChatListModel.Item): Boolean {
         if (item.kind in setOf(
-                NovaChatListModel.Kind.ASK, NovaChatListModel.Kind.MANNER,
+                NovaChatListModel.Kind.ASK,
                 NovaChatListModel.Kind.SIZE, NovaChatListModel.Kind.DEVICEPROOF
             )) return true
         if (item.kind != NovaChatListModel.Kind.MESSAGE) return false
@@ -9486,10 +9495,6 @@ open class NovaMainActivity : Activity() {
                 val ask = chatAskById[item.id]
                 if (ask != null) styledCard("approval", NovaCards.askCard(this, ask)) else View(this)
             }
-            NovaChatListModel.Kind.MANNER -> {
-                val ask = chatMannerById[item.id]
-                if (ask != null) styledCard("preference", NovaCards.mannerCard(this, ask)) else View(this)
-            }
             NovaChatListModel.Kind.SIZE -> {
                 val size = chatSizeCard
                 if (size != null) {
@@ -9616,11 +9621,6 @@ open class NovaMainActivity : Activity() {
             asks[NovaChatListModel.stableIdFor(NovaChatListModel.Kind.ASK, ask.id)] = ask
         }
         chatAskById = asks
-        val manners = HashMap<Long, NovaPhoneHands.MannerAsk>()
-        for (ask in NovaPhoneHands.pendingManner) {
-            manners[NovaChatListModel.stableIdFor(NovaChatListModel.Kind.MANNER, ask.id)] = ask
-        }
-        chatMannerById = manners
         val size = sizeCardModel()
         chatSizeCard = size
         val activeChatId = NovaChat.activeChat().optString("id")
@@ -9673,7 +9673,7 @@ open class NovaMainActivity : Activity() {
         // turn's message row (messageVersion folds the same
         // switch for episodes-carrying messages, so a flip
         // re-renders them).
-        val stepsVersion = if (turnLive && NovaPhoneHands.savedLive()) {
+        val stepsVersion = if (turnLive) {
             val eps = NovaSteps.episodes()
             if (eps.isEmpty()) {
                 0L
@@ -9723,28 +9723,12 @@ open class NovaMainActivity : Activity() {
             chatId = activeChatId,
             messages = snaps,
             askIds = NovaGate.pending.map { it.id },
-            mannerIds = NovaPhoneHands.pendingManner.map { it.id },
             sizeCardKey = size?.first,
             deviceProofKey = NovaDeviceProofs.pending?.caseId,
             deviceProofVersion = NovaDeviceProofs.pending?.let {
                 it.summary.hashCode().toLong() * 31 + it.scope.hashCode()
             } ?: 0L,
-            // vc216 amendment §HOME-GATE (owner ruling
-            // 2026-12-01 21:49 EST, his phone screenshot): the
-            // model's turnLive leg drives ONLY the WORKING
-            // item's emission (the STEPS leg reads stepsVersion,
-            // already gated on this switch just above) — so the
-            // live working line (the §ICON braille spinner +
-            // "Nova is working") is gated HERE, at the same
-            // input door, on the same live read: it stands in
-            // the chat only while 'Show her work live' is ON.
-            // OFF, no working line and no spinner stand in the
-            // chat while she works; the up-top doing-line (its
-            // drive already gated !savedLive) runs alone. One
-            // home, from one read — the two can never stand
-            // together, and a mid-job flip re-runs this input
-            // on the standing flip path and moves the line.
-            turnLive = turnLive && NovaPhoneHands.savedLive(),
+            turnLive = turnLive,
             thinkingVersion = thinkingVersion,
             streamVersion = streamVersion,
             diffsVersion = diffsVersion,
@@ -10932,7 +10916,6 @@ open class NovaMainActivity : Activity() {
         // last value), so his row and her row can stand in
         // different forms in the same thread.
         val hisBubblesShown = NovaSettingsLook.hisBubblesShown()
-        val herBubblesShown = NovaSettingsLook.herBubblesShown()
         val bubbleCap = NovaChatListModel.bubbleMaxWidthPx(chatThreadWidthPx())
         when {
             kind == "user" -> {
@@ -11532,12 +11515,8 @@ open class NovaMainActivity : Activity() {
                     // on the chat ground, START-aligned as
                     // before.
                     if (bubbleCap > 0) herBody.maxWidth = bubbleCap
-                    if (herBubblesShown) {
-                        herBody.background = NovaUi.bubbleNova(this, herFill)
-                        herBody.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
-                    } else {
-                        herBody.setPadding(0, 0, 0, 0)
-                    }
+                    herBody.background = null
+                    herBody.setPadding(0, 0, 0, 0)
                     val groupSpeaker = m.optString("groupSpeaker", "").trim()
                     val herName = NovaUi.text(
                         this,
@@ -12278,27 +12257,6 @@ open class NovaMainActivity : Activity() {
     /** Fold the seat dropdown (screen changes, above). */
     private fun closeSeatDrop() {
         seatDrop?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
-    }
-
-    /** vc214 amendment §STEPS: (re)build the under-composer
-     *  toggle's switch from the standing setting — the
-     *  Settings switch's own builder (NovaScreens.switchRow)
-     *  over the same read/write doors (NovaPhoneHands
-     *  .savedLive / setSavedLive), so the chat toggle and the
-     *  Settings switch can never disagree about the one
-     *  setting. A flip here re-renders the chat at once: ON
-     *  stands the rail (the STEPS item takes the working
-     *  slot), OFF folds it back to the working line. */
-    private fun refreshWorkLiveRow() {
-        val row = workLiveRow ?: return
-        row.removeAllViews()
-        val on = NovaPhoneHands.savedLive()
-        workLiveShown = on
-        NovaScreens.switchRow(this, row, "Show her work live", "", on) { newOn ->
-            NovaPhoneHands.setSavedLive(newOn)
-            refreshWorkLiveRow()
-            renderChatNow()
-        }
     }
 
     /**
@@ -14049,6 +14007,27 @@ open class NovaMainActivity : Activity() {
             }
             val distinct = uris.distinct()
             if (distinct.isNotEmpty()) loadAttachments(distinct)
+        }
+        if (requestCode == HTML_ATTACH_PICK_REQUEST && resultCode == RESULT_OK && data != null) {
+            val uris = mutableListOf<Uri>()
+            data.clipData?.let { cd -> for (i in 0 until cd.itemCount) uris.add(cd.getItemAt(i).uri) }
+            if (uris.isEmpty()) data.data?.let { uris.add(it) }
+            if (uris.isNotEmpty()) Thread {
+                val result = try { NovaAttach.loadPicked(contentResolver, uris) } catch (e: Exception) { null }
+                runOnUiThread {
+                    when {
+                        result == null -> NovaChat.surfaceNote("That pick could not be read — nothing was sent.")
+                        result.combined != null -> {
+                            NovaChat.sendUser("See the attached file.", result.combined)
+                            if (result.refused.length() > 0) {
+                                val names = (0 until result.refused.length()).mapNotNull { result.refused.optJSONObject(it)?.optString("name") }
+                                NovaChat.surfaceNote("Not attached: " + names.joinToString(", ") + " — refused by name, the rest went to her.")
+                            }
+                        }
+                        else -> NovaChat.surfaceNote("Nothing in that pick could be attached — " + result.summary)
+                    }
+                }
+            }.start()
         }
         // vc73 Amendment 13: the IMPORT_PICK recovery-restore
         // result leg is removed with its only door (the

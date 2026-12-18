@@ -1097,53 +1097,11 @@ object NovaSettings {
         // the QUIET / LIVE drive manner stands HERE, on the
         // Permissions page with her other permissions, as a
         // switch he can flip any time.
-        // LIVE-SWITCHES BUILD (2026-11-26, corrected build
-        // v2 under the owner's correction of record, 20:01
-        // EST): this section now carries the whole
-        // live/headless + grant story in one place, THREE
-        // cards, each its own thing (his two-switch design
-        // of record — "It should be two different things"):
-        //  1. the phone-hands manner switch ("Show her work
-        //     live", NovaPhoneHands.savedLive — the same key
-        //     the first-drive card writes and the Assistant
-        //     page's switch mirrors, so a flip anywhere is
-        //     the value every hands surface shows and the
-        //     very next hands job follows; it rules THIS
-        //     road only — the old text's claim on the whole
-        //     manner is dead);
-        //  2. the self-drive manner switch ("Drive her app
-        //     live", NovaSelfDrive.savedLive on its OWN key)
-        //     — moved here off the Voice page at this build;
-        //     it rules her driving her own app and nothing
-        //     else, and no flip of either manner switch ever
-        //     writes the other's key (guardrail G2);
-        //  3. the grant door ("Her hands (accessibility)",
-        //     see handsGrantCard) — a grant, not a manner:
-        //     it reads the live system state and writes
-        //     nothing at all (guardrail G1).
+        // Phone-work visibility and the accessibility grant
+        // are independent. ADB phone control does not depend
+        // on either this visibility switch or Nova's own-app
+        // driving mode.
         NovaScreens.section(act, inner, "On your phone")
-        val mannerCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, mannerCard, "How she works on your phone", 15f)
-        NovaScreens.switchRow(
-            act, mannerCard,
-            "Show her work live",
-            "On — Live: she performs the work on the real screen, step by step, where you can watch — even when a quieter road exists. Off — Quiet: the shortest honest road, and one line in chat says it's done. This switch rules this road only — her work on your phone; flip it any time, the next job follows it.",
-            NovaPhoneHands.savedLive()
-        ) { on ->
-            NovaPhoneHands.setSavedLive(on)
-            refresh()
-        }
-        val driveCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, driveCard, "Driving her own app", 15f)
-        NovaScreens.switchRow(
-            act, driveCard,
-            "Drive her app live",
-            "On — Live: when she drives her own app, you watch every tap on screen. Off — Headless: she drives without showing it and reports what she did. This switch rules this road only. Saying \u201cshow me\u201d or \u201cjust do it\u201d in an ask changes that drive only — this switch stays where you left it.",
-            NovaSelfDrive.savedLive()
-        ) { on ->
-            NovaSelfDrive.setSavedLive(on)
-            refresh()
-        }
         handsGrantCard(act, inner)
         // HER ROOTED PERMISSION — RESTORED (vc210 amendment,
         // owner's order 2026-11-30 15:58 EST: "Add it back"):

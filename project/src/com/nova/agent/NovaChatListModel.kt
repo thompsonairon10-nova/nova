@@ -45,7 +45,7 @@ package com.nova.agent
  */
 object NovaChatListModel {
 
-    enum class Kind { HELLO, MESSAGE, ASK, MANNER, SIZE, DEVICEPROOF, WORKING, THINKING, STREAM, DIFFS, STEPS, HISTORY }
+    enum class Kind { HELLO, MESSAGE, ASK, SIZE, DEVICEPROOF, WORKING, THINKING, STREAM, DIFFS, STEPS, HISTORY }
 
     data class Item(val kind: Kind, val id: Long, val version: Long)
 
@@ -60,7 +60,6 @@ object NovaChatListModel {
         val chatId: String,
         val messages: List<MsgSnap>,
         val askIds: List<String>,
-        val mannerIds: List<String>,
         val sizeCardKey: String?,
         /** Gate build (build 65): the pending device-proof
          *  case's id + a version folding its summary, or null
@@ -99,7 +98,6 @@ object NovaChatListModel {
         Kind.HELLO -> 0x05L
         Kind.MESSAGE -> 0x01L
         Kind.ASK -> 0x02L
-        Kind.MANNER -> 0x03L
         Kind.SIZE -> 0x04L
         Kind.DEVICEPROOF -> 0x0AL
         Kind.WORKING -> 0x06L
@@ -137,7 +135,6 @@ object NovaChatListModel {
             out.add(Item(Kind.MESSAGE, stableIdFor(Kind.MESSAGE, m.storedId), m.version))
         }
         for (id in input.askIds) out.add(Item(Kind.ASK, stableIdFor(Kind.ASK, id), 1L))
-        for (id in input.mannerIds) out.add(Item(Kind.MANNER, stableIdFor(Kind.MANNER, id), 1L))
         if (input.sizeCardKey != null) {
             out.add(Item(Kind.SIZE, stableIdFor(Kind.SIZE, input.sizeCardKey), input.sizeCardKey.hashCode().toLong()))
         }

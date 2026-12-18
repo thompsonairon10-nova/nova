@@ -686,20 +686,11 @@ object NovaCardRegistry {
 
     /** The live card's real setting value, or null when the
      *  setting names nothing real — a null means read-only. */
-    fun liveSettingValue(setting: String): Boolean? = when (setting) {
-        NovaPhoneHands.LIVE_KEY -> NovaPhoneHands.savedLive()
-        else -> null
-    }
+    fun liveSettingValue(setting: String): Boolean? = null
 
     /** Flip a real live setting. False when the setting names
      *  nothing real — nothing is written. */
-    fun liveApply(setting: String, on: Boolean): Boolean = when (setting) {
-        NovaPhoneHands.LIVE_KEY -> {
-            NovaPhoneHands.setSavedLive(on)
-            true
-        }
-        else -> false
-    }
+    fun liveApply(setting: String, on: Boolean): Boolean = false
 
     /** The schedule card's live record: the open reminder, or
      *  the cron job, named by the payload — null when the

@@ -431,14 +431,14 @@ class NovaPhoneTermBridge(
         val SETTABLE = setOf(
             "userName", "novaName", "voice", "notifications", "bubbleRoundnessPct",
             "theme", "chatAccent", "avatarSize", "avatarColor", "chatFontScalePct",
-            "swarmGate.v1", "selfDriveLive", "gateSwitches.v1", "voiceURI", "voiceName", "voiceSpeed",
+            "swarmGate.v1", "gateSwitches.v1", "voiceURI", "voiceName", "voiceSpeed",
             "messageSpacing", "connectorDefault", "apiDefault", "fadeLevelPct",
             "provider",
             // Combine 182: the remaining settings fields the
             // subtabs write — speaking voice id, live loopback
             // self-test, the two bubbles switches, panel tab
             // order + labels.
-            "speakVoiceId", "liveLoopbackTest", "yourBubbles", "novaBubbles",
+            "speakVoiceId", "liveLoopbackTest", "yourBubbles",
             "tabOrder", "panelLabeled"
         )
 
@@ -667,7 +667,8 @@ class NovaPhoneTermBridge(
                         type = "*/*"
                         putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     },
-                    NovaPowersPaneActivity.ATTACH_PICK_REQUEST)
+                    if (act is NovaMainActivity) NovaMainActivity.HTML_ATTACH_PICK_REQUEST
+                    else NovaPowersPaneActivity.ATTACH_PICK_REQUEST)
                 opened = true
             } catch (e: Exception) { }
             latch.countDown()
@@ -1197,10 +1198,6 @@ class NovaPhoneTermBridge(
      *  secure tab, credentials, notifications. */
     private fun groupAPayload(act: Activity): JSONObject {
         val out = JSONObject()
-        out.put("showWorkLive", try { NovaPhoneHands.savedLive() }
-            catch (e: Exception) { false })
-        out.put("selfDriveLive", try { NovaSelfDrive.savedLive() }
-            catch (e: Exception) { false })
         out.put("hands", try { NovaPhoneHands.handsState().name }
             catch (e: Exception) { "OFF" })
         val held = try { NovaSecureSettings.held() } catch (t: Throwable) { false }
@@ -1418,8 +1415,7 @@ class NovaPhoneTermBridge(
             .put("novaFontColorHex", pickHex(novaFont))
             .put("yourBubbles", try { NovaSettingsLook.hisBubblesShown() }
                 catch (e: Exception) { true })
-            .put("novaBubbles", try { NovaSettingsLook.herBubblesShown() }
-                catch (e: Exception) { true }))
+            .put("novaBubbles", false))
 
         out.put("providers", providersPayload(act))
         out.put("logs", logsPayload(act))
@@ -1894,12 +1890,12 @@ class NovaPhoneTermBridge(
                 f in SETTABLE -> {
                     // Normalise the split-bubbles / panel fields
                     // to the shapes their native readers hold:
-                    // yourBubbles/novaBubbles are "on"/"off"
+                    // yourBubbles is an "on"/"off" string
                     // strings, tabOrder an array of tab ids
                     // (NovaPanelLogic's persisted shape),
                     // panelLabeled a boolean.
                     val value: Any? = when (f) {
-                        "yourBubbles", "novaBubbles" -> when (v) {
+                        "yourBubbles" -> when (v) {
                             is Boolean -> if (v) "on" else "off"
                             else -> if (v.toString().lowercase() in
                                 listOf("off", "false", "0")) "off" else "on"
@@ -2931,12 +2927,6 @@ class NovaPhoneTermBridge(
                 }
 
                 // ---------- permissions family ----------
-                "showWorkLive" -> {
-                    ensurePhoneChat()?.let { return err(it) }
-                    val on = argBool(arg)
-                    NovaPhoneHands.setSavedLive(on)
-                    ok("Show her work live " + if (on) "on" else "off")
-                }
                 "openAccessibility" -> {
                     var opened = false
                     val latch = java.util.concurrent.CountDownLatch(1)

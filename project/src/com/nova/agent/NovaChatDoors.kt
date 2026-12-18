@@ -6938,7 +6938,7 @@ object NovaChatDoors {
                 // discipline), so the screen roads perform the
                 // change where he can watch — a loud ask never
                 // quietly swaps to a direct road.
-                val live = NovaPhoneHands.resolveManner(NovaPhoneHands.savedLive(), t) == NovaPhoneHands.Manner.LIVE
+                val live = false
                 val pieceKind = when (kind) {
                     "airplane mode" -> "airplane"
                     "location" -> "location"
