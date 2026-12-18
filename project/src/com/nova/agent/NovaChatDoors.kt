@@ -1865,8 +1865,15 @@ object NovaChatDoors {
             note(statusText())
             return true
         }
-        if (low.contains("what brain") || low.contains("which model") || low.contains("what model")) {
-            note(brainText())
+        // Only take the deterministic status road for a direct model
+        // question. A substring match hijacks ordinary prompts such as
+        // "say GREEN, then report which model you used" and emits this
+        // muted status note instead of letting the brain answer.
+        val directBrainQuestion = low.trim().matches(
+            Regex("""^(?:what(?:'s| is) (?:my|your|the) (?:brain|model)|what (?:brain|model)|which model)(?: are you using| did you use| is this| am i using)?[?.!]*$""")
+        )
+        if (directBrainQuestion) {
+            NovaChat.appendMessage("nova", brainText())
             return true
         }
         // vc212 (owner order 2026-12-01): the vc88 local-models

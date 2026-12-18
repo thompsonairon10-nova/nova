@@ -38,6 +38,20 @@ import org.json.JSONObject
  *    carried bridge doors (start/stop/read/deleteVoiceNote).
  */
 object NovaChat {
+
+    private val groupMainChatByRun = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val groupModeChatIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    fun appendGroupChatAnswer(chatId: String, speaker: String, text: String) {
+        if (chatId.isBlank() || text.isBlank()) return
+        val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (_: Exception) { emptyList() }
+        val name = NovaGroupChat.nameFor(speaker, shapes)
+        appendMessage(
+            "nova", text,
+            JSONObject().put("groupSpeaker", name).put("groupSpeakerId", speaker),
+            chatId
+        )
+    }
     @Volatile lateinit var appCtx: Context
     @Volatile var onTranscriptChanged: (() -> Unit)? = null
 
@@ -11256,6 +11270,95 @@ object NovaChat {
         null
     }
 
+    /** Main-chat group mode: only a named participant receives the line.
+     * The user's line and each settled answer land in the active chat. */
+    fun postGroupMessageToChat(text: String, chatId: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        val mentions = NovaGroupChat.mainChatMentions(trimmed, NovaOpenCodeLink.seatLive())
+        appendMessage("user", trimmed, chatId = chatId)
+        groupModeChatIds.add(chatId)
+        if (mentions.isEmpty()) {
+            appendMessage("note", "Mention one or more group members with @ to route this message: @OpenCode, @Antigravity, @Hermes, @Powers, or @Codex.", chatId = chatId)
+            return
+        }
+        val task = Regex("(?i)@(Antigravity|Hermes|Codex|OpenCode|Powers)\\b")
+            .replace(trimmed, "").trim()
+        if (task.isEmpty()) {
+            appendMessage("note", "Add the task after the @mention so the named agent has something to answer.", chatId = chatId)
+            return
+        }
+        for (speaker in mentions) {
+            when (speaker) {
+                NovaGroupChat.SPEAKER_OPENCODE -> {
+                    NovaGroupChat.mirrorOpenCodeToMainChat(chatId)
+                    postGroupMessage("@OpenCode $task", chatId)
+                }
+                NovaGroupChat.SPEAKER_PC -> {
+                    NovaLink.sendPcJob(task, chatId) { result ->
+                        if (!result.ok) appendMessage("note", "Powers could not take that group message: ${result.reason}", chatId = chatId)
+                    }
+                }
+                "antigravity", "hermes", NovaGroupChat.SPEAKER_CODEX ->
+                    routeMainChatAgentMention(speaker, task, chatId)
+            }
+        }
+    }
+
+    /** Route the three external CLI agents through Nova-Powers' real MCP
+     *  adapters. Their returned text is authored by that named agent and
+     *  gets the same colored speaker metadata used by the other group seats. */
+    private fun routeMainChatAgentMention(speaker: String, task: String, chatId: String) {
+        Thread({
+            val displayName = when (speaker) {
+                "antigravity" -> "Antigravity"
+                "hermes" -> "Hermes"
+                else -> "Codex"
+            }
+            val tool: String
+            val arguments = JSONObject()
+            when (speaker) {
+                "antigravity" -> {
+                    tool = "nova_powers_antigravity"
+                    arguments.put("action", "ask").put("prompt", task).put("sandbox", true).put("timeoutMs", 90000)
+                }
+                "hermes" -> {
+                    tool = "nova_powers_hermes"
+                    arguments.put("action", "ask").put("prompt", task).put("timeoutMs", 90000)
+                }
+                else -> {
+                    tool = "nova_powers_capabilities"
+                    arguments.put("action", "run_assistant").put("assistant", "codex")
+                        .put("task", task).put("timeout", 90000)
+                }
+            }
+            val result = try {
+                val args = JSONObject().put("server", NovaMcp.SISTER_SERVER)
+                    .put("tool", tool).put("arguments", arguments)
+                val refusal = NovaMcp.approvalRefusal(NovaMcp.SISTER_SERVER, tool, args)
+                refusal ?: NovaMcp.runCallMcpToolTool(args)
+            } catch (e: Exception) {
+                "MCP call failed — ${e.message ?: e.javaClass.simpleName}."
+            }
+            val answer = groupExternalAgentAnswer(result, displayName)
+            val extra = JSONObject().put("groupSpeaker", displayName).put("groupSpeakerId", speaker)
+            appendMessage("nova", "From $displayName: $answer", extra, chatId)
+        }, "nova-group-${speaker}").apply { isDaemon = true }.start()
+    }
+
+    private fun groupExternalAgentAnswer(raw: String, name: String): String {
+        val value = raw.trim()
+        if (value.isEmpty()) return "$name returned no text."
+        val json = try { JSONObject(value) } catch (_: Exception) { null } ?: return value
+        val body = json.optJSONObject("result") ?: json.optJSONObject("structuredContent") ?: json
+        val fields = listOf("text", "response", "answer", "output", "stdout", "error")
+        for (field in fields) {
+            val candidate = body.optString(field, "").trim()
+            if (candidate.isNotEmpty() && candidate != "null") return candidate
+        }
+        return if (body.optBoolean("ok", true)) value else "$name could not complete the request: $value"
+    }
+
     /** Nova's own group seat: a defined shape carrying her
      *  seat instructions, created on first group use
      *  through the standing shape road — she answers in
@@ -11286,7 +11389,7 @@ object NovaChat {
      *  they settle (journalSubAgentSettle absorbs them).
      *  The PC seat is never a subtask: it posts only what
      *  a paired PC writes across the bus. */
-    fun postGroupMessage(text: String) {
+    fun postGroupMessage(text: String, mainChatId: String? = null) {
         val dir = groupStoreDir() ?: return
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
@@ -11366,10 +11469,22 @@ object NovaChat {
                         }
                     }
                 }
-                if (subtasks.isEmpty()) return@Thread
+                if (addressee == NovaGroupChat.SPEAKER_PC) {
+                    val targetChat = mainChatId ?: try { activeChat().optString("id", "") } catch (_: Exception) { "" }
+                    val pcText = trimmed.replace(Regex("(?i)^@?Powers\\b[:, ]*"), "").trim()
+                    if (targetChat.isNotEmpty() && pcText.isNotEmpty()) {
+                        groupModeChatIds.add(targetChat)
+                        NovaLink.sendPcJob(pcText, targetChat) { result ->
+                            if (!result.ok) appendMessage("note", "Powers could not take that group message: ${result.reason}", chatId = targetChat)
+                        }
+                    }
+                    return@Thread
+                }
+                if (subtasks.isEmpty() && addressee != NovaGroupChat.SPEAKER_OPENCODE) return@Thread
                 val genAtStart = accountGeneration
                 val scopeAtStart = try { NovaStore.accountScope } catch (e: Exception) { "" }
-                val chatId = try { activeChat().optString("id", "") } catch (e: Exception) { "" }
+                val chatId = mainChatId?.takeIf { it.isNotBlank() }
+                    ?: try { activeChat().optString("id", "") } catch (e: Exception) { "" }
                 val ctx = NovaTurnRegistry.create(
                     chatId, genAtStart, scopeAtStart, TurnOrigin.OWNER,
                     trimmed, false, null
@@ -11384,6 +11499,7 @@ object NovaChat {
                     NovaRoomJobs.start(member, trimmed, System.currentTimeMillis())
                 }
                 val run = launchPartsRun(ctx, NovaSubAgents.Kind.SWARM, "group chat — ${trimmed.take(40)}", subtasks)
+                if (!mainChatId.isNullOrBlank()) groupMainChatByRun[run.id] = mainChatId
                 NovaRoomJobs.bindRun(run.id, jobIds)
                 // vc220 (build 29, OpenCode): the OpenCode
                 // seat — while the seat and his steering
@@ -11512,6 +11628,7 @@ object NovaChat {
         try {
             val dir = groupStoreDir() ?: return
             val shapes = NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot())
+            val mainChatId = groupMainChatByRun.remove(run.id)
             val novaSlug = shapes.firstOrNull { it.name == NovaGroupChat.NOVA_SEAT_NAME }?.slug
             val now = System.currentTimeMillis()
             // §ROOM-JOBBOARD: the DM job settles with its
@@ -11583,7 +11700,11 @@ object NovaChat {
                     continue
                 }
                 if (p.text.isBlank()) continue
-                NovaGroupChat.append(dir, speaker, p.text.trim(), now + i)
+                val answer = p.text.trim()
+                NovaGroupChat.append(dir, speaker, answer, now + i)
+                if (!mainChatId.isNullOrBlank()) {
+                    appendGroupChatAnswer(mainChatId, speaker, answer)
+                }
             }
             // Jobs whose parts never stood settle with the
             // run's own state word — stopped when the run
@@ -12794,10 +12915,17 @@ object NovaChat {
             // key is stored beside them.
             val extra = JSONObject().put("episodes", frozen)
             if (jobId.isNotEmpty()) extra.put("pcJobId", jobId)
+            if (!chatId.isNullOrBlank() && groupModeChatIds.contains(chatId)) {
+                extra.put("groupSpeaker", "Powers").put("groupSpeakerId", NovaGroupChat.SPEAKER_PC)
+            }
             appendMessage("nova", "From Nova Powers: $text", extra, chatId)
         } else {
-            val extra = if (jobId.isNotEmpty()) JSONObject().put("pcJobId", jobId) else null
-            appendMessage("nova", "From Nova Powers: $text", extra, chatId)
+            val extra = JSONObject()
+            if (jobId.isNotEmpty()) extra.put("pcJobId", jobId)
+            if (!chatId.isNullOrBlank() && groupModeChatIds.contains(chatId)) {
+                extra.put("groupSpeaker", "Powers").put("groupSpeakerId", NovaGroupChat.SPEAKER_PC)
+            }
+            appendMessage("nova", "From Nova Powers: $text", if (extra.length() == 0) null else extra, chatId)
         }
     }
 

@@ -647,6 +647,8 @@ open class NovaMainActivity : Activity() {
     private var groupUnread: Int = 0
     private var groupBtn: FrameLayout? = null
     private var groupBtnBadge: TextView? = null
+    private var groupBtnLabel: TextView? = null
+    private var groupChatModeOn = false
     // BUILD 31 (room additions): the job board's shown
     // version, the room asks' shown signature (either
     // door's answer re-reads the same standing record),
@@ -795,9 +797,7 @@ open class NovaMainActivity : Activity() {
      *  close when open), reached from inside the share
      *  icon's menu. The sheet's machinery is unchanged. */
     fun toggleGroupPanelDoor() {
-        // Owner order 2026-12-13: Group Room removed — its door
-        // is retired (header button + menu row gone). Panel code
-        // below stays dormant/unreachable.
+        if (groupPanelOpen) closeGroupPanel() else openGroupPanelDoor()
     }
 
     // ---- vc225 §PANEL-PHONE-ICON: the call pill ----
@@ -1102,6 +1102,8 @@ open class NovaMainActivity : Activity() {
         btn.visibility = if (screen == "chat") View.VISIBLE else View.GONE
         badge.visibility = if (groupUnread > 0) View.VISIBLE else View.GONE
         if (groupUnread > 0) badge.text = if (groupUnread > 99) "99+" else groupUnread.toString()
+        groupBtnLabel?.text = if (groupChatModeOn) "Group ON" else "Group"
+        groupBtn.contentDescription = if (groupChatModeOn) "Group chat mode on; address participants with at-mentions" else "Turn on group chat mode"
     }
 
     /** BUILD 33 §GROUP-BUBBLE — the pop watch's read:
@@ -1666,7 +1668,11 @@ open class NovaMainActivity : Activity() {
     // Only public action summaries and conversation messages appear in Powers.
     private val pcTermProgressIds = mutableMapOf<String, MutableSet<String>>()
     private val pcTermLastFrame = mutableMapOf<String, String>()
-    private val pcTermLastUser = mutableMapOf<String, String>()
+    private val pcTermAssistantEchoes = NovaTerminalAssistantEchoSuppressor()
+    // A phone-sent message is painted locally before the Mac mirror echoes it.
+    // Keep a short, bounded per-session fingerprint window so duplicate mirror
+    // lines stay hidden even when the server replays the same echo more than once.
+    private val pcTermLocalEchoes = NovaTerminalEchoSuppressor()
     private fun pcTermIsConversation() = pcTermSessionId == "powers" || pcTermSessionId.startsWith("ps-")
 
 
@@ -1762,7 +1768,7 @@ open class NovaMainActivity : Activity() {
             pcTermModel.clear()
             pcTermProgressIds.remove(pcTermSessionId)
             pcTermLastFrame.remove(pcTermSessionId)
-            pcTermLastUser.remove(pcTermSessionId)
+            pcTermLocalEchoes.clear(pcTermSessionId)
             pcTermOut?.text = ""
             pcTermBubbleState = NovaTerminalBubble.finish()
             updatePcTermStepBubble()
@@ -2285,14 +2291,21 @@ open class NovaMainActivity : Activity() {
                     if (body.isNotEmpty()) {
                         pcTermModel.add(Pair(1, "$agent › $body"))
                         pcTermLastFrame[pcTermSessionId] = body.lineSequence().first()
+                        pcTermAssistantEchoes.remember(pcTermSessionId, body, android.os.SystemClock.uptimeMillis())
                     }
                 }
                 while (pcTermModel.size > 400) pcTermModel.removeAt(0)
                 return
             }
+            if (pcTermAssistantEchoes.shouldSuppress(
+                    pcTermSessionId, clean, android.os.SystemClock.uptimeMillis())) return
             if (clean.startsWith("Phone ›")) {
-                val body = pcTermStripHeading(clean).trim()
-                if (body.isNotEmpty() && pcTermLastUser.remove(pcTermSessionId) != body)
+                // The mirror prefixes the original phone text with its speaker
+                // label. Compare only the payload against the locally painted
+                // send, otherwise `You › hey` is followed by `You › Phone › hey`.
+                val body = pcTermStripHeading(clean.removePrefix("Phone ›").trim()).trim()
+                if (body.isNotEmpty() && !pcTermLocalEchoes.shouldSuppress(
+                        pcTermSessionId, body, android.os.SystemClock.uptimeMillis()))
                     pcTermModel.add(Pair(2, "You › $body"))
                 return
             }
@@ -2559,14 +2572,13 @@ open class NovaMainActivity : Activity() {
                     labels
                 ) { which ->
                     val cmd = commands.getOrNull(which) ?: return@showPcTermSearchDialog
-                    val session = pcTermSessionId
                     val label = labels[which]
-                    val routed = if (session == "powers") {
-                        if (cmd == "/local") "[ctrl] model local"
-                        else "[ctrl] model openrouter " + cmd.removePrefix("/openrouter ")
-                    } else cmd
+                    // The picker controls Mac Powers from every terminal tab.
+                    // Send the existing Powers slash command into its canonical
+                    // session; shell tabs must never consume model-selection text.
+                    val routed = cmd
                     Thread {
-                        val sent = NovaPcTerminal.termSend(this, routed, session)
+                        val sent = NovaPcTerminal.termSend(this, routed, "powers")
                         runOnUiThread {
                             appendPcTerm(if (sent) "⛭ model requested → $label\n"
                                 else "[model selection not sent — Powers terminal is unreachable]\n")
@@ -2693,13 +2705,14 @@ open class NovaMainActivity : Activity() {
         val session = pcTermSessionId
         if (pcTermIsConversation()) {
             pcTermLastFrame.remove(session)
-            pcTermLastUser[session] = line.lineSequence().first()
+            pcTermLocalEchoes.remember(session, line, android.os.SystemClock.uptimeMillis())
             pcTermModel.add(Pair(2, "You › $line"))
             renderPcTerm()
         } else appendPcTerm("❯ $line\n")
         Thread {
             val ok = NovaPcTerminal.termSend(this, line, session)
             if (!ok) runOnUiThread {
+                pcTermLocalEchoes.forget(session, line)
                 pcTermBubbleState = NovaTerminalBubble.finish()
                 updatePcTermStepBubble()
                 if (pcTermSessionId == session && pcTermIsConversation()) {
@@ -3374,7 +3387,8 @@ open class NovaMainActivity : Activity() {
                 // phone-as-subject fact set into the vault;
                 // later starts refresh on change and cull the
                 // no-change captures (the learning law).
-                try { NovaVaultPhone.onStartup(applicationContext) } catch (e: Exception) { NovaLog.w("NovaMainActivity:phonewing", e) } }.start()
+                try { NovaVaultPhone.onStartup(applicationContext) } catch (e: Exception) { NovaLog.w("NovaMainActivity:phonewing", e) }
+                }.start()
             // LEARN (build 65 freeze): the knowledge packs'
             // startup seed rides its own thread beside the
             // vault's — the four named packs stand and the
@@ -3809,10 +3823,8 @@ open class NovaMainActivity : Activity() {
         // Its tap opens NovaChatExport's dropdown menu
         // (Share / Download / SOUL.md — the Branch row was
         // removed by the owner rider of 2026-11-21).
-        // Owner order 2026-12-13: the Open (share/menu) and
-        // Group header buttons are REMOVED with their wiring —
-        // header-right carries only the Review shield (hidden
-        // unless cards wait). Group Room door retired below.
+        // Group room entry sits beside Review so the shared room
+        // remains one tap away from the chat face.
         // vc88 Change 21: the REVIEW icon, beside Open in the
         // header-right. Line-family shield glyph (ic_step_shield
         // — the gate/consent family mark). It starts GONE:
@@ -3841,6 +3853,30 @@ open class NovaMainActivity : Activity() {
         reviewBtn = reviewButton
         // vc93 A2-6: 48dp hit box, glyph centred, look unchanged.
         rightZone.addView(reviewButton, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
+        val groupButton = FrameLayout(this)
+        val groupLabel = NovaUi.text(this, "Group", 11.5f, hdrInk, bold = true)
+        groupLabel.gravity = Gravity.CENTER
+        groupButton.addView(groupLabel, FrameLayout.LayoutParams(-1, -1))
+        val groupBadge = NovaUi.text(this, "", 9f, NovaTheme.onPrimary(), bold = true)
+        groupBadge.gravity = Gravity.CENTER
+        groupBadge.background = NovaUi.flatPrimary(this, 999)
+        groupBadge.visibility = View.GONE
+        groupButton.addView(groupBadge, FrameLayout.LayoutParams(NovaUi.dp(this, 16), NovaUi.dp(this, 16), Gravity.TOP or Gravity.END))
+        groupButton.contentDescription = "Open group chat"
+        NovaUi.pressClean(groupButton)
+        groupBtnLabel = groupLabel
+        groupButton.setOnClickListener {
+            groupChatModeOn = !groupChatModeOn
+            refreshGroupBtn()
+            android.widget.Toast.makeText(
+                this,
+                if (groupChatModeOn) "Group mode on — @mention who should answer" else "Group mode off",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+        groupBtn = groupButton
+        groupBtnBadge = groupBadge
+        rightZone.addView(groupButton, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
         // vc213 §ICONS (owner, 2026-12-01): the SISTER PANEL
         // ICON that stood here was removed from the header
         // in that build and stood for a time as the Message
@@ -7957,6 +7993,8 @@ open class NovaMainActivity : Activity() {
     private var chatItems: List<NovaChatListModel.Item> = emptyList()
     private var chatItemsChatId: String = ""
     private var chatMsgById: Map<Long, JSONObject> = emptyMap()
+    private val pendingActionCardRise = mutableSetOf<Long>()
+    private val risenActionCardIds = LinkedHashSet<Long>()
     private data class HistoryCardState(val count: Int, val summary: String, val expanded: Boolean)
     private var historyCardState = HistoryCardState(0, "", false)
     private val expandedHistoryChats = mutableSetOf<String>()
@@ -7966,8 +8004,6 @@ open class NovaMainActivity : Activity() {
     // that no site ever applied. The real gap is 16dp: 8dp
     // above + 8dp below each message block, applied at the
     // setPadding site in messageView, which is now the only
-    private val pendingActionCardRise = mutableSetOf<Long>()
-    private val risenActionCardIds = LinkedHashSet<Long>()
     // statement of the number.
 
     /** Land dictated text in the composer (her Whisper
@@ -9309,6 +9345,7 @@ open class NovaMainActivity : Activity() {
             )) return true
         if (item.kind != NovaChatListModel.Kind.MESSAGE) return false
         val message = chatMsgById[item.id] ?: return false
+        if (decisionActionCompleted(message)) return false
         if (sheetActionFor(message) != null) return false
         val options = message.optJSONArray("options")
         if (options != null && options.length() > 0) return true
@@ -9324,6 +9361,17 @@ open class NovaMainActivity : Activity() {
     private var actionSheetHost: LinearLayout? = null
     private var actionSheetMessageId: String? = null
     private val dismissedSheetIds = mutableSetOf<String>()
+
+    /** A decision card belongs to the rising sheet for its entire life.
+     * Once chosen or dismissed, its message stays but its action surface
+     * must never fall back into the transcript as an inline card. */
+    private fun decisionActionCompleted(m: JSONObject): Boolean {
+        val id = m.optString("id", "")
+        val card = m.optJSONObject("card")
+        val isDecisionCard = card?.optString("kind", "") == "decision" ||
+            (m.optJSONArray("options")?.length() ?: 0) >= 2
+        return isDecisionCard && (id in dismissedSheetIds || m.optString("chosenOption").isNotEmpty())
+    }
 
     private fun sheetActionFor(m: JSONObject): JSONObject? {
         if (m.optString("id", "") in dismissedSheetIds) return null
@@ -11170,7 +11218,7 @@ open class NovaMainActivity : Activity() {
                 // record as her internal record — it no longer
                 // RENDERS under the note; the chat holds his
                 // words and her answers, nothing else.
-                if (!NovaCardRegistry.ownsDecisionRider(m) && sheetActionFor(m) == null) addOptionsRow(wrap, m)
+                if (!NovaCardRegistry.ownsDecisionRider(m) && sheetActionFor(m) == null && !decisionActionCompleted(m)) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card rides a note
                 // message (NovaCalendarDoor.postCard) — the
                 // card renders under the note's words.
@@ -11221,7 +11269,7 @@ open class NovaMainActivity : Activity() {
                 // rider {kind, payload} — one call into the
                 // registry, which renders it or returns null.
                 val noteUni = m.optJSONObject("card")
-                if (noteUni != null && sheetActionFor(m) == null) {
+                if (noteUni != null && sheetActionFor(m) == null && !decisionActionCompleted(m)) {
                     val cv = NovaCardRegistry.render(this, noteUni.optString("kind", ""), noteUni.optJSONObject("payload") ?: JSONObject(), m)
                     if (cv != null) wrap.addView(cv)
                 }
@@ -11465,7 +11513,15 @@ open class NovaMainActivity : Activity() {
                     } else {
                         herBody.setPadding(0, 0, 0, 0)
                     }
-                    val herName = NovaUi.text(this, "Nova", 12f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237), bold = true)
+                    val groupSpeaker = m.optString("groupSpeaker", "").trim()
+                    val herName = NovaUi.text(
+                        this,
+                        groupSpeaker.ifEmpty { "Nova" },
+                        12f,
+                        if (groupSpeaker.isNotEmpty()) NovaTheme.fromRgb24(NovaGroupChat.colorFor(m.optString("groupSpeakerId", groupSpeaker)))
+                        else if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237),
+                        bold = true
+                    )
                     herName.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                     wrap.addView(herName)
                     wrap.addView(herBody, herLp)
@@ -11558,7 +11614,7 @@ open class NovaMainActivity : Activity() {
                         }
                     }
                 }
-                if (!NovaCardRegistry.ownsDecisionRider(m) && sheetActionFor(m) == null) addOptionsRow(wrap, m)
+                if (!NovaCardRegistry.ownsDecisionRider(m) && sheetActionFor(m) == null && !decisionActionCompleted(m)) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card can also ride
                 // one of her own messages (the nova_calendar
                 // tool's "show" action) — same rider, same
@@ -11592,7 +11648,7 @@ open class NovaMainActivity : Activity() {
                 // rider {kind, payload} — one call into the
                 // registry, which renders it or returns null.
                 val herUni = m.optJSONObject("card")
-                if (herUni != null && sheetActionFor(m) == null) {
+                if (herUni != null && sheetActionFor(m) == null && !decisionActionCompleted(m)) {
                     val cv = NovaCardRegistry.render(this, herUni.optString("kind", ""), herUni.optJSONObject("payload") ?: JSONObject(), m)
                     if (cv != null) wrap.addView(cv)
                 }
@@ -13132,6 +13188,10 @@ open class NovaMainActivity : Activity() {
         }
         val text = composerInput.text.toString().trim()
         if (text.isEmpty() && pendingAttachment == null) return
+        if (groupChatModeOn && pendingAttachment != null) {
+            NovaChat.surfaceNote("Group chat mode sends text only. Turn Group mode off to send an attachment to Nova.")
+            return
+        }
         // Defect-fix lane (defect 4): the send CLEARS the stored
         // draft first — a sent text can never resurrect into
         // the field on the next restore.
@@ -13156,7 +13216,12 @@ open class NovaMainActivity : Activity() {
         // of view below him.
         chatWasAtBottom = true
         pendingBottom = true
-        NovaChat.sendUser(if (text.isEmpty()) "See the attached file." else text, att)
+        val outgoing = if (text.isEmpty()) "See the attached file." else text
+        if (groupChatModeOn && att == null) {
+            NovaChat.postGroupMessageToChat(outgoing, NovaChat.activeChat().optString("id"))
+        } else {
+            NovaChat.sendUser(outgoing, att)
+        }
         // Refused files are named honestly, never silently dropped
         // (attach workstream hook H3).
         if (refused != null && refused.length() > 0) {

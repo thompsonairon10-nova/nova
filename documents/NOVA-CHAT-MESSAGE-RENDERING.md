@@ -16,6 +16,10 @@ Terminal commands are never executed by tapping a chat message. Raw source code,
 
 A reply containing an HTML page is previewed in place from the assistant message. The settle-time delivery hook does not save that HTML into Downloads or post a second preview note. A real APK build still publishes its APK and shows its install card through the existing build-output path. Explicit artifact-delivery flows remain separate from previewing.
 
+## Main-chat group replies
+
+In Group mode, the message stays in the main conversation and only explicitly `@mentioned` participants receive it. Multiple mentions dispatch once to each named participant. Replies show the participant name and stable color; route details are in [main chat group routing](GROUP-CHAT-ROUTING.md).
+
 ## Thoughts and action cards
 
 The in-chat thinking box is not rendered. The chat model receives `stepsVersion = 0L`, so live step narration does not appear in the conversation. Stored step records are not removed by this presentation setting.
