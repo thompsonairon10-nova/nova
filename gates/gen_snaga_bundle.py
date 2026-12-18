@@ -67,8 +67,13 @@ def main():
     src, _vc, out_zip = sys.argv[1], sys.argv[2], sys.argv[3]
     members = []
     for root, dirs, files in os.walk(src):
-        dirs.sort()
+        # Python may create these while the build runs its earlier
+        # documentation and verification tools. They are cache output,
+        # not cargo, and must never make the deterministic bundle fail.
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__")
         for f in sorted(files):
+            if f.endswith((".pyc", ".pyo")):
+                continue
             full = os.path.join(root, f)
             rel = os.path.relpath(full, src).replace(os.sep, "/")
             members.append(("nova-snaga/" + rel, full))
