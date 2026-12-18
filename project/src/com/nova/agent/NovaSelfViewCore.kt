@@ -4,13 +4,13 @@ package com.nova.agent
  * NovaSelfViewCore — the pure half of the self-view piece
  * (self-view lane, 2026-11-23; owner order 2026-11-23 07:39 EST
  * "make that an urgent build"). Android-free: everything here
- * works on the LOOK TEXT her ADB screen control emits for her
+ * works on the LOOK TEXT her accessibility service emits for her
  * own window, so the fixture proves it on the host and the
- * Android glue (NovaSelfView + ADB screen reader) stays
+ * Android glue (NovaSelfView + NovaAccessibilityService) stays
  * thin.
  *
  * THE LOOK FORMAT (emitted by
- * ADB screen reader.readOwnWindowStructured — the two
+ * NovaAccessibilityService.readOwnWindowStructured — the two
  * files are pinned to each other by the fixture's census legs):
  *
  *   OK: my own window — title="Chat" package=com.nova.agent size=1080x2400 nodes=87
