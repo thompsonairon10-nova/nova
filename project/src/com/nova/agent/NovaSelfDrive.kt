@@ -333,9 +333,22 @@ object NovaSelfDrive {
         "My hands are off — \"Nova hands and eyes\" is not enabled, so I can't touch the screen yet. " +
             "I can open the Accessibility Settings page for you; the switch itself is your tap, because Android reserves it for every app."
 
-    /** The service, or null when her hands are off. */
-    private fun service(): NovaAccessibilityService? =
-        if (NovaAccessibilityService.isEnabled()) NovaAccessibilityService.getInstance() else null
+    /** ADB hands for Nova's own foreground window. */
+    private class AdbHands(private val ctx: Context) {
+        fun readScreenStructured(): String? = NovaAdbUi.readStructured(ctx)
+        fun clickTextAny(words: String): String = words.split(',').asSequence()
+            .map { NovaAdbUi.clickText(ctx, it.trim()) }.firstOrNull { it.startsWith("OK") }
+            ?: "BLOCKED: no visible target matched"
+        fun tap(x: Int, y: Int): Boolean = NovaAdbUi.tap(ctx, x, y)
+        fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Int): Boolean = NovaAdbUi.swipe(ctx, x1, y1, x2, y2, ms)
+        fun setText(label: String, text: String): String = NovaAdbUi.typeText(ctx, label, text)
+        fun global(action: Int): Boolean = if (action == android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK) NovaAdbUi.key(ctx, 4) else false
+    }
+
+    private fun service(): AdbHands? = try {
+        val ctx = NovaChat.appCtx
+        if (NovaAdbUi.connected(ctx)) AdbHands(ctx) else null
+    } catch (_: Exception) { null }
 
     /** A fresh structured read of her own foreground, parsed —
      *  null when the read failed (UNWATCHED, never an empty
@@ -351,10 +364,11 @@ object NovaSelfDrive {
     private fun readOwn(): ReadOutcome {
         val svc = service() ?: return ReadOutcome.NoHands
         val pkg = try {
-            NovaAutoRun.currentPackage()
+            NovaAdbUi.foregroundPackage(NovaChat.appCtx)
         } catch (e: Exception) {
             null
         }
+        if (pkg == null) return ReadOutcome.Failed
         if (pkg != null && pkg != OWN_PACKAGE) return ReadOutcome.OtherApp(pkg)
         val raw = try {
             svc.readScreenStructured()
@@ -392,7 +406,7 @@ object NovaSelfDrive {
      * the service's setText for type. The gate runs BEFORE
      * this is called (see [guarded]).
      */
-    private fun actuate(svc: NovaAccessibilityService, fields: List<NovaAutoRun.FieldLine>, target: Target, action: String, text: String): String {
+    private fun actuate(svc: AdbHands, fields: List<NovaAutoRun.FieldLine>, target: Target, action: String, text: String): String {
         val field = fields.firstOrNull { it.idx == target.idx }
             ?: return "BLOCKED: the target \"${target.label}\" is no longer on the screen — nothing was touched."
         return try {
