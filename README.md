@@ -299,7 +299,7 @@ read and preserved by a compatible compiler. The build script verifies the
 tool version and pinned SHA-256. Keep the downloaded R8 jar in the local APK
 toolchain as `r8-9.1.57.jar`; see Google's [Kotlin/D8/R8 compatibility table](https://developer.android.com/build/kotlin-support?hl=en).
 
-The latest verified APK is vc336 (15.5.244). See `BUILD-DELIVERY-LOG.md` for
+The latest verified APK is vc339 (15.5.247). See `BUILD-DELIVERY-LOG.md` for
 the exact build, signer, and phone transfer checks. Compiler warnings remain
 listed with the build receipt.
 
@@ -308,5 +308,5 @@ listed with the build receipt.
 The phone source requires `project/src/com/nova/agent/NovaSandbox.kt` for the
 `sandbox_test` tool and `project/assets/powers-terminal-commands.json` for
 the searchable Powers command list. Include both in source snapshots and
-builds. The canonical manifest is vc330 (15.5.238); Combine mirrors that
+builds. The canonical manifest is vc339 (15.5.247); Combine mirrors that
 version. The existing MCP, NovaLink and Tailscale pairings were unchanged.
