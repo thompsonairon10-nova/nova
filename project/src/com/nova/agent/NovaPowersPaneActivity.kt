@@ -690,6 +690,45 @@ class NovaPhoneTermBridge(
     }
 
     @JavascriptInterface
+    fun featureState(kind: String): String {
+        ensurePhoneChat()?.let { return err(it) }
+        val k = kind.trim().lowercase()
+        if (k !in setOf("ideas", "goals")) return err("feature is not available in HTML yet")
+        val source = NovaStore.store().optJSONArray(k) ?: JSONArray()
+        val copy = JSONArray()
+        for (i in 0 until source.length()) source.optJSONObject(i)?.let { copy.put(JSONObject(it.toString())) }
+        return JSONObject().put("ok", true).put("items", copy).toString()
+    }
+
+    @JavascriptInterface
+    fun featureAction(kind: String, action: String, id: String, text: String): String {
+        ensurePhoneChat()?.let { return err(it) }
+        val k = kind.trim().lowercase()
+        if (k !in setOf("ideas", "goals")) return err("feature is not available in HTML yet")
+        val store = NovaStore.store()
+        val items = store.optJSONArray(k) ?: JSONArray().also { store.put(k, it) }
+        when (action.trim().lowercase()) {
+            "add" -> {
+                val value = text.trim()
+                if (value.isEmpty()) return err("enter some text first")
+                items.put(JSONObject().put("id", novaNewId()).put("text", value)
+                    .put("ts", System.currentTimeMillis()).put("done", false))
+            }
+            "toggle", "delete" -> {
+                var found = -1
+                for (i in 0 until items.length()) if (items.optJSONObject(i)?.optString("id") == id) { found = i; break }
+                if (found < 0) return err("that item is no longer here")
+                if (action.trim().lowercase() == "delete") items.remove(found)
+                else items.optJSONObject(found)?.put("done", !(items.optJSONObject(found)?.optBoolean("done") ?: false))
+            }
+            else -> return err("unknown feature action")
+        }
+        NovaStore.saveNow()
+        pushLoad()
+        return JSONObject().put("ok", true).toString()
+    }
+
+    @JavascriptInterface
     fun chatNew(): String {
         ensurePhoneChat()?.let { return err(it) }
         val act = ctx as Activity

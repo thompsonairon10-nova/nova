@@ -368,6 +368,10 @@ body.show-think #termSheet .thinknav{display:block}
 #sheetPicker .prow2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 
 </style>
+<style>
+#featurePage{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--txt);overflow:auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 24px)}
+#featurePage[hidden]{display:none}#featurePage .featureHead{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto 22px}#featurePage h1{font-size:24px;margin:0;flex:1}#featurePage .featureBody{max-width:760px;margin:auto}#featurePage .featureAdd{display:flex;gap:8px;margin-bottom:20px}#featurePage input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:12px;color:var(--txt);font:inherit}#featurePage .featureItem{border-bottom:1px solid var(--line);padding:14px 2px;display:flex;align-items:flex-start;gap:10px}#featurePage .featureItem.done .featureText{text-decoration:line-through;color:var(--dim)}#featurePage .featureText{flex:1;white-space:pre-wrap;line-height:1.5}#featurePage button{background:var(--panel);border:1px solid var(--line2);color:var(--txt);border-radius:10px;padding:9px 12px;font:inherit}#featurePage .featureEmpty{color:var(--dim);padding:18px 2px}
+</style>
 </head>
 <body>
 <div class="app">
@@ -445,6 +449,7 @@ body.show-think #termSheet .thinknav{display:block}
   <div class="empty" id="automationState">No automation state read — bridge offline.</div></div>
  </aside>
 </div>
+<section id="featurePage" hidden><div class="featureHead"><button id="featureBack" type="button">‹ Chat</button><h1 id="featureTitle"></h1><span></span></div><div class="featureBody"><form id="featureAdd" class="featureAdd"><input id="featureInput" aria-label="Add item"><button>Add</button></form><div id="featureItems"></div></div></section>
 <div class="scrim" id="scrim"></div>
 
 <section id="termSheet" aria-label="Terminal">
@@ -519,8 +524,23 @@ document.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx
 $("#panelBack").addEventListener("click",closeAll);
 $("#settingsBack").addEventListener("click",()=>$("#leftPanel").classList.remove("settings-open"));
 $("#novaSettingsBtn").addEventListener("click",()=>{$("#leftPanel").classList.add("settings-open");$("#settingsView").scrollTop=0;if(window.__novaWtLoad)window.__novaWtLoad();if(pcHost&&!MODELS.length)probeBridge();});
-$$(".novaTabRow").forEach(b=>b.addEventListener("click",()=>{
+let activeFeature="";
+function showFeature(kind){
+ activeFeature=kind;$("#featureTitle").textContent=kind==="ideas"?"Ideas":"Goals";
+ $("#featureInput").placeholder=kind==="ideas"?"Add an idea":"Add a goal";
+ $("#featurePage").hidden=false;loadFeature();
+}
+function loadFeature(){if(!activeFeature||!window.NovaPhoneTerm||!NovaPhoneTerm.featureState)return;
+ try{const d=JSON.parse(NovaPhoneTerm.featureState(activeFeature));if(!d.ok)throw Error(d.error||"Unavailable");
+ const list=d.items||[];$("#featureItems").innerHTML=list.length?list.slice().reverse().map(x=>'<div class="featureItem '+(x.done?'done':'')+'"><span class="featureText">'+esc(x.title||x.text||x.name||"")+'</span><button data-feature="toggle" data-id="'+esc(x.id||"")+'">'+(x.done?'Reopen':'Done')+'</button><button data-feature="delete" data-id="'+esc(x.id||"")+'">Delete</button></div>').join(""):'<div class="featureEmpty">Nothing here yet.</div>';
+ }catch(e){$("#featureItems").innerHTML='<div class="featureEmpty">Could not load this page: '+esc(e.message||"unavailable")+'</div>'}}
+$("#featureBack").addEventListener("click",()=>{$("#featurePage").hidden=true;activeFeature="";$$('.novaTabRow').forEach(x=>x.classList.toggle('sel',x.dataset.tab==='chat'));});
+$("#featureAdd").addEventListener("submit",e=>{e.preventDefault();const v=$("#featureInput").value.trim();if(!v)return;try{const r=JSON.parse(NovaPhoneTerm.featureAction(activeFeature,"add","",v));if(!r.ok)throw Error(r.error);$("#featureInput").value="";loadFeature()}catch(x){addStep("failing","Could not save item",x.message||"The phone did not save it.")}});
+$("#featureItems").addEventListener("click",e=>{const b=e.target.closest("[data-feature]");if(!b)return;try{const r=JSON.parse(NovaPhoneTerm.featureAction(activeFeature,b.dataset.feature,b.dataset.id,""));if(!r.ok)throw Error(r.error);loadFeature()}catch(x){addStep("failing","Could not update item",x.message||"The phone did not save it.")}});
+$$('.novaTabRow').forEach(b=>b.addEventListener("click",()=>{
  const tab=b.dataset.tab;
+ if(tab==="ideas"||tab==="goals"){$$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();showFeature(tab);return;}
+ $("#featurePage").hidden=true;activeFeature="";
  $$(".novaTabRow").forEach(x=>x.classList.toggle("sel",x===b));closeAll();
  if(tab==="live"){$("#sideChatsEmpty").textContent="Live — talk with her, live, on the phone.";return;}
  if(window.NovaPhoneTerm&&NovaPhoneTerm.openNative){
