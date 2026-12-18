@@ -109,8 +109,7 @@ object Vc80SettingsFixture {
 
         // ---------- Pages census ----------
         val wallet = src(tree, "$agent/NovaSettingsWallet.kt")
-        // vc92 gate-expectation correction, pre-freeze (owner "fix everything" 2026-11-19, Lane H P-18): the wallet gains the fourth door, PayPal — the pin now names all four doors.
-        check("wallet.three-named-doors", wallet.contains("\"Stripe\"") && wallet.contains("\"Link\"") && wallet.contains("\"Shop Pay\"") && wallet.contains("\"PayPal\"") && wallet.contains("fun walletPage("))
+        check("wallet.paypal-only-door", wallet.contains("\"PayPal\"") && !wallet.contains("\"Stripe\"") && !wallet.contains("\"Link\"") && !wallet.contains("\"Shop Pay\"") && wallet.contains("fun walletPage("))
         check("wallet.credentials-machinery", wallet.contains("fun credentialsPage(") && wallet.contains("encryptValue") && wallet.contains("decryptValue"))
         val look = src(tree, "$agent/NovaSettingsLook.kt")
         check("look.page", look.contains("fun appearancePage(") && look.contains("fun avatarDp()") && look.contains("optInt(\"avatarSize\", 44)"))
@@ -139,10 +138,11 @@ object Vc80SettingsFixture {
             // vc118-A re-pin, pre-freeze (owner order 2026-11-20 — baked keys; Track A §6.1): the provider
             // slots (openai/anthropic/google/openrouter/abliteration/parasail/bailian/custom-endpoint/
             // nova-router) are REMOVED from KEY_SLOTS — their keys are built in. The kept service slots
-            // stand exactly: agentmail, stripe, link, shoppay, paypal, pc-link.
-            vault.contains("\"agentmail\" to \"agentMailKey\"") && vault.contains("\"stripe\" to \"stripeKey\"") &&
-                vault.contains("\"link\" to \"linkKey\"") && vault.contains("\"shoppay\" to \"shopPayKey\"") &&
+            // stand exactly: agentmail, paypal, pc-link (plus the connector slots).
+            vault.contains("\"agentmail\" to \"agentMailKey\"") &&
                 vault.contains("\"paypal\" to \"payPalKey\"") && vault.contains("\"pc-link\" to \"pcLinkSecret\"") &&
+                !vault.contains("\"stripe\" to \"stripeKey\"") && !vault.contains("\"link\" to \"linkKey\"") &&
+                !vault.contains("\"shoppay\" to \"shopPayKey\"") &&
                 !vault.contains("\"openai\" to") && !vault.contains("\"anthropic\" to") &&
                 !vault.contains("\"google\" to") && !vault.contains("\"nova-router\" to"))
         val store = src(tree, "$agent/NovaStore.kt")
@@ -211,8 +211,8 @@ object Vc80SettingsFixture {
         val burn3 = NovaChatDoors.intake(slack)
         check("tab.dismiss-then-reburns", !NovaChatDoors.secureTabHasPending() || burn3.notes.any { it.contains("BURNED") })
         NovaChatDoors.secureTabDismiss()
-        NovaChatDoors.beginKeyCapture("stripe")
-        check("key.wallet-arg-maps", NovaChatDoors.secureTab()?.slot == "stripe" && NovaChatDoors.secureTab()?.fromBurn == false)
+        NovaChatDoors.beginKeyCapture("paypal")
+        check("key.wallet-arg-maps", NovaChatDoors.secureTab()?.slot == "paypal" && NovaChatDoors.secureTab()?.fromBurn == false)
         NovaChatDoors.intake("cancel")
         check("key.cancel-drops", !NovaChatDoors.keyCaptureHasPending())
         NovaChatDoors.beginKeyCapture("openai")

@@ -148,9 +148,9 @@ object Vc92LaneHFixture {
         // ---------- P-18: wallet ----------
         val walletKt = src(tree, "$agent/NovaSettingsWallet.kt")
         val vaultKt = src(tree, "$agent/NovaVault.kt")
-        check("p18.paypal-door", walletKt.contains("\"paypal\", \"PayPal\", \"nova-wallet-paypal\""))
+        check("p18.paypal-door", walletKt.contains("Door(\"paypal\", \"PayPal\", \"paypal\""))
         check("p18.paypal-vault-slot", vaultKt.contains("\"paypal\" to \"payPalKey\"") && NovaVault.fieldFor("paypal") == "payPalKey" && NovaVault.slotLabel("paypal") == "PayPal")
-        check("p18.four-doors", listOf("Stripe", "Link", "Shop Pay", "PayPal").all { walletKt.contains(it) })
+        check("p18.paypal-only", walletKt.contains("\"PayPal\"") && listOf("Stripe", "Link", "Shop Pay").none { walletKt.contains("\"$it\"") })
         check("p18.truth-text", walletKt.contains("no payment can be charged from the phone in this build"))
         check("p18.paypal-capture-kind", src(tree, "$agent/NovaChatDoors.kt").contains("\"paypal\", \"pay pal\", \"paypal key\" -> \"paypal\""))
 

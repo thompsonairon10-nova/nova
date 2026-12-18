@@ -117,11 +117,10 @@ object Vc118KeysFixture {
         )
         check(
             // vc118-B gate-expectation correction, pre-freeze (charter part 5):
-            // the five connector slots join on new backing fields; the pin's
-            // intent — the exact slot census, provider slots failing closed —
-            // stands at the new membership.
-            "vc118 F1: KEY_SLOTS is exactly the eleven slots (the six kept service slots + the five vc118-B connector slots on new fields) — every provider slot fails closed",
-            NovaVault.KEY_SLOTS.keys == setOf("agentmail", "stripe", "link", "shoppay", "paypal", "pc-link", "github", "plaid", "spotify", "dropbox", "zoom") &&
+            // the five connector slots join on new backing fields; Wallet now
+            // retains PayPal as its sole key slot.
+            "KEY_SLOTS contains the current service, PayPal, and connector slots; retired wallet slots fail closed",
+            NovaVault.KEY_SLOTS.keys == setOf("agentmail", "paypal", "pc-link", "opencode-link", "github", "plaid", "spotify", "dropbox", "zoom") &&
                 NovaVault.fieldFor("github") == "githubKey" && NovaVault.fieldFor("plaid") == "plaidKey" &&
                 NovaVault.fieldFor("spotify") == "spotifyKey" && NovaVault.fieldFor("dropbox") == "dropboxKey" &&
                 NovaVault.fieldFor("zoom") == "zoomKey" &&
@@ -242,9 +241,10 @@ object Vc118KeysFixture {
             "region=$slotMapRegion"
         )
         check(
-            "vc118 F7: keySlotForArg's KEPT arms stand — agentmail, stripe, link, shoppay, paypal still map to their slots",
-            listOf("agentmail", "stripe", "link", "shoppay", "paypal")
+            "keySlotForArg keeps AgentMail and PayPal; retired wallet keys name no slot",
+            listOf("agentmail", "paypal")
                 .all { slotMapRegion.contains("-> \"$it\"") }
+                && listOf("stripe", "link", "shoppay").none { slotMapRegion.contains("-> \"$it\"") }
         )
         check(
             "vc118 F7: the provider-shaped burn carries the built-in note — NovaChatDoors marks providerBurn and tells the built-in truth, and the unlabelled shape-routing to google/openrouter is gone",
@@ -254,7 +254,7 @@ object Vc118KeysFixture {
                 !doorsSrc.contains("-> \"openrouter\"")
         )
         check(
-            "vc118 F7: provider slots are absent from NovaVault's KEY_SLOTS source — no \"<slot>\" to \"<field>\" mapping for any of the nine removed slots, and the six kept mappings stand",
+            "removed provider and wallet slots are absent from NovaVault mappings; PayPal remains",
             listOf(
                 "\"google\" to \"googleKey\"", "\"openrouter\" to \"orKey\"", "\"abliteration\" to \"ablKey\"",
                 "\"parasail\" to \"parasailKey\"", "\"bailian\" to \"bailianKey\"",
@@ -262,9 +262,9 @@ object Vc118KeysFixture {
                 "\"anthropic\" to \"anthropicKey\"", "\"nova-router\" to \"novaRouterKey\""
             ).none { vaultSrc.contains(it) } &&
                 listOf(
-                    "\"agentmail\" to \"agentMailKey\"", "\"stripe\" to \"stripeKey\"", "\"link\" to \"linkKey\"",
-                    "\"shoppay\" to \"shopPayKey\"", "\"paypal\" to \"payPalKey\"", "\"pc-link\" to \"pcLinkSecret\""
+                    "\"agentmail\" to \"agentMailKey\"", "\"paypal\" to \"payPalKey\"", "\"pc-link\" to \"pcLinkSecret\""
                 ).all { vaultSrc.contains(it) }
+                && listOf("\"stripe\" to \"stripeKey\"", "\"link\" to \"linkKey\"", "\"shoppay\" to \"shopPayKey\"").none { vaultSrc.contains(it) }
         )
         val srcRoot = File(tree, "project/src")
         val allKt = srcRoot.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.toList()
