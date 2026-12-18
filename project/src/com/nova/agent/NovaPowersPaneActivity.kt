@@ -693,7 +693,33 @@ class NovaPhoneTermBridge(
     fun featureState(kind: String): String {
         ensurePhoneChat()?.let { return err(it) }
         val k = kind.trim().lowercase()
-        if (k !in setOf("ideas", "goals")) return err("feature is not available in HTML yet")
+        if (k == "feeds") {
+            val cache = NovaFeedsDevice.loadCache()
+            val served = NovaFeeds.serve(cache, System.currentTimeMillis())
+            val root = JSONObject().put("ok", true).put("state", served.state.name)
+            if (cache != null) root.put("cache", NovaFeeds.cacheToJson(cache))
+            return root.toString()
+        }
+        if (k == "book") {
+            val customers = JSONArray()
+            NovaBook.search("").forEach { customers.put(JSONObject(it.toString())) }
+            return JSONObject().put("ok", true).put("profile", NovaBook.profile())
+                .put("customers", customers).toString()
+        }
+        if (k == "video") {
+            val jobs = JSONArray()
+            NovaVideoJobs.jobs().forEach { job ->
+                val gates = JSONArray()
+                job.optJSONObject("gates")?.let { g ->
+                    val it = g.keys()
+                    while (it.hasNext()) { val key = it.next(); gates.put(JSONObject().put("key", key).put("state", g.optString(key))) }
+                }
+                jobs.put(JSONObject().put("prompt", job.optString("prompt"))
+                    .put("status", NovaVideoJobs.stateLine(job)).put("gates", gates))
+            }
+            return JSONObject().put("ok", true).put("jobs", jobs).toString()
+        }
+        if (k !in setOf("ideas", "goals")) return err("unknown feature")
         val source = NovaStore.store().optJSONArray(k) ?: JSONArray()
         val copy = JSONArray()
         for (i in 0 until source.length()) source.optJSONObject(i)?.let { copy.put(JSONObject(it.toString())) }
@@ -704,7 +730,19 @@ class NovaPhoneTermBridge(
     fun featureAction(kind: String, action: String, id: String, text: String): String {
         ensurePhoneChat()?.let { return err(it) }
         val k = kind.trim().lowercase()
-        if (k !in setOf("ideas", "goals")) return err("feature is not available in HTML yet")
+        if (k == "feeds" && action == "refresh") {
+            val act = ctx as? Activity ?: return err("phone face is unavailable")
+            NovaFeedsDevice.requestRefresh(act)
+            pushLoadDelayed(1200)
+            return JSONObject().put("ok", true).put("did", "Feed refresh requested").toString()
+        }
+        if (k == "video" && action == "ask") {
+            val prompt = text.trim()
+            if (prompt.isEmpty()) return err("describe the video first")
+            (ctx as? Activity)?.runOnUiThread { NovaChat.sendUser(prompt) }
+            return JSONObject().put("ok", true).put("did", "Video request sent through Nova chat").toString()
+        }
+        if (k !in setOf("ideas", "goals")) return err("action is not available for this feature")
         val store = NovaStore.store()
         val items = store.optJSONArray(k) ?: JSONArray().also { store.put(k, it) }
         when (action.trim().lowercase()) {
