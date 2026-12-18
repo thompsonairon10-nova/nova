@@ -753,14 +753,16 @@ class NovaPhoneTermBridge(
         }
         if (k == "video") {
             val job = NovaVideoJobs.jobs().firstOrNull { it.optString("id") == id } ?: return err("video job is no longer here")
-            when (action) {
+            var changed = job
+            val accepted = when (action) {
                 "approve-cut" -> NovaVideoJobs.approve(job, NovaVideoJobs.GATE_CUT_LIST)
                 "approve-post" -> NovaVideoJobs.approve(job, NovaVideoJobs.GATE_POST)
-                "pick" -> NovaVideoJobs.setPick(job, !NovaVideoJobs.isPicked(job))
-                "redo" -> NovaVideoJobs.redo(job, System.currentTimeMillis())
+                "pick" -> { NovaVideoJobs.setPick(job, !NovaVideoJobs.isPicked(job)); true }
+                "redo" -> { changed = NovaVideoJobs.redo(job, System.currentTimeMillis()); true }
                 else -> return err("unknown video action")
             }
-            NovaVideoJobs.saveJob(job)
+            if (!accepted) return err("that video action is not allowed in its current state")
+            NovaVideoJobs.saveJob(changed)
             return JSONObject().put("ok", true).toString()
         }
         if (k !in setOf("ideas", "goals")) return err("action is not available for this feature")
@@ -770,8 +772,10 @@ class NovaPhoneTermBridge(
             "add" -> {
                 val value = text.trim()
                 if (value.isEmpty()) return err("enter some text first")
-                items.put(JSONObject().put("id", novaNewId()).put("text", value)
-                    .put("ts", System.currentTimeMillis()).put("done", false))
+                val entry = JSONObject().put("id", novaNewId()).put("text", value)
+                    .put("ts", System.currentTimeMillis()).put("done", false)
+                if (k == "ideas") entry.put("links", JSONArray().put(NovaGrowthNotes.searchLinkFor(value)))
+                items.put(entry)
             }
             "toggle", "delete" -> {
                 var found = -1
