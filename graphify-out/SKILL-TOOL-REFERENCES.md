@@ -20,9 +20,6 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [project/assets/skills/creative/social-media-content-calendar/SKILL.md](../project/assets/skills/creative/social-media-content-calendar/SKILL.md) — `web_fetch`
 - [project/assets/skills/creative/system-atlas/SKILL.md](../project/assets/skills/creative/system-atlas/SKILL.md) — `shell`
 - [project/assets/skills/devops/sdlc-review/SKILL.md](../project/assets/skills/devops/sdlc-review/SKILL.md) — `shell`
-- [project/assets/skills/email/agentmail/SKILL.md](../project/assets/skills/email/agentmail/SKILL.md) — `shell`
-- [project/assets/skills/email/customer-outreach/SKILL.md](../project/assets/skills/email/customer-outreach/SKILL.md) — `email_draft`, `email_list`, `email_read`, `email_reply`, `email_search`, `email_send`
-- [project/assets/skills/email/email-inbox-triage/SKILL.md](../project/assets/skills/email/email-inbox-triage/SKILL.md) — `email_draft`, `email_list`, `email_read`, `email_reply`, `email_search`, `email_send`
 - [project/assets/skills/finance/3-statement-model/SKILL.md](../project/assets/skills/finance/3-statement-model/SKILL.md) — `web_fetch`, `web_search`
 - [project/assets/skills/finance/comps-analysis/SKILL.md](../project/assets/skills/finance/comps-analysis/SKILL.md) — `web_fetch`, `web_search`
 - [project/assets/skills/finance/dcf-model/SKILL.md](../project/assets/skills/finance/dcf-model/SKILL.md) — `web_fetch`, `web_search`
@@ -31,7 +28,6 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [project/assets/skills/finance/stocks/SKILL.md](../project/assets/skills/finance/stocks/SKILL.md) — `shell`
 - [project/assets/skills/media/youtube-content/SKILL.md](../project/assets/skills/media/youtube-content/SKILL.md) — `shell`, `youtube`
 - [project/assets/skills/note-taking/obsidian/SKILL.md](../project/assets/skills/note-taking/obsidian/SKILL.md) — `shell`
-- [project/assets/skills/nova/accounts-and-mail/SKILL.md](../project/assets/skills/nova/accounts-and-mail/SKILL.md) — `email_draft`
 - [project/assets/skills/nova/intake/SKILL.md](../project/assets/skills/nova/intake/SKILL.md) — `shell`, `web_fetch`, `web_search`
 - [project/assets/skills/nova/source-graph-documents/SKILL.md](../project/assets/skills/nova/source-graph-documents/SKILL.md) — `shell`
 - [project/assets/skills/productivity/document-to-action-items/SKILL.md](../project/assets/skills/productivity/document-to-action-items/SKILL.md) — `web_fetch`
