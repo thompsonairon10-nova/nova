@@ -1351,7 +1351,9 @@ object NovaLink {
             if (NovaStore.isLoaded()) {
                 lastMs = NovaStore.settings().optLong("linkLastCheckMs", 0L)
             }
-            if (lastMs == 0L || System.currentTimeMillis() - lastMs > OPEN_RECHECK_AFTER_MS) {
+            val elapsed = System.currentTimeMillis() - lastMs
+            val retryDropped = paired() && !isConnected() && elapsed >= 30_000L
+            if (retryDropped || lastMs == 0L || elapsed < 0L || elapsed > OPEN_RECHECK_AFTER_MS) {
                 checkNow(ctx)
             }
         } catch (e: Exception) {
