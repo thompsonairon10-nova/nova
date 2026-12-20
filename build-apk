@@ -1,0 +1,4 @@
+#!/bin/zsh
+# One-command Nova APK build. Usage: ./build-apk [--install]
+cd "${0:A:h}" || exit 1
+exec python3 build-apk.py "$@"
