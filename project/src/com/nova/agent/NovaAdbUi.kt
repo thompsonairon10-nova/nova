@@ -7,10 +7,46 @@ import java.io.StringReader
 
 /** Shared read and action road for a paired ADB client in Nova Linux. */
 object NovaAdbUi {
+    // Run inside Nova Linux. Never pair, change adbd settings or replay an action.
+    private val ensureTransport = """
+        target=127.0.0.1:5555
+        if adb get-state 2>/dev/null | grep -qx device; then
+            :
+        else
+            rows=${'$'}(adb devices) || exit 1
+            printf '%s\n' "${'$'}rows" | awk -v t="${'$'}target" 'NR>1 && NF && (${'$'}1!=t || ${'$'}2!="offline") {exit 1}' || exit 1
+            timeout 5 adb connect "${'$'}target" >/dev/null 2>&1 || exit 1
+            export ANDROID_SERIAL="${'$'}target"
+            adb get-state 2>/dev/null | grep -qx device || exit 1
+        fi
+    """.trimIndent()
+
+    private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var lastCheck = -60000L
+
+    fun reconnectAsync(ctx: Context) {
+        if (!checking.compareAndSet(false, true)) return
+        val app = ctx.applicationContext
+        kotlin.concurrent.thread(isDaemon = true, name = "NovaAdbReconnect") {
+            try {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastCheck >= 60000L && NovaLink.paired() &&
+                    NovaLinux.currentState(app) == NovaLinuxCore.BuilderState.READY) {
+                    lastCheck = now
+                    connected(app)
+                }
+            } catch (_: Exception) {
+                // ADB downtime must not interrupt NovaLink.
+            } finally {
+                checking.set(false)
+            }
+        }
+    }
+
     private fun run(ctx: Context, command: String): String? {
         if (NovaLinux.currentState(ctx) != NovaLinuxCore.BuilderState.READY) return null
         val id = "adb-ui-" + novaNewId()
-        if (NovaLinux.submitTermCommand(ctx, command, NovaLinux.homePath(ctx), id) <= 0) return null
+        if (NovaLinux.submitTermCommand(ctx, ensureTransport + "\n" + command, NovaLinux.homePath(ctx), id) <= 0) return null
         val deadline = System.currentTimeMillis() + 15_000L
         while (System.currentTimeMillis() < deadline) {
             Thread.sleep(250)

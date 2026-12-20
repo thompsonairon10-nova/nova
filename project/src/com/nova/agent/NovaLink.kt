@@ -1147,6 +1147,7 @@ object NovaLink {
             finish(false, result)
             return
         }
+        NovaAdbUi.reconnectAsync(appCtx)
         val host = endpointHost()
         val port = endpointPort()
         if (host.isEmpty()) {
@@ -1342,6 +1343,7 @@ object NovaLink {
      *  the last check is older than ~5 minutes (or never ran). */
     fun onAppOpen(ctx: Context) {
         seedBakedPairing(ctx)
+        NovaAdbUi.reconnectAsync(ctx)
         NovaOpenCodeLink.seedBakedOpenCode(ctx)
         armWatch(ctx)
         try {
