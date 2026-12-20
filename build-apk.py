@@ -69,10 +69,23 @@ def vault_get(name):
 
 
 def signer_digest(apk):
+    # apksigner is a shell launcher.  Keep certificate inspection on the
+    # same JDK17 route as build.sh; the build child gets this env explicitly,
+    # but the parent process does not necessarily have `java` on PATH.
+    signer_env = os.environ.copy()
+    signer_env.update({
+        "JAVA_HOME": f"{TOOLCHAIN}/jdk17",
+        "PATH": f"{JDKBIN}:" + signer_env.get("PATH", ""),
+    })
     r = subprocess.run([APKSIGNER, "verify", "--print-certs", apk],
-                       capture_output=True, text=True, timeout=180)
+                       capture_output=True, text=True, env=signer_env, timeout=180)
+    if r.returncode != 0:
+        detail = ((r.stderr or "") + (r.stdout or "")).strip().splitlines()
+        raise RuntimeError("apksigner verify failed: " + (detail[-1][:200] if detail else "no diagnostic"))
     m = re.search(r"SHA-256 digest:\s*([0-9A-Fa-f:]+)", (r.stdout or "") + (r.stderr or ""))
-    return m.group(1).replace(":", "").lower() if m else ""
+    if not m:
+        raise RuntimeError("apksigner returned no SHA-256 certificate digest")
+    return m.group(1).replace(":", "").lower()
 
 
 def main():
