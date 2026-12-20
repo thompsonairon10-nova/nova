@@ -1044,6 +1044,18 @@ object NovaSettings {
         // on either this visibility switch or Nova's own-app
         // driving mode.
         NovaScreens.section(act, inner, "On your phone")
+        val mannerCard = NovaScreens.v14Card(act, inner)
+        NovaScreens.bodyText(act, mannerCard, "How she works on your phone", 15f)
+        val settingsLive = NovaSettingMode.savedLive()
+        NovaScreens.switchRow(
+            act, mannerCard, "Show her work live",
+            if (settingsLive) "Live · Watch Nova change supported settings in Quick Settings. Turn off for Direct."
+            else "Direct · Nova uses background controls where supported. Turn on to watch her work.",
+            settingsLive
+        ) { on ->
+            NovaSettingMode.setSavedLive(on)
+            refresh()
+        }
         NovaScreens.bodyText(act, inner, if (NovaAdbUi.connected(act)) "ADB phone control: Connected." else "ADB phone control: Disconnected — reconnect through Wireless debugging.")
         // HER ROOTED PERMISSION — RESTORED (vc210 amendment,
         // owner's order 2026-11-30 15:58 EST: "Add it back"):
