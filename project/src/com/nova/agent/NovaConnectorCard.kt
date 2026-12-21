@@ -26,7 +26,7 @@ import org.json.JSONObject
  *
  * Session in memory only; field drafts live only in this
  * session and are cleared on every outcome. The card joins
- * NovaPendingCards (PENDING_ID "connector-setup", kind
+ * NovaPendingRequests (PENDING_ID "connector-setup", kind
  * "setup", label "<Name> setup") exactly during its
  * waiting phase ("connect" — waiting on his tap or his
  * pasted values); "connecting" is her own work and is
@@ -132,9 +132,9 @@ object NovaConnectorCard {
     private fun syncPendingCard() {
         val spec = activeConnector.takeIf { it.isNotEmpty() }?.let { specFor(it) }
         if (phase == "connect" && spec != null) {
-            NovaPendingCards.register(PENDING_ID, "setup", "${spec.title} setup")
+            NovaPendingRequests.register(PENDING_ID, "setup", "${spec.title} setup")
         } else {
-            NovaPendingCards.clear(PENDING_ID)
+            NovaPendingRequests.clear(PENDING_ID)
         }
     }
 

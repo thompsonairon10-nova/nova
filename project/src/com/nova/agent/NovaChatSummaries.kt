@@ -397,7 +397,7 @@ object NovaChatSummaries {
      * Per-chat where the registry names its chat (the
      * compaction lock, the turn-reply capture); the rest are
      * global waits that render / park in the ACTIVE chat's
-     * thread (NovaGate.pending asks, NovaPendingCards
+     * thread (NovaGate.pending asks, NovaPendingRequests
      * entries of every kind, NovaSmartReply's pending set,
      * NovaChat's busy / streaming / typing / queued state,
      * and any unsettled NovaAutoRun run — runs carry no
@@ -447,9 +447,9 @@ object NovaChatSummaries {
                 out.add("pending-reminder-unreadable")
             }
             try {
-                if (!NovaPendingCards.isEmpty()) out.add("pending-card")
+                if (!NovaPendingRequests.isEmpty()) out.add("pending-request")
             } catch (e: Exception) {
-                out.add("pending-card-unreadable")
+                out.add("pending-request-unreadable")
             }
             try {
                 if (NovaSmartReply.hasPending()) out.add("smart-reply-pending")

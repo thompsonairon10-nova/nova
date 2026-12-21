@@ -518,7 +518,7 @@ object NovaChatDoors {
     // ---------- vc88 Change 21: the secure tab in the one registry ----------
     //
     // While a capture is pending the SECURE TAB is up in the
-    // thread awaiting his entry — it joins NovaPendingCards
+    // thread awaiting his entry — it joins NovaPendingRequests
     // (kind "secure") through this one sync: every site that
     // opens, consumes, dismisses, expires or seals a capture
     // re-derives the registration from [keyCapturePending]
@@ -531,7 +531,7 @@ object NovaChatDoors {
     private fun syncSecurePendingCard() {
         val p = keyCapturePending
         if (p == null) {
-            NovaPendingCards.clear(SECURE_PENDING_ID)
+            NovaPendingRequests.clear(SECURE_PENDING_ID)
             return
         }
         val named = try {
@@ -540,7 +540,7 @@ object NovaChatDoors {
             p.label
         }
         val label = if (named.isNotEmpty()) "Secure entry — $named" else "Secure entry"
-        NovaPendingCards.register(SECURE_PENDING_ID, "secure", label)
+        NovaPendingRequests.register(SECURE_PENDING_ID, "secure", label)
     }
 
     private fun keyCaptureLive(now: Long): KeyCapturePending? {

@@ -637,7 +637,10 @@ object NovaVc107Migration {
                 if (root.has(k)) root.remove(k)
             }
             if (p.pendingIsTermux) {
-                try { NovaPending.clear() } catch (e: Exception) { }
+                for (k in listOf("pendingAskKind", "pendingAskTitle", "pendingAskBody", "pendingAskMs")) {
+                    settings.remove(k)
+                    root.remove(k)
+                }
             }
             // The marker LAST — set only over a saved store.
             settings.put(KEY_DONE, true)

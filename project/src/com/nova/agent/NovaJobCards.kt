@@ -63,7 +63,7 @@ object NovaJobCards {
         // vc88 Change 21: a draft card AWAITS his tap (Set /
         // Change in words) — it joins the one pending-card
         // registry (kind "job") until it arms or closes.
-        NovaPendingCards.register(
+        NovaPendingRequests.register(
             d.optString("cardId"), "job",
             d.optString("name").ifEmpty { "Job card" }
         )
@@ -193,15 +193,15 @@ object NovaJobCards {
     fun armDraft(ctx: Context, cardId: String): String {
         val d = draft(cardId) ?: run {
             // vc88 Change 21: a gone draft waits on no one.
-            NovaPendingCards.clear(cardId)
+            NovaPendingRequests.clear(cardId)
             return "That card's draft is gone — ask me again in words."
         }
         if (d.optString("state") == "armed") {
-            NovaPendingCards.clear(cardId)
+            NovaPendingRequests.clear(cardId)
             return "That card is already set — it won't arm twice."
         }
         if (d.optString("state") != "draft") {
-            NovaPendingCards.clear(cardId)
+            NovaPendingRequests.clear(cardId)
             return "That card is closed — ask me again in words."
         }
         val problem = NovaJobCardParse.validateDraft(d, System.currentTimeMillis())
@@ -226,7 +226,7 @@ object NovaJobCards {
         // waits on him, so it leaves the pending registry. (A
         // validation refusal above returns earlier and keeps
         // the draft registered: it still awaits his fix.)
-        NovaPendingCards.clear(cardId)
+        NovaPendingRequests.clear(cardId)
         d.put("jobId", job.optString("id"))
         d.put("armedTs", System.currentTimeMillis())
         d.remove("error")
@@ -245,7 +245,7 @@ object NovaJobCards {
         val d = draft(cardId) ?: return false
         if (d.optString("state") != "draft") return false
         // vc88 Change 21: a words-closed card no longer waits.
-        NovaPendingCards.clear(cardId)
+        NovaPendingRequests.clear(cardId)
         d.put("state", "words")
         d.put("bypassUsed", false)
         NovaStore.saveNow()

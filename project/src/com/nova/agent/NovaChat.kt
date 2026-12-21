@@ -190,6 +190,14 @@ object NovaChat {
         // thread), and each road halts at its next action
         // boundary and settles stopped.
         try { NovaAutoRun.stopAllUnsettled() } catch (e: Exception) { }
+        // STOP also withdraws every waiting approval ask — the
+        // parked worker is woken with the stopped-at-the-gate
+        // verdict and nothing is approved.
+        try {
+            if (NovaGate.withdrawAllForStop() > 0) {
+                appendMessage("note", "Stopped — the pending approval request was withdrawn; nothing was approved.")
+            }
+        } catch (e: Exception) { }
         // Owner STOP also stops this chat's running delegated sub-agent and
         // workflow runs (a run that outlived its turn is reached here too).
         try { NovaSubAgents.Registry.requestStopChat(NovaStore.store().optString("activeChatId", "")) } catch (e: Exception) { }
@@ -3998,6 +4006,9 @@ object NovaChat {
         // A plain-chat reply to the untimed-reminder question lands
         // before the doors so a time answer is not misread as a task.
         if (doorMachineSend.get() != true && handlePendingReminderReply(text)) return true
+        // A typed Yes / Always / No / Never answers the oldest
+        // waiting approval ask in plain chat.
+        if (doorMachineSend.get() != true && NovaGate.answerFromWords(text)) return true
         // The chat doors (EGM, link, phone commands, status,
         // intake, memory recall…) run before the furniture routes.
         if (NovaChatDoors.tryHandle(text, doorMachineSend.get() == true)) return true
@@ -4879,6 +4890,11 @@ object NovaChat {
             // including the idle return, so a bare-thread batch
             // running under an idle chat is stopped too.
             try { NovaAutoRun.stopAllUnsettled() } catch (e: Exception) { }
+            try {
+                if (NovaGate.withdrawAllForStop() > 0) {
+                    appendMessage("note", "Stopped — the pending approval request was withdrawn; nothing was approved.")
+                }
+            } catch (e: Exception) { }
             val stopChatId = try { activeChat().optString("id", "") } catch (e: Exception) { "" }
             // nova-concurrent lane: the halt fans out over the
             // chat's whole RUNNING SET — with jobs running in

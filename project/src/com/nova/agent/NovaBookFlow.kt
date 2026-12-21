@@ -190,16 +190,16 @@ object NovaBookFlow {
             NovaStore.saveNow()
         } catch (e: Exception) {
         }
-        NovaPendingCards.clear(FLOW_PENDING_ID)
+        NovaPendingRequests.clear(FLOW_PENDING_ID)
     }
 
     private fun syncPending() {
         val f = flow()
         if (f != null && !f.optBoolean("parked", false) && f.optString("step", "") != DONE) {
             val label = if (f.optString("kind") == "setup") "Book setup" else "Add a customer"
-            NovaPendingCards.register(FLOW_PENDING_ID, "book", label)
+            NovaPendingRequests.register(FLOW_PENDING_ID, "book", label)
         } else {
-            NovaPendingCards.clear(FLOW_PENDING_ID)
+            NovaPendingRequests.clear(FLOW_PENDING_ID)
         }
     }
 
@@ -916,7 +916,7 @@ object NovaBookFlow {
             f.put("parked", true)
             clearSkip(d)
             save(f)
-            NovaPendingCards.clear(FLOW_PENDING_ID)
+            NovaPendingRequests.clear(FLOW_PENDING_ID)
             NovaJournal.write("book", "flow", "Book ${f.optString("kind")} flow parked at $step — the draft stands.")
             note("I'll park that there — the draft stands, and I'll pick it back up at this same question when you're ready.")
             refresh()

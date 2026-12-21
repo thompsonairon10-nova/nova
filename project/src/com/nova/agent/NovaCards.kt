@@ -169,17 +169,6 @@ object NovaCards {
     }
 
     /**
-     * PHONE HANDS FREEZE (owner rider 2026-11-22 05:36 EST):
-     * the manner card — the first-drive ask. It waits in the
-     * thread like the gate's ask cards (NovaMainActivity
-     * renders NovaPhoneHands.pendingManner beside them), but
-     * its answers are a CHOICE, not a permission: Live or
-     * Quiet, each writing the one manner setting through
-     * NovaPhoneHands.answerManner. Buttons only — a typed
-     * chat message is never taken as the card's answer (the
-     * card-driven law, the size card's discipline).
-     */
-    /**
      * vc216 §STEPS-INFORMATION (§2.4): the links card — her
      * turn's found pages/repos as picture+link rows under her
      * words. One row per item (<=5): thumbnail 56dp (the
@@ -264,52 +253,6 @@ object NovaCards {
             }
             card.addView(row)
         }
-        return card
-    }
-
-    fun mannerCard(act: NovaMainActivity, ask: NovaPhoneHands.MannerAsk): View {
-        val t = act.theme
-        val card = LinearLayout(act)
-        card.orientation = LinearLayout.VERTICAL
-        card.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
-        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        lp.topMargin = NovaUi.dp(act, 8)
-        card.layoutParams = lp
-        card.addView(NovaUi.text(act, NovaPhoneHands.MANNER_ASK_LABEL, 14f, t.text))
-        card.addView(NovaUi.text(act, NovaPhoneHands.MANNER_ASK_BODY, 11.5f, t.muted))
-        val btnRow = LinearLayout(act)
-        btnRow.orientation = LinearLayout.HORIZONTAL
-        btnRow.setPadding(0, NovaUi.dp(act, 8), 0, 0)
-        fun btn(label: String, live: Boolean, primary: Boolean): Button {
-            val b = Button(act)
-            b.text = label
-            b.isAllCaps = false
-            b.maxLines = 1
-            b.isSingleLine = true
-            b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
-            b.minWidth = 0
-            b.minimumWidth = 0
-            b.setPadding(NovaUi.dp(act, 4), b.paddingTop, NovaUi.dp(act, 4), b.paddingBottom)
-            if (primary) {
-                b.setTextColor(t.onPrimary)
-                b.background = NovaUi.flatPrimary(act, NovaTheme.Radius.MEDIUM)
-            } else {
-                b.setTextColor(t.secondaryText)
-                b.background = NovaUi.flatSecondary(act, NovaTheme.Radius.MEDIUM)
-            }
-            b.setOnClickListener {
-                NovaPhoneHands.answerManner(ask.id, live)
-            }
-            return b
-        }
-        val btnLp = { first: Boolean ->
-            val p = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            if (!first) p.leftMargin = NovaUi.dp(act, 8)
-            p
-        }
-        btnRow.addView(btn("Live — watch her do it", true, true), btnLp(true))
-        btnRow.addView(btn("Quiet — just get it done", false, false), btnLp(false))
-        card.addView(btnRow)
         return card
     }
 

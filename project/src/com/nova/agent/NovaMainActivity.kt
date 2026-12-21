@@ -275,12 +275,12 @@ open class NovaMainActivity : Activity() {
     /** vc88 Change 21 (owner orders 2026-11-18 15:07–15:11
      *  EST): the header REVIEW icon — sits beside the Open
      *  button on the chat page while ANY card waits in
-     *  NovaPendingCards (approval, setup, secure, job); GONE
+     *  NovaPendingRequests (approval, setup, secure, job); GONE
      *  when nothing is pending. Its tap lands on the chat
      *  thread at its live end, where the waiting cards render.
      *  Chat-screen only, like openBtn (show() stands it down
      *  off chat; renderChat/refreshReviewBtn derive its
-     *  visibility from NovaPendingCards.count()). */
+     *  visibility from NovaPendingRequests.count()). */
     private var reviewBtn: LinearLayout? = null
     /** vc60 G7: the chat host — root index 0, behind the
      *  column; renderChat homes the thread's ScrollView here
@@ -3870,7 +3870,7 @@ open class NovaMainActivity : Activity() {
         // header-right. Line-family shield glyph (ic_step_shield
         // — the gate/consent family mark). It starts GONE:
         // refreshReviewBtn() shows it exactly while
-        // NovaPendingCards.count() > 0 on the chat screen.
+        // NovaPendingRequests.count() > 0 on the chat screen.
         // Tap: land on the chat (if not there) at the thread's
         // live end, where renderChat renders the waiting cards
         // — the existing follow machinery (chatWasAtBottom +
@@ -3883,7 +3883,7 @@ open class NovaMainActivity : Activity() {
         // checkmark — the LAW bans checkmarks from the thread's
         // furniture, and this button rides the chat header.
         if (reviewIcon != null) reviewButton.addView(reviewIcon) else reviewButton.addView(NovaUi.text(this, "!", 14f, hdrInk))
-        reviewButton.contentDescription = "Review waiting cards"
+        reviewButton.contentDescription = "Review waiting requests"
         NovaUi.pressClean(reviewButton)
         reviewButton.visibility = View.GONE
         reviewButton.setOnClickListener {
@@ -5292,9 +5292,6 @@ open class NovaMainActivity : Activity() {
         // phase change is still a render trigger for the
         // block around it.
         NovaSteps.onThinkingTextChanged = null
-        NovaGate.onPendingChanged = {
-            runOnUiThread { if (screen == "chat") renderChat() }
-        }
         // vc88 Change 21: the ONE pending-card consumer. Every
         // registry change (any family) re-derives both signals:
         // the shade entry — posted only through the
@@ -5303,19 +5300,19 @@ open class NovaMainActivity : Activity() {
         // cancelled when the registry empties — and the header
         // REVIEW icon via a chat re-render. In the app there is
         // never a notification: the icon is the signal.
-        NovaPendingCards.onChanged = {
+        NovaPendingRequests.onChanged = {
             val appCtx = applicationContext
-            if (NovaPendingCards.isEmpty()) {
-                NovaNotify.cancelCardWaiting(appCtx)
-            } else if (NovaPendingCards.shouldNotify(
-                    NovaPendingCards.count(),
-                    NovaPendingCards.markerFresh(appCtx),
+            if (NovaPendingRequests.isEmpty()) {
+                NovaNotify.cancelPendingRequest(appCtx)
+            } else if (NovaPendingRequests.shouldNotify(
+                    NovaPendingRequests.count(),
+                    NovaPendingRequests.markerFresh(appCtx),
                     NovaNotify.notificationsOn()
                 )
             ) {
-                NovaNotify.postCardWaiting(
+                NovaNotify.postPendingRequest(
                     appCtx,
-                    NovaPendingCards.snapshot().firstOrNull()?.label ?: "Something for you"
+                    NovaPendingRequests.snapshot().firstOrNull()?.label ?: "Something for you"
                 )
             }
             runOnUiThread {
@@ -6474,23 +6471,6 @@ open class NovaMainActivity : Activity() {
         }
     }
 
-    /**
-     * vc102 Scope C: the pending card's action door — the
-     * card fires the SAME door the chat flow fires, never a
-     * second path.
-     * vc107: its only action kind (the Termux permission
-     * kind — the Scope B diagnosis re-run) is REMOVED with the Termux
-     * bridge — no action kinds remain on this door. The
-     * pending-card machinery itself stays, so the door
-     * stands as an honest no-op for any kind it is handed.
-     * (vc206: the vc103 direct pairing, named here as a
-     * remaining tenant in vc107's note, is REMOVED with the
-     * helper whole — no tenants remain.)
-     */
-    fun runPendingAction(kind: String) {
-        // vc107: no pending-action kinds remain — see above.
-    }
-
     /** vc83 item 1: true between onResume and onPause —
      *  the face's own resumed truth, driving the marker
      *  heartbeat and the show()-time marker refresh. */
@@ -6621,7 +6601,6 @@ open class NovaMainActivity : Activity() {
         // (a stored ask must be sitting above the chat bar on
         // arrival, without him re-asking anything).
         try { NovaLink.onAppOpen(this) } catch (e: Exception) { }
-        try { NovaPendingCard.refresh(this) } catch (e: Exception) { }
         // vc93 A3-33 (staleness half, resume leg), re-pointed
         // vc118-A: returning to the face while Settings ›
         // Providers API (setpage/keys) is showing re-renders
@@ -7777,8 +7756,7 @@ open class NovaMainActivity : Activity() {
                 // vc102 Scope C: arriving in the chat face
                 // re-renders the pending-ask card above the
                 // chat bar from the stored ask, if one waits.
-                try { NovaPendingCard.refresh(this) } catch (e: Exception) { }
-            }
+                    }
             "chats" -> {
                 topTitle.text = "Chats"
                 NovaScreens.chatsList(this, screenBox)
@@ -8321,14 +8299,14 @@ open class NovaMainActivity : Activity() {
 
     /** vc88 Change 21: the REVIEW icon's one visibility rule —
      *  visible iff the chat screen is showing AND at least one
-     *  card waits in NovaPendingCards; GONE otherwise (the
+     *  card waits in NovaPendingRequests; GONE otherwise (the
      *  same chat-only stand-down openBtn gets in show(), here
      *  derived from the registry count). Called from show(),
      *  renderChat() and the registry's onChanged consumer. */
     private fun refreshReviewBtn() {
         val b = reviewBtn ?: return
         b.visibility =
-            if (screen == "chat" && NovaPendingCards.count() > 0) View.VISIBLE else View.GONE
+            if (screen == "chat" && NovaPendingRequests.count() > 0) View.VISIBLE else View.GONE
     }
 
     /** Self-drive build: the self-drive executor's tab door —
@@ -12154,7 +12132,6 @@ open class NovaMainActivity : Activity() {
         // behaviour; vc107: the card's vc104 stand-down
         // while the bottom dock was open retires with that
         // dock — there is no dock band left for it to cover).
-        try { NovaPendingCard.refresh(this) } catch (e: Exception) { }
     }
 
     /** One door for every dock toggle (header icons,

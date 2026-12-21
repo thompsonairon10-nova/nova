@@ -13,7 +13,7 @@ import org.json.JSONObject
  * whose `bookCard` rider carries only the reference
  * ({card, customerId?}) — NovaBookCard shapes the card at
  * render time from the live store. Display cards wait on
- * nothing and are NOT registered in NovaPendingCards (the
+ * nothing and are NOT registered in NovaPendingRequests (the
  * options-card precedent); the action cards (suggestions,
  * the flows) DO wait and register under kind "book" —
  * NovaBookFlow owns those.
@@ -203,7 +203,7 @@ object NovaBookDoor {
             NovaStore.saveNow()
             fireBookChanged()
         }
-        if (waitingSuggestions().isEmpty()) NovaPendingCards.clear(SUGGESTIONS_PENDING_ID)
+        if (waitingSuggestions().isEmpty()) NovaPendingRequests.clear(SUGGESTIONS_PENDING_ID)
         return removed
     }
 
@@ -226,7 +226,7 @@ object NovaBookDoor {
     /**
      * Post ONE batched card for every waiting suggestion
      * into [chatId] (never one card per message) and
-     * register it in NovaPendingCards under kind "book" —
+     * register it in NovaPendingRequests under kind "book" —
      * cleared when answered (the last waiting suggestion
      * dismissed or added). The card itself is rendered by
      * NovaBookFlow's card mechanism (the flow owns the
@@ -273,7 +273,7 @@ object NovaBookDoor {
         }
         val rider = JSONObject().put("mode", "suggestions")
         postNoteToChat(chatId, text, JSONObject().put(NovaBookFlow.RIDER_KEY, rider))
-        NovaPendingCards.register(SUGGESTIONS_PENDING_ID, "book", "New mail — not in the book")
+        NovaPendingRequests.register(SUGGESTIONS_PENDING_ID, "book", "New mail — not in the book")
     }
 
     // ---------- the Book-open mail check ----------
