@@ -567,7 +567,6 @@ object NovaCards {
                 b.setTextColor(t.secondaryText)
                 b.background = NovaUi.flatSecondary(act, NovaTheme.Radius.MEDIUM)
             }
-            b.setOnClickListener { act.onDeviceProofDecision(decision) }
             return b
         }
         val dpBtnLp = { first: Boolean ->

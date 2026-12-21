@@ -45,7 +45,7 @@ package com.nova.agent
  */
 object NovaChatListModel {
 
-    enum class Kind { HELLO, MESSAGE, ASK, SIZE, DEVICEPROOF, WORKING, THINKING, STREAM, DIFFS, STEPS, HISTORY }
+    enum class Kind { HELLO, MESSAGE, WORKING, THINKING, STREAM, DIFFS, STEPS, HISTORY }
 
     data class Item(val kind: Kind, val id: Long, val version: Long)
 
@@ -59,13 +59,6 @@ object NovaChatListModel {
     data class Input(
         val chatId: String,
         val messages: List<MsgSnap>,
-        val askIds: List<String>,
-        val sizeCardKey: String?,
-        /** Gate build (build 65): the pending device-proof
-         *  case's id + a version folding its summary, or null
-         *  when no case waits on the owner. */
-        val deviceProofKey: String? = null,
-        val deviceProofVersion: Long = 0L,
         val turnLive: Boolean,
         val thinkingVersion: Long,
         val streamVersion: Long,
@@ -97,9 +90,6 @@ object NovaChatListModel {
     private fun kindTag(kind: Kind): Long = when (kind) {
         Kind.HELLO -> 0x05L
         Kind.MESSAGE -> 0x01L
-        Kind.ASK -> 0x02L
-        Kind.SIZE -> 0x04L
-        Kind.DEVICEPROOF -> 0x0AL
         Kind.WORKING -> 0x06L
         Kind.THINKING -> 0x07L
         Kind.STREAM -> 0x08L
@@ -133,13 +123,6 @@ object NovaChatListModel {
         for ((index, m) in input.messages.withIndex()) {
             if (!input.historyExpanded && index < historyCount) continue
             out.add(Item(Kind.MESSAGE, stableIdFor(Kind.MESSAGE, m.storedId), m.version))
-        }
-        for (id in input.askIds) out.add(Item(Kind.ASK, stableIdFor(Kind.ASK, id), 1L))
-        if (input.sizeCardKey != null) {
-            out.add(Item(Kind.SIZE, stableIdFor(Kind.SIZE, input.sizeCardKey), input.sizeCardKey.hashCode().toLong()))
-        }
-        if (input.deviceProofKey != null) {
-            out.add(Item(Kind.DEVICEPROOF, stableIdFor(Kind.DEVICEPROOF, input.deviceProofKey), input.deviceProofVersion))
         }
         // vc214 amendment §STEPS: while the rail stands it IS
         // the working signal in the chat — the STEPS item

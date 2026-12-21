@@ -53,7 +53,6 @@ object NovaJobCardView {
         val title = NovaUi.text(act, name.ifEmpty { "Job" }, 14f, NovaTheme.chatInk(), bold = true)
         title.minimumHeight = NovaUi.dp(act, 40)
         title.setPadding(0, NovaUi.dp(act, 6), 0, NovaUi.dp(act, 6))
-        if (state == "draft") title.setOnClickListener { act.showJobCardEdit(cardId, "name") }
         wrap.addView(title)
         val typeLine = NovaUi.text(act, typeLabel(type), 11.5f, t.muted)
         val tlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -175,7 +174,7 @@ object NovaJobCardView {
                         } else {
                             // The missed field's one real value:
                             // its tap opens the explainer sheet.
-                            act.showJobCardEdit(cardId, "missed")
+                            Unit
                         }
                     }
                     val lp2 = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -217,9 +216,6 @@ object NovaJobCardView {
                 }
                 col.addView(line)
                 subtextFor(act, key)?.let { col.addView(it) }
-                col.setOnClickListener {
-                    if (key == "when") act.showJobCardWhen(cardId) else act.showJobCardEdit(cardId, key)
-                }
             }
         }
         return col
