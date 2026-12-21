@@ -3705,7 +3705,7 @@ object NovaChatDoors {
                             NovaStore.saveSoon()
                         } catch (e: Exception) {
                         }
-                        NovaChat.noteWithIdleSteps("Build finished — ${outcome.apkName} is waiting in my exports.[[options: Install it | Not now]]")
+                        NovaChat.noteWithIdleSteps("Build finished — ${outcome.apkName} is waiting in my exports. Say \u201Cinstall it\u201D to install it, or \u201Cnot now\u201D.")
                     } else {
                         NovaChat.noteWithIdleSteps("Build finished.")
                     }

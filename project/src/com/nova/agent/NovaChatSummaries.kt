@@ -352,10 +352,6 @@ object NovaChatSummaries {
                 if ("already-summarized" !in out) out.add("already-summarized")
             }
             if (m.optBoolean("compactingNote", false)) out.add("compacting-note-message")
-            val card = m.optJSONObject("jobCard")
-            if (card != null && card.optString("state", "") == "draft") {
-                out.add("embedded-job-card-draft")
-            }
         }
         val last = lastActivityMs(chat)
         if (last <= 0L) {
@@ -376,10 +372,6 @@ object NovaChatSummaries {
         val lastMsg = msgs.optJSONObject(msgs.length() - 1)
         if (lastMsg != null) {
             if (lastMsg.optString("kind", "") == "user") out.add("unanswered-user-message")
-            val opts = lastMsg.optJSONArray("options")
-            if (opts != null && opts.length() > 0 && !lastMsg.has("chosenOption")) {
-                out.add("unanswered-options-card")
-            }
         }
         return out
     }
@@ -397,20 +389,7 @@ object NovaChatSummaries {
      * strings with no chat tie (surveyed — see the report).
      */
     fun liveMarkersInStore(store: JSONObject, chat: JSONObject): List<String> {
-        val out = mutableListOf<String>()
-        val id = chat.optString("id", "")
-        if (id.isEmpty()) return out
-        val cards = store.optJSONArray("jobCards")
-        if (cards != null) {
-            for (i in 0 until cards.length()) {
-                val d = cards.optJSONObject(i) ?: continue
-                if (d.optString("chatId", "") == id && d.optString("state", "") == "draft") {
-                    out.add("job-card-draft")
-                    break
-                }
-            }
-        }
-        return out
+        return emptyList()
     }
 
     /**

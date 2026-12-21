@@ -892,11 +892,7 @@ object NovaCardRegistry {
                 val messageId = message.optString("id", "")
                 for ((i, label) in opts.withIndex()) {
                     val b = NovaUi.button(act, label, primary = i == 0) {
-                        if (decisionAnswerRoad(messageId) == "chooseOption") {
-                            NovaChat.chooseOption(messageId, label)
-                        } else {
-                            NovaChat.sendUser(label)
-                        }
+                        NovaChat.sendUser(label)
                     }
                     val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     if (i > 0) lp.leftMargin = NovaUi.dp(act, 8)
@@ -992,11 +988,7 @@ object NovaCardRegistry {
             val b = NovaUi.button(act, label, primary = i == 0) {
                 // The tap IS his answer: the [[options:]] road
                 // posts it as his next message in the turn.
-                if (decisionAnswerRoad(messageId) == "chooseOption") {
-                    NovaChat.chooseOption(messageId, label)
-                } else {
-                    NovaChat.sendUser(label)
-                }
+                NovaChat.sendUser(label)
             }
             val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             if (i > 0) lp.leftMargin = NovaUi.dp(act, 8)

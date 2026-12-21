@@ -9447,7 +9447,6 @@ open class NovaMainActivity : Activity() {
 
     private fun dismissActionSheet(id: String) {
         if (id.isNotEmpty()) dismissedSheetIds.add(id)
-        NovaChat.dismissDecisionAction(id)
         hideActionSheet()
         renderChat()
     }
@@ -10305,84 +10304,6 @@ open class NovaMainActivity : Activity() {
         return b
     }
 
-    /** [[options:]] tap cards (INV-049), opt-chip form
-     *  (DP-22): NovaTheme.optChipBg/optChipBorder/optChipInk,
-     *  r999; the chosen chip is optChipOn bg with white text.
-     *  (vc66 THEME R4: the v14 hex literals re-pointed at the
-     *  mode tokens — values live in NovaTheme now.) */
-    private fun addOptionsRow(wrap: LinearLayout, m: JSONObject) {
-        // vc216 §STEPS-INFORMATION (§3.3.3): the render gate's
-        // fallback — a stored record with NO options array
-        // whose text still carries a well-formed block (an
-        // import, an old record, a future road) renders its
-        // chips from the gate's parse of the text itself.
-        val opts = m.optJSONArray("options") ?: run {
-            val labels = NovaChat.displayTextFor(m.optString("text", "")).second
-            if (labels.isEmpty()) return
-            JSONArray(labels)
-        }
-        if (m.has("chosenOption")) {
-            // vc71 (GLASS): the chosen chip is primary glass
-            // with onPrimary ink (white on the Midnight
-            // optChipOn blue was the same 2.90:1 family).
-            // vc93 A2-12: no checkmark glyph — the LAW bans
-            // checkmarks from the thread's furniture; the chip's
-            // primary fill already says "chosen", so the chip
-            // carries the option text alone.
-            val chip = NovaUi.text(this, m.optString("chosenOption"), 14f, NovaTheme.onPrimary())
-            chip.background = NovaUi.flatPrimary(this, 999)
-            chip.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 8))
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.topMargin = NovaUi.dp(this, 8)
-            wrap.addView(chip, lp)
-            return
-        }
-        // vc93 A2-7: the chips WRAP. The single non-wrapping row
-        // this replaces ran long or numerous options off the
-        // thread's edge, where they could not be tapped — and
-        // the tap IS the answer. Chips are now laid into
-        // horizontal rows inside a vertical container, breaking
-        // to a new row whenever the next chip's measured width
-        // would exceed the thread's width (display width minus
-        // the thread list's 16dp side padding, both sides). A
-        // single chip wider than the thread keeps its own row.
-        // Chip look, padding and the chosen-chip form above are
-        // unchanged.
-        val container = LinearLayout(this)
-        container.orientation = LinearLayout.VERTICAL
-        val containerLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        containerLp.topMargin = NovaUi.dp(this, 8)
-        val availW = resources.displayMetrics.widthPixels - NovaUi.dp(this, 32)
-        var curRow: LinearLayout? = null
-        var curW = 0
-        for (i in 0 until opts.length()) {
-            val label = opts.optString(i)
-            val b = NovaUi.text(this, label, 14f, NovaTheme.optChipInk())
-            b.background = NovaUi.flatChip(this, 999)
-            b.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 8))
-            b.setOnClickListener { NovaChat.chooseOption(m.optString("id"), label) }
-            b.measure(
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-            )
-            val chipW = b.measuredWidth + NovaUi.dp(this, 8)
-            if (curRow == null || (curW > 0 && curW + chipW > availW)) {
-                val r = LinearLayout(this)
-                r.orientation = LinearLayout.HORIZONTAL
-                val rLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                if (container.childCount > 0) rLp.topMargin = NovaUi.dp(this, 8)
-                container.addView(r, rLp)
-                curRow = r
-                curW = 0
-            }
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.rightMargin = NovaUi.dp(this, 8)
-            curRow!!.addView(b, lp)
-            curW += chipW
-        }
-        wrap.addView(container, containerLp)
-    }
-
     /** An artifact chip: an inline card in the panelCard
      *  fill carrying the file's name + meta. vc73 Amendment 9:
      *  its tap — the L8 offer to the preview panel — is
@@ -11198,7 +11119,7 @@ open class NovaMainActivity : Activity() {
                 // vc216 §STEPS-INFORMATION: the render gate —
                 // the body forms from displayTextFor's first
                 // element, so unsplit markup never prints.
-                val noteText = NovaChat.displayTextFor(m.optString("text")).first
+                val noteText = NovaChat.displayTextFor(m.optString("text"))
                 // Owner order 2026-12-13 (build 206): the automatic
                 // "MCP / phone link live again" line no longer posts
                 // under messages — link state reads CONNECTED /
@@ -11246,7 +11167,6 @@ open class NovaMainActivity : Activity() {
                 // record as her internal record — it no longer
                 // RENDERS under the note; the chat holds his
                 // words and her answers, nothing else.
-                if (!NovaCardRegistry.ownsDecisionRider(m) && sheetActionFor(m) == null && !decisionActionCompleted(m)) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card rides a note
                 // message (NovaCalendarDoor.postCard) — the
                 // card renders under the note's words.
@@ -11318,10 +11238,10 @@ open class NovaMainActivity : Activity() {
                 val sisTag = NovaUi.text(this, "Sister", 12f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237), bold = true)
                 sisTag.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                 wrap.addView(sisTag)
-                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")).first, 16f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149), 1.5f, markedUp = true)
+                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")), 16f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149), 1.5f, markedUp = true)
                 sisBody.setOnLongClickListener {
                     val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", NovaChat.displayTextFor(m.optString("text")).first))
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", NovaChat.displayTextFor(m.optString("text"))))
                     android.widget.Toast.makeText(this, "Copied her message", android.widget.Toast.LENGTH_SHORT).show()
                     true
                 }
@@ -11334,7 +11254,6 @@ open class NovaMainActivity : Activity() {
                 // options parser as Nova's messages. Render each card
                 // once beneath the bubble; the render gate has already
                 // removed its markup from the displayed words.
-                addOptionsRow(wrap, m)
                 // HTML delivery/preview cards also belong to this
                 // assistant-message branch when a sister reply carries
                 // a page or diagram.
@@ -11380,7 +11299,7 @@ open class NovaMainActivity : Activity() {
                 // the gate-cleaned body too, since the split
                 // already ran at the append door for live
                 // turns; the gate is what cleans OLD records).
-                val herFullText = NovaChat.displayTextFor(m.optString("text")).first
+                val herFullText = NovaChat.displayTextFor(m.optString("text"))
                 val isRevealMsg = NovaChat.isRevealTarget(m.optString("id"))
                 val herHtmlRider = m.optJSONObject("htmlCard")
                 val rawHerText = when {
@@ -11429,7 +11348,7 @@ open class NovaMainActivity : Activity() {
                 if (NovaChat.isRevealTarget(m.optString("id"))) {
                     revealTargetView = herBody
                     revealTargetId = m.optString("id")
-                    revealTargetText = NovaChat.displayTextFor(m.optString("text")).first
+                    revealTargetText = NovaChat.displayTextFor(m.optString("text"))
                 }
                 // vc90 CHANGE 10 (owner order 2026-11-18 21:40
                 // EST) rendered her messages with NO bubble.
@@ -11630,7 +11549,6 @@ open class NovaMainActivity : Activity() {
                         }
                     }
                 }
-                if (!NovaCardRegistry.ownsDecisionRider(m) && sheetActionFor(m) == null && !decisionActionCompleted(m)) addOptionsRow(wrap, m)
                 // vc83 item 2: a calendar card can also ride
                 // one of her own messages (the nova_calendar
                 // tool's "show" action) — same rider, same

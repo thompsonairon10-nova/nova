@@ -59,17 +59,11 @@ object NovaBookDoor {
             return
         }
         val msgs = chat.optJSONArray("messages") ?: JSONArray().also { chat.put("messages", it) }
-        // vc216 §STEPS-INFORMATION (§3.3.2): this direct-put
-        // road routes its text through the same splitOptions
-        // as every road — no hand-built message carries
-        // unsplit markup into the store.
-        val (splitText, splitOpts) = NovaChat.splitOptions(text)
         val msg = JSONObject()
             .put("id", novaNewId())
             .put("kind", "note")
-            .put("text", splitText)
+            .put("text", text)
             .put("ts", System.currentTimeMillis())
-        if (splitOpts.isNotEmpty()) msg.put("options", JSONArray(splitOpts))
         if (extra != null) {
             val keys = extra.keys()
             while (keys.hasNext()) {
