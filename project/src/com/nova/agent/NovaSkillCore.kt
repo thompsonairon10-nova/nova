@@ -707,6 +707,7 @@ object NovaSkillCore {
     fun matchSkills(jobText: String, skills: List<InstalledSkill>, limit: Int = 2): List<InstalledSkill> {
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
+        val baseSkills = matchSkills(jobText, skills, limit * 2)
         val scored = skills.map { skill ->
             var score = 0
             val nameParts = skill.meta.name.lowercase().split('-')
@@ -749,6 +750,7 @@ object NovaSkillCore {
         val intent = resolveIntent(jobText)
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
+        val baseSkills = matchSkills(jobText, skills, limit * 2)
         val scored = skills.map { skill ->
             var score = 0
             val nameParts = skill.meta.name.lowercase().split("-")
@@ -762,34 +764,34 @@ object NovaSkillCore {
         }.filter { it.second > 0 }
         when (intent) {
             SkillIntent.BRIEFING -> {
-                return baseMatches.filter { skill ->
+                return baseSkills.filter { skill ->
                     skill.meta.blueprint != null ||
                         skill.meta.tags.any { it.lowercase().contains("daily") || it.lowercase().contains("weekly") || it.lowercase().contains("summary") }
                 }.take(limit)
             }
             SkillIntent.TASK -> {
-                return baseMatches.filter { skill ->
+                return baseSkills.filter { skill ->
                     skill.meta.blueprint != null ||
                         skill.meta.tags.any { it.lowercase().contains("action") || it.lowercase().contains("todo") }
                 }.take(limit)
             }
             SkillIntent.RESEARCH -> {
-                return baseMatches.filter { skill ->
+                return baseSkills.filter { skill ->
                     skill.meta.tags.any { it.lowercase().contains("research") || it.lowercase().contains("investigate") || it.lowercase().contains("analysis") }
                 }.take(limit)
             }
             SkillIntent.SCHEDULING -> {
-                return baseMatches.filter { skill ->
+                return baseSkills.filter { skill ->
                     skill.meta.blueprint != null
                 }.take(limit)
             }
             SkillIntent.MANAGEMENT -> {
-                return baseMatches.filter { skill ->
+                return baseSkills.filter { skill ->
                     skill.meta.tags.any { it.lowercase().contains("management") || it.lowercase().contains("organization") || it.lowercase().contains("priorit") }
                 }.take(limit)
             }
             else -> {
-                return baseMatches.take(limit)
+                return baseSkills.take(limit)
             }
         }
     }
@@ -954,6 +956,7 @@ object NovaSkillCore {
     fun matchLibrary(jobText: String, entries: List<LibrarySkill>, limit: Int = 2): List<LibrarySkill> {
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
+        val baseSkills = matchSkills(jobText, skills, limit * 2)
         val scored = entries.map { e ->
             var score = 0
             val nameParts = e.name.lowercase().split('-')
