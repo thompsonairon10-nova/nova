@@ -3944,8 +3944,8 @@ object NovaChat {
      * and persists through the same store discipline
      * [appendMessage] uses; every rider on the message dies with
      * it, but a file the delivery hook published to his storage
-     * is NEVER deleted — the receipt stays true, only the card
-     * in the thread is gone. Refusals (false, nothing touched):
+     * is NEVER deleted — the receipt stays true, only the
+     * message in the thread is gone. Refusals (false, nothing touched):
      * a turn is busy, the id names no stored message, or the
      * message is the live reveal target (deleting the text the
      * reveal is typing from would strand the reveal).
@@ -4157,9 +4157,9 @@ object NovaChat {
         val what = NovaNaturalTime.extractWhat(t).ifEmpty { t.trim() }
         if (parsed == null) {
             // Honest failure shape (shipped behaviour): the
-            // reminder is SAVED untimed and a time is offered on
-            // an options card — never a silent drop, never a
-            // guessed time.
+            // reminder is SAVED untimed and a time is asked in
+            // plain chat — never a silent drop, never a guessed
+            // time.
             // vc88 Change 26 (steps census): the step emits
             // BEFORE the save it narrates, like every other
             // action site — never after its own work.
@@ -4291,8 +4291,8 @@ object NovaChat {
      * untimed shape with the source fields written to the
      * one record and the pending-source seam armed, so the time
      * pick (or "Just save it") completes it with its source
-     * intact. The options card is the same one remindRoute
-     * offers. Called by the chat doors.
+     * intact. The plain-chat question is the same one
+     * remindRoute offers. Called by the chat doors.
      */
     fun saveUntimedSourcedReminder(
         what: String, source: String, sourceRef: String?,
@@ -4443,34 +4443,6 @@ object NovaChat {
             o.put("confirmedTs", System.currentTimeMillis())
             NovaStore.saveNow()
             NovaJournal.logAction("Reminder confirmed from the schedule card ($id)", "done")
-            return true
-        }
-        return false
-    }
-
-    /** Dismiss a secure-entry card (the registry card's
-     *  Dismiss tap): the dismissal lands ON the host
-     *  message's card payload — dismissed + dismissedTs,
-     *  persisted — so the renderer stands the card down for
-     *  good and a re-render never resurrects it. The message
-     *  and its payload stay in the record (nothing is taken
-     *  out); only the live entry face closes. False when no
-     *  such secure card stands in the active thread. No
-     *  entered value is read, carried, or logged here. */
-    fun dismissSecureCard(messageId: String): Boolean {
-        if (messageId.isEmpty()) return false
-        val msgs = messages()
-        for (i in 0 until msgs.length()) {
-            val m = msgs.optJSONObject(i) ?: continue
-            if (m.optString("id") != messageId) continue
-            val card = m.optJSONObject("card") ?: return false
-            if (card.optString("kind") != "secure") return false
-            val payload = card.optJSONObject("payload")
-                ?: JSONObject().also { card.put("payload", it) }
-            payload.put("dismissed", true)
-            payload.put("dismissedTs", System.currentTimeMillis())
-            NovaStore.saveNow()
-            NovaJournal.logAction("Secure entry card dismissed by the owner; nothing was saved", "done")
             return true
         }
         return false
@@ -8060,7 +8032,7 @@ object NovaChat {
      * Unflagged: (text, null) — no call, no journal entry, no
      * record; byte-identical to before. Flagged: exactly ONE
      * rewrite attempt when the answer may be rewritten (it did
-     * not stream live; it carries no card/attachment markup);
+     * not stream live; it carries no attachment markup);
      * the rewrite ships even if it still flags — never a
      * second pass. A failed or blank rewrite ships the
      * original, unannotated. Streamed and markup answers are
@@ -8149,7 +8121,7 @@ object NovaChat {
         if (reviewMarkupCarrying(text)) {
             journalReview(
                 "Turn answer flagged by the automatic check: " + findings.joinToString("; ") +
-                    ". It carries card/attachment markup, so it was recorded, not rewritten. [text " +
+                    ". It carries attachment markup, so it was recorded, not rewritten. [text " +
                     textDigest(text) + "]"
             )
             return text to record("recorded-markup", findings)

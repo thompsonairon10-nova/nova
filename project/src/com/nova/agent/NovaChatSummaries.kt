@@ -23,9 +23,8 @@ import java.io.File
  * SETTLED is the whole safety story. [isSettled] is the pure
  * record predicate (5-day rule + every live marker the chat
  * record and its messages carry). [convert] widens the net
- * with the store-neighbour markers (job-card drafts tied to
- * the chat) and the in-process session markers (gate asks,
- * pending cards, smart reply, an unsettled AutoRun, a turn
+ * with the in-process session markers (gate asks, pending
+ * requests, smart reply, an unsettled AutoRun, a turn
  * in flight — those are global state that belongs to the
  * ACTIVE chat, plus the per-chat compaction lock and turn-
  * reply capture, which name their chat). Any doubt = live:
@@ -330,11 +329,9 @@ object NovaChatSummaries {
      * unknown-last-activity, younger-than-5-days,
      * live-flag:<key>, live-state:<value>, live-ref:<key>,
      * compacting-note-message (a compaction in flight leaves
-     * this element in the messages), embedded-job-card-draft
-     * (a message carrying a draft jobCard), unanswered-user-
-     * message (the last message is his, with no reply
-     * recorded after it), unanswered-options-card (the last
-     * message carries options he has not chosen from).
+     * this element in the messages), unanswered-user-message
+     * (the last message is his, with no reply recorded after
+     * it).
      */
     fun liveMarkers(chat: JSONObject, now: Long): List<String> {
         val out = mutableListOf<String>()
@@ -380,13 +377,10 @@ object NovaChatSummaries {
     fun isSettled(chat: JSONObject, now: Long): Boolean = liveMarkers(chat, now).isEmpty()
 
     /**
-     * Live markers in the chat's STORE NEIGHBOURS: a job-card
-     * draft tied to this chat (the store's "jobCards" array,
-     * NovaJobCards' registry — a draft awaits his Set /
-     * Change-in-words tap). Cron records are NOT markers: a
-     * job's deliverChatId names a delivery target, not live
-     * work in the chat, and cronPending holds plain notice
-     * strings with no chat tie (surveyed — see the report).
+     * Live markers in the chat's STORE NEIGHBOURS. Cron records
+     * are NOT markers: a job's deliverChatId names a delivery
+     * target, not live work in the chat, and cronPending holds
+     * plain notice strings with no chat tie.
      */
     fun liveMarkersInStore(store: JSONObject, chat: JSONObject): List<String> {
         return emptyList()

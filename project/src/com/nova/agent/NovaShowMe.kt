@@ -8,20 +8,21 @@ package com.nova.agent
  *  - [cueIn] — his standing cue family: "show me", "let me
  *    see", "let me see it", "can I see", "show it" and their
  *    plain kin. When a cue fires, the turn's prompt carries
- *    [SHOW_ME_PROMPT]: she SHOWS the thing — raises its card
- *    in the chat (NovaHtmlCard's derived card over her html
- *    block) — instead of describing it or pasting code.
+ *    [SHOW_ME_PROMPT]: she SHOWS the thing — offers her html
+ *    block as a page preview (NovaHtmlPreview, opened from
+ *    the message's Open preview action) — instead of
+ *    describing it or pasting code.
  *  - The same prompt line carries her standing default:
- *    anything she MAKES is shown first (a page as its live
- *    card, a diagram as a drawn page, a document as a readable
- *    page), and only then talked about. The chat layer also
+ *    anything she MAKES is shown first (a page as a live
+ *    preview, a diagram as a drawn page, a document as a
+ *    readable page), and only then talked about. The chat layer also
  *    adds the build preview contract to build turns without a
  *    cue, so previews never depend on "show me".
  *
  * Pure: no Android, no store — the fixture drives the exact
  * shipped cue set.
  *
- * ENGINE (nova-html-engine lane, 2026-11-25): the card this
+ * ENGINE (nova-html-engine lane, 2026-11-25): the preview this
  * prompt promises is rendered by NovaHtmlEngine — the
  * extraction no longer requires exactly one fence, the
  * page's state persists across re-renders, and a failed

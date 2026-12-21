@@ -293,17 +293,13 @@ object NovaCalendarDoor {
         }
     }
 
-    // ---------- the CARD in the conversation ----------
+    // ---------- the calendar in the conversation ----------
 
     /**
-     * Post the calendar CARD for [view] ("month" / "week" /
-     * "agenda") anchored at [anchorMs]: a "note" message
-     * whose text is the plain fallback and whose
-     * `calendarCard` rider carries the grid (the
-     * options/attachment rider precedent — NovaMainActivity
-     * renders the rider; the text is what shows where the
-     * card cannot). Also sets the numbered list the
-     * delete/cancel doors resolve.
+     * Post the calendar for [view] ("month" / "week" / "agenda")
+     * anchored at [anchorMs] as a plain-text note: the title,
+     * the event count and the numbered event lines. Also sets
+     * the numbered list the delete/cancel doors resolve.
      */
     fun postCard(view: String, anchorMs: Long) {
         val now = System.currentTimeMillis()
@@ -330,7 +326,7 @@ object NovaCalendarDoor {
         NovaChat.appendMessage("note", sb.toString())
     }
 
-    /** A day-cell tap on the card: that day's agenda card. */
+    /** Open that day's agenda as a plain-text note. */
     fun showDay(dayStartMs: Long) {
         postCard("agenda", dayStartMs)
     }

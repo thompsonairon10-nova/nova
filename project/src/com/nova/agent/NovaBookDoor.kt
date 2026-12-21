@@ -4,27 +4,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * NovaBookDoor — the Book's chat door: posting its cards
- * into a named chat, the unknown-sender suggestion store,
- * and the mail check that runs when the Book opens.
+ * NovaBookDoor — the Book's chat door: posting its plain-text
+ * notes into a named chat, the unknown-sender suggestion
+ * store, and the mail check that runs when the Book opens.
  *
- * Cards post in the calendar / connect doors' pattern: a
- * "note" message whose text is the plain fallback and
- * whose `bookCard` rider carries only the reference
- * ({card, customerId?}) — NovaBookCard shapes the card at
- * render time from the live store. Display cards wait on
- * nothing and are NOT registered in NovaPendingRequests (the
- * options-card precedent); the action cards (suggestions,
- * the flows) DO wait and register under kind "book" —
+ * Display notes are plain text shaped through NovaBookLines
+ * from the live store; they wait on nothing and are NOT
+ * registered in NovaPendingRequests. The waiting flows
+ * (suggestions, setup, add) register under kind "book" —
  * NovaBookFlow owns those.
  */
 object NovaBookDoor {
 
-    /** The rider key on a book card message. */
-    const val RIDER_KEY: String = "bookCard"
-
     /** The pending-registry id for the batched
-     *  unknown-sender card. */
+     *  unknown-sender note. */
     const val SUGGESTIONS_PENDING_ID: String = "book-suggestions"
 
     // ---------- posting ----------

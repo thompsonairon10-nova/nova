@@ -10,9 +10,8 @@ import java.util.Calendar
 
 /**
  * NovaBookFlow — the Book's setup and add-a-customer
- * machines, run in chat (the connect-door pattern: a
- * door holding phase state, rendering step rows on a card,
- * phases advanced by card taps and by chat answers alike).
+ * machines, run in chat as plain questions and typed
+ * answers (the same machine the Book tab's form drives).
  *
  * State lives in the store as `bookFlow`
  * {kind, step, draft, chatId, parked} — the job-card
@@ -24,24 +23,14 @@ import java.util.Calendar
  * flow parks (the draft stands) — a value is never
  * invented to keep a flow moving.
  *
- * Answers reach the flow ON ITS CARD (vc138, owner
- * ruling 2026-11-21: her flows drive step to step with
- * cards, as her chat's own cards do): card taps and the
- * card's own field call [handleAnswer] directly (the
- * connect-card precedent). A typed chat message is
- * NEVER consumed as a flow answer — [tryHandle], the
- * door hook in NovaChat.localRoute → NovaChatDoors,
- * claims only the flow's cancel family and releases it;
- * every other message falls through untouched, before
- * any draft write, so an instruction sent mid-flow
- * routes onward and runs as itself. (Before vc138 the
- * hook consumed every message in any chat as the answer
- * — the defect the owner's 2026-11-21 screenshot proved:
- * "Turn off Bluetooth" stored as a company, then as a
- * deal title.) Adding and editing also live in the Book
- * tab's form (NovaBookForm), which fills the same draft
- * shape and finishes through this object's own finish
- * (the formDuplicate / formCreate / formMerge / formEdit
+ * Answers reach the flow as typed chat messages while a flow
+ * is live: [tryHandle], the door hook in NovaChat.localRoute
+ * → NovaChatDoors, releases the flow on the cancel family and
+ * otherwise hands the message to [handleAnswer]. Adding and
+ * editing also live in the Book tab's form (NovaBookForm),
+ * which fills the same draft shape and finishes through this
+ * object's own finish (the formDuplicate / formCreate /
+ * formMerge / formEdit
  * entries) — one machine, two drivers, no second logic.
  */
 object NovaBookFlow {

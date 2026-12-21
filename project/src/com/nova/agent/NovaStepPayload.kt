@@ -8,7 +8,7 @@ import org.json.JSONObject
  * the payload a step's result fills its record with, the caps
  * that bound it, the secrets scrub every payload string passes,
  * the generic derivation (the engine net's pure seam), and the
- * per-turn results stash the linksCard rides.
+ * per-turn results stash the Found lines ride.
  *
  * THE DISCIPLINE. Every string that enters a step record
  * through this door is scrubbed with

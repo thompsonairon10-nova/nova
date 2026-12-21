@@ -379,7 +379,7 @@ object NovaPhoneHands {
      *  never this one. */
     fun directCarried(kind: String): Boolean = false
 
-    /** Whether a phone_settings set must ask the manner card
+    /** Whether a phone_settings set must ask the manner question
      *  before it runs (sharpening freeze, 2026-11-22, defect
      *  (c)). The 49 freeze predicated the ask on the KIND: a
      *  direct-carried kind never asked. On the owner's phone

@@ -272,15 +272,14 @@ open class NovaMainActivity : Activity() {
      *  (NovaFaceLogic.twoLinesVisible). Its tap opens
      *  NovaChatExport's Share / Download / SOUL.md menu. */
     private var openBtn: LinearLayout? = null
-    /** vc88 Change 21 (owner orders 2026-11-18 15:07–15:11
-     *  EST): the header REVIEW icon — sits beside the Open
-     *  button on the chat page while ANY card waits in
-     *  NovaPendingRequests (approval, setup, secure, job); GONE
-     *  when nothing is pending. Its tap lands on the chat
-     *  thread at its live end, where the waiting cards render.
-     *  Chat-screen only, like openBtn (show() stands it down
-     *  off chat; renderChat/refreshReviewBtn derive its
-     *  visibility from NovaPendingRequests.count()). */
+    /** The header REVIEW icon — sits beside the Open button on
+     *  the chat page while ANY waiting request stands in
+     *  NovaPendingRequests; GONE when nothing is pending. Its tap
+     *  lands on the chat thread at its live end, where the waiting
+     *  request is written in plain chat. Chat-screen only, like
+     *  openBtn (show() stands it down off chat; renderChat /
+     *  refreshReviewBtn derive its visibility from the registry
+     *  count). */
     private var reviewBtn: LinearLayout? = null
     /** vc60 G7: the chat host — root index 0, behind the
      *  column; renderChat homes the thread's ScrollView here
@@ -3872,9 +3871,8 @@ open class NovaMainActivity : Activity() {
         // refreshReviewBtn() shows it exactly while
         // NovaPendingRequests.count() > 0 on the chat screen.
         // Tap: land on the chat (if not there) at the thread's
-        // live end, where renderChat renders the waiting cards
-        // — the existing follow machinery (chatWasAtBottom +
-        // renderChat), no new scroll code.
+        // live end — the existing follow machinery
+        // (chatWasAtBottom + renderChat), no new scroll code.
         val reviewButton = LinearLayout(this)
         reviewButton.orientation = LinearLayout.HORIZONTAL
         reviewButton.gravity = Gravity.CENTER
@@ -5260,11 +5258,9 @@ open class NovaMainActivity : Activity() {
         // the first frames instead of after a later relayout.
         root.requestApplyInsets()
         NovaChat.onTranscriptChanged = { runOnUiThread { if (screen == "chat") renderChat() } }
-        // vc129: a book mutation re-renders the Book screen
-        // when it is showing, and always fires the transcript
-        // signal so a book card already sitting in the thread
-        // re-renders from the live record in the same moment
-        // (design §1.3 — one store, every surface).
+        // A book mutation re-renders the Book screen when it is
+        // showing and fires the transcript signal (one store,
+        // every surface).
         NovaBook.onBookChanged = {
             runOnUiThread {
                 if (screen == "book" || screen == "bookCustomer") show(screen, screenArg)
@@ -6595,11 +6591,8 @@ open class NovaMainActivity : Activity() {
         // start is always allowed; starting an already-running
         // service is a no-op re-label, which is desired).
         try { NovaWorkService.startPresence(this) } catch (e: Exception) { NovaLog.w("NovaMainActivity:2339", e) }
-        // vc102: the app-open reconcile seat — the link's
-        // own open check (Scope A: a stored pairing re-tests
-        // its target) and the Scope C pending card's refresh
-        // (a stored ask must be sitting above the chat bar on
-        // arrival, without him re-asking anything).
+        // The app-open reconcile seat — the link's own open
+        // check (a stored pairing re-tests its target).
         try { NovaLink.onAppOpen(this) } catch (e: Exception) { }
         // vc93 A3-33 (staleness half, resume leg), re-pointed
         // vc118-A: returning to the face while Settings ›
@@ -8297,12 +8290,11 @@ open class NovaMainActivity : Activity() {
         )
     }
 
-    /** vc88 Change 21: the REVIEW icon's one visibility rule —
-     *  visible iff the chat screen is showing AND at least one
-     *  card waits in NovaPendingRequests; GONE otherwise (the
-     *  same chat-only stand-down openBtn gets in show(), here
-     *  derived from the registry count). Called from show(),
-     *  renderChat() and the registry's onChanged consumer. */
+    /** The REVIEW icon's one visibility rule — visible iff the
+     *  chat screen is showing AND at least one waiting request
+     *  stands in NovaPendingRequests; GONE otherwise (the same
+     *  chat-only stand-down openBtn gets in show(), here derived
+     *  from the registry count). */
     private fun refreshReviewBtn() {
         val b = reviewBtn ?: return
         b.visibility =
@@ -8649,34 +8641,8 @@ open class NovaMainActivity : Activity() {
         // below — the working dots that stood here are out
         // with the step blocks; while she works the chat shows
         // that one line and nothing else of her working.
-        // Approval cards live in the thread whenever a question
-        // is waiting — including PC-originated phone jobs, whose
-        // stream may not have produced a step yet (panel finding).
-        // (Stage B: the pending asks are ASK items in the
-        // model below — NovaCards.askCard builds them at
-        // bind time in buildChatItemView.)
-        // MANNER CARD (owner rider 2026-11-22 05:36 EST,
-        // landed at the phone-hands freeze): the first-drive
-        // manner ask waits in the thread the same way — one
-        // card, two answers (Live / Quiet), buttons only; a
-        // typed message is never taken as its answer.
-        // (Stage B: the pending manner asks are MANNER items
-        // in the model below — NovaCards.mannerCard builds
-        // them at bind time in buildChatItemView.)
-        // THE SIZE CARD (owner, 2026-11-22 04:55 EST; the
-        // chat half landed at this freeze on his fidelity
-        // word, 05:26 EST — the confirmed form has the card
-        // popping in the chat): when the model serving her
-        // chat HAS sizes (Low / Medium / High, as the
-        // catalogue reports) and he hasn't set one for it,
-        // the card pops here by itself. His tap is
-        // remembered per model and the card never re-pops
-        // for that model. Buttons only — a typed chat
-        // message is never taken as the card's answer.
-        // (Stage B: the size card is the SIZE item in the
-        // model below — sizeCardModel() is read by
-        // chatModelInput and buildSizeCard fills the item's
-        // container at bind time in buildChatItemView.)
+        // Waiting approvals and requests are written in plain chat;
+        // no card items stand in the model below.
         // OWNER RIDER 2 (2026-11-22 04:20–04:24 EST, at the
         // tab build's freeze, pointing at the 2026-11-21 18:41
         // preview — "This what I want"): the detailed step
@@ -8686,7 +8652,7 @@ open class NovaMainActivity : Activity() {
         // live or settled. While she works, the chat shows
         // ONLY the "Nova is working" line (grey/faded, slow
         // blink as in the preview), at this live position —
-        // after the stored messages and the ask cards, before
+        // after the stored messages, before
         // the streaming-text view, so her forming words sit
         // under it — and the line disappears the moment she
         // stops (this block builds only while turnLive; a
@@ -9630,7 +9596,7 @@ open class NovaMainActivity : Activity() {
         NovaUi.flatPanel(this, 999)
     /** Defect-fix lane (defect 1; IMPL-1 §D2): the reply-chip
      *  refresh, shared by the message actions row and
-     *  NovaHtmlCard's Reply pill — one road, one behaviour. */
+     *  the message actions row's Reply — one road, one behaviour. */
     fun showReplyChip(quote: String) {
         replyChip?.text = "↩ $quote  (tap to clear)"
         replyChip?.visibility = View.VISIBLE
@@ -11574,7 +11540,7 @@ open class NovaMainActivity : Activity() {
         // vc238 §PICKER-LEVELS (owner's order, 2026-12-07):
         // the named model's stored level rides the seat line
         // ("Ember · Medium") — the entry resolved by the same
-        // candidate walk the standing size card uses (the
+        // candidate walk the standing model seat uses (the
         // serving pick, then the main head). The suffix is ""
         // when the model carries no sizes or none stands
         // stored, so the line reads the model name alone,
@@ -11665,7 +11631,7 @@ open class NovaMainActivity : Activity() {
             // around any level (owner's word, 2026-12-07
             // 05:28 EST); the picked level is marked by colour
             // alone. The strip reads and writes the same stored
-            // size the standing size card does (NovaBrains
+            // size the standing model seat does (NovaBrains
             // .setModelSize / modelSize). A tap stores the pick
             // for THIS model, re-marks the strip, and re-labels
             // the seat line; the drop stays open. An entry with
@@ -12126,12 +12092,6 @@ open class NovaMainActivity : Activity() {
         // above it with their panels) — applyLayoutState now
         // sizes only the left dock.
         persistLayoutState()
-        // applyLayoutState runs on every dock open/close, so
-        // the pending card re-evaluates here through its
-        // existing refresh entry point (vc102 Scope C
-        // behaviour; vc107: the card's vc104 stand-down
-        // while the bottom dock was open retires with that
-        // dock — there is no dock band left for it to cover).
     }
 
     /** One door for every dock toggle (header icons,
@@ -12705,7 +12665,7 @@ open class NovaMainActivity : Activity() {
 
     /**
      * vc235 (build 143) §LIVE-DISPLAY: the consent door.
-     * Called ONLY from the live display card's Start
+     * Called ONLY from the live display panel's Start
      * sharing tap (the owner's visible action — the
      * machine's ownerStart is the one road in, and it
      * refuses while a session stands). Android's own
