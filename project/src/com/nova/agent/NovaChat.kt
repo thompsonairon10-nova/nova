@@ -8263,13 +8263,13 @@ object NovaChat {
                     (deliverReport?.let { NovaDeliver.claimGuard(text, it.receipts) } ?: emptyList()) +
                     // APP-BUILD lane (2026-11-23): the no-code
                     // rule, scoped to app deliveries — when this
-                    // turn's delivery carries an install card,
-                    // code text in her answer is a finding in
-                    // the same funnel (his correction: on a
-                    // build, code lives in the project files
-                    // and enters the chat only when he asks).
+                    // turn's delivery carries an APK, code text
+                    // in her answer is a finding in the same
+                    // funnel (his correction: on a build, code
+                    // lives in the project files and enters the
+                    // chat only when he asks).
                     (deliverReport?.let { report ->
-                        if (report.outcomes.any { it.installCard != null }) {
+                        if (report.outcomes.any { it.candidateName.lowercase().endsWith(".apk") }) {
                             NovaAppBuild.chatCodeFindings(text)
                         } else {
                             emptyList()
@@ -8443,15 +8443,12 @@ object NovaChat {
             extra.put("attachment", rec)
             ctx.pendingAttachRecord = null
         }
-        // vc216 §STEPS-INFORMATION (§2.4): this turn's results
-        // set rides the reply as its linksCard — produced
-        // mechanically from the branches' stash, never
-        // model-authored; empty on a talk turn.
-        try {
-            NovaStepPayload.consumeResults()?.let { items ->
-                if (items.isNotEmpty()) extra.put("linksCard", NovaStepPayload.linksCardJson(items))
-            }
-        } catch (e: Exception) { }
+        // This turn's result links are posted as a plain note
+        // after the reply — produced mechanically from the
+        // branches' stash, never model-authored; empty on a talk turn.
+        val resultsNotice: String? = try {
+            NovaStepPayload.consumeResults()?.takeIf { it.isNotEmpty() }?.let { NovaStepPayload.linksText(it) }
+        } catch (e: Exception) { null }
         // CHAT RENDER (2026-11-22): this turn's live diffs
         // ride THIS message as its liveDiffs record — the
         // streamed diff IS the record, so the settle consumes
@@ -8475,19 +8472,15 @@ object NovaChat {
             revealMessageId = settledMsg.optString("id")
             revealText = settledMsg.optString("text")
         }
-        // Defect-fix lane (defect 1; IMPL-1 §C move 2): her
-        // answer has landed — now the code-authored delivery
-        // notes follow it, carrying the deliver receipt + the
-        // install / HTML-preview card riders.
+        if (!resultsNotice.isNullOrEmpty()) {
+            try { appendMessage("note", resultsNotice, chatId = ctx.chatId) } catch (e: Exception) { }
+        }
+        // Her answer has landed — now the code-authored delivery
+        // notes follow it, carrying the deliver receipt.
         deliverReport?.let { report ->
             for (o in report.outcomes) {
                 try {
                     val extra2 = JSONObject().put("deliver", NovaDeliver.receiptJson(o.receipt))
-                    if (o.installCard != null) extra2.put("installCard", o.installCard)
-                    if (o.htmlCard != null) {
-                        extra2.put("htmlCard", NovaDeliver.htmlCardJson(
-                            o.candidateName, o.receipt, settledMsg.optString("id")))
-                    }
                     appendMessage("note", o.noteText, extra2, chatId = ctx.chatId)
                 } catch (e: Exception) { }
             }
@@ -12790,22 +12783,10 @@ object NovaChat {
         // belong to the result drain. Phone-job steps (which
         // set remoteActive but never remoteTouched) still ride
         // their notes exactly as before.
-        // vc217 §CLONE-TELL: a note may also carry a linksCard
-        // (the §STEPS-INFORMATION rider, composed mechanically
-        // through the payload door — the clone road's repo
-        // card). The parameter defaults to none: every
-        // standing caller appends exactly as before.
         val snap = if (!busy && !NovaSteps.remoteTouched) NovaSteps.takeLiveSnapshot() else null
-        val card = if (!linksItems.isNullOrEmpty()) {
-            try { NovaStepPayload.linksCardJson(linksItems) } catch (e: Exception) { null }
-        } else null
-        if (snap != null || card != null) {
-            val extra = JSONObject()
-            if (snap != null) extra.put("steps", snap)
-            if (card != null) extra.put("linksCard", card)
-            appendMessage("note", text, extra)
-        } else {
-            appendMessage("note", text)
+        if (snap != null) appendMessage("note", text, JSONObject().put("steps", snap)) else appendMessage("note", text)
+        if (!linksItems.isNullOrEmpty()) {
+            try { appendMessage("note", NovaStepPayload.linksText(linksItems)) } catch (e: Exception) { }
         }
     }
 }

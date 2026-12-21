@@ -46,9 +46,6 @@ import java.util.Calendar
  */
 object NovaBookFlow {
 
-    /** The rider key on a book flow card message. */
-    const val RIDER_KEY: String = "bookFlowCard"
-
     /** The pending-registry id for the live flow card. */
     const val FLOW_PENDING_ID: String = "book-flow"
 
@@ -72,14 +69,6 @@ object NovaBookFlow {
     const val ASK_NEXT = "ASK_NEXT"
     const val CONFIRM = "CONFIRM"
 
-    /** The steps whose answer is a free value: on the card
-     *  they carry a field (vc138 card-driven road) — the
-     *  value is typed ON the card, never harvested from a
-     *  chat message. */
-    private val CARD_FIELD_STEPS: Set<String> = setOf(
-        ASK_NAME, ASK_SELLS, ASK_STAGE_NAMES, SHORTLIST,
-        ASK_WHO, ASK_COMPANY, ASK_DEAL, ASK_AMOUNT, ASK_NEXT
-    )
     const val DUP_DECIDE = "DUP_DECIDE"
     const val DONE = "DONE"
 
@@ -251,22 +240,6 @@ object NovaBookFlow {
             }
         }
 
-    /** The card's visible steps for the live flow — each
-     *  row is (label, state) with state done | live | todo,
-     *  the connect-card stepRows shape. */
-    fun stepRows(): List<Pair<String, String>> {
-        val f = flow() ?: return emptyList()
-        val kind = f.optString("kind")
-        val cur = stepIndex(kind, f.optString("step"))
-        return stepLabels(kind).mapIndexed { i, label ->
-            label to when {
-                i < cur -> "done"
-                i == cur -> "live"
-                else -> "todo"
-            }
-        }
-    }
-
     /**
      * The record a draft will create, as lines — the
      * review the finish shows BEFORE anything is created
@@ -344,7 +317,8 @@ object NovaBookFlow {
                 "or say \"skip\" and the deal carries no amount yet."
             ASK_NEXT -> "What's the next step? You can add a due day — \"Call to confirm by Thursday\", " +
                 "or a date like 2026-11-27. Say \"skip\" for no next step."
-            CONFIRM -> "Here's what will be created:\n" + summaryLines(d).joinToString("\n")
+            CONFIRM -> "Here's what will be created:\n" + summaryLines(d).joinToString("\n") +
+                "\n\nSay \"create\" to add them to the book, or \"cancel\"."
             DUP_DECIDE -> {
                 val existing = existingName(d.optString("dupExistingId", ""))
                 "That looks like a record already in the book — $existing. " +
@@ -364,180 +338,6 @@ object NovaBookFlow {
         val name = rec.optString("name", "").ifEmpty { "an existing record" }
         val company = rec.optString("company", "")
         return if (company.isNotEmpty()) "$name ($company)" else name
-    }
-
-    // ---------- the flow card ----------
-
-    /** Post the flow card into the flow's chat (a note
-     *  carrying the bookFlowCard rider; the card renders
-     *  live from the store state, the connect-door pattern). */
-    fun postFlowCard() {
-        val f = flow() ?: return
-        val lead = if (f.optString("kind") == "setup") {
-            "Let's set up your book — one question at a time:"
-        } else {
-            "Let's add a customer — one question at a time:"
-        }
-        NovaBookDoor.postNoteToChat(
-            f.optString("chatId", ""), lead,
-            JSONObject().put(RIDER_KEY, JSONObject().put("mode", "flow"))
-        )
-    }
-
-    /**
-     * The flow card renderer — step rows, the live question
-     * and the buttons for the steps a card can answer
-     * (stage chips, keep / yes / no, the duplicate decision,
-     * the shortlist's all / none), plus the suggestion
-     * card's mode (the batched unknown-sender card
-     * NovaBookDoor posts rides this same mechanism). An old
-     * card whose flow is gone renders the standing state.
-     */
-    fun cardView(act: NovaMainActivity, rider: JSONObject): View {
-        val t = act.theme
-        val wrap = LinearLayout(act)
-        wrap.orientation = LinearLayout.VERTICAL
-        wrap.setPadding(NovaUi.dp(act, 12), NovaUi.dp(act, 10), NovaUi.dp(act, 12), NovaUi.dp(act, 12))
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        lp.topMargin = NovaUi.dp(act, 6)
-        wrap.layoutParams = lp
-
-        if (rider.optString("mode", "") == "suggestions") {
-            wrap.addView(NovaUi.text(act, "Book — New mail", 14f, NovaTheme.chatInk(), bold = true))
-            val waiting = NovaBookDoor.waitingSuggestions()
-            if (waiting.isEmpty()) {
-                wrap.addView(NovaUi.text(act, "No new-mail suggestions are waiting.", 12.5f, t.muted))
-                return wrap
-            }
-            for (s in waiting) {
-                val name = s.optString("fromName", "").ifEmpty { s.optString("fromAddress", "") }
-                val addr = s.optString("fromAddress", "")
-                val subject = s.optString("subject", "").ifEmpty { "(no subject)" }
-                val line = NovaUi.text(
-                    act,
-                    "New mail from $name${if (addr.isNotEmpty() && addr != name) " ($addr)" else ""} — $subject",
-                    12.5f, t.text
-                )
-                line.setPadding(0, NovaUi.dp(act, 6), 0, 0)
-                wrap.addView(line)
-                val messageId = s.optString("messageId", "")
-                NovaScreens.actionButton(act, wrap, "Add as customer") {
-                    startAddFromSuggestion(act, messageId)
-                }
-                NovaScreens.secondaryButton(act, wrap, "Not a customer") {
-                    NovaBookDoor.dismissSuggestion(messageId)
-                    refresh()
-                }
-            }
-            return wrap
-        }
-
-        val f = flow()
-        wrap.addView(
-            NovaUi.text(
-                act,
-                if (f?.optString("kind") == "setup") "Book — Setup" else "Book — Add a customer",
-                14f, NovaTheme.chatInk(), bold = true
-            )
-        )
-        if (f == null) {
-            val profile = try {
-                NovaBook.profile()
-            } catch (e: Exception) {
-                null
-            }
-            val line = if (profile != null && profile.optBoolean("setupDone", false)) {
-                "Setup is done — ${profile.optString("businessName", "your business")} is in the book."
-            } else {
-                "No book flow is running right now — say \"set up the book\" or \"add a customer\" and I'll start it here."
-            }
-            val v = NovaUi.text(act, line, 12.5f, t.muted)
-            v.setPadding(0, NovaUi.dp(act, 6), 0, 0)
-            wrap.addView(v)
-            return wrap
-        }
-
-        for ((label, state) in stepRows()) {
-            val mark = when (state) {
-                "done" -> "✓"
-                "live" -> "…"
-                else -> "·"
-            }
-            val row = NovaUi.text(
-                act, "$mark $label", 12.5f,
-                if (state == "done") t.muted else t.text
-            )
-            row.setPadding(0, NovaUi.dp(act, 3), 0, 0)
-            wrap.addView(row)
-        }
-        if (f.optBoolean("parked", false)) {
-            val v = NovaUi.text(act, "Parked — the draft stands. Say the word and I'll pick it back up at this step.", 12.5f, t.muted)
-            v.setPadding(0, NovaUi.dp(act, 6), 0, 0)
-            wrap.addView(v)
-            return wrap
-        }
-        val q = questionText()
-        if (q.isNotEmpty()) {
-            val v = NovaUi.text(act, q, 12.5f, t.text)
-            v.setPadding(0, NovaUi.dp(act, 6), 0, 0)
-            wrap.addView(v)
-        }
-        // vc138: a free-text step carries its field ON the
-        // card — the value is typed here and lands through
-        // the same handleAnswer the taps use; his chat
-        // messages are never the answer (see the header).
-        if (f.optString("step") in CARD_FIELD_STEPS) {
-            val input = NovaScreens.styledInput(act)
-            input.hint = "Type it here"
-            input.setTextColor(t.text)
-            input.setHintTextColor(t.muted)
-            wrap.addView(input)
-            NovaScreens.actionButton(act, wrap, "Answer") {
-                handleAnswer(input.text.toString())
-            }
-        }
-        when (f.optString("step")) {
-            ASK_STAGES -> {
-                NovaScreens.actionButton(act, wrap, "Keep these stages") { handleAnswer("keep") }
-                NovaScreens.secondaryButton(act, wrap, "Rename them") { handleAnswer("rename") }
-            }
-            ASK_STAGE_NAMES -> {
-                NovaScreens.secondaryButton(act, wrap, "Keep the rest") { handleAnswer("keep the rest") }
-            }
-            ASK_CONTACTS -> {
-                NovaScreens.actionButton(act, wrap, "Yes — pull my contacts") { handleAnswer("yes") }
-                NovaScreens.secondaryButton(act, wrap, "No — start empty") { handleAnswer("no") }
-            }
-            ASK_DEAL -> {
-                NovaScreens.secondaryButton(act, wrap, "No deal yet") { handleAnswer("no deal yet") }
-            }
-            ASK_STAGE -> {
-                val stages = try { NovaBook.stages() } catch (e: Exception) { USUAL_STAGES }
-                for ((i, s) in stages.withIndex()) {
-                    NovaScreens.secondaryButton(act, wrap, s) { chooseStage(i) }
-                }
-            }
-            ASK_AMOUNT -> {
-                NovaScreens.secondaryButton(act, wrap, "Skip — no amount yet") { handleAnswer("skip") }
-            }
-            ASK_NEXT -> {
-                NovaScreens.secondaryButton(act, wrap, "Skip — no next step") { handleAnswer("skip") }
-            }
-            CONFIRM -> {
-                NovaScreens.actionButton(act, wrap, "Create customer") { confirmCreate() }
-            }
-            DUP_DECIDE -> {
-                NovaScreens.actionButton(act, wrap, "Merge into existing") { handleAnswer("merge") }
-                NovaScreens.secondaryButton(act, wrap, "Add anyway — keep both") { handleAnswer("add anyway") }
-                NovaScreens.dangerButton(act, wrap, "Cancel") { handleAnswer("cancel") }
-            }
-            SHORTLIST -> {
-                NovaScreens.actionButton(act, wrap, "Add all") { handleAnswer("all") }
-                NovaScreens.secondaryButton(act, wrap, "Add none") { handleAnswer("none") }
-            }
-        }
-        NovaScreens.dangerButton(act, wrap, "Cancel this") { cancelFlow() }
-        return wrap
     }
 
     // ---------- entries ----------
@@ -575,7 +375,6 @@ object NovaBookFlow {
         live.put("chatId", chatId)
         live.put("parked", false)
         save(live)
-        postFlowCard()
         if (announce) {
             val resumed = draft(live).length() > 0
             note(
@@ -661,18 +460,12 @@ object NovaBookFlow {
     )
 
     /**
-     * The door hook (see the file header for the router it
-     * belongs in), vc138 semantics: a typed chat message is
-     * NEVER consumed as a flow answer — answers live on the
-     * flow's card. The hook claims exactly one shape: the
-     * cancel family, which releases the flow through
-     * [cancelFlow] (the word is the message's whole purpose,
-     * so claiming it is the handling). EVERY other message
-     * returns false untouched — before any draft write or
-     * skip strike — and continues through the router's
-     * remaining doors to the brain, so an instruction sent
-     * mid-flow ("Turn off Bluetooth") is routed onward and
-     * runs as itself. Returns true only when it cancelled.
+     * The door hook: while a book flow is live, a typed chat
+     * message is the flow's answer. A message in the cancel
+     * family releases the flow through [cancelFlow]; every
+     * other message advances the machine through the same
+     * [handleAnswer] the tab form uses. Returns true when
+     * the message was claimed.
      */
     fun tryHandle(text: String): Boolean {
         val f = flow() ?: return false
@@ -683,7 +476,8 @@ object NovaBookFlow {
             cancelFlow()
             return true
         }
-        return false
+        handleAnswer(text)
+        return true
     }
 
     /** Advance the machine by one answer (chat or card —
@@ -854,6 +648,17 @@ object NovaBookFlow {
                 if (due != null) d.put("nextDueAt", due)
                 clearSkip(d)
                 advance(f, CONFIRM)
+            }
+            CONFIRM -> {
+                val yes = isYes(low) || low == "create" || low == "confirm" || low == "create customer"
+                when {
+                    yes -> confirmCreate()
+                    isNo(low) || low == "cancel" -> cancelFlow()
+                    else -> {
+                        note("Say \"create\" to add them to the book, or \"cancel\".")
+                        refresh()
+                    }
+                }
             }
             DUP_DECIDE -> {
                 when {

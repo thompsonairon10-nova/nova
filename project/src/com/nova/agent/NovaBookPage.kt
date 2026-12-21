@@ -19,7 +19,7 @@ import org.json.JSONObject
  * The page holds NO state beyond the search query string
  * and the overview/pipeline toggle. It shapes NO display
  * line of its own: every line it renders comes from
- * NovaBookCardLines (the one shaping seam the chat cards
+ * NovaBookLines (the one shaping seam the chat cards
  * also consume, so the tab and a card in the thread can
  * never disagree) or from NovaBook's data seams
  * (profile / pipelineStripData / pipelineColumnsData /
@@ -176,7 +176,7 @@ object NovaBookPage {
 
         NovaScreens.section(act, overviewBody, "Due today")
         val dueLines = try {
-            NovaBookCardLines.dueLines(System.currentTimeMillis())
+            NovaBookLines.dueLines(System.currentTimeMillis())
         } catch (e: Exception) {
             emptyList<String>()
         }
@@ -251,7 +251,7 @@ object NovaBookPage {
     }
 
     /** The searchable customer list: one card per record,
-     *  its lines wholly from NovaBookCardLines.customerLines;
+     *  its lines wholly from NovaBookLines.customerLines;
      *  a tap opens the record screen. */
     private fun renderCustomerList(act: NovaMainActivity, listBox: LinearLayout) {
         listBox.removeAllViews()
@@ -266,7 +266,7 @@ object NovaBookPage {
         for (customer in results) {
             val customerId = customer.optString("id", "")
             val lines = try {
-                NovaBookCardLines.customerLines(customer)
+                NovaBookLines.customerLines(customer)
             } catch (e: Exception) {
                 emptyList<String>()
             }
@@ -298,7 +298,7 @@ object NovaBookPage {
 
     /** The pipeline columns: one column per stage (name +
      *  total at its head) with its deals as cards, from
-     *  NovaBook.pipelineColumnsData. NovaBookCardLines has
+     *  NovaBook.pipelineColumnsData. NovaBookLines has
      *  no deal-line seam, so a deal card renders from the
      *  column data's own fields — title, customer, and the
      *  amount through NovaBook.formatCents only. */
@@ -562,7 +562,7 @@ object NovaBookPage {
         // from the seam (full = true: the whole timeline,
         // no foot line).
         val lines = try {
-            NovaBookCardLines.recordLines(record, true)
+            NovaBookLines.recordLines(record, true)
         } catch (e: Exception) {
             emptyList<String>()
         }

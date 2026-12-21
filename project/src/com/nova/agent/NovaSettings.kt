@@ -1044,6 +1044,7 @@ object NovaSettings {
         // driving mode.
         NovaScreens.section(act, inner, "On your phone")
         NovaScreens.bodyText(act, inner, if (NovaAdbUi.connected(act)) "ADB phone control: Connected." else "ADB phone control: Disconnected — reconnect through Wireless debugging.")
+        NovaScreens.secondaryButton(act, inner, "Open Live view") { act.show("autolive") }
         // The two manner switches (vc332 form, restored Phase 2 final —
         // owner-reported missing from the Permissions page; deleted by the
         // HTML-face build): phone-hands road and self-drive road, each on

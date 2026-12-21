@@ -1541,8 +1541,15 @@ object NovaChatDoors {
             }
         }
         if (connectorTrigger != null) {
-            NovaConnectorCard.postCard(connectorTrigger)
-            NovaJournal.logAction("Connector connect card posted from chat ($connectorTrigger)", "done")
+            val tileName = try { NovaConnectors.tile(connectorTrigger)?.name } catch (e: Exception) { null } ?: connectorTrigger
+            val act = NovaMainActivity.current
+            if (act != null) {
+                note("Opening ${tileName} setup in Settings — connector setup lives on its connector page now.")
+                act.runOnUiThread { act.show("connector", connectorTrigger) }
+            } else {
+                note("Open Settings → Connectors → ${tileName} to connect it — connector setup lives on its connector page now.")
+            }
+            NovaJournal.logAction("Connector setup page opened from chat ($connectorTrigger)", "done")
             return true
         }
 
@@ -2123,8 +2130,13 @@ object NovaChatDoors {
         // Stop sharing); the live view page still stands as
         // its second home and carries the run's progress.
         if (low in listOf("live view", "show live view", "open live view", "watch the run", "watch her work", "live display", "show live display", "open live display", "watch her phone", "show me her phone")) {
-            NovaLiveDisplayCard.postCard()
-            note("The live display card is below — it shows the phone while I work on it. The run's progress also stands on the live view page.")
+            val act = NovaMainActivity.current
+            if (act != null) {
+                note("The live view page shows the phone while I work on it — opening it now.")
+                act.runOnUiThread { act.show("autolive") }
+            } else {
+                note("Open the Live view page from Settings (On your phone) — it shows the phone while I work on it.")
+            }
             return true
         }
 

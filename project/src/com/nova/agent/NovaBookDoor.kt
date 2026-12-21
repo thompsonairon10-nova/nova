@@ -96,17 +96,35 @@ object NovaBookDoor {
      * is the plain fallback naming what the card shows.
      */
     fun postCard(chatId: String, card: String, customerId: String? = null) {
-        val rider = JSONObject().put("card", card)
-        if (!customerId.isNullOrEmpty()) rider.put("customerId", customerId)
-        val text = when (card) {
-            "customer" -> "From the book — a customer card:"
-            "record" -> "From the book — the record:"
+        val lines: List<String> = when (card) {
+            "customer", "record", "duplicate" -> {
+                val id = customerId.orEmpty()
+                val record = if (id.isEmpty()) null else try {
+                    NovaBook.customerById(id)
+                } catch (e: Exception) {
+                    null
+                }
+                if (record == null) listOf("That record is no longer in the book.")
+                else when (card) {
+                    "customer" -> NovaBookLines.customerLines(record)
+                    "duplicate" -> NovaBookLines.duplicateLines(record) +
+                        "Open the record in the Book tab to merge or keep both."
+                    else -> NovaBookLines.recordLines(record, full = false)
+                }
+            }
+            "pipeline" -> NovaBookLines.pipelineLines()
+            "due" -> NovaBookLines.dueLines(System.currentTimeMillis())
+            else -> listOf("Nothing to show from the book.")
+        }
+        val lead = when (card) {
+            "customer" -> "From the book — customer:"
+            "record" -> "From the book — record:"
             "pipeline" -> "From the book — your pipeline:"
             "due" -> "From the book — what's due:"
             "duplicate" -> "From the book — a possible duplicate:"
             else -> "From the book:"
         }
-        postNoteToChat(chatId, text, JSONObject().put(RIDER_KEY, rider))
+        postNoteToChat(chatId, lead + "\n" + lines.joinToString("\n"))
     }
 
     // ---------- suggestions (the bookSuggestions store) ----------
@@ -266,13 +284,18 @@ object NovaBookDoor {
         val names = waiting.joinToString(", ") {
             it.optString("fromName", "").ifEmpty { it.optString("fromAddress", "") }
         }
-        val text = if (waiting.size == 1) {
-            "New mail from $names — not in the book:"
-        } else {
-            "New mail from ${waiting.size} senders not in the book ($names):"
+        val waitingLines = waiting.joinToString("\n") { s ->
+            val name = s.optString("fromName", "").ifEmpty { s.optString("fromAddress", "") }
+            val addr = s.optString("fromAddress", "")
+            val subject = s.optString("subject", "").ifEmpty { "(no subject)" }
+            "• New mail from $name${if (addr.isNotEmpty() && addr != name) " ($addr)" else ""} — $subject"
         }
-        val rider = JSONObject().put("mode", "suggestions")
-        postNoteToChat(chatId, text, JSONObject().put(NovaBookFlow.RIDER_KEY, rider))
+        val text = if (waiting.size == 1) {
+            "New mail from $names — not in the book:\n$waitingLines\nOpen the Book tab to add the sender or dismiss it."
+        } else {
+            "New mail from ${waiting.size} senders not in the book ($names):\n$waitingLines\nOpen the Book tab to add or dismiss them."
+        }
+        postNoteToChat(chatId, text)
         NovaPendingRequests.register(SUGGESTIONS_PENDING_ID, "book", "New mail — not in the book")
     }
 
