@@ -1,7 +1,7 @@
 # Graph Report - nova  (2026-12-21)
 
 ## Corpus Check
-- 1358 files · ~5,881,114 words
+- 1358 files · ~5,881,137 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 189 file(s) not represented in the graph (top: .xml 80, (none) 47, .jar 17)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bd5ec009`
+- Built from commit: `54a631d0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -10106,8 +10106,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `NovaGeneratedDocumentCatalog` be split into smaller, more focused modules?**
   _Cohesion score 0.0076842026040490705 - nodes in this community are weakly interconnected._
 - **Why does `nova tool: shell` connect `nova tool: shell` to `PDF Skill`, `nova tool: messenger`, `TimeLeft`, `System Atlas Skill`, `LogoFlowFixture`, `.offered`, `NovaBrains.kt`, `nova tool: github`, `document-code-safety.py`, `src/com/nova/agent/NovaBridge.java`, `humanizer`, `.main`, `Vc70StaleTextFixture`, `.main`, `Vc88TabsFixture`, `Defect9UpdateFixture`, `State`, `NovaElevenLabs`, `Playbook — Intake (anything new that lands in front of her)`, `PromptSession`, `web-failure-index/INDEX.md`, `.main`, `HomeGateFixture`, `NovaAssistIntake`, `NovaDocumentIndex`, `NovaWatchdogGuard`, `.view`, `SecureKeyStore`, `README.md`, `Reddit Reading Skill`, `click/_compat.py`, `prompt.py`, `.main`, `Vc81ShellToolFixture`, `build.py`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._
 - **Should `os` be split into smaller, more focused modules?**
   _Cohesion score 0.011131203536266827 - nodes in this community are weakly interconnected._
-- **Why does `nova tool: web_fetch` connect `nova tool: shell` to `NovaDocumentIndex`, `nova tool: messenger`, `Vc70StaleTextFixture`, `.main`, `Reddit Reading Skill`, `.view`, `click/__init__.py`, `Op`, `Vc66ThemeFixture`, `E`, `NovaSteps`, `NovaBrains.kt`, `Playbook — Intake (anything new that lands in front of her)`, `README.md`, `web-failure-index/INDEX.md`, `VcMemoryLawFixture`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+- **Why does `Document` connect `Document` to `Point`, `ClipboardData`, `UIContent`, `Buffer`, `named_commands.py`, `load_vi_bindings`, `TransformationInput`, `History`, `get_app`, `typing`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
