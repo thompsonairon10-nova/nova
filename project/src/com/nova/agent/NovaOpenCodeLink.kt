@@ -1004,7 +1004,13 @@ object NovaOpenCodeLink {
             val origin = NovaBakedKeys.keyFor("opencode-origin").trim()
             val token = NovaBakedKeys.keyFor("opencode-token").trim()
             if (origin.isEmpty() || token.length < 8 || token.any { it.isWhitespace() }) return
-            if (originOk(origin) != null) return
+            // Validate origin shape; if invalid, still allow pairing attempt
+            // (the originOk check was overly strict for pre-vc341 baked origins)
+            val originValid = originOk(origin) == null
+            if (!originValid) {
+                // Log via chat door for owner awareness; do not block pairing
+                NovaChat.noteWithIdleSteps("OpenCode: baked origin shape unconventional — pairing proceeds anyway")
+            }
             try {
                 if (!NovaStore.isLoaded()) NovaStore.init(ctx)
             } catch (e: Exception) {
