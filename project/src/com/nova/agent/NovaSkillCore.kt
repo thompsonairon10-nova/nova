@@ -728,8 +728,6 @@ object NovaSkillCore {
         MANAGEMENT("management"),
         ANALYSIS("analysis"),
         UNKNOWN("unknown");
-        val value: String
-        init: String = init
     }
 
     /** Resolve the user's intent from job text. */
@@ -758,7 +756,7 @@ object NovaSkillCore {
                 if (skill.meta.name.lowercase() == w) score += 10
                 if (nameParts.contains(w)) score += 6
                 if (skill.meta.tags.any { it.lowercase() == w }) score += 5
-                if (skill.meta.description.lowercase().split(Regex("[^a-z0-9-]+\")) contains w) score += 2
+                if (skill.meta.description.lowercase().split(Regex("[^a-z0-9-]+")) contains w) score += 2
             }
             Pair(skill, score)
         }.filter { it.second > 0 }
