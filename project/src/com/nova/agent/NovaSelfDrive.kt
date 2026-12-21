@@ -78,6 +78,29 @@ object NovaSelfDrive {
 
     enum class Manner { LIVE, HEADLESS }
 
+    /** The saved manner's store key ("Drive her app live") — its OWN
+     *  key, never merged with the phone-hands road's live key. */
+    const val MANNER_KEY: String = "selfDriveLive"
+
+    /** The saved manner (Settings switch; default LIVE). Restored with
+     *  the Permissions-page manner cards (Phase 2 final, owner-reported
+     *  missing toggle — the vc332 form). */
+    fun savedLive(): Boolean = try {
+        NovaStore.settings().optBoolean(MANNER_KEY, true)
+    } catch (e: Exception) {
+        true
+    }
+
+    /** The Settings switch's write: this road's manner only. */
+    fun setSavedLive(on: Boolean) {
+        try {
+            NovaStore.settings().put(MANNER_KEY, on)
+            NovaStore.saveNow()
+        } catch (e: Exception) {
+            // A failed save never breaks the settings page.
+        }
+    }
+
     // ---------- the manner ----------
 
     /**
@@ -497,7 +520,7 @@ object NovaSelfDrive {
     fun runSelfDriveTool(args: JSONObject, ctx: Context?, turnWords: String, stopRequested: (() -> Boolean)? = null): String {
         if (ctx == null) return "BLOCKED: no application context in this turn — I can't drive my app from here."
         val action = args.optString("action", "")
-        val manner = resolveManner(savedLive = true, words = turnWords)
+        val manner = resolveManner(savedLive = savedLive(), words = turnWords)
         return when (action) {
             "read" -> readText(readOwn())
             "tap", "long_press" -> {
