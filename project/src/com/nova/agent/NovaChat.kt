@@ -10608,8 +10608,10 @@ object NovaChat {
             "\n\nYou are a roster worker inside Nova, on the owner's phone. You have at most $ROSTER_WORKER_MAX_ROUNDS rounds. " +
                 "Tools: you may call only this read-only subset — contacts, device_calendar (list_events only), notifications (recent, search), " +
                 "sms (read_threads, read_thread), messenger (conversations, read_thread, unread), " +
-                "nova_calendar (list, show), device_files (photos, files, read_text), " +
-                "email_list, email_read and email_search. Drafting, sending, replies and other writes stay with the main turn. Any other tool call, and any acting or approval-gated action inside these tools, " +
+                "nova_calendar (list, show), device_files (photos, files, read_text). " +
+                // 868a776: the email_* tools left with the mail stack — the census
+                // names the read-only subset as shipped, no retired tool named.
+                "Drafting, sending, replies and other writes stay with the main turn. Any other tool call, and any acting or approval-gated action inside these tools, " +
                 "comes back as a named worker gate refusal — never wait for an approval, work with what you can read, and return your result as plain text."
         }
         val system = capped + contract +
