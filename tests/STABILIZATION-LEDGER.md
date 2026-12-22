@@ -143,3 +143,24 @@
   boundary + chain fixtures); 283 docs present.
 - Parallel dispatch (user's directive): Combine parity compile + fixture-drift backlog
   classification, two agents, background.
+
+### I. Final stabilization round (2026-12-22, continued)
+- Commit 9c3caa6 pushed: verify-pipeline (G1–G7 with per-gate checkpoints),
+  compile-sources route, RuntimeReadinessFixture 28/28 (cancellation,
+  permission refusal, duplicate prevention, disconnected-worker recovery,
+  two-failure switching, token budgets, TTS cancellation + mic lifecycle),
+  signer re-pin (ApkRoad 76/76, HerKeyPipeline 43/43 — workshop fingerprint
+  88ab6132… verified by apksigner against installed-218.apk; both candidate
+  REAL defects settled as fixture drift / sanctioned new work), snapshot
+  tree removal (recovery path 44659f0 hash-verified), run-battery arg
+  shapes extended (PROJ0/SRC1 clearing the 16 harness mismatches).
+- Remote read-back #2: fresh clone at 9c3caa6 — snapshot paths absent
+  from the remote tree (0 hits), RuntimeReadiness present (29 checks),
+  6 key files byte-identical, roster census 283 unique.
+- Backlog classification (agent, of record): 181 failures in 11 buckets —
+  A: 16 harness args (NOW FIXED), B: 9 missing artifacts (env-dependent,
+  classified BLOCKED-tier), C: 2 signer (NOW FIXED), D: 22 census drift,
+  E: 14 retired card/prompt surfaces, F: 15 blocker/settings manner,
+  G: 8 chat-machinery re-pins, H: 33 layout/tab pins, I: 7 voice laws
+  (SETTLED as sanctioned), K: 19 stamp/version drift, J: 36 residual
+  source-shape pins. Groups A + C resolved this round (18 fixtures).
