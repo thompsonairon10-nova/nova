@@ -164,3 +164,44 @@
   G: 8 chat-machinery re-pins, H: 33 layout/tab pins, I: 7 voice laws
   (SETTLED as sanctioned), K: 19 stamp/version drift, J: 36 residual
   source-shape pins. Groups A + C resolved this round (18 fixtures).
+
+### J. Final round (2026-12-22, continued — origin/main at 9a37c33)
+- RuntimeReadiness extended to 32/32 (park→withdraw→wake legs: the
+  synchronous approval park is the designed road, STOP withdraws it via
+  withdrawAllForStop, the parked thread wakes DENY_STOPPED, registry
+  clears — item 4 settled: NOT a production blocking defect).
+- TTS/mic lifecycle verified and pinned (item 7): end-talk shutdown,
+  user-started-only service, mic released at hang-up, STOP ends capture.
+- REAL asset defects repaired (pipeline-caught): shelf catalogue violated
+  its own header contract (stale accounts-and-mail entry; 10 unenumerated
+  library skills) — synced to 137; nova-skills-index.json carried 3 stale
+  AgentMail-era entries, missed source-graph-documents — synced to 137
+  with the removals recorded in absentFromRepo; 11 skills carried no
+  version field — inserted; DISPOSITIONS.md addendum dispositioned the 11
+  post-vc209 skills (a) PROVISIONAL citing the owner's own shipping
+  commits (RANK law: the owner's next word outranks).
+- Vc92Skills: author census re-pinned to the attribution law (upstream-
+  attributed third-party skills are content, not defects); counts
+  re-pinned to 137. Vc77Shelf: RP-103S absence superseded by the restored
+  library; catalogue parsed through the shipped object form. ALL PASS.
+- Pipeline hardened: shared arg-shape detector (tests/detect-argshapes.sh),
+  scoped compile-only rm, checkpoint resume verified (interrupt mid-G1 →
+  no stale checkpoint; interrupt after G1+G2 → resume skips them),
+  verdict counter fixed (was counting every gate as a failure).
+- FINAL VERDICTS (of record):
+  * Fresh source compile: PASS (KOTLINC-MIXED-EXIT=0, 0 errors)
+  * Compile-only: PASS (345 fixtures), EXIT 0
+  * Full run battery: PASS=158-159 FAIL=174-175 BLOCKED=12 (±1 run-to-run
+    from shared-tmpdir state; the FAIL column is the classified
+    modernization queue, the 12 BLOCKED are base-tree/APK artifacts)
+  * Pipeline ALL GATES PASS (quick): G1-G6 + protected set 13/13
+  * Full-mode pipeline: G1-G5 PASS, G7 refresh PASS (30,705-node graph),
+    G6 hygiene re-passed post-fix
+  * Combine: compiles EXIT 0, parity byte-identical, knowledge refreshed
+  * Pushed through 9a37c33; remote read-back verified (6 key files
+    byte-identical; 0 scratch/snapshot paths in the remote tree)
+- NOT TESTED (device legs owed by charter): on-device roster loading,
+  Nova Powers delegation live, mic FGS on hardware, APK-asset pins
+  (Vc131/Vc96/Vc69 need the exact APK of record), base-tree byte-compares
+  (7 fixtures need the frozen base trees). No release-readiness claim
+  covers these.
