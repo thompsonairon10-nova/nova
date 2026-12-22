@@ -25,7 +25,7 @@ SUMMARY="$OUT/SUMMARY.txt"
 : > "$SUMMARY"
 FAILURES=0
 step() { echo "=== [$1] $2"; }
-record() { echo "$1" | tee -a "$SUMMARY"; [ "$1" = "PASS" ] || FAILURES=$((FAILURES+1)); }
+record() { echo "$1" | tee -a "$SUMMARY"; case "$1" in "PASS "*) : ;; *) FAILURES=$((FAILURES+1)) ;; esac; }
 
 echo "pipeline stamp: $STAMP mode: $MODE" | tee -a "$SUMMARY"
 

@@ -22,3 +22,7 @@ build/
 # The batteries' own outputs: compiled fixture classes, shims, per-fixture
 # runtime scratch, battery result logs — machine state, never carried.
 tests/out/
+
+# The pre-restore asset snapshot stays a local file-tree artifact;
+# its exact bytes are commit 44659f0's (hash-verified recovery path).
+tests/snapshots/
