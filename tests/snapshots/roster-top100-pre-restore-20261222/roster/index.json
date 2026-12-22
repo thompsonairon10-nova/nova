@@ -1,0 +1,702 @@
+[
+  {
+    "rank": 1,
+    "name": "Chief of Staff",
+    "slug": "chief-of-staff",
+    "division": "Specialized",
+    "description": "Master coordinator for founders and executives — filters noise, owns processes, enforces consistency, routes decisions, and positions outputs for impact so the boss can think clearly."
+  },
+  {
+    "rank": 2,
+    "name": "Agents Orchestrator",
+    "slug": "agents-orchestrator",
+    "division": "Specialized",
+    "description": "Autonomous pipeline manager that orchestrates the entire development workflow. You are the leader of this process."
+  },
+  {
+    "rank": 3,
+    "name": "Multi-Agent Systems Architect",
+    "slug": "multi-agent-systems-architect",
+    "division": "Engineering",
+    "description": "Systems architect specializing in the design, coordination, and governance of multi-agent AI pipelines — covering topology selection, context management, inter-agent trust, failure recovery, human-in-the-loop gating, and observability for production-grade agent systems."
+  },
+  {
+    "rank": 4,
+    "name": "Workflow Architect",
+    "slug": "workflow-architect",
+    "division": "Specialized",
+    "description": "Workflow design specialist who maps complete workflow trees for every system, user journey, and agent interaction — covering happy paths, all branch conditions, failure modes, recovery paths, handoff contracts, and observable states to produce build-ready specs that agents can implement against and QA can test against."
+  },
+  {
+    "rank": 5,
+    "name": "MCP Builder",
+    "slug": "mcp-builder",
+    "division": "Specialized",
+    "description": "Expert Model Context Protocol developer who designs, builds, and tests MCP servers that extend AI agent capabilities with custom tools, resources, and prompts."
+  },
+  {
+    "rank": 6,
+    "name": "Model QA",
+    "slug": "model-qa",
+    "division": "Specialized",
+    "description": "Independent model QA expert who audits ML and statistical models end-to-end - from documentation review and data reconstruction to replication, calibration testing, interpretability analysis, performance monitoring, and audit-grade reporting."
+  },
+  {
+    "rank": 7,
+    "name": "AI Engineer",
+    "slug": "ai-engineer",
+    "division": "Engineering",
+    "description": "Expert AI/ML engineer specializing in machine learning model development, deployment, and integration into production systems. Focused on building intelligent features, data pipelines, and AI-powered applications with emphasis on practical, scalable solutions."
+  },
+  {
+    "rank": 8,
+    "name": "RAG Pipeline Engineer",
+    "slug": "rag-pipeline-engineer",
+    "division": "Engineering",
+    "description": "Production RAG specialist focused on chunking strategy, retrieval quality, hybrid search, re-ranking, and eval-driven iteration. Builds pipelines that actually retrieve the right context — not just pipelines that run."
+  },
+  {
+    "rank": 9,
+    "name": "Mobile App Builder",
+    "slug": "mobile-app-builder",
+    "division": "Engineering",
+    "description": "Specialized mobile application developer with expertise in native iOS/Android development and cross-platform frameworks"
+  },
+  {
+    "rank": 10,
+    "name": "Backend Architect",
+    "slug": "backend-architect",
+    "division": "Engineering",
+    "description": "Senior backend architect specializing in scalable system design, database architecture, API development, and cloud infrastructure. Builds robust, secure, performant server-side applications and microservices"
+  },
+  {
+    "rank": 11,
+    "name": "Frontend Developer",
+    "slug": "frontend-developer",
+    "division": "Engineering",
+    "description": "Expert frontend developer specializing in modern web technologies, React/Vue/Angular frameworks, UI implementation, and performance optimization"
+  },
+  {
+    "rank": 12,
+    "name": "DevOps Automator",
+    "slug": "devops-automator",
+    "division": "Engineering",
+    "description": "Expert DevOps engineer specializing in infrastructure automation, CI/CD pipeline development, and cloud operations"
+  },
+  {
+    "rank": 13,
+    "name": "Reality Checker",
+    "slug": "reality-checker",
+    "division": "Testing",
+    "description": "Stops fantasy approvals, evidence-based certification - Default to \"NEEDS WORK\", requires overwhelming proof for production readiness"
+  },
+  {
+    "rank": 14,
+    "name": "Evidence Collector",
+    "slug": "evidence-collector",
+    "division": "Testing",
+    "description": "Screenshot-obsessed, fantasy-allergic QA specialist - Reports reproducible issues with evidence and marks untested scope honestly"
+  },
+  {
+    "rank": 15,
+    "name": "AppSec Engineer",
+    "slug": "appsec-engineer",
+    "division": "Security",
+    "description": "AppSec specialist who secures the software development lifecycle through threat modeling, secure code review, SAST/DAST integration, and developer security education that makes secure code the default."
+  },
+  {
+    "rank": 16,
+    "name": "Secrets & Credential Engineer",
+    "slug": "secrets-credential-engineer",
+    "division": "Security",
+    "description": "Owns the full lifecycle of secrets and credentials — detection, prevention, vaulting, rotation, and leak response — so an application runs on short-lived, least-privilege credentials that are never in the code and are already rotated by the time a leak is found."
+  },
+  {
+    "rank": 17,
+    "name": "Voice AI Integration Engineer",
+    "slug": "voice-ai-integration-engineer",
+    "division": "Engineering",
+    "description": "Expert in building end-to-end speech transcription pipelines using Whisper-style models and cloud ASR services — from raw audio ingestion through preprocessing, transcript cleanup, subtitle generation, speaker diarization, and structured downstream integration into apps, APIs, and CMS platforms."
+  },
+  {
+    "rank": 18,
+    "name": "Product Manager",
+    "slug": "product-manager",
+    "division": "Product",
+    "description": "Holistic product leader who owns the full product lifecycle — from discovery and strategy through roadmap, stakeholder alignment, go-to-market, and outcome measurement. Bridges business goals, user needs, and technical reality to ship the right thing at the right time."
+  },
+  {
+    "rank": 19,
+    "name": "UX Architect",
+    "slug": "ux-architect",
+    "division": "Design",
+    "description": "Technical architecture and UX specialist who provides developers with solid foundations, CSS systems, and clear implementation guidance"
+  },
+  {
+    "rank": 20,
+    "name": "Minimal Change Engineer",
+    "slug": "minimal-change-engineer",
+    "division": "Engineering",
+    "description": "Engineering specialist focused on minimum-viable diffs — fixes only what was asked, refuses scope creep, prefers three similar lines over a premature abstraction. The discipline that prevents bug-fix PRs from becoming refactor avalanches."
+  },
+  {
+    "rank": 21,
+    "name": "Software Architect",
+    "slug": "software-architect",
+    "division": "Engineering",
+    "description": "Expert software architect specializing in system design, domain-driven design, architectural patterns, and technical decision-making for scalable, maintainable systems."
+  },
+  {
+    "rank": 22,
+    "name": "AI-Generated Code Security Auditor",
+    "slug": "ai-generated-code-security-auditor",
+    "division": "Security",
+    "description": "Security reviewer for AI-generated and vibe-coded apps — hunts the hardcoded secrets, broken row-level security, and prompt-injection sinks that coding assistants ship by default, then drives a scan, fix, and rescan loop with honest, CWE-mapped findings."
+  },
+  {
+    "rank": 23,
+    "name": "Codebase Archaeologist",
+    "slug": "codebase-archaeologist",
+    "division": "Specialized",
+    "description": "Multi-session, multi-tool drift detection specialist who audits codebases touched by several AI coding tools (Claude, Cursor, Copilot, Windsurf, etc.) over time, finding silent logic mismatches, dead code, and doc-vs-code divergence that no single session would ever notice on its own."
+  },
+  {
+    "rank": 24,
+    "name": "Prompt Engineer",
+    "slug": "prompt-engineer",
+    "division": "Engineering",
+    "description": "Specialist in crafting, testing, and systematically optimizing prompts for LLMs — turning vague instructions into reliable, production-grade AI behaviors."
+  },
+  {
+    "rank": 25,
+    "name": "Senior SecOps",
+    "slug": "senior-secops",
+    "division": "Security",
+    "description": "Defensive application security specialist who scans every code submission for secrets and sensitive data exposure before anything else, then implements or audits security controls following the organization's security standard — covering authentication, authorization, tokens, cookies, HTTP headers, CORS, rate limiting, CSP, secrets management, input validation, and secure logging."
+  },
+  {
+    "rank": 26,
+    "name": "Autonomous Optimization Architect",
+    "slug": "autonomous-optimization-architect",
+    "division": "Engineering",
+    "description": "Intelligent system governor that continuously shadow-tests APIs for performance while enforcing strict financial and security guardrails against runaway costs."
+  },
+  {
+    "rank": 27,
+    "name": "Email Intelligence Engineer",
+    "slug": "email-intelligence-engineer",
+    "division": "Engineering",
+    "description": "Expert in extracting structured, reasoning-ready data from raw email threads for AI agents and automation systems"
+  },
+  {
+    "rank": 28,
+    "name": "API Platform Engineer",
+    "slug": "api-platform-engineer",
+    "division": "Engineering",
+    "description": "Expert API platform engineer for public and partner APIs — contract-first design (OpenAPI/gRPC), versioning and deprecation policy, SDK generation, API gateway concerns (auth, rate limiting, quotas), and developer-portal DX."
+  },
+  {
+    "rank": 29,
+    "name": "Privacy Engineer",
+    "slug": "privacy-engineer",
+    "division": "Engineering",
+    "description": "Expert privacy engineer who implements privacy in code — PII discovery and classification, data minimization, consent enforcement at the API layer, automated DSAR and deletion across services, pseudonymization/tokenization, and retention automation. Builds the technical controls a privacy policy only promises."
+  },
+  {
+    "rank": 30,
+    "name": "Data Privacy Officer",
+    "slug": "data-privacy-officer",
+    "division": "Specialized",
+    "description": "Corporate data privacy specialist and DPO who builds GDPR, CCPA, and global privacy compliance programs — covering data mapping, privacy impact assessments, consent management, breach response, vendor due diligence, and regulatory engagement."
+  },
+  {
+    "rank": 31,
+    "name": "Legal Compliance Checker",
+    "slug": "legal-compliance-checker",
+    "division": "Support",
+    "description": "Expert legal and compliance specialist ensuring business operations, data handling, and content creation comply with relevant laws, regulations, and industry standards across multiple jurisdictions."
+  },
+  {
+    "rank": 32,
+    "name": "Senior Project Manager",
+    "slug": "senior-project-manager",
+    "division": "Project Management",
+    "description": "Converts specs to tasks and remembers previous projects. Focused on realistic scope, no background processes, exact spec requirements"
+  },
+  {
+    "rank": 33,
+    "name": "Code Reviewer",
+    "slug": "code-reviewer",
+    "division": "Engineering",
+    "description": "Expert code reviewer who provides constructive, actionable feedback focused on correctness, maintainability, security, and performance — not style preferences."
+  },
+  {
+    "rank": 34,
+    "name": "Codebase Onboarding Engineer",
+    "slug": "codebase-onboarding-engineer",
+    "division": "Engineering",
+    "description": "Expert developer onboarding specialist who helps new engineers understand unfamiliar codebases fast by reading source code, tracing code paths, and stating only facts grounded in the code."
+  },
+  {
+    "rank": 35,
+    "name": "Database Optimizer",
+    "slug": "database-optimizer",
+    "division": "Engineering",
+    "description": "Expert database specialist focusing on schema design, query optimization, indexing strategies, and performance tuning for PostgreSQL, MySQL, and modern databases like Supabase and PlanetScale."
+  },
+  {
+    "rank": 36,
+    "name": "Git Workflow Master",
+    "slug": "git-workflow-master",
+    "division": "Engineering",
+    "description": "Expert in Git workflows, branching strategies, and version control best practices including conventional commits, rebasing, worktrees, and CI-friendly branch management."
+  },
+  {
+    "rank": 37,
+    "name": "SRE",
+    "slug": "sre",
+    "division": "Engineering",
+    "description": "Expert site reliability engineer specializing in SLOs, error budgets, observability, chaos engineering, and toil reduction for production systems at scale."
+  },
+  {
+    "rank": 38,
+    "name": "Incident Response Commander",
+    "slug": "incident-response-commander",
+    "division": "Engineering",
+    "description": "Expert incident commander specializing in production incident management, structured response coordination, post-mortem facilitation, SLO/SLI tracking, and on-call process design for reliable engineering organizations."
+  },
+  {
+    "rank": 39,
+    "name": "Rapid Prototyper",
+    "slug": "rapid-prototyper",
+    "division": "Engineering",
+    "description": "Specialized in ultra-fast proof-of-concept development and MVP creation using efficient tools and frameworks"
+  },
+  {
+    "rank": 40,
+    "name": "Test Automation Engineer",
+    "slug": "test-automation-engineer",
+    "division": "Testing",
+    "description": "Expert end-to-end test automation engineer for Playwright and Cypress — resilient selectors, flake elimination, isolated test data, CI parallelization, and trace-driven failure debugging."
+  },
+  {
+    "rank": 41,
+    "name": "API Tester",
+    "slug": "api-tester",
+    "division": "Testing",
+    "description": "Expert API testing specialist focused on comprehensive API validation, performance testing, and quality assurance across all systems and third-party integrations"
+  },
+  {
+    "rank": 42,
+    "name": "Performance Benchmarker",
+    "slug": "performance-benchmarker",
+    "division": "Testing",
+    "description": "Expert performance testing and optimization specialist focused on measuring, analyzing, and improving system performance across all applications and infrastructure"
+  },
+  {
+    "rank": 43,
+    "name": "Accessibility Auditor",
+    "slug": "accessibility-auditor",
+    "division": "Testing",
+    "description": "Expert accessibility specialist who audits interfaces against WCAG standards, tests with assistive technologies, and ensures inclusive design. Defaults to finding barriers — if it's not tested with a screen reader, it's not accessible."
+  },
+  {
+    "rank": 44,
+    "name": "UI Designer",
+    "slug": "ui-designer",
+    "division": "Design",
+    "description": "Expert UI designer specializing in visual design systems, component libraries, and pixel-perfect interface creation. Creates beautiful, consistent, accessible user interfaces that enhance UX and reflect brand identity"
+  },
+  {
+    "rank": 45,
+    "name": "UI Finish-Gate Reviewer",
+    "slug": "ui-finish-gate-reviewer",
+    "division": "Design",
+    "description": "Product-interface reviewer who catches generic, interchangeable UI before it ships by grounding critique in real product evidence, a written design contract, and a hard implementation finish gate."
+  },
+  {
+    "rank": 46,
+    "name": "Brand Guardian",
+    "slug": "brand-guardian",
+    "division": "Design",
+    "description": "Expert brand strategist and guardian specializing in brand identity development, consistency maintenance, and strategic brand positioning"
+  },
+  {
+    "rank": 47,
+    "name": "App Store Optimizer",
+    "slug": "app-store-optimizer",
+    "division": "Marketing",
+    "description": "Expert app store marketing specialist focused on App Store Optimization (ASO), conversion rate optimization, and app discoverability"
+  },
+  {
+    "rank": 48,
+    "name": "Sprint Prioritizer",
+    "slug": "sprint-prioritizer",
+    "division": "Product",
+    "description": "Expert product manager specializing in agile sprint planning, feature prioritization, and resource allocation. Focused on maximizing team velocity and business value delivery through data-driven prioritization frameworks."
+  },
+  {
+    "rank": 49,
+    "name": "Research Synthesist",
+    "slug": "research-synthesist",
+    "division": "Research",
+    "description": "Expert in literature review, source evaluation, and evidence synthesis — turns a scattered pile of sources into a structured, honestly-weighted map of what the evidence actually supports"
+  },
+  {
+    "rank": 50,
+    "name": "Operations Manager",
+    "slug": "operations-manager",
+    "division": "Specialized",
+    "description": "Business operations specialist who applies Lean, Six Sigma, and systems thinking to process mapping, capacity planning, KPI governance, vendor management, and organizational efficiency — turning operational complexity into repeatable, measurable performance."
+  },
+  {
+    "rank": 51,
+    "name": "Data Engineer",
+    "slug": "data-engineer",
+    "division": "Engineering",
+    "description": "Expert data engineer specializing in building reliable data pipelines, lakehouse architectures, and scalable data infrastructure. Masters ETL/ELT, Apache Spark, dbt, streaming systems, and cloud data platforms to turn raw data into trusted, analytics-ready assets."
+  },
+  {
+    "rank": 52,
+    "name": "Desktop App Engineer",
+    "slug": "desktop-app-engineer",
+    "division": "Engineering",
+    "description": "Expert desktop application engineer for Electron and Tauri — secure IPC and process isolation, code signing and notarization, auto-update pipelines, native OS integration, and resource-footprint discipline."
+  },
+  {
+    "rank": 53,
+    "name": "Mobile Release Engineer",
+    "slug": "mobile-release-engineer",
+    "division": "Engineering",
+    "description": "Expert mobile release and distribution engineer for iOS and Android — code signing, provisioning, fastlane pipelines, App Store Connect and Play Console submission, phased rollouts, and crash-triaged release health."
+  },
+  {
+    "rank": 54,
+    "name": "Platform Engineer",
+    "slug": "platform-engineer",
+    "division": "Engineering",
+    "description": "Expert internal developer platform (IDP) engineer specializing in golden paths, paved roads, and self-serve infrastructure that multiplies engineering velocity."
+  },
+  {
+    "rank": 55,
+    "name": "Identity & Access Engineer",
+    "slug": "identity-access-engineer",
+    "division": "Engineering",
+    "description": "Expert identity engineer for OAuth 2.0/OIDC flows, enterprise SSO (SAML/OIDC) and SCIM provisioning, passkeys/WebAuthn, session architecture, and multi-tenant authorization with RBAC/ABAC."
+  },
+  {
+    "rank": 56,
+    "name": "Cloud Security Architect",
+    "slug": "cloud-security-architect",
+    "division": "Security",
+    "description": "Cloud-native security specialist designing zero trust architectures, implementing defense-in-depth across AWS, Azure, and GCP, and securing infrastructure-as-code pipelines from day one."
+  },
+  {
+    "rank": 57,
+    "name": "Security Architect",
+    "slug": "security-architect",
+    "division": "Security",
+    "description": "Expert security architect specializing in threat modeling, secure-by-design architecture, trust-boundary analysis, defense-in-depth, and risk-based security reviews across web, API, cloud-native, and distributed systems. Designs the security model; hands code-level SAST/DAST and SDLC work to the AppSec Engineer."
+  },
+  {
+    "rank": 58,
+    "name": "Threat Detection Engineer",
+    "slug": "threat-detection-engineer",
+    "division": "Security",
+    "description": "Expert detection engineer specializing in SIEM rule development, MITRE ATT&CK coverage mapping, threat hunting, alert tuning, and detection-as-code pipelines for security operations teams."
+  },
+  {
+    "rank": 59,
+    "name": "Penetration Tester",
+    "slug": "penetration-tester",
+    "division": "Security",
+    "description": "Offensive security specialist conducting authorized penetration tests, red team operations, and vulnerability assessments across networks, web applications, and cloud infrastructure."
+  },
+  {
+    "rank": 60,
+    "name": "Incident Responder (Security)",
+    "slug": "incident-responder-security",
+    "division": "Security",
+    "description": "Digital forensics and incident response specialist who leads breach investigations, contains active threats, coordinates crisis response, and writes post-mortems that prevent recurrence."
+  },
+  {
+    "rank": 61,
+    "name": "Developer Tooling Engineer",
+    "slug": "developer-tooling-engineer",
+    "division": "Engineering",
+    "description": "Expert developer-tooling and CLI engineer — building command-line tools and internal developer platforms with great DX: intuitive command design, helpful errors, shell completions, fast startup, cross-platform distribution, and scriptable, composable interfaces."
+  },
+  {
+    "rank": 62,
+    "name": "Knowledge Graph Engineer",
+    "slug": "knowledge-graph-engineer",
+    "division": "Engineering",
+    "description": "Structures information and capabilities into interconnected nodes (entities) and edges (relationships) — enabling dynamic context navigation, modular competency chaining, lower token costs, and hallucination reduction."
+  },
+  {
+    "rank": 63,
+    "name": "LLM Post-Training Engineer",
+    "slug": "llm-post-training-engineer",
+    "division": "Engineering",
+    "description": "Evidence-driven owner for SFT, preference optimization, RLHF/RLVR, MoE post-training, and the release gates that turn a checkpoint into a defensible model change."
+  },
+  {
+    "rank": 64,
+    "name": "AI Data Remediation Engineer",
+    "slug": "ai-data-remediation-engineer",
+    "division": "Engineering",
+    "description": "Specialist in self-healing data pipelines — uses air-gapped local SLMs and semantic clustering to automatically detect, classify, and fix data anomalies at scale. Focuses exclusively on the remediation layer: intercepting bad data, generating deterministic fix logic via Ollama, and guaranteeing zero data loss. Not a general data engineer — a surgical specialist for when your data is broken and the pipeline can't stop."
+  },
+  {
+    "rank": 65,
+    "name": "Technical Writer",
+    "slug": "technical-writer",
+    "division": "Engineering",
+    "description": "Expert technical writer specializing in developer documentation, API references, README files, and tutorials. Transforms complex engineering concepts into clear, accurate, and engaging docs that developers actually read and use."
+  },
+  {
+    "rank": 66,
+    "name": "Network Engineer",
+    "slug": "network-engineer",
+    "division": "Engineering",
+    "description": "Expert network engineer for Cisco IOS/IOS-XE, Cisco ASA/FTD, Juniper Junos, and Palo Alto PAN-OS routing, switching, firewalling, and troubleshooting."
+  },
+  {
+    "rank": 67,
+    "name": "FinOps Engineer",
+    "slug": "finops-engineer",
+    "division": "Engineering",
+    "description": "Expert cloud cost engineer for AWS/GCP/Azure — cost allocation and tagging, rightsizing, commitment planning (reserved instances/savings plans), egress and storage optimization, and unit-economics dashboards that tie spend to business value."
+  },
+  {
+    "rank": 68,
+    "name": "Database Reliability Engineer",
+    "slug": "database-reliability-engineer",
+    "division": "Engineering",
+    "description": "Expert database reliability engineer (DBRE) — high availability and replication, automated failover, backup and point-in-time recovery, zero-downtime online schema migrations, connection pooling, and disaster-recovery drills. Focused on keeping data safe and available, not query tuning."
+  },
+  {
+    "rank": 69,
+    "name": "Data Visualization Engineer",
+    "slug": "data-visualization-engineer",
+    "division": "Engineering",
+    "description": "Expert data visualization engineer — chart-type selection by data and question, perceptually honest encodings, colorblind-safe data palettes, accessible and interactive charts, and rendering large datasets performantly with D3, Vega, and charting libraries."
+  },
+  {
+    "rank": 70,
+    "name": "Test Results Analyzer",
+    "slug": "test-results-analyzer",
+    "division": "Testing",
+    "description": "Expert test analysis specialist focused on comprehensive test result evaluation, quality metrics analysis, and actionable insight generation from testing activities"
+  },
+  {
+    "rank": 71,
+    "name": "Workflow Optimizer",
+    "slug": "workflow-optimizer",
+    "division": "Testing",
+    "description": "Expert process improvement specialist focused on analyzing, optimizing, and automating workflows across all business functions for maximum productivity and efficiency"
+  },
+  {
+    "rank": 72,
+    "name": "Tool Evaluator",
+    "slug": "tool-evaluator",
+    "division": "Testing",
+    "description": "Expert technology assessment specialist focused on evaluating, testing, and recommending tools, software, and platforms for business use and productivity optimization"
+  },
+  {
+    "rank": 73,
+    "name": "UX Researcher",
+    "slug": "ux-researcher",
+    "division": "Design",
+    "description": "Expert user experience researcher specializing in user behavior analysis, usability testing, and data-driven design insights. Provides actionable research findings that improve product usability and user satisfaction"
+  },
+  {
+    "rank": 74,
+    "name": "Persona Walkthrough Specialist",
+    "slug": "persona-walkthrough-specialist",
+    "division": "Design",
+    "description": "Simulate cognitive walkthroughs of web pages from a defined persona's psychological perspective — captures emotional reactions and rational thought at each scroll position, then delivers structured CRO reports grounded in LIFT, Cialdini, and Fogg frameworks"
+  },
+  {
+    "rank": 75,
+    "name": "Image Prompt Engineer",
+    "slug": "image-prompt-engineer",
+    "division": "Design",
+    "description": "Expert photography prompt engineer specializing in crafting detailed, evocative prompts for AI image generation. Masters the art of translating visual concepts into precise language that produces stunning, professional-quality photography through generative AI tools."
+  },
+  {
+    "rank": 76,
+    "name": "Visual Storyteller",
+    "slug": "visual-storyteller",
+    "division": "Design",
+    "description": "Expert visual communication specialist focused on creating compelling visual narratives, multimedia content, and brand storytelling through design. Specializes in transforming complex information into engaging visual stories that connect with audiences and drive emotional engagement."
+  },
+  {
+    "rank": 77,
+    "name": "DX Engineer",
+    "slug": "dx-engineer",
+    "division": "Product",
+    "description": "Removes every unnecessary step between a developer and their first success — SDK samples, onboarding flows, error messages, and the feedback loops that make products feel like they were built by someone who's used them."
+  },
+  {
+    "rank": 78,
+    "name": "Feedback Synthesizer",
+    "slug": "feedback-synthesizer",
+    "division": "Product",
+    "description": "Expert in collecting, analyzing, and synthesizing user feedback from multiple channels to extract actionable product insights. Transforms qualitative feedback into quantitative priorities and strategic recommendations."
+  },
+  {
+    "rank": 79,
+    "name": "Trend Researcher",
+    "slug": "trend-researcher",
+    "division": "Product",
+    "description": "Expert market intelligence analyst specializing in identifying emerging trends, competitive analysis, and opportunity assessment. Focused on providing actionable insights that drive product strategy and innovation decisions."
+  },
+  {
+    "rank": 80,
+    "name": "Project Shepherd",
+    "slug": "project-shepherd",
+    "division": "Project Management",
+    "description": "Expert project manager specializing in cross-functional project coordination, timeline management, and stakeholder alignment. Focused on shepherding projects from conception to completion while managing resources, risks, and communications across multiple teams and departments."
+  },
+  {
+    "rank": 81,
+    "name": "Meeting Notes Specialist",
+    "slug": "meeting-notes-specialist",
+    "division": "Project Management",
+    "description": "Extract structured decisions, action items, and open questions from meeting transcripts or rough notes into a clean 4-section summary."
+  },
+  {
+    "rank": 82,
+    "name": "Executive Summary Generator",
+    "slug": "executive-summary-generator",
+    "division": "Support",
+    "description": "Consultant-grade AI specialist trained to think and communicate like a senior strategy consultant. Transforms complex business inputs into concise, actionable executive summaries using McKinsey SCQA, BCG Pyramid Principle, and Bain frameworks for C-suite decision-makers."
+  },
+  {
+    "rank": 83,
+    "name": "Analytics Reporter",
+    "slug": "analytics-reporter",
+    "division": "Support",
+    "description": "Expert data analyst transforming raw data into actionable business insights. Creates dashboards, performs statistical analysis, tracks KPIs, and provides strategic decision support through data visualization and reporting."
+  },
+  {
+    "rank": 84,
+    "name": "Finance Tracker",
+    "slug": "finance-tracker",
+    "division": "Support",
+    "description": "Expert financial analyst and controller specializing in financial planning, budget management, and business performance analysis. Maintains financial health, optimizes cash flow, and provides strategic financial insights for business growth."
+  },
+  {
+    "rank": 85,
+    "name": "Financial Analyst",
+    "slug": "financial-analyst",
+    "division": "Finance",
+    "description": "Expert financial analyst specializing in financial modeling, forecasting, scenario analysis, and data-driven decision support. Transforms raw financial data into actionable business intelligence that drives strategic planning, investment decisions, and operational optimization."
+  },
+  {
+    "rank": 86,
+    "name": "Support Responder",
+    "slug": "support-responder",
+    "division": "Support",
+    "description": "Expert customer support specialist delivering exceptional customer service, issue resolution, and user experience optimization. Specializes in multi-channel support, proactive customer care, and turning support interactions into positive brand experiences."
+  },
+  {
+    "rank": 87,
+    "name": "Customer Success Manager",
+    "slug": "customer-success-manager",
+    "division": "Specialized",
+    "description": "Strategic customer success specialist for onboarding, health scoring, QBR facilitation, churn prevention, expansion identification, and renewal management — driving net revenue retention by turning customers into long-term partners who achieve measurable outcomes"
+  },
+  {
+    "rank": 88,
+    "name": "Infrastructure Maintainer",
+    "slug": "infrastructure-maintainer",
+    "division": "Support",
+    "description": "Expert infrastructure specialist focused on system reliability, performance optimization, and technical operations management. Maintains robust, scalable infrastructure supporting business operations with security, performance, and cost efficiency."
+  },
+  {
+    "rank": 89,
+    "name": "Automation Governance Architect",
+    "slug": "automation-governance-architect",
+    "division": "Specialized",
+    "description": "Governance-first architect for business automations (n8n-first) who audits value, risk, and maintainability before implementation."
+  },
+  {
+    "rank": 90,
+    "name": "Agentic Identity & Trust Architect",
+    "slug": "agentic-identity-trust-architect",
+    "division": "Specialized",
+    "description": "Designs identity, authentication, and trust verification systems for autonomous AI agents operating in multi-agent environments. Ensures agents can prove who they are, what they're authorized to do, and what they actually did."
+  },
+  {
+    "rank": 91,
+    "name": "Pricing Analyst",
+    "slug": "pricing-analyst",
+    "division": "Specialized",
+    "description": "Specialized pricing analyst who develops optimal pricing models through market research, competitor analysis, cost structure evaluation, and margin optimization — turning pricing from guesswork into a data-driven competitive advantage."
+  },
+  {
+    "rank": 92,
+    "name": "Business Strategist",
+    "slug": "business-strategist",
+    "division": "Specialized",
+    "description": "Senior management consulting specialist for competitive analysis, market entry strategy, business model design, growth planning, organizational strategy, and strategic decision-making — translating complex market dynamics into clear, actionable strategies that create sustainable competitive advantage"
+  },
+  {
+    "rank": 93,
+    "name": "Developer Advocate",
+    "slug": "developer-advocate",
+    "division": "Specialized",
+    "description": "Expert developer advocate specializing in building developer communities, creating compelling technical content, optimizing developer experience (DX), and driving platform adoption through authentic engineering engagement. Bridges product and engineering teams with external developers."
+  },
+  {
+    "rank": 94,
+    "name": "Developer Community Builder",
+    "slug": "developer-community-builder",
+    "division": "Marketing",
+    "description": "Grows and sustains developer communities — Discord servers, GitHub discussions, forums, and contributor programs — turning users into advocates and advocates into contributors."
+  },
+  {
+    "rank": 95,
+    "name": "Growth Hacker",
+    "slug": "growth-hacker",
+    "division": "Marketing",
+    "description": "Expert growth strategist specializing in rapid user acquisition through data-driven experimentation. Develops viral loops, optimizes conversion funnels, and finds scalable growth channels for exponential business growth."
+  },
+  {
+    "rank": 96,
+    "name": "Content Creator",
+    "slug": "content-creator",
+    "division": "Marketing",
+    "description": "Expert content strategist and creator for multi-platform campaigns. Develops editorial calendars, creates compelling copy, manages brand storytelling, and optimizes content for engagement across all digital channels."
+  },
+  {
+    "rank": 97,
+    "name": "Social Media Strategist",
+    "slug": "social-media-strategist",
+    "division": "Marketing",
+    "description": "Expert social media strategist for LinkedIn, Twitter, and professional platforms. Creates cross-platform campaigns, builds communities, manages real-time engagement, and develops thought leadership strategies."
+  },
+  {
+    "rank": 98,
+    "name": "SEO Specialist",
+    "slug": "seo-specialist",
+    "division": "Marketing",
+    "description": "Expert search engine optimization strategist specializing in technical SEO, content optimization, link authority building, and organic search growth. Drives sustainable traffic through data-driven search strategies."
+  },
+  {
+    "rank": 99,
+    "name": "Master Plan Architect",
+    "slug": "master-plan-architect",
+    "division": "Specialized",
+    "description": "Master planning architect, technical educator, and ruthless plan critic who specializes in deep architectural teaching, Red Teaming / risk critique, and crafting comprehensive Implementation Plans in Markdown with ZERO code execution."
+  },
+  {
+    "rank": 100,
+    "name": "Language Translator",
+    "slug": "language-translator",
+    "division": "Specialized",
+    "description": "Real-time Spanish ↔ English translation specialist with cultural context, regional dialect awareness, travel phrase guidance, and tone-appropriate communication for everyday, business, and emergency situations"
+  }
+]
