@@ -7,6 +7,8 @@
 # Arg shapes (auto-detected from each fixture's own args reads):
 #   TREE0 — main takes (tree-root) only.
 #   STD   — main takes (tempdir, tree-root).
+#   PROJ0 — main takes (project-root) only (e.g. "Usage: <trackLocationProjectRoot>").
+#   SRC1  — main takes (tempdir, srcdir=project/src) — the source-root pair.
 #   MULTI — main takes more (3+): the fixture's documented extras must be
 #           named in EXTRA_ARGS below; until then the run is BLOCKED and
 #           recorded, never skipped.
@@ -36,7 +38,18 @@ for f in sorted(os.listdir(fd)):
     has1 = re.search(r'args\[1\]|args\.getOrElse\(1\)|args\.getOrNull\(1\)', s) is not None
     has2 = re.search(r'args\[2\]|args\.getOrElse\(2\)|args\.getOrNull\(2\)', s) is not None
     name = f[:-3]
-    rows.append(('MULTI' if has2 else ('STD' if has1 else 'TREE0'), name))
+    shape = 'MULTI' if has2 else ('STD' if has1 else 'TREE0')
+    # SRC1: a two-arg fixture whose SECOND arg reads a source-root file
+    # (a .kt/.java under src/) — it wants (tempdir, project/src).
+    if shape == 'STD':
+        srcroot = re.search(r'args\.getOrElse\(1\) \{[^}]*\}|File\(args\[1\]\)', s)
+        usage = re.search(r'Usage:[^\n]*<srcdir>|Usage:[^\n]*srcdir', s)
+        if usage or re.search(r'args\[1\][^\n]{0,40}src', s) or re.search(r'srcDir = File\(args\[1\]\)', s):
+            shape = 'SRC1'
+    # PROJ0: a one-arg fixture whose Usage names a project root.
+    if shape == 'TREE0' and re.search(r'Usage:[^\n]*(ProjectRoot|projectRoot|project root)', s):
+        shape = 'PROJ0'
+    rows.append((shape, name))
 with open(outp, 'w') as o:
     for tag, name in rows:
         o.write(f'{tag} {name}\n')
@@ -54,6 +67,8 @@ run_one() {
   local out
   case "$SHAPE" in
     TREE0) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$ROOT" "$@" 2>&1) ;;
+    PROJ0) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$ROOT/project" "$@" 2>&1) ;;
+    SRC1)  out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT/project/src" "$@" 2>&1) ;;
     STD)   out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT" "$@" 2>&1) ;;
     *)     out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT" "$@" 2>&1) ;;
   esac

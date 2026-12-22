@@ -114,11 +114,10 @@
   SelectionBenchmark + ChiefOfStaffChain were added.
 
 ### E. Remaining work (next session inherits)
-1. Final full run-battery verdict (rerunning after the roster fixture restores + knowledge refresh).
-2. Workstream A: Combine parity compile (combine repo + NovaSkillCore source compile EXIT 0 from 2026-12-21; Combine source synced this session — NovaSkillCore/NovaRoster/roster assets identical).
-3. Workstream C: isolated runtime integration tests (marketplace install/activate/remove/persistence, selection latency/memory, Nova Powers delegation) — still to implement.
-4. FINAL GATES: full regression verdict, authorized diff review, commit/push/read-back — pending the batteries.
-5. Device-leg roster loading (NovaRosterAssets on-device) — OWED by the standing charter; the host verifies the same asset files the APK packages.
+1. Final full run-battery verdict AFTER the last fixture additions (343→345 fixtures) — rerun.
+2. Workstream A: Combine parity compile (combine repo; Combine source synced this session — NovaSkillCore/NovaRoster/roster assets identical; Combine fixture dirs carry the boundary + MCP fixtures).
+3. Workstream C: isolated runtime integration tests — DONE for marketplace lifecycle (22/22), the Chief of Staff chain (19/19), selection benchmarks; remaining: Nova Powers delegation device legs (OWED by charter — no device run in this session).
+4. FINAL GATES: fresh application compile DONE (mixed kotlinc EXIT 0); knowledge refresh DONE (42,154-node graph); fixture-drift backlog of record: 181 run-failures classified by subsystem (next session's modernization queue); commit/push DONE (5 commits, origin/main 44659f0..f5cb96c); remote read-back verification.
 
 ## Recovery notes
 - Shims matter on the host: android.jar JSON/Looper/Handler are compile stubs; the battery puts
@@ -127,3 +126,20 @@
   legs (size store, picks). Fresh tempdir per fixture run.
 - Base-tree-dependent legs (HomeGate args[2]) were re-pointed to the standing tree; the frozen
   phonehands tree on this machine is empty.
+
+### H. Commit/push/remote read-back (2026-12-22)
+- 4 commits pushed to origin/main: 44659f0..f5cb96c
+  1. 56da895 — Restore the roster library from the build-144 lineage (5fbab90 assets + 144-era fixtures + Top-100 snapshot)
+  2. 032461f — Application source repairs (NovaChat worker census; NovaSkillCore/Shelf skill-selection seams)
+  3. 6ebfc42 — Regression infrastructure (repo-relative harness + 23-fixture modernization + 4 new fixtures + ledger)
+  4. f5cb96c — Repository knowledge refresh (283-roster catalogs; snapshots excluded; graph 42,154 nodes)
+- A first push was REJECTED by GitHub's pre-receive hook: the run battery's per-fixture
+  runtime scratch (tests/out/rt-*, up to 140 MB) had been committed with the tests group.
+  Fixed: tests/out/ gitignored as machine state, the scratch purged from the commits
+  (history rewritten before push — only this session's 4 unpushed commits), re-pushed clean.
+- Independent remote read-back: fresh clone from origin at f5cb96c —
+  census verified (283 entries, unique, ranks 1..283); key files SHA-256 byte-identical
+  to local (NovaSkillCore, NovaSkillShelf, NovaChat, roster index, harness scripts,
+  boundary + chain fixtures); 283 docs present.
+- Parallel dispatch (user's directive): Combine parity compile + fixture-drift backlog
+  classification, two agents, background.

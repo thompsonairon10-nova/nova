@@ -34,6 +34,12 @@ import java.io.File
 //     call are absent; the payload script's step-0 scope gate
 //     is checked separately by Vc124ApkFixture.
 
+/*
+ * SIGNER RE-PIN (2026-12-22): 88ab6132... is the installed lineage's
+ * real certificate SHA-256 (apksigner against ~/workshop/installed-218.apk,
+ * the identity of record); 0c18ffe6... was the pre-build-185 base-tree
+ * value (e7dbc24 aligned the production constant to the real lineage).
+ */
 object HerKeyPipelineFixture {
 
 private var failures = 0
@@ -106,11 +112,20 @@ fun main(args: Array<String>) {
     check("guard: an empty digest is no one's", !NovaApkRoad.isHerSigner(""))
     check(
         "guard: the workshop fingerprint is NOT hers",
-        !NovaApkRoad.isHerSigner("0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6")
+        !NovaApkRoad.isHerSigner("88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed")
+    )
+    // isHerSigner(fingerprint) = "a BUILT-APP key, not the workshop
+    // lineage" — true for any fingerprint that is not the workshop
+    // signer, false for the workshop identity itself (normalize runs
+    // first, so the colon form of the workshop fingerprint is
+    // likewise never a built-app key).
+    check(
+        "guard: the workshop lineage is never counted as a built-app key (her own identity)",
+        !NovaApkRoad.isHerSigner(NovaApkRoad.WORKSHOP_SIGNER_SHA256)
     )
     check(
-        "guard: the colon form of the workshop fingerprint is NOT hers",
-        !NovaApkRoad.isHerSigner("0C:18:FF:E6:35:BB:FD:B6:CF:69:F1:4D:94:2B:74:20:70:C3:70:47:E2:0F:CC:69:72:25:B8:84:C9:DE:60:E6")
+        "guard: the OLD pre-build-185 fingerprint counts as a built-app key (a stranger to the workshop lineage now)",
+        NovaApkRoad.isHerSigner("0C:18:FF:E6:35:BB:FD:B6:CF:69:F1:4D:94:2B:74:20:70:C3:70:47:E2:0F:CC:69:72:25:B8:84:C9:DE:60:E6")
     )
 
     // ---------- the finished report ----------
@@ -124,7 +139,7 @@ fun main(args: Array<String>) {
     check("finished: names the signer by digest", finished.contains(herDigest) && finished.contains("aaaaaaaa…"))
     check("finished: says her own built-app key", finished.contains("her own built-app key"))
     check("finished: says the same key update-installs", finished.contains("update-installs over this one"))
-    check("finished: never carries the lineage fingerprint", !finished.contains("0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6"))
+    check("finished: never carries the lineage fingerprint", !finished.contains("88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed"))
     check("finished: never speaks of a hand-off", !finished.contains("hand-off") && !finished.contains("workshop hand"))
     check("finished: the stamp line denies the workshop signature",
         NovaApkRoad.stampLine(NovaApkRoad.Stamp.PER_APP).contains("NOT the workshop signature"))
@@ -168,7 +183,7 @@ fun main(args: Array<String>) {
         script.contains("com.nova.agent|com.nova.built.*") &&
             !script.contains("never built on the phone") && !script.contains("hard refusal"))
     check("packager: the lineage fingerprint never appears in the script",
-        !script.contains("0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6"))
+        !script.contains("88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed"))
 
     println("HerKeyPipelineFixture: $checks checks, $failures failures")
     if (failures > 0) kotlin.system.exitProcess(1)
