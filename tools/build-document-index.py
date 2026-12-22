@@ -28,7 +28,7 @@ for name in sorted(set(files)):
     text_document = suffix in {".txt", ".rst", ".adoc"} and any(part.lower() in {"docs", "documents"} for part in parts[:-1])
     if not (suffix in {".md", ".markdown"} or text_document) or not p.is_file():
         continue
-    if name.startswith(("graphify-out/", "generated/")) or any(
+    if name.startswith(("graphify-out/", "generated/", "tests/snapshots/", "tests/out/")) or any(
         part in {".git", ".venv", "venv", "node_modules", "__pycache__", "build", "dist", ".cache"}
         or part.startswith("build-out") for part in parts
     ):
