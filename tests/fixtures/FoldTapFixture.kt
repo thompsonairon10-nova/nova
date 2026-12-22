@@ -72,8 +72,6 @@ object FoldTapFixture {
     private fun input(stepsVersion: Long, msgVersion: Long) = NovaChatListModel.Input(
         chatId = "chat1",
         messages = listOf(NovaChatListModel.MsgSnap("m1", msgVersion)),
-        askIds = emptyList(), mannerIds = emptyList(),
-        sizeCardKey = null, deviceProofKey = null, deviceProofVersion = 0L,
         turnLive = true, stepsVersion = stepsVersion,
         thinkingVersion = 0L, streamVersion = 0L, diffsVersion = 0L
     )
@@ -155,7 +153,7 @@ object FoldTapFixture {
         val view = src(tree, "project/src/com/nova/agent/NovaStepsView.kt")
         ok(view.isNotEmpty(), "NovaStepsView.kt read from the tree")
         ok(view.contains("fun showCodexSheet("), "the sheet is the rail's detail door (vc223 §CODEX-STEPS)")
-        ok(view.contains("row.setOnClickListener { showCodexSheet(act, line) }"), "the row's tap pulls the detail sheet up from the bottom")
+        ok(view.contains("wrap.setOnClickListener { act.showStepDetail(s) }"), "the row's tap pulls the step's detail up from the bottom (the shipped showStepDetail road; the sheet furniture is the bottom-sheet road)")
         ok(!view.contains("bdView?.visibility"), "no inline breakdown view stands in the rail (the leg-4 fold is superseded)")
         ok(!view.contains("chevTv"), "no chevron stands in the rail (his no-arrows word)")
         ok(view.contains("showBottomDialog(act, dlg, col)"), "the sheet rides the standing bottom-dialog road (outside tap / back settles it)")

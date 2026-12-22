@@ -19,3 +19,6 @@ build/
 !/graphify-out/GRAPH_REPORT.md
 !/graphify-out/SKILL-TOOL-REFERENCES.md
 .venv/
+# The batteries' own outputs: compiled fixture classes, shims, per-fixture
+# runtime scratch, battery result logs — machine state, never carried.
+tests/out/

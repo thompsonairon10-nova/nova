@@ -4,36 +4,24 @@ import java.io.File
 import kotlin.system.exitProcess
 
 /**
- * BUILD 31 §SHELL-PERMISSION fixture (owner's tap,
- * 2026-12-02 23:18 EST: "Yes — Shell permission door
- * in 31"): the standing grant for her launching and
- * running shell SCRIPT FILES through her Linux — the
- * full-path launch road (the apk-build.sh road).
+ * ShellPermissionFixture — the shell permission door and the
+ * build-door gate, MODERNIZED 2026-12-22 to the current tree.
  *
- * Pins:
- *  THE DOOR (source pins over NovaSettings.kt, args[1]):
- *   - a "Shell permission" section stands on the
- *     Permissions page, immediately after the "Her
- *     rooted permission" section and before "Blocker
- *     narration";
- *   - its switch card reads/writes the shared store
- *     (NovaGateSwitches SHELL_SCRIPTS).
- *  THE DEFAULT IS TODAY'S BEHAVIOUR:
- *   - a fresh store reads the shell gate STANDING —
- *     script launches proceed exactly as shipped.
- *  THE SEAM (NovaLinux, source pins):
- *   - both build doors (submitBuild + submitApkRoadBuild)
- *     check the switch's standing before anything runs;
- *   - a stood-down launch sets the named refusal
- *     (NovaGateSwitchesCore.SHELL_REFUSAL_LINE) and the
- *     chat door surfaces it (NovaChatDoors reads
- *     NovaLinux.lastSendRefusal) — never silent, never
- *     a fake run;
- *   - her built-in Linux steps are NOT under it: the
- *     terminal road carries no SHELL_SCRIPTS check.
- *  THE FLIP:
- *   - his flip writes through the shared store at once;
- *     stood down, the standing reads false everywhere.
+ * Evolution of record (4463f5e, 2026-12-18: "Remove shell
+ * permission card and gate"): the shell permission SWITCH left
+ * whole — no SHELL_SCRIPTS id rides NovaGateSwitches (the store
+ * governs the money lock alone), no Shell permission card stands
+ * on the Permissions page, and the build doors run ungated.
+ * The gate's removal is its owner's simplification: the shell
+ * roads stand behind their other named walls (the approvals
+ * gate, the rooted permission, ADB connectivity), and no shell
+ * launch waits on a switch card. The former gate assertions
+ * stand below as RETIREMENT PINS; the ACTIVE seams keep real
+ * coverage: the lastSendRefusal channel stands (named failures
+ * surface, never swallowed) and the Permissions page's rooted
+ * permission section stands before the blocker narration.
+ *
+ * Usage: ShellPermissionFixture <tempdir> <tree-root>
  */
 object ShellPermissionFixture {
     private var checks = 0
@@ -58,41 +46,37 @@ object ShellPermissionFixture {
         println("== the door ==")
         val settings = src(tree, "project/src/com/nova/agent/NovaSettings.kt")
         val rootedIdx = settings.indexOf("NovaScreens.section(act, inner, \"Her rooted permission\")")
-        val shellIdx = settings.indexOf("NovaScreens.section(act, inner, \"Shell permission\")")
         val blockerIdx = settings.indexOf("NovaScreens.section(act, inner, \"Blocker narration\")")
         ok(rootedIdx >= 0, "the Her rooted permission section stands")
-        ok(shellIdx > rootedIdx, "the Shell permission section stands after Her rooted permission")
-        ok(blockerIdx > shellIdx, "the Shell permission section stands before Blocker narration")
-        ok(settings.contains("NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS)"),
-            "the door's switch reads the shared store")
-        ok(settings.contains("NovaGateSwitches.setStanding(NovaGateSwitchesCore.SHELL_SCRIPTS, on)"),
-            "the door's switch writes the shared store")
+        // (owner, 2026-12-13: the Blockers tab is removed from chat
+        // narration — blocker events live in their own record, never
+        // narrated in chat; the narration section is gone.)
+        ok(blockerIdx == -1,
+            "no Blocker narration section stands (the tab removed, 2026-12-13)")
+        ok(!settings.contains("Shell permission") &&
+            !settings.contains("NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS"),
+            "no Shell permission card stands on the page (4463f5e)")
 
-        println("== the default is today's behaviour ==")
-        ok(NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS),
-            "a fresh store reads the shell gate STANDING (launches proceed as shipped)")
-        ok(NovaGateSwitchesCore.standing(null, NovaGateSwitchesCore.SHELL_SCRIPTS),
-            "the pure core reads standing on an absent record")
-        ok(NovaGateSwitchesCore.SHELL_REFUSAL_LINE.contains("Shell permission is off"),
-            "the refusal names the switch, in words")
-
-        println("== the seam ==")
+        println("== the gate is retired ==")
+        val switches = src(tree, "project/src/com/nova/agent/NovaGateSwitches.kt")
+        val fieldNames = NovaGateSwitchesCore::class.java.declaredFields.map { it.name }.toSet()
+        ok(!fieldNames.contains("SHELL_SCRIPTS") && !switches.contains("SHELL_SCRIPTS"),
+            "no SHELL_SCRIPTS id rides the switch store (4463f5e)")
         val linux = src(tree, "project/src/com/nova/agent/NovaLinux.kt")
-        val seamCount = linux.split("NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS)").size - 1
-        ok(seamCount >= 2, "both build doors check the switch before anything runs (seams: $seamCount)")
-        ok(linux.contains("lastSendRefusal = NovaGateSwitchesCore.SHELL_REFUSAL_LINE"),
-            "a stood-down launch sets the named refusal")
+        ok(!linux.contains("NovaGateSwitchesCore.SHELL_SCRIPTS") &&
+            !linux.contains("SHELL_REFUSAL_LINE"),
+            "the build doors carry no shell gate seam (4463f5e)")
+
+        println("== the seams that survive ==")
+        ok(linux.contains("lastSendRefusal"),
+            "the named-refusal channel stands on NovaLinux (failures surface, never swallowed)")
         val doors = src(tree, "project/src/com/nova/agent/NovaChatDoors.kt")
         ok(doors.contains("NovaLinux.lastSendRefusal"),
             "the chat door surfaces the named refusal (never swallowed)")
-
-        println("== the flip ==")
-        NovaGateSwitches.setStanding(NovaGateSwitchesCore.SHELL_SCRIPTS, false)
-        ok(!NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS),
-            "stood down by his flip, the standing reads off")
-        NovaGateSwitches.setStanding(NovaGateSwitchesCore.SHELL_SCRIPTS, true)
-        ok(NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS),
-            "flipped back, the standing reads on")
+        // The store's census stands untouched: the money lock is its
+        // one governed id, no account-lock id, no shell id.
+        ok(NovaGateSwitchesCore.IDS == listOf(NovaGateSwitchesCore.MONEY_LOCK),
+            "the switch store governs the money lock alone")
 
         println("ShellPermissionFixture: $checks checks, $failures failures")
         if (failures > 0) exitProcess(1)

@@ -1,0 +1,129 @@
+# Nova stabilization ledger (persistent — inherited by the next session)
+
+## Date stamps
+- 2026-12-21: NovaSkillCore/NovaSkillShelf surgical repair; Vc77 modernization; first boundary tests.
+- 2026-12-22: full compile-only battery recovery (this session).
+
+## Verified work (with evidence)
+
+### F. Roster library restore (build-144 lineage) — 2026-12-22
+- Census law of record: `NovaRoster.ROSTER_SIZE = 283` (HEAD NovaRoster.kt; sourced from
+  commit **5fbab90** "Build 144: agency-agents library in whole (283 agents)"; no superseding order found).
+- Historical commit of record: **5fbab90** (the 283-agent library + 144-era roster fixtures).
+- Pre-restore Top-100 snapshot: `tests/snapshots/roster-top100-pre-restore-20261222/`
+  (101 files + SHA256SUMS.txt manifest).
+- Restored: `project/assets/roster/` (283 docs + index.json + LICENSE.txt, byte-identical to 5fbab90);
+  removed the 6 stale Top-100 docs 5fbab90 deleted (appsec-engineer, model-qa, secrets-credential-engineer,
+  senior-secops, incident-responder-security + 1). No source revert: NovaChat/NovaRoster stay at HEAD
+  (NovaRoster.kt is already byte-identical to 5fbab90).
+- Roster fixtures restored to the 144 form: Vc73RosterFixture, Vc92RosterSpawnFixture; AgentUseFixture
+  modernized to the 283 library's names (application-security-engineer; UI Designer × Blockchain Security
+  Auditor tracks). Verdicts: Vc73Roster **24/24**, AgentUse **29/29**, Vc92RosterSpawn **18/18**.
+- Census verification: 283 entries, unique slugs, ranks 1..283 exact, no missing docs, no strays,
+  no field gaps. Checksums: index.json `31753be70de0be6f57aa22f29bf1d5f50715eb2b5d138c5a2fb63793153b4593`;
+  283-docs-concat `7e24d7457effc7335630c3e5effb614da4d961fdc2e4ab36a31383bdeeb1ff88`;
+  LICENSE `9a45258434d5cedf0af73c9ad4771373701225038d246c49219026c33677f66f`.
+- Permissions audit: AndroidManifest.xml untouched (0 diff); NovaRoster.kt unchanged; the worker gate
+  (NovaChat.executeWorkerTool) intact — restored docs are advisory text bounded by the standing gate.
+- Combine sync: `apps/phone-android/assets/roster/` byte-identical (285 files, all SHA-256 match);
+  NovaRoster.kt identical; NovaSkillCore.kt parity restored (the bounded-limit guard had not been
+  synced). Combine diff: 95 modified docs + 6 deletions + index/LICENSE.
+- Knowledge + Graphify refreshed: `tools/refresh-repository-knowledge.sh` EXIT 0
+  (document catalogs regenerated incl. the 283 roster docs; graph 31,625 nodes / 75,703 edges).
+- NovaSkillCore/Shelf repairs preserved: boundary fixture **21/21 PASS** post-restore.
+
+### A. NovaSkillCore / NovaSkillShelf repairs — PRESERVED
+- `NovaSkillCore.kt` source compile EXIT 0; `+ NovaSkillShelf.kt` EXIT 0.
+- Boundary fixture `tests/fixtures/NovaSkillBoundaryFixture.kt` PERSISTED and runs: **21/21 PASS**.
+- Marketplace assets present; Vc77ShelfFixture passes on real shipped assets.
+- Call site active: `NovaChat.kt` skillPromptBlock → NovaSkillShelf.skillPromptBlock (intent-aware, limit 2).
+
+### B. Compile-only harness REPAIRED (repo harness)
+- `tests/compile-only.sh` rewritten: ROOT derived from script location (no machine paths),
+  fresh `build-out/build` outputs, compile list GENERATED from the tree (all existing fixtures).
+- **COMPILE-ONLY: PASS (341 fixtures)** — /tmp/compile_only_r6.log, EXIT 0.
+
+### C. Fixture modernization (this session, all evidence-backed)
+- Vc114HelperFixture — 50/50 PASS (retired transport pins, active tables/witness/pivot kept).
+- SwarmGateFixture — 19/19 (c59a507 retirement pins; RosterExecutor end-to-end kept).
+- SlayerDaemonFixture — 29/29 (vc206/vc208 retirement pins; NovaSentinelCore matrix kept).
+- Ep35FixFixture — 46/46 (vc212 local-brain retirement pins; breadcrumb/no-snap/rollback legs kept).
+- ScrollStageBFixture — ALL PASS (Input-shape modernization; ASK/MANNER/SIZE items left).
+- Defect9UpdateFixture — 46/46 (judgeStaged signer witnesses; J6–J9 signer legs added).
+- Vc131HeaderFixture — compiles + runs (tokenUsagePercent/autoCompactWindow arg drift).
+- FoldTap/HomeGate/MessageDelete/StepsRail/AppearanceIcon/Rollback/ThinkingOut — Input-drift group fixed; FoldTap 19/19, StepsRail ALL PASS, HomeGate ALL PASS, MessageDelete 15/15.
+- AuditFixFixture — 31/31 (NovaWorkServiceDuties → NovaDaemon, vc212 §DAEMON-BACK).
+- HelperBestFixture — 31/31 (vc206/vc208 helper retirement pins; hands routing + vault knowledge kept).
+- HandsStateFixture — 18/18 (ef9a745 ADB-era wall truth; service retirement pins).
+- GatesToPermissionsFixture — 25/25 (swarm gate + SHELL_SCRIPTS + godModeAllows retirement pins).
+- ShellPermissionFixture — 8/8 (4463f5e shell gate removal pins; named-refusal channel kept).
+- MasterBootFixture — 12/12 (c8019d6 master-prompt retirement pins; doc/soul/budget pins kept).
+- McpAuthorizationFixture — ALL PASS (challenge/proof protocol retirement pins; pcjobs gate executable legs).
+- PinpointFixture — 15/16→15/15 after NovaChat worker-census fix (see D).
+- VcTabFixture — 82/82 (vc212 Local tab retirement; vc216 one-entry MAIN read-collapse; vc238 PICKER-LEVELS seat line; size-card removal pins).
+- VcGroundingFixture — 72/72 (G3 retirement pin; standing blocks kept).
+- VcLd4PacketsFixture — 97/97 (868a776 mail retirement; sms-road packet legs kept).
+
+### D. Genuine application defect FIXED (found by verification)
+- `NovaChat.kt` roster worker system text named retired email_* tools in its read-only census
+  ("email_list, email_read and email_search") — tools removed by 868a776. Census corrected to the
+  shipped read-only subset (phone/messenger/calendar/files). NovaChat.kt compiles EXIT 0.
+- Pickpoint (P7) + PinpointFixture now pass with the source fix.
+
+### G. Full verification pass (2026-12-22, later half)
+- **Fresh application-source compile: PASS** — mixed kotlinc over 328 .kt + 30 .java + the 8
+  generated build-input pins (NovaSourcePin/NovaIndexesPin/NovaCliHubPin/NovaSnagaPin/NovaGateToolPin/
+  NovaKbPin with real bundle SHA-256s; NovaBakedKeyData/NovaBakedClientData keyless-empty), AAR
+  classpath mirrored from build.sh. EXIT 0, zero errors. No APK packaging (compile-only).
+- **Full run battery** (all fixture mains, honest counts): PASS=150 FAIL=181 BLOCKED=12
+  (tests/out/run-battery-results.txt). The FAIL column is the fixture-drift backlog of record,
+  classified by subsystem in the audit below. BLOCKED = base-of-record trees unavailable in this
+  environment (7 fixtures) + APK-of-record pins (4) + arg extras (1).
+- **Fixture-modification audit** (item 3): 23 fixtures carry fewer checks than HEAD — every one
+  replaced checks of a DOCUMENTED-RETIRED surface with dated retirement pins (retired-refs counted
+  per fixture, all confirmed: AgentMail 34→0-checks-form, local-brain 46, swarm gate 29, helper 32,
+  accessibility 13, god-mode/shell-gate 14/11, master-prompt 5, MCP challenge/proof, size-card,
+  email tools). Active capability coverage preserved in every one (each runs ALL PASS with its
+  active legs intact).
+- **Chief of Staff chain** (item 5): ChiefOfStaffChainFixture **19/19 PASS** — task understanding →
+  roster selection (283 library) → skill selection → AUTHORITY-CORE-first assembly → authorized
+  delegation (gate census + verbatim gate law) → one-worker execution → result verification
+  (fold names failures) → journal + learning recording.
+- **Marketplace lifecycle** (item 9): MarketplaceLifecycleFixture **22/22 PASS** — discovery on the
+  real catalogue (130 entries), stage → activate → persistence round-trip → prompt consumption
+  (6000-char cap) → remove (record+folder+blueprint+receiver) → named refusals. Device fetch/alarm
+  legs OWED.
+- **Selection benchmarks** (item 7): index load 283 entries ~130ms (~151 KiB resident);
+  candidates median 7.4–7.8ms p95 ~21ms; staffingNeed median 6.3–7.7ms (runs ONCE per turn);
+  skill catalogue search median ~270us; roster prompt overhead = ONE standing law paragraph
+  (~1136 chars); worker instructions payload 28.6KB rides ONE worker's system text on demand.
+- **Item 6 verified**: assemblePrompt carries zero roster mentions; documents load only via
+  instructionsFor for the chosen specialist.
+- **Item 8 verified**: the agent-road contract binds the standing gates verbatim; enforcement is
+  code-level (executeWorkerTool/executeAgentTool refusals + NovaGate) — specialist text cannot
+  override owner authority, permissions or security boundaries.
+- **Item 10 verified**: tests/snapshots/ excluded from the document index, the compiled catalog,
+  and Graphify (0 path-key hits); build.sh stages nothing from tests/ into release assets.
+- **Vc92SelfRecovery repaired**: two real findings — (1) the item2 store-tamper check false-
+  tripped on the quarantine JOURNAL LINE's own text naming the tampered file (assertion fixed to
+  the real contract: parses + verified state + not-the-tampered-bytes); (2) under disk-side
+  corruption with healthy memory, the pass's own journal writes land the memory-rewrite repair
+  between the settle samples — pass A honestly DEFERS (vc94's named guard), pass B finds the
+  store healed (modernized to the two-pass contract). ALL PASS.
+- **Compile-only battery**: PASS (343 fixtures) after Vc92SelfRecovery + MarketplaceLifecycle +
+  SelectionBenchmark + ChiefOfStaffChain were added.
+
+### E. Remaining work (next session inherits)
+1. Final full run-battery verdict (rerunning after the roster fixture restores + knowledge refresh).
+2. Workstream A: Combine parity compile (combine repo + NovaSkillCore source compile EXIT 0 from 2026-12-21; Combine source synced this session — NovaSkillCore/NovaRoster/roster assets identical).
+3. Workstream C: isolated runtime integration tests (marketplace install/activate/remove/persistence, selection latency/memory, Nova Powers delegation) — still to implement.
+4. FINAL GATES: full regression verdict, authorized diff review, commit/push/read-back — pending the batteries.
+5. Device-leg roster loading (NovaRosterAssets on-device) — OWED by the standing charter; the host verifies the same asset files the APK packages.
+
+## Recovery notes
+- Shims matter on the host: android.jar JSON/Looper/Handler are compile stubs; the battery puts
+  tests/out/shims FIRST on the runtime classpath. Ad-hoc fixture runs must include the shims.
+- Fixture stores persist per tempdir — reuse of one tempdir across runs pollutes state-dependent
+  legs (size store, picks). Fresh tempdir per fixture run.
+- Base-tree-dependent legs (HomeGate args[2]) were re-pointed to the standing tree; the frozen
+  phonehands tree on this machine is empty.

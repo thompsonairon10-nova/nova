@@ -165,7 +165,7 @@ object ChatSeamsFixture {
             full.length() == 30
         )
 
-        val small = NovaChat.windowHistory(full, "", 1_000L, localBrain = false)
+        val small = NovaChat.windowHistory(full, "", 1_000L)
         check(
             "window offered < ceiling (1,000): newest 9 fit at ~104 tokens each, 21 dropped",
             small.messages.length() == 9 && small.droppedCount == 21
@@ -175,7 +175,7 @@ object ChatSeamsFixture {
             small.messages.optJSONObject(0)?.optString("content")?.startsWith("m21") == true &&
                 small.messages.optJSONObject(8)?.optString("content")?.startsWith("m29") == true
         )
-        val withSystem = NovaChat.windowHistory(full, "s".repeat(400), 1_000L, localBrain = false)
+        val withSystem = NovaChat.windowHistory(full, "s".repeat(400), 1_000L)
         check(
             "window budget: the system prompt's estimate comes off the offered window (900 left, 8 fit)",
             withSystem.messages.length() == 8 && withSystem.droppedCount == 22
@@ -184,32 +184,28 @@ object ChatSeamsFixture {
         // estimate must still trim. Before the fix the budget
         // floored to 0 — trimToWindow's unstated sentinel — and
         // the whole 30-message history went out over the window.
-        val squeezed = NovaChat.windowHistory(full, "s".repeat(4_000), 1_000L, localBrain = false)
+        val squeezed = NovaChat.windowHistory(full, "s".repeat(4_000), 1_000L)
         check(
             "window stated <= system estimate (M4): budget clamps to >=1, history TRIMS to the newest whole message — not sent untrimmed",
             squeezed.messages.length() == 1 && squeezed.droppedCount == 29 &&
                 squeezed.messages.optJSONObject(0)?.optString("content")?.startsWith("m29") == true
         )
-        val big = NovaChat.windowHistory(full, "", 2_000_000L, localBrain = false)
+        val big = NovaChat.windowHistory(full, "", 2_000_000L)
         check(
             "window offered > ceiling: the 1,100,000 ceiling applies and everything fits",
             big.messages.length() == 30 && big.droppedCount == 0
         )
-        val unstated = NovaChat.windowHistory(full, "", 0L, localBrain = false)
+        val unstated = NovaChat.windowHistory(full, "", 0L)
         check(
             "window unstated (0): NO app-side trim",
             unstated.messages.length() == 30 && unstated.droppedCount == 0
         )
-        val local = NovaChat.windowHistory(full, "", 0L, localBrain = true)
+        // vc212: local brain removed — every brain is a cloud model now.
+        // The unstated case (0) already covers "no app-side trim, its own window governs".
         check(
-            "window local brain (unstated): NO app-side trim, its own window governs",
-            local.messages.length() == 30 && local.droppedCount == 0
-        )
-        check(
-            "the local case stays honestly distinguishable in the selection note",
-            NovaContextWindow.selectWindow(0L, localBrain = true).localBrain &&
-                NovaContextWindow.selectWindow(0L, localBrain = true).note.contains("local brain") &&
-                !NovaContextWindow.selectWindow(0L, localBrain = false).localBrain
+            "unstated window selection note names the ceiling and the unstated truth",
+            NovaContextWindow.selectWindow(0L).note.contains("1,100,000") &&
+                NovaContextWindow.selectWindow(0L).note.contains("no app-side trim")
         )
         check(
             "offeredCtx: a listed model resolves its catalogued ctx; unlisted/unstated is 0",

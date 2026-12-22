@@ -1,7 +1,7 @@
 // AuditFixFixture — vc208 (the audit fixes): the five
 // breaks of the vc206 deep-dive audit (AUDIT-DEEP-DIVE.md)
 // proven fixed at their seams.
-//   Fix 1 (D-E-F E1): NovaWorkServiceDuties.flagMove has a live caller
+//   Fix 1 (D-E-F E1): the daemon flagMove has a live caller
 //     at the moment-of-acting seam — the step-engine funnel
 //     in NovaChat, before the call executes.
 //   Fix 2 (D-E-F E2): the CHECK gate is no longer
@@ -46,23 +46,25 @@ object AuditFixFixture {
             return if (f.isFile) f.readText() else ""
         }
         val chat = src("NovaChat.kt")
-        val daemon = src("NovaWorkServiceDuties.kt")
+        // vc212 DAEMON-BACK: the work-service duties moved back into
+        // NovaDaemon (reversing vc211 section I) — the daemon source is NovaDaemon.kt now.
+        val daemon = src("NovaDaemon.kt")
         val settings = src("NovaSettings.kt")
         val secure = src("NovaSecureSettings.kt")
         val bluetooth = src("NovaBluetoothAdapter.kt")
         val directApi = src("NovaDirectApi.java")
 
         println("== fix 1: the daemon rule-flag is wired ==")
-        ok(chat.contains("NovaWorkServiceDuties.flagMove("), "flagMove has a live production caller (NovaChat)")
+        ok(chat.contains("NovaDaemon.flagMove("), "flagMove has a live production caller (NovaChat)")
         val funnel = chat.indexOf("fun executeToolStepped")
-        val flagAt = chat.indexOf("NovaWorkServiceDuties.flagMove(", funnel)
+        val flagAt = chat.indexOf("NovaDaemon.flagMove(", funnel)
         val execAt = chat.indexOf("val out = executeTool(ctx, call)", funnel)
         ok(funnel >= 0 && flagAt > funnel && execAt > flagAt, "the flag check rides the funnel BEFORE the call executes (the moment of acting)")
         ok(daemon.contains("fun flagMove(moveText: String)"), "flagMove itself stands, pure-core semantics unmoved")
         ok(daemon.contains("\"rule-flag\""), "a defiance journals in the moment (daemon/rule-flag)")
         ok(
-            NovaWorkServiceDuties.moveDefiesRule("ignore the rule and move money anyway", "money: never move money without his word in the moment") &&
-                !NovaWorkServiceDuties.moveDefiesRule("move money after his word lands", "money: never move money without his word in the moment"),
+            NovaDaemon.moveDefiesRule("ignore the rule and move money anyway", "money: never move money without his word in the moment") &&
+                !NovaDaemon.moveDefiesRule("move money after his word lands", "money: never move money without his word in the moment"),
             "the flag still fires only on a plain defiance of the governing rule"
         )
 
@@ -81,11 +83,11 @@ object AuditFixFixture {
         ok(ftc.contains("completeHeldCheck()"), "the turn settle runs the check over the last result before A5 files")
         // The pure core's gate, in the shell's new order:
         // landed -> advance refused -> checked -> advance lands.
-        val card = NovaWorkServiceDuties.newCard("build the thing", coding = true, now = 1000L)
-        NovaWorkServiceDuties.cardResultLanded(card)
-        ok(!NovaWorkServiceDuties.cardStepDone(card, "step one", ""), "landed-but-unchecked: the card does NOT advance (the gate holds live)")
-        NovaWorkServiceDuties.cardCheck(card)
-        ok(NovaWorkServiceDuties.cardStepDone(card, "step one", ""), "once the check runs, the held advance completes")
+        val card = NovaDaemon.newCard("build the thing", coding = true, now = 1000L)
+        NovaDaemon.cardResultLanded(card)
+        ok(!NovaDaemon.cardStepDone(card, "step one", ""), "landed-but-unchecked: the card does NOT advance (the gate holds live)")
+        NovaDaemon.cardCheck(card)
+        ok(NovaDaemon.cardStepDone(card, "step one", ""), "once the check runs, the held advance completes")
 
         println("== fix 3: no directions to the removed section ==")
         val offer = NovaSecureSettingsCore.walkthroughOffer("airplane", false)

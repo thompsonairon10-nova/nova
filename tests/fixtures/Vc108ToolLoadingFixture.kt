@@ -1034,15 +1034,7 @@ object Vc108ToolLoadingFixture {
             "speak" to NovaVoiceStack.SPEAK_DESC,
             // vc109: the 19th tool's description (NovaImage).
             "generate_image" to NovaImage.IMAGE_DESC,
-            // vc118-A: the six mail tools' descriptions
-            // (NovaMail) — new in this build, pinned at their
-            // measured lengths in the loop below.
-            "email_list" to NovaMail.EMAIL_LIST_DESC,
-            "email_read" to NovaMail.EMAIL_READ_DESC,
-            "email_search" to NovaMail.EMAIL_SEARCH_DESC,
-            "email_send" to NovaMail.EMAIL_SEND_DESC,
-            "email_reply" to NovaMail.EMAIL_REPLY_DESC,
-            "email_draft" to NovaMail.EMAIL_DRAFT_DESC,
+            // vc212/868a776: NovaMail removed — email_* tools retired.
             // vc128: the 26th tool's description (NovaChatEdit),
             // measured from its OA declaration above.
             "edit_chat_message" to editDesc,
@@ -1060,7 +1052,8 @@ object Vc108ToolLoadingFixture {
             "messenger" to 1041, "sms" to 592, "call_phone" to 452,
             "contacts" to 275, "device_calendar" to 738, "notifications" to 811,
             "phone_settings" to 995, "apps" to 803, "device_files" to 1174,
-            "web_fetch" to 644, "web_search" to 384, "speak" to 427
+            "web_fetch" to 644, "web_search" to 384, "speak" to 427,
+            "generate_image" to 548, "edit_chat_message" to 388, "book" to 324
         )
         var descSum = 0
         for ((name, desc) in descs) {
@@ -1074,21 +1067,6 @@ object Vc108ToolLoadingFixture {
                 check(
                     "trim: book's description is new in vc129, pinned at its measured 324 chars (no pre-trim length exists)",
                     desc.length == 324
-                )
-            } else if (name.startsWith("email_")) {
-                // vc118-A: the mail descriptions are NEW in
-                // this build — no pre-trim length exists — so
-                // each is pinned at its measured length
-                // (host-measured from the landed NovaMail.kt:
-                // list 282, read 208, search 274, send 374,
-                // reply 258, draft 337).
-                val measured = mapOf(
-                    "email_list" to 282, "email_read" to 208, "email_search" to 274,
-                    "email_send" to 374, "email_reply" to 258, "email_draft" to 337
-                )
-                check(
-                    "trim: $name's description is new in vc118, pinned at its measured ${measured[name]} chars (no pre-trim length exists)",
-                    desc.length == measured[name]
                 )
             } else if (name == "edit_chat_message") {
                 // vc128: edit_chat_message is NEW in vc128 —

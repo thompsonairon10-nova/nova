@@ -119,9 +119,10 @@ object Vc80SettingsFixture {
         val picker = src(tree, "$agent/NovaSettingsPicker.kt")
         check("keys.page (vc118 form: the keys page is deleted; the picker page stands in its place with no key-entry surface)", keys.isEmpty() && picker.contains("fun pickerPage(") && picker.contains("OpenAI") && picker.contains("Anthropic") && !picker.contains("beginKeyCapture") && !picker.contains("NovaVault.storeKey"))
         val email = src(tree, "$agent/NovaSettingsEmail.kt")
-        check("email.door-only", email.contains("fun emailPage(") && email.contains("api.agentmail.to/v0/inboxes") && email.contains("NovaVault.storeKey(SLOT") && email.contains("const val SLOT = \"agentmail\"")) // vc87 union re-pin: the token IS stored in the secure vault — via NovaVault.storeKey(SLOT) with SLOT = "agentmail"; the storeKey("agentmail") literal never existed in this file
+        // 868a776 retirement: AgentMail removed root-and-branch. Preserve regression intent as absence pin.
+        check("email.agentmail-removed (868a776)", email.isEmpty())
         val connectors = src(tree, "$agent/NovaConnectors.kt")
-        check("email.tile-registered", connectors.contains("\"agentmail\""))
+        check("email.tile-removed (868a776)", !connectors.contains("\"agentmail\"") && !connectors.contains("NovaSettingsEmail"))
         val brains = src(tree, "$agent/NovaBrains.kt")
         // vc130 FREEZE RE-PIN (2026-11-21; fence §6g — the endpoint census follows the
         // provider world): both direct-provider endpoints are GONE from NovaBrains —
@@ -135,11 +136,8 @@ object Vc80SettingsFixture {
         // ---------- Vault slots + store seeds census ----------
         val vault = src(tree, "$agent/NovaVault.kt")
         check("vault.vc80-slots",
-            // vc118-A re-pin, pre-freeze (owner order 2026-11-20 — baked keys; Track A §6.1): the provider
-            // slots (openai/anthropic/google/openrouter/abliteration/parasail/bailian/custom-endpoint/
-            // nova-router) are REMOVED from KEY_SLOTS — their keys are built in. The kept service slots
-            // stand exactly: agentmail, paypal, pc-link (plus the connector slots).
-            vault.contains("\"agentmail\" to \"agentMailKey\"") &&
+            // vc118-A re-pin: provider slots removed (baked keys). 868a776: agentmail slot removed.
+            !vault.contains("\"agentmail\"") &&
                 vault.contains("\"paypal\" to \"payPalKey\"") && vault.contains("\"pc-link\" to \"pcLinkSecret\"") &&
                 !vault.contains("\"stripe\" to \"stripeKey\"") && !vault.contains("\"link\" to \"linkKey\"") &&
                 !vault.contains("\"shoppay\" to \"shopPayKey\"") &&
@@ -150,9 +148,9 @@ object Vc80SettingsFixture {
             // vc130 FREEZE RE-PIN (2026-11-21; fence §6g): the openaiModel/anthropicModel
             // seed pins are retired with their providers — the seeds are no longer
             // planted (the keys survive only as the migration's read-and-clear list).
-            // The four standing seeds keep their pins.
+            // 868a776: agentmailVerified seed removed with AgentMail.
             store.contains("\"theme\", \"dark\"") && store.contains("\"avatarSize\", 44") &&
-                store.contains("\"firstRunDone\", false") && store.contains("\"agentmailVerified\", false") &&
+                store.contains("\"firstRunDone\", false") && !store.contains("\"agentmailVerified\"") &&
                 !store.contains("\"openaiModel\", \"gpt-4o\"") && !store.contains("\"anthropicModel\", \"claude-sonnet-4-20250514\""))
 
         // ---------- Store behaviour on a fresh account ----------
@@ -163,27 +161,21 @@ object Vc80SettingsFixture {
         check("store.fresh-firstrun-open", !NovaStore.settings().optBoolean("firstRunDone", true))
 
         // ---------- First-run machine (pure core) ----------
-        // vc118-A gate-expectation correction, pre-freeze (owner order 2026-11-20 — baked keys; design §1.6 + Track A §9.3): the provider door is REMOVED from NovaFirstRun.DOORS — her brain is built in, so there is no key errand to walk. The walk is now three doors and starts at agentmail; the pins below are re-based on that order (the same machine, the same one-shot/terminal discipline — only the door set changed). The legacy-state behaviour (a stale "provider" entry still completes) is pinned by Vc118StartFixture F8.
+        // vc118-A: provider door removed. 868a776: agentmail/mail door removed; walk is notifications -> appearance.
         val s = JSONObject()
-        check("firstrun.fresh-current", NovaFirstRun.currentDoor(s) == "agentmail" && !NovaFirstRun.isComplete(s))
-        check("firstrun.begin-presents", NovaFirstRun.begin(s, 1000L) == "agentmail" && NovaFirstRun.doorState(s, "agentmail") == NovaFirstRun.PRESENTED)
-        check("firstrun.begin-one-shot", NovaFirstRun.begin(s, 2000L) == "agentmail" && NovaFirstRun.doorState(s, "agentmail") == NovaFirstRun.PRESENTED)
-        check("firstrun.skip-advances", NovaFirstRun.record(s, "agentmail", NovaFirstRun.SKIPPED) == "notifications" && NovaFirstRun.doorState(s, "agentmail") == NovaFirstRun.SKIPPED)
+        check("firstrun.fresh-current", NovaFirstRun.currentDoor(s) == "notifications" && !NovaFirstRun.isComplete(s))
+        check("firstrun.begin-presents", NovaFirstRun.begin(s, 1000L) == "notifications" && NovaFirstRun.doorState(s, "notifications") == NovaFirstRun.PRESENTED)
+        check("firstrun.begin-one-shot", NovaFirstRun.begin(s, 2000L) == "notifications" && NovaFirstRun.doorState(s, "notifications") == NovaFirstRun.PRESENTED)
+        check("firstrun.skip-advances", NovaFirstRun.record(s, "notifications", NovaFirstRun.SKIPPED) == "appearance" && NovaFirstRun.doorState(s, "notifications") == NovaFirstRun.SKIPPED)
         val resumed = JSONObject(s.toString())
-        check("firstrun.resume-after-death", NovaFirstRun.currentDoor(resumed) == "notifications" && NovaFirstRun.doorState(resumed, "agentmail") == NovaFirstRun.SKIPPED)
-        check("firstrun.terminal-not-rewritten", NovaFirstRun.record(s, "agentmail", NovaFirstRun.DONE) == "notifications" && NovaFirstRun.doorState(s, "agentmail") == NovaFirstRun.SKIPPED)
-        NovaFirstRun.record(s, "notifications", NovaFirstRun.SKIPPED)
+        check("firstrun.resume-after-death", NovaFirstRun.currentDoor(resumed) == "appearance" && NovaFirstRun.doorState(resumed, "notifications") == NovaFirstRun.SKIPPED)
+        check("firstrun.terminal-not-rewritten", NovaFirstRun.record(s, "notifications", NovaFirstRun.DONE) == "appearance" && NovaFirstRun.doorState(s, "notifications") == NovaFirstRun.SKIPPED)
         check("firstrun.completes", NovaFirstRun.record(s, "appearance", NovaFirstRun.DONE) == null && s.optBoolean("firstRunDone", false) && NovaFirstRun.isComplete(s))
         val s3 = JSONObject()
-        check("firstrun.unknown-refused", NovaFirstRun.record(s3, "bogus", NovaFirstRun.DONE) == "agentmail" && NovaFirstRun.currentDoor(s3) == "agentmail")
+        check("firstrun.unknown-refused", NovaFirstRun.record(s3, "bogus", NovaFirstRun.DONE) == "notifications" && NovaFirstRun.currentDoor(s3) == "notifications")
 
         // ---------- AgentMail verify parser ----------
-        val okRes = NovaSettingsEmail.parseVerifyResponse(200, "{\"inboxes\":[{\"address\":\"fixture@agentmail.to\"}]}")
-        check("agentmail.ok-names-inbox", okRes.ok && okRes.address == "fixture@agentmail.to")
-        val unRes = NovaSettingsEmail.parseVerifyResponse(401, "{}")
-        check("agentmail.401-honest", !unRes.ok && unRes.reason.contains("401"))
-        check("agentmail.empty-not-connected", !NovaSettingsEmail.parseVerifyResponse(200, "{\"inboxes\":[]}").ok)
-        check("agentmail.garbage-not-connected", !NovaSettingsEmail.parseVerifyResponse(200, "not json").ok)
+        // 868a776: AgentMail/NovaSettingsEmail removed. Absence pinned by Vc88AgentMailFixture/test_no_agentmail_contract.
 
         // ---------- Notification truth table (vc80) ----------
         check("notify.app-foreground-suppresses", !NovaNotify.shouldPost(true, true, null, "c1", false, true) && NovaNotify.suppressionReason(true, true, null, "c1", false, true) == "app-foreground")

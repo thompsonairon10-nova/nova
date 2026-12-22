@@ -96,12 +96,13 @@ object VcLd4PacketsFixture {
         val packetsDir = NovaArchive.packetsDir(storeDir)
 
         // ---------- leg 1: send packet ----------
-        val body = NovaMail.buildSendBody(
-            listOf("a@example.com"), listOf("c@example.com"), emptyList(), "Hi there", "Body text"
-        ).toString()
+        // 868a776: NovaMail left — the email_send kind is retired; the
+        // packet legs run over the SHIPPED sms road with the same
+        // payload discipline.
+        val body = JSONObject().put("address", "+15550001").put("text", "Hi there").toString()
         val begin1 = NovaPackets.beginSend(
-            storeDir, "email_send", "agentmail",
-            listOf("a@example.com", "c@example.com"), body, "messages", null
+            storeDir, "sms", "sms",
+            listOf("+15550001"), body, "callsTexts", null
         )
         check("send: begin is ready over a loaded store", begin1 is NovaPackets.Begin.Ready)
         val g1 = (begin1 as NovaPackets.Begin.Ready).guard
@@ -118,11 +119,11 @@ object VcLd4PacketsFixture {
         check("send: payload re-verifies intact", view1?.payloadIntact == true)
         check(
             "send: recipients carried",
-            view1?.mint?.optJSONArray("recipients")?.length() == 2 &&
-                view1?.mint?.optJSONArray("recipients")?.optString(0) == "a@example.com"
+            view1?.mint?.optJSONArray("recipients")?.length() == 1 &&
+                view1?.mint?.optJSONArray("recipients")?.optString(0) == "+15550001"
         )
         check("send: draft_id a stated null where none exists", view1 != null && view1.mint.isNull("draft_id"))
-        check("send: gate cap carried", view1?.mint?.optString("gate_cap", "") == "messages")
+        check("send: gate cap carried", view1?.mint?.optString("gate_cap", "") == "callsTexts")
         val mintLine1 = f1.readLines()[0]
         NovaPackets.recordSendVerdict(g1, NovaGate.Verdict.ALLOW)
         val lines1 = f1.readLines()
@@ -134,7 +135,7 @@ object VcLd4PacketsFixture {
         )
         // A draft-born send carries its draft id.
         val beginD = NovaPackets.beginSend(
-            storeDir, "email_draft", "agentmail", listOf("a@example.com"), body, "messages", "draft-77"
+            storeDir, "sms", "sms", listOf("+15550001"), body, "callsTexts", "draft-77"
         )
         val gD = (beginD as NovaPackets.Begin.Ready).guard
         check(
@@ -158,50 +159,43 @@ object VcLd4PacketsFixture {
         check("transport: denied packet refused", !NovaPackets.transportAllowed(gDenied))
         NovaPackets.settleSend(gDenied, NovaGate.Verdict.DENY_OWNER, fired = false, ok = false, resultText = null, compensatingAction = null)
         // Tamper: rewrite the payload under a standing ALLOW.
-        val beginT = NovaPackets.beginSend(storeDir, "email_send", "agentmail", listOf("a@example.com"), body, "messages", null)
+        val beginT = NovaPackets.beginSend(storeDir, "sms", "sms", listOf("+15550001"), body, "callsTexts", null)
         val gT = (beginT as NovaPackets.Begin.Ready).guard
         NovaPackets.recordSendVerdict(gT, NovaGate.Verdict.ALLOW)
         check("transport: untampered ALLOW packet allowed", NovaPackets.transportAllowed(gT))
         val fT = NovaPackets.packetFile(storeDir, gT.packetId)
-        val tampered = fT.readText().replace("Body text", "Forged text")
+        val tampered = fT.readText().replace("Hi there", "Forged text")
         fT.writeText(tampered)
         val viewT = NovaPackets.readPacket(storeDir, gT.packetId)
         check("transport: tampered payload fails re-verification", viewT?.payloadIntact == false)
         check("transport: tampered packet refused", !NovaPackets.transportAllowed(gT))
         NovaPackets.settleSend(gT, NovaGate.Verdict.ALLOW, fired = false, ok = false, resultText = null, compensatingAction = null)
         // Settle leg 1's send fired+ok; a settled packet never fires again.
-        NovaPackets.settleSend(g1, NovaGate.Verdict.ALLOW, fired = true, ok = true, resultText = "message_id=m1 thread_id=t1", compensatingAction = "send a correction — a sent email cannot be unsent")
+        NovaPackets.settleSend(g1, NovaGate.Verdict.ALLOW, fired = true, ok = true, resultText = "message_id=m1 thread_id=t1", compensatingAction = "send a correction — a sent text cannot be unsent")
         check("transport: settled packet refused", !NovaPackets.transportAllowed(g1))
         val viewSettled = NovaPackets.readPacket(storeDir, g1.packetId)
         check("transport: outcome line stands", viewSettled?.settled == true)
         // Source pins: the transport sites stand behind the check.
-        val mailText = src("NovaMail.kt")
+        // 868a776: the mail site is retired — NovaMail.kt is absent;
+        // the one-payload pins below read the mail source only as the
+        // retirement record (empty), the shipped roads pin live.
+        val mailText = File(srcDir, "NovaMail.kt").takeIf { it.isFile }?.readText() ?: ""
         val phoneText = src("NovaPhoneTools.kt")
         val messengerText = src("NovaMessenger.kt")
         val instagramText = src("NovaInstagram.kt")
         val facebookText = src("NovaFacebook.kt")
-        check("pin: mail mints and checks", mailText.contains("NovaPackets.beginSend(") && mailText.contains("NovaPackets.transportAllowed(guard)"))
+        check("pin: mail is retired whole (868a776)", mailText.isEmpty())
         check("pin: phone tools mint and check", phoneText.contains("NovaPackets.beginSend(") && phoneText.contains("NovaPackets.transportAllowed(guard)"))
         check("pin: messenger mints and checks", messengerText.contains("NovaPackets.beginSend(") && messengerText.contains("NovaPackets.transportAllowed(guard)"))
         check("pin: instagram mints and checks", instagramText.contains("NovaPackets.beginSend(") && instagramText.contains("NovaPackets.transportAllowed(guard)"))
         check("pin: facebook has no send site and no mint", !facebookText.contains("NovaPackets.beginSend("))
 
         // ---------- leg 3: the hash is the payload that left ----------
-        check(
-            "pin: send hands the one payload to mint and transport",
-            mailText.contains("val payload = buildSendBody(to, cc, bcc, subject, text).toString()") &&
-                mailText.contains("callMail(\"POST\", inboxPath(address) + \"/messages/send\", payload)")
-        )
-        check(
-            "pin: reply hands the one payload to mint and transport",
-            mailText.contains("val payload = body.toString()") &&
-                mailText.contains("\"/messages/\" + encodeSegment(messageId) + \"/reply\", payload)")
-        )
-        check(
-            "pin: draft-send packets the composed draft record",
-            mailText.contains("val payload = payloadObj.toString()") &&
-                mailText.contains("\"/drafts/\" + encodeSegment(draftId) + \"/send\"")
-        )
+        // 868a776: the mail send/reply/draft sites are retired with
+        // NovaMail — their one-payload discipline lives on in the
+        // shipped roads (sms mint+check pinned above).
+        check("pin: the mail send/reply/draft sites are retired with NovaMail (868a776)",
+            mailText.isEmpty())
 
         // ---------- leg 4: connector writes ----------
         check("write: null view never allowed", !NovaPackets.writeAllowed(null as NovaPackets.PacketView?))
@@ -395,12 +389,12 @@ object VcLd4PacketsFixture {
         check("audit: every packet run ended", auditLines.count { it.contains("\"run.end\"") } >= 6)
 
         // ---------- leg 7: classifier ----------
-        check("class: mail send", NovaPackets.familyOf("email_send", "send") == NovaPackets.Family.SEND)
-        check("class: mail reply", NovaPackets.familyOf("email_reply", "reply") == NovaPackets.Family.SEND)
-        check("class: draft send", NovaPackets.familyOf("email_draft", "send") == NovaPackets.Family.SEND)
-        check("class: draft create excluded", NovaPackets.familyOf("email_draft", "create") == null)
-        check("class: draft update excluded", NovaPackets.familyOf("email_draft", "update") == null)
-        check("class: draft delete excluded", NovaPackets.familyOf("email_draft", "delete") == null)
+        // 868a776: the email_* kinds are retired — no family answers for
+        // them; the shipped kinds keep their SEND classification.
+        check("class: the mail kinds are retired (868a776)",
+            NovaPackets.familyOf("email_send", "send") == null &&
+                NovaPackets.familyOf("email_reply", "reply") == null &&
+                NovaPackets.familyOf("email_draft", "send") == null)
         check("class: sms send", NovaPackets.familyOf("sms", "send") == NovaPackets.Family.SEND)
         check("class: sms non-send excluded", NovaPackets.familyOf("sms", "read") == null)
         check("class: call place", NovaPackets.familyOf("call_phone", "place") == NovaPackets.Family.SEND)

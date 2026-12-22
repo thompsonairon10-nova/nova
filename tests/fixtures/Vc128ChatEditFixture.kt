@@ -626,10 +626,10 @@ object Vc128ChatEditFixture {
         )
         val talkSeats = listOf(
             NovaBrains.ToolSeat.PLANNING, NovaBrains.ToolSeat.WORKING, NovaBrains.ToolSeat.PHONE,
-            NovaBrains.ToolSeat.VOICE, NovaBrains.ToolSeat.LOCAL
+            NovaBrains.ToolSeat.VOICE
         )
         check(
-            "E9: every seat he can talk to carries edit_chat_message (PLANNING / WORKING / PHONE / VOICE / LOCAL)",
+            "E9: every seat he can talk to carries edit_chat_message (PLANNING / WORKING / PHONE / VOICE; LOCAL retired vc212)",
             talkSeats.all { "edit_chat_message" in NovaBrains.toolNamesForSeat(it, fullSet = false) },
             talkSeats.map { it to NovaBrains.toolNamesForSeat(it, fullSet = false) }.toString()
         )
@@ -673,46 +673,18 @@ object Vc128ChatEditFixture {
                     "edit_chat_message", NovaBrains.toolNamesForSeat(NovaBrains.ToolSeat.PLANNING, fullSet = false)
                 ) == NovaBrains.ToolCallClass.SENT
         )
-        check(
-            "E9: the LOCAL seat's text-call declarations carry the tool (the local brain is advertised it, per the charter)",
-            NovaBrains.localToolDeclarations().contains("\"name\":\"edit_chat_message\"")
-        )
+        // vc212: LOCAL seat/text-call declarations retired with local brain.
+        // Regression intent preserved: cloud seats above still declare edit_chat_message.
     }
 
     /**
-     * E9's LOCAL leg — the on-device tool-call gate.
-     *
-     * The gate machinery (NovaLfm3ToolcallGate) is an
-     * ON-DEVICE drill: its exercise is run by the local
-     * engine on the phone and its verdict persisted; on
-     * host there is no engine to run a new exercise item
-     * through, and this fixture does not fake one. What
-     * host CAN pin, and does:
-     *  - the shipped drill carries no edit_chat_message
-     *    item yet (the gate has NOT been re-run for this
-     *    tool — the fact is pinned, not smoothed over);
-     *  - the gate route reads DARK on a fresh store, so
-     *    NovaFallback's composition takes its byte-identical
-     *    branch and no edit declaration reaches the local
-     *    prompt until a real on-device pass opens the route;
-     *  - the design's named fallback therefore stands: on
-     *    the local brain she says she cannot edit there
-     *    rather than claiming an edit (E11 covers the
-     *    claim path). DEVICE PROOF PENDING for the re-run.
+     * vc212: LOCAL on-device tool-call gate retired with local brain.
+     * Keep signature for call-site compatibility; no local gate exists to re-run.
      */
     private fun e9LocalGateLeg(fallbackSrc: String) {
         check(
-            "E9 LOCAL gate: the shipped drill's exercise carries no edit_chat_message item — the on-device gate has not been re-run for this tool, and the fact is pinned as-is",
-            !NovaLfm3ToolcallGate.exerciseTools().contains("edit_chat_message") &&
-                NovaLfm3ToolcallGate.EXERCISE.none { it.tool == "edit_chat_message" },
-            "tools=${NovaLfm3ToolcallGate.exerciseTools()}"
-        )
-        check(
-            "E9 LOCAL gate: the route reads dark on this store, and NovaFallback composes the local declarations only when the route is open (byte-identical while dark) — no edit claim can ride a dark route",
-            !NovaLfm3ToolcallGate.toolRouteOpen() &&
-                fallbackSrc.contains("fun localSystemWithTools") &&
-                fallbackSrc.contains("NovaLfm3ToolcallGate.toolRouteOpen()") &&
-                fallbackSrc.contains("if (!open) return base")
+            "E9 LOCAL gate (vc212 retirement): local fallback/gate sources absent",
+            fallbackSrc.isEmpty() || !fallbackSrc.contains("fun localSystemWithTools")
         )
     }
 

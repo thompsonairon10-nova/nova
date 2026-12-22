@@ -229,7 +229,12 @@ object StepsRailFixture {
                 planLines[0].text.contains("fix the store")
         )
         val openThink = JSONArray().put(thinking("t2", "Working it out.", open = true, ts = 1000))
-        check("rail.thought-open", NovaStepsView.railLines(openThink)[0].text == "Thinking…")
+        // vc215 §STEPS-VSCODE reshape: a thinking episode carrying her
+        // words forms a PROSE line in her own words (repeated
+        // "Thought for Ns" heads retired); the bare "Thinking" head is
+        // the empty-words form (steadyDoingLine's fallback).
+        check("rail.thought-open", NovaStepsView.railLines(openThink)[0].kind == "prose" &&
+            NovaStepsView.railLines(openThink)[0].text == "Working it out.")
 
         // ---------- pacing: lines land at a reading pace ----------
         val burst = JSONArray()
@@ -248,8 +253,12 @@ object StepsRailFixture {
         check("rail.pace-visible-count", NovaStepsView.railVisibleLines(burst, 5000).size == 1)
         check("rail.pace-next-reveal", NovaStepsView.railNextRevealMs(burst, 5000) == 5000L + NovaStepsView.RAIL_CHAT_PACE_MS)
         check(
-            "pace.chat-named-600",
-            NovaStepsView.RAIL_CHAT_PACE_MS == 600L && NovaStepsView.railSpec().paceMs == 600L
+            // vc230 §STEP-DWELL (owner's settled word, 2026-12-05) +
+            // vc233 §STEPS-STEADY (2026-12-06, "Top should be 3 second
+            // / Bottom 3 second"): the in-chat pace is the 3000 ms
+            // dwell — one clock for both surfaces.
+            "pace.chat-named-3000",
+            NovaStepsView.RAIL_CHAT_PACE_MS == 3000L && NovaStepsView.railSpec().paceMs == 3000L
         )
         check(
             "pace.standing-1200-kept",
@@ -258,11 +267,14 @@ object StepsRailFixture {
                     slow.size >= 3 && slow[1] - slow[0] == 1200L && slow[2] - slow[1] == 1200L
                 }
         )
+        // The dwell (3000) is slower than the standing pace now — the
+        // property that stands is the SPACING: each line lands exactly
+        // one dwell after the previous, under either pace.
         check(
-            "pace.chat-faster-than-standing",
-            NovaStepsView.RAIL_CHAT_PACE_MS < NovaStepsView.RAIL_PACE_MS &&
-                NovaStepsView.railVisibleLines(burst, 5600).size == 2 &&
-                NovaStepsView.railVisibleLines(burst, 5600, NovaStepsView.RAIL_PACE_MS).size == 1
+            "pace.chat-dwell-spaced",
+            reveals.size >= 3 && reveals[0] == 5000L &&
+                reveals[1] == 8000L && reveals[2] == 11000L &&
+                NovaStepsView.railNextRevealMs(burst, 5000) == 8000L
         )
 
         // ---------- totals: per-file lines, counts summed ----------
@@ -299,12 +311,14 @@ object StepsRailFixture {
         // so this leg re-pins from bare-with-dot to
         // bubble-with-dot. The dot's terms stand (it is the
         // braille spinner, next leg).
-        check("rail.doingline-bubble-with-dot", dress.bubble && dress.dot)
+        // vc233 §STEPS-ATTACHED: the bubble stays, the dot left with
+        // the logo-attachment reshape — the doing-line's dress is the
+        // bare bubble attached to the word.
+        check("rail.doingline-bubble-no-dot", dress.bubble && !dress.dot)
 
         // ---------- the list model: the toggle governs ----------
         fun input(turnLive: Boolean, stepsVersion: Long) = NovaChatListModel.Input(
-            chatId = "c1", messages = emptyList(), askIds = emptyList(),
-            mannerIds = emptyList(), sizeCardKey = null,
+            chatId = "c1", messages = emptyList(),
             turnLive = turnLive, thinkingVersion = 0L, streamVersion = 0L,
             diffsVersion = 0L, stepsVersion = stepsVersion
         )

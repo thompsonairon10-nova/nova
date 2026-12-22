@@ -68,11 +68,13 @@ object GatesToPermissionsFixture {
         println("== defaults = today's behaviour ==")
         ok(NovaGateSwitches.standing(NovaGateSwitchesCore.MONEY_LOCK), "money lock stands on a fresh store")
         ok(NovaGate.moneyLockStanding(), "NovaGate reads the money lock standing")
-        ok(NovaSwarmGate.gateEnabled(), "the swarm gate is enabled on a fresh store")
+        // The shell-scripts switch left (the vc-era shell gate
+        // retirement); the swarm gate left whole (c59a507). The store
+        // governs the money lock alone — no account-lock id, no
+        // shell-scripts id, no swarm id rides it.
         ok(NovaGateSwitchesCore.IDS == listOf(
-            NovaGateSwitchesCore.SHELL_SCRIPTS,
             NovaGateSwitchesCore.MONEY_LOCK
-        ), "the store governs exactly the wired ids — no account-lock id rides it")
+        ), "the store governs exactly the money lock — no account-lock, shell-scripts or swarm id rides it")
 
         println("== money lock: locked standing, a mode stood down ==")
         ok(NovaGate.mode("purchases") == "always", "purchases read 'always' while the lock stands")
@@ -85,16 +87,19 @@ object GatesToPermissionsFixture {
         NovaGateSwitches.setStanding(NovaGateSwitchesCore.MONEY_LOCK, true)
         ok(NovaGate.mode("purchases") == "always", "the lock standing again, purchases read 'always' again")
 
-        println("== god mode: always-on runtime bypass, fences stand ==")
-        ok(NovaGate.godModeAllows("pcjobs", "ask"), "god mode allows an ask-mode cap without the ask")
-        ok(!NovaGate.godModeAllows("pcjobs", "never"), "god mode never overrides a Never mode")
-        ok(!NovaGate.godModeAllows("purchases", "ask"), "god mode never bypasses purchases")
+        println("== god mode: retired with the Build-185 sync (e7dbc24) ==")
+        // The installed lineage's NovaGate carries no god-mode seam:
+        // the ASK bypass, its toggle and its fixture seam all left.
+        // The fences that mattered stand as runtime behavior of their
+        // own: 'never' denies, purchases' always-ask rides the money
+        // lock, and explicit asks still ask.
+        ok(NovaGate::class.java.declaredMethods.none { it.name == "godModeAllows" },
+            "no god-mode seam stands in NovaGate (Build-185 sync)")
+        ok(NovaGate.mode("pcjobs") == "ask", "an ask cap reads ask (no bypass consulting)")
 
-        println("== swarm gate: through NovaSwarmGate itself ==")
-        NovaSwarmGate.setGateEnabled(false)
-        ok(!NovaSwarmGate.gateEnabled(), "the swarm gate stands down through its own record")
-        NovaSwarmGate.setGateEnabled(true)
-        ok(NovaSwarmGate.gateEnabled(), "the swarm gate stands again through its own record")
+        println("== swarm gate: retired (c59a507) ==")
+        ok(!File(tree, "project/src/com/nova/agent/NovaSwarmGate.kt").isFile(),
+            "the swarm gate is removed whole from the shipped sources")
 
         println("== the page ==")
         val settings = src(tree, "project/src/com/nova/agent/NovaSettings.kt")
@@ -102,11 +107,9 @@ object GatesToPermissionsFixture {
             "the Her gates section stands on the Permissions page")
         ok(settings.contains("gatesSection(act, inner, refresh)"),
             "permissionsPage renders the gates section at its end")
-        for (label in listOf("Money lock", "Swarm gate")) {
-            ok(settings.contains("\"$label\""), "a wired switch card stands: $label")
-        }
-        ok(settings.contains("NovaSwarmGate.setGateEnabled(on)"),
-            "the swarm card writes through NovaSwarmGate itself")
+        ok(settings.contains("\"Money lock\""), "a wired switch card stands: Money lock")
+        ok(!settings.contains("\"Swarm gate\"") && !settings.contains("NovaSwarmGate."),
+            "no swarm card stands (the gate retired, c59a507)")
         for (name in listOf(
             "Account lock", "Promotion gate", "Blocker family",
             "Law-book PIN", "Approvals", "App lock", "Watchdog"
@@ -119,6 +122,7 @@ object GatesToPermissionsFixture {
         println("== no fake switches ==")
         val switches = src(tree, "project/src/com/nova/agent/NovaGateSwitches.kt")
         ok(!switches.contains("ACCOUNT_LOCK"), "no account-lock id rides the switch store")
+        ok(!switches.contains("SHELL_SCRIPTS"), "no shell-scripts id rides the switch store (retired)")
         if (args.size > 2) {
             val base = File(args[2])
             // vc223 re-form (RP-32-G1, the house form of

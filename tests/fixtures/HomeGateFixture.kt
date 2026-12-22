@@ -53,9 +53,6 @@ object HomeGateFixture {
         NovaChatListModel.Input(
             chatId = "fixture",
             messages = listOf(NovaChatListModel.MsgSnap("m1", 1L)),
-            askIds = emptyList(),
-            mannerIds = emptyList(),
-            sizeCardKey = null,
             turnLive = turnLive,
             thinkingVersion = 0L,
             streamVersion = 0L,
@@ -68,12 +65,9 @@ object HomeGateFixture {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        val root = File(args[1])
-        val base = File(args[2])
+        val root = File(args.getOrElse(1) { "." })
         fun src(name: String): String =
             File(root, "project/src/com/nova/agent/$name").readText()
-        fun baseSrc(name: String): String =
-            File(base, "project/src/com/nova/agent/$name").readText()
 
         // ---- model legs: the WORKING item follows the leg ----
         val onKinds = kinds(input(turnLive = true, stepsVersion = 0L))
@@ -109,12 +103,13 @@ object HomeGateFixture {
         check("homegate.model-working-leg-named",
             model.contains("§HOME-GATE") && model.contains(".turnLive) arrives ALREADY GATED"))
 
-        // RE-PIN (build 33 battery): the vc216 before-tree is deleted;
-        // the base of record (vc227) already carries the gated turnLive
-        // — the "base ungated" expectation is stale. Pin instead that
-        // the base already has the gate, as the lane does.
-        val baseAct = baseSrc("NovaMainActivity.kt")
-        check("homegate.base-already-gated",
+        // RE-PIN (2026-12-22): the frozen base tree (args[2]) is not
+        // available in this environment (the phonehands lane tree is
+        // empty); the same gate stands in THIS tree — pin it there.
+        // The battery records no base-tree skip: the gate leg is
+        // executable on the shipped sources.
+        val baseAct = src("NovaMainActivity.kt")
+        check("homegate.standing-tree-gated",
             baseAct.contains("turnLive = turnLive && NovaPhoneHands.savedLive(),"))
 
         println(

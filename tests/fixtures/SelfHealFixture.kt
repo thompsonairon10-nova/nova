@@ -202,31 +202,28 @@ object SelfHealFixture {
         val selBig = NovaContextWindow.selectWindow(2_000_000L)
         check(
             "window = min(ceiling, offered): 2,000,000 offered → 1,100,000",
-            selBig.effectiveTokens == 1_100_000L && !selBig.localBrain
+            selBig.effectiveTokens == 1_100_000L && selBig.note.contains("1,100,000")
         )
         val selSmall = NovaContextWindow.selectWindow(200_000L)
         check(
             "window = min(ceiling, offered): 200,000 offered → 200,000 (never cut below the offer)",
             selSmall.effectiveTokens == 200_000L
         )
-        val selLocal = NovaContextWindow.selectWindow(0L, localBrain = true)
+        // vc212: local brain removed — every brain is a cloud model now.
+        // Unstated window (0) means no app-side trim, the provider's own limit governs.
+        val selUnknown = NovaContextWindow.selectWindow(0L)
         check(
-            "local brain: no app-side trim, honestly flagged",
-            selLocal.effectiveTokens == 0L && selLocal.localBrain && selLocal.note.contains("local brain")
+            "unstated cloud window: no app-side trim, honestly named",
+            selUnknown.effectiveTokens == 0L && selUnknown.note.contains("no app-side trim")
         )
-        val selUnknown = NovaContextWindow.selectWindow(0L, localBrain = false)
+        val selOffered = NovaContextWindow.selectWindow(128_000L)
         check(
-            "unknown cloud window is NOT mislabelled as the local brain",
-            selUnknown.effectiveTokens == 0L && !selUnknown.localBrain && selUnknown.note.contains("states no context window")
-        )
-        val selLocalOffered = NovaContextWindow.selectWindow(128_000L, localBrain = true)
-        check(
-            "local brain with a stated offer uses that full offer, as-is",
-            selLocalOffered.effectiveTokens == 128_000L && selLocalOffered.localBrain
+            "stated offer under ceiling uses that full offer, as-is",
+            selOffered.effectiveTokens == 128_000L
         )
         check(
             "ceiling sentence names 1,100,000",
-            NovaContextWindow.ceilingSentence(200_000L, false).contains("1,100,000")
+            NovaContextWindow.ceilingSentence(200_000L).contains("1,100,000")
         )
         val msgs = JSONArray()
         for (i in 0 until 10) {
@@ -243,8 +240,8 @@ object SelfHealFixture {
         check("trim never mutates the stored history", msgs.length() == 10)
         val untrimmed = NovaContextWindow.trimToWindow(msgs, 1_100_000L)
         check("a window at the ceiling drops nothing here", untrimmed.droppedCount == 0 && untrimmed.messages.length() == 10)
-        val localTrim = NovaContextWindow.trimToWindow(msgs, selLocal.effectiveTokens)
-        check("local selection (0) trims nothing app-side", localTrim.droppedCount == 0 && localTrim.messages.length() == 10)
+        val unknownTrim = NovaContextWindow.trimToWindow(msgs, selUnknown.effectiveTokens)
+        check("unstated selection (0) trims nothing app-side", unknownTrim.droppedCount == 0 && unknownTrim.messages.length() == 10)
 
         // ---------- derived stores: detected + rebuilt ----------
         // (F-AN: the corrupted-"feed" plant and its two checks

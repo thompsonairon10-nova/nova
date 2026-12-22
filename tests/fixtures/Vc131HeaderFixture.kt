@@ -290,10 +290,10 @@ object Vc131HeaderFixture {
     private fun legF4() {
         val fresh = JSONObject().put("messages", JSONArray())
         check("F4a a fresh chat reads 0%",
-            NovaChat.tokenUsagePercent(fresh, 1_024_000L, false) == 0 &&
-                NovaContextWindow.tokenUsageText(NovaChat.tokenUsagePercent(fresh, 1_024_000L, false)) == "Token usage 0%")
+            NovaChat.tokenUsagePercent(fresh, 1_024_000L) == 0 &&
+                NovaContextWindow.tokenUsageText(NovaChat.tokenUsagePercent(fresh, 1_024_000L)) == "Token usage 0%")
         check("F4b a chat at a known fraction of a known window reads exactly that percent (256,000 / 1,024,000 = 25%)",
-            NovaChat.tokenUsagePercent(anchoredChat(256_000L, 0), 1_024_000L, false) == 25)
+            NovaChat.tokenUsagePercent(anchoredChat(256_000L, 0), 1_024_000L) == 25)
         check("F4b rounding is floor, pinned at a .5 boundary (25.5 -> 25; 26.0 -> 26)",
             NovaContextWindow.tokenUsagePercent(261_120L, 1_024_000L) == 25 &&
                 NovaContextWindow.tokenUsagePercent(266_240L, 1_024_000L) == 26)
@@ -303,17 +303,18 @@ object Vc131HeaderFixture {
                 .put(JSONObject().put("kind", "nova").put("text", "hi there")))
             .put("anchorTokens", 900_000L)
             .put("anchorMsgCount", 2)
-        val before = NovaChat.tokenUsagePercent(heavy, 1_024_000L, false)
+        val before = NovaChat.tokenUsagePercent(heavy, 1_024_000L)
         NovaChat.refreshCompactAnchor(heavy)
-        val after = NovaChat.tokenUsagePercent(heavy, 1_024_000L, false)
+        val after = NovaChat.tokenUsagePercent(heavy, 1_024_000L)
         check("F4c a post-compaction chat re-reads from the refreshed anchor (the number drops with the fold)",
             before == 87 && after == 0, "before=$before after=$after")
-        check("F4d the D-LOCAL denominator is the 1,100,000 working ceiling BY VALUE (unstated window, local or not)",
-            NovaChat.autoCompactWindow(0L, true) == 1_100_000L &&
-                NovaChat.autoCompactWindow(0L, false) == 1_100_000L &&
-                NovaChat.tokenUsagePercent(anchoredChat(550_000L, 0), 0L, true) == 50)
+        // vc212: the local brain left — an unstated window takes the
+        // 1,100,000 working ceiling by value, whatever the model is.
+        check("F4d the unstated-window denominator is the 1,100,000 working ceiling BY VALUE",
+            NovaChat.autoCompactWindow(0L) == 1_100_000L &&
+                NovaChat.tokenUsagePercent(anchoredChat(550_000L, 0), 0L) == 50)
         check("F4e over-window input clamps at 100, never above",
-            NovaChat.tokenUsagePercent(anchoredChat(2_000_000L, 0), 1_024_000L, false) == 100 &&
+            NovaChat.tokenUsagePercent(anchoredChat(2_000_000L, 0), 1_024_000L) == 100 &&
                 NovaContextWindow.tokenUsagePercent(5_000_000L, 1_100_000L) == 100)
     }
 
@@ -507,7 +508,7 @@ object Vc131HeaderFixture {
         check("F8 E-129-4 the readout rides the model bar's full-width line (the token view added to modelBar; no strip LayoutParams stand)",
             act.contains("modelBar.addView(contextTokenView)") && !act.contains("ctxStripLp"))
         check("F8 one numerator: NovaChat.tokenUsagePercent is usageAnchor over autoCompactWindow, no second sum",
-            chat.contains("NovaContextWindow.tokenUsagePercent(usageAnchor(c), autoCompactWindow(offeredTokens, localBrain))"))
+            chat.contains("NovaContextWindow.tokenUsagePercent(usageAnchor(c), autoCompactWindow(offeredTokens))"))
         // SO-161-4: the readout's denominator road is
         // retired with the readout — the strip's one
         // source is the live transcript itself, counted

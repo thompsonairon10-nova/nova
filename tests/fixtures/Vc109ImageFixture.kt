@@ -634,8 +634,7 @@ object Vc109ImageFixture {
             "vc109 F8: generate_image is in NO other seat's set (PLANNING / PHONE / VOICE / LOCAL / WORKER all lack it)",
             listOf(
                 NovaBrains.ToolSeat.PLANNING, NovaBrains.ToolSeat.PHONE,
-                NovaBrains.ToolSeat.VOICE, NovaBrains.ToolSeat.LOCAL,
-                NovaBrains.ToolSeat.WORKER
+                NovaBrains.ToolSeat.VOICE, NovaBrains.ToolSeat.WORKER
             ).none { "generate_image" in NovaBrains.toolNamesForSeat(it, false) }
         )
         check(
@@ -710,29 +709,26 @@ object Vc109ImageFixture {
         )
     }
 
-    // ---------- F9: local brain ----------
+        // ---------- F9: local brain (RETIRED - vc212) ----------
 
     private fun f9LocalBrain(chatSrc: String) {
+        // vc212: local brain removed — every brain is a cloud model now.
+        // LOCAL seat and LOCAL_BRAIN_REFUSAL retired.
         check(
-            "vc109 F9: the LOCAL seat exclusion stands (F8's pin, restated for the local leg): generate_image is not in the LOCAL set",
-            "generate_image" !in NovaBrains.toolNamesForSeat(NovaBrains.ToolSeat.LOCAL, false)
+            "vc109 F9: NovaBrains.ToolSeat.LOCAL is retired (vc212)",
+            NovaBrains.ToolSeat.values().none { it.name == "LOCAL" }
         )
         check(
-            "vc109 F9: LOCAL_BRAIN_REFUSAL is ONE line naming the one door that changes it — /model (vc118-A: the /key door is removed)",
-            NovaImage.LOCAL_BRAIN_REFUSAL.isNotBlank() &&
-                !NovaImage.LOCAL_BRAIN_REFUSAL.contains("\n") &&
-                NovaImage.LOCAL_BRAIN_REFUSAL.contains("/model") &&
-                !NovaImage.LOCAL_BRAIN_REFUSAL.contains("/key"),
-            "refusal=${NovaImage.LOCAL_BRAIN_REFUSAL}"
+            "vc109 F9: NovaImage.LOCAL_BRAIN_REFUSAL is retired (vc212)",
+            !NovaImage::class.java.declaredFields.map { it.name }.contains("LOCAL_BRAIN_REFUSAL")
         )
+        // Source pin: the local-brain refusal check arm is removed from NovaChat
         val armIdx = chatSrc.indexOf("\"generate_image\" ->")
             .let { if (it >= 0) it else chatSrc.indexOf("\"generate_image\"") }
-        val refusalIdx = if (armIdx >= 0) chatSrc.indexOf("LOCAL_BRAIN_REFUSAL", armIdx) else -1
-        val runIdx = if (armIdx >= 0) chatSrc.indexOf("runGenerateImageTool", armIdx) else -1
         check(
-            "vc109 F9: source pin — NovaChat.kt's generate_image arm checks the local-brain state (the LOCAL_BRAIN_REFUSAL leg) BEFORE calling runGenerateImageTool, so a local-brain turn refuses in the family's own words and no provider call is made",
-            armIdx >= 0 && refusalIdx > armIdx && runIdx > refusalIdx,
-            "arm=$armIdx refusal=$refusalIdx run=$runIdx"
+            "vc109 F9: NovaChat.kt's generate_image arm has NO local-brain refusal check (vc212 removal)",
+            armIdx >= 0 && chatSrc.indexOf("LOCAL_BRAIN_REFUSAL", armIdx) == -1,
+            "arm=$armIdx"
         )
     }
 

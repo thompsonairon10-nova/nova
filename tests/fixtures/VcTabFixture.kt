@@ -105,14 +105,20 @@ object VcTabFixture {
         val tabIdx = pickerSrc.indexOf("inner.addView(tabScroll)", pageStart)
         val headerIdx = pickerSrc.indexOf("// ---------- header ----------", pageStart)
         ok(pageStart >= 0 && tabIdx > pageStart && headerIdx > tabIdx, "tabs: the tab bar stands inside pickerPage before the header")
+        // vc212: the Local tab left with the local brain — the bar
+        // carries OpenRouter / Google / OpenCode now; the localPage
+        // and the TAB_LOCAL routing are CUT (their removal note
+        // stands at the seam).
         ok(
-            pickerSrc.contains("TAB_OPENROUTER to \"OpenRouter\", TAB_LOCAL to \"Local\""),
-            "tabs: the bar carries TWO tabs only — OpenRouter / Local (owner, 2026-11-22 05:22 EST final form; the interim three-tab form is retired, leg 7)"
+            !pickerSrc.contains("TAB_LOCAL to \"Local\"") &&
+                pickerSrc.contains("TAB_OPENROUTER to \"OpenRouter\""),
+            "tabs: the bar carries no Local tab (vc212)"
         )
         ok(
-            pickerSrc.contains("if (pageTab !in listOf(TAB_OPENROUTER, TAB_LOCAL))") &&
-                pickerSrc.contains("TAB_LOCAL -> localPage(act, inner, refresh)"),
-            "tabs: pageTab clamps to the two tabs and the page routes Local / OpenRouter only"
+            pickerSrc.contains("if (pageTab !in listOf(TAB_OPENROUTER, TAB_GOOGLE, TAB_OPENCODE))") &&
+                !pickerSrc.contains("TAB_LOCAL -> localPage(") &&
+                pickerSrc.contains("vc212: the Local tab's page (localPage) is removed"),
+            "tabs: pageTab clamps to the three standing tabs and no Local page routes"
         )
         ok(
             pickerSrc.contains("\" · ON\"") && !pickerSrc.contains("· running"),
@@ -126,8 +132,8 @@ object VcTabFixture {
             "tabs: tapping a tab only opens its page (and disarms any change) — it writes no pick"
         )
         eq(NovaSettingsPicker.tabForSystem("openrouter"), NovaSettingsPicker.TAB_OPENROUTER, "tabs: the one system opens on the OpenRouter tab")
-        eq(NovaSettingsPicker.tabForSystem("local"), NovaSettingsPicker.TAB_LOCAL, "tabs: the local system opens on the Local tab")
-        eq(NovaSettingsPicker.tabForSystem("gemini"), NovaSettingsPicker.TAB_OPENROUTER, "tabs: a Gemini-door pick opens on the OpenRouter tab — the one system lives there (final form: tabForSystem's else arm)")
+        eq(NovaSettingsPicker.tabForSystem("local"), NovaSettingsPicker.TAB_OPENROUTER, "tabs: a carried local system normalises to the cloud pick (vc212)")
+        eq(NovaSettingsPicker.tabForSystem("gemini"), NovaSettingsPicker.TAB_GOOGLE, "tabs: a Gemini-door pick opens on the Google tab (the vc212 three-tab form)")
         eq(NovaSettingsPicker.tabForSystem("nova1-router"), NovaSettingsPicker.TAB_OPENROUTER, "tabs: a carried nova1 provider id opens on the OpenRouter tab — nova1 has no tab (deleted entire)")
         ok(
             settingsSrc.contains("Category(\"keys\", \"Providers API\"") && settingsSrc.contains("\"keys\" -> \"Providers API\""),
@@ -302,9 +308,14 @@ object VcTabFixture {
         eq(NovaBrains.pickChain(NovaBrains.Pick.MAIN), custom.drop(1), "chains: removePickSlot drops the head — the next fallback stands as primary")
         NovaBrains.addPickSlot(NovaBrains.Pick.MAIN, "a/7")
         eq(NovaBrains.pickChain(NovaBrains.Pick.MAIN).last(), "a/7", "chains: addPickSlot appends at the chain's end")
+        // vc216 §CHAIN-RESTORE: a one-entry MAIN chain collapses to the
+        // default fill at READ — the never-empties writer law is pinned
+        // on a section pick, whose one-entry chain stands as stored.
+        NovaBrains.setPickChain(NovaBrains.Pick.VIDEO, listOf("only/one"))
+        NovaBrains.removePickSlot(NovaBrains.Pick.VIDEO, 0)
+        eq(NovaBrains.pickChain(NovaBrains.Pick.VIDEO), listOf("only/one"), "chains: removePickSlot never empties a chain — the last row cannot be deleted")
         NovaBrains.setPickChain(NovaBrains.Pick.MAIN, listOf("only/one"))
-        NovaBrains.removePickSlot(NovaBrains.Pick.MAIN, 0)
-        eq(NovaBrains.pickChain(NovaBrains.Pick.MAIN), listOf("only/one"), "chains: removePickSlot never empties a chain — the last row cannot be deleted")
+        eq(NovaBrains.pickChain(NovaBrains.Pick.MAIN), NovaBrains.pickDefaultChain(NovaBrains.Pick.MAIN), "chains: a one-entry MAIN chain reads as the default fill (vc216 restore)")
         NovaBrains.setPickChain(NovaBrains.Pick.MAIN, emptyList())
         eq(NovaBrains.pickChain(NovaBrains.Pick.MAIN), NovaBrains.pickDefaultChain(NovaBrains.Pick.MAIN), "chains: an empty setPickChain restores the default fill")
         eq(NovaSettingsPicker.slotLabel(5), "Fallback 5", "chains: slot labels run past Fallback 3 — the chain's length is the owner's")
@@ -316,6 +327,10 @@ object VcTabFixture {
         val reasoningEntry = entry("openrouter", "acme/thinks", "Thinksy", inputs = listOf("text"), outputs = listOf("text"), reasoning = true)
         ok(NovaBrains.modelHasSizes(reasoningEntry), "size half: a reasoning=true entry has sizes (the catalogue's reasoning report)")
         ok(!NovaBrains.modelHasSizes(orGem), "size half: an entry with no reasoning report has no sizes, ever")
+        // The size store persists across runs — drop the stored size
+        // before the owed leg so it reads a fresh state every time.
+        NovaStore.settings().optJSONObject("modelSizes")?.remove("acme/thinks")
+        NovaStore.saveNow()
         ok(NovaBrains.modelSizeOwed(reasoningEntry), "size half: a size is owed for a reasoning model with none stored")
         NovaBrains.setModelSize("acme/thinks", "high")
         eq(NovaBrains.modelSize("acme/thinks"), "high", "size half: setModelSize round-trips through the modelSizes store")
@@ -324,40 +339,29 @@ object VcTabFixture {
         eq(NovaBrains.modelSize("acme/thinks"), "high", "size half: a non-size value is refused, not saved")
         eq(NovaBrains.sizeEffortCarried("openrouter"), true, "size half: the OpenRouter door carries the size on the wire")
         eq(NovaBrains.sizeEffortCarried("google"), false, "size half: the Gemini door carries no Low/Medium/High control")
-        eq(NovaBrains.sizeEffortCarried("local"), false, "size half: the local brain carries no Low/Medium/High control")
+        eq(NovaBrains.sizeEffortCarried("opencode"), true, "size half: the OpenCode door carries the Low/Medium/High control (vc238)")
         eq(
             brainsSrc.split("body.put(\"reasoning\", JSONObject().put(\"effort\", size))").size - 1, 2,
             "size half: both OpenAI-shape senders put the stored size on the wire as reasoning effort (count 2)"
         )
-        ok(brainsSrc.split("if (url == ROUTER_URL)").size - 1 >= 2, "size half: the reasoning-effort put is gated on ROUTER_URL in both senders")
-        ok(
-            mainSrc.contains("private fun sizeCardModel(): Pair<String, NovaBrains.ModelEntry>?") &&
-                mainSrc.contains("NovaBrains.servingModel") && mainSrc.contains("NovaSettingsPicker.slotEntry(this, value)"),
-            "size card: sizeCardModel reads the serving model (NovaBrains.servingModel, else Main's primary) through slotEntry — the first catalogue-named candidate decides (owner, 2026-11-22 05:26 EST fidelity word)"
-        )
-        ok(
-            // Scrollfix gate-expectation correction, pre-freeze
-            // (2026-11-22, Stage B lane): the inline let moved
-            // into the model + bind — chatModelInput reads
-            // sizeCardModel() for the SIZE item and the bind
-            // fills its container via buildSizeCard. The pinned
-            // truth (the card renders at the live position
-            // beside the ask cards — the model's item order,
-            // behaviour-pinned by ScrollStageBFixture) stands.
-            mainSrc.contains("val size = sizeCardModel()") &&
-                mainSrc.contains("buildSizeCard(box, size.first, size.second)"),
-            "size card: buildSizeCard renders at the live position beside the ask cards (Stage B form: the SIZE item's bind)"
-        )
-        ok(
-            mainSrc.contains("for (size in NovaBrains.MODEL_SIZES)") && mainSrc.contains("NovaBrains.modelSizeName(size)") &&
-                mainSrc.contains("NovaBrains.setModelSize(modelId, size)") && mainSrc.contains("renderChat()"),
-            "size card: its buttons run over MODEL_SIZES by modelSizeName; a tap sets the size and re-renders the chat"
-        )
-        ok(
-            mainSrc.contains("if (!NovaBrains.sizeEffortCarried(entry.provider))") &&
-                mainSrc.contains("doesn't carry a size setting"),
-            "size card: the plain-words door line stands when the model's door carries no size control"
-        )
+        ok(brainsSrc.split("if (url == ROUTER_URL || url == NovaOpenCodeConsole.CHAT_URL || url == NovaOpenCodeConsole.GO_CHAT_URL)").size - 1 >= 2,
+            "size half: the reasoning-effort put is gated on the doors that carry it (OpenRouter + OpenCode, vc238)")
+        // The in-chat size CARD is REMOVED (card-removal stages
+        // cbe4893 + 07aba2a, 2026-12-21): NovaMainActivity carries no
+        // sizeCardModel / buildSizeCard, no size buttons, no door
+        // line — the level rides the chat-bar seat line instead
+        // (vc238 §PICKER-LEVELS, "Ember · Medium"). NovaBrains' data
+        // half stands for the seat line + the wire (the size-half
+        // legs above).
+        ok(!mainSrc.contains("sizeCardModel") && !mainSrc.contains("buildSizeCard"),
+            "size card: the in-chat size card is removed (card-removal stages)")
+        ok(mainSrc.contains("vc238 §PICKER-LEVELS") &&
+            mainSrc.contains("NovaBrains.seatLevelSuffix(entry)") &&
+            mainSrc.contains("NovaBrains.servingModel"),
+            "size card: the level rides the chat-bar seat line (vc238 §PICKER-LEVELS)")
+        ok(brainsSrc.contains("fun seatLevelSuffix") &&
+            brainsSrc.contains("vc238 §PICKER-LEVELS"),
+            "size card: NovaBrains carries the level suffix the seat line reads")
 
         // ---------- Leg 7: RETIREMENT — the interim forms are gone entire ----------
         println("== tab leg 7: retirement pins ==")

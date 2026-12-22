@@ -60,18 +60,20 @@ object ScrollStageBFixture {
     private fun input(
         chatId: String = "chat-a",
         msgs: List<NovaChatListModel.MsgSnap> = emptyList(),
-        asks: List<String> = emptyList(),
-        manners: List<String> = emptyList(),
-        size: String? = null,
         live: Boolean = false,
         think: Long = 0L,
         stream: Long = 0L,
         diffs: Long = 0L
-    // build 65 §4 (parent fence sign-off, 2026-11-23): Input gained the defaulted
-    // deviceProofKey/deviceProofVersion pair after sizeCardKey — passed here as their
-    // defaults (null, 0L) to restore the positional sequence. Compilation repair only;
-    // no assertion changes.
-    ) = NovaChatListModel.Input(chatId, msgs, asks, manners, size, null, 0L, live, think, stream, diffs)
+    // The ask/manner/size surfaces left the list model (the ask
+    // cards, manner chips and size card are no longer list items —
+    // Kind carries no ASK/MANNER/SIZE on this tree). The helper
+    // keeps its old named shape for the body's call sites and maps
+    // onto the current Input: asks/manners/size are dropped, and
+    // each live version rides its own seam.
+    ) = NovaChatListModel.Input(
+        chatId, msgs, live, think, stream, diffs,
+        showDiffs = diffs > 0L
+    )
 
     private fun snap(id: String, v: Long = 1L) = NovaChatListModel.MsgSnap(id, v)
 
@@ -151,21 +153,24 @@ object ScrollStageBFixture {
             // the enum (its id separation is pinned below); only
             // the emission is gone. Was: WORKING, THINKING,
             // STREAM in the tail.
-            "stageB items: the live tail stands in the old list's order — messages, ASK, MANNER, SIZE, WORKING, STREAM, DIFFS (THINKING removed, thinking-out re-pin 2026-11-27)",
+            // The ask/manner/size list items left with their surfaces
+            // (the cards/chips moved out of the list model); the live
+            // tail is messages + WORKING + STREAM + DIFFS (THINKING
+            // never emitted, thinking-out re-pin 2026-11-27).
+            "stageB items: the live tail stands as messages, WORKING, STREAM, DIFFS (THINKING removed, thinking-out re-pin 2026-11-27; ASK/MANNER/SIZE items left with their surfaces)",
             NovaChatListModel.buildItems(
-                input(msgs = listOf(snap("m1")), asks = listOf("a1"), manners = listOf("mn1"), size = "model-x", live = true, think = 5L, stream = 7L, diffs = 9L)
+                input(msgs = listOf(snap("m1")), live = true, think = 5L, stream = 7L, diffs = 9L)
             ).map { it.kind } == listOf(
-                NovaChatListModel.Kind.MESSAGE, NovaChatListModel.Kind.ASK, NovaChatListModel.Kind.MANNER,
-                NovaChatListModel.Kind.SIZE, NovaChatListModel.Kind.WORKING,
+                NovaChatListModel.Kind.MESSAGE, NovaChatListModel.Kind.WORKING,
                 NovaChatListModel.Kind.STREAM, NovaChatListModel.Kind.DIFFS
             )
         )
         check(
-            "stageB ids: stableIdFor is deterministic and kind-separated (a message and an ask with the same key never collide)",
+            "stageB ids: stableIdFor is deterministic and kind-separated (a message and a working line with the same key never collide)",
             NovaChatListModel.stableIdFor(NovaChatListModel.Kind.MESSAGE, "x") ==
                 NovaChatListModel.stableIdFor(NovaChatListModel.Kind.MESSAGE, "x") &&
                 NovaChatListModel.stableIdFor(NovaChatListModel.Kind.MESSAGE, "x") !=
-                NovaChatListModel.stableIdFor(NovaChatListModel.Kind.ASK, "x")
+                NovaChatListModel.stableIdFor(NovaChatListModel.Kind.WORKING, "x")
         )
 
         // append (his send lands)
@@ -186,8 +191,8 @@ object ScrollStageBFixture {
             ops == listOf(NovaChatListModel.Op.Change(streaming1.size - 1, 1))
         }
         // a card arriving mid-tail inserts at its own slot only
-        val withAsk = NovaChatListModel.buildItems(input(msgs = settled30 + snap("m31"), asks = listOf("a1"), live = true, stream = 140L))
-        reconcile("stageB diff: an approval card arriving touches only the tail region", "chat-a", streaming2, "chat-a", withAsk) { ops ->
+        val withDiffs = NovaChatListModel.buildItems(input(msgs = settled30 + snap("m31"), live = true, stream = 140L, diffs = 3L))
+        reconcile("stageB diff: a diffs item arriving touches only the tail region", "chat-a", streaming2, "chat-a", withDiffs) { ops ->
             ops.none { it is NovaChatListModel.Op.FullReplace } &&
                 ops.all {
                     when (it) {
@@ -210,7 +215,7 @@ object ScrollStageBFixture {
         }
         // settle: live tail out, her message in — tail region only
         val settled = NovaChatListModel.buildItems(input(msgs = settled30 + snap("m31") + snap("m32")))
-        reconcile("stageB diff: settle swaps the live tail for her message, settled rows untouched", "chat-a", withAsk, "chat-a", settled) { ops ->
+        reconcile("stageB diff: settle swaps the live tail for her message, settled rows untouched", "chat-a", withDiffs, "chat-a", settled) { ops ->
             ops.none { it is NovaChatListModel.Op.FullReplace } &&
                 ops.all {
                     when (it) {

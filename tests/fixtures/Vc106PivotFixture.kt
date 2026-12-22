@@ -401,14 +401,10 @@ object Vc106PivotFixture {
                 contract.contains("Never pivot around a refusal the owner gave") &&
                 contract.contains("never re-promise what the wall ruled out: no pop-up where the diagnosis says none exists")
         )
+        // vc212: NovaLocalPersonality removed with local brain — every brain is a cloud model now.
         check(
-            "vc106 F4: NovaLocalPersonality TEXT carries the distilled duty — and never claims a search it cannot run (the local brain has no tool loop)",
-            NovaLocalPersonality.TEXT.contains("WHEN YOU ARE BLOCKED:") &&
-                NovaLocalPersonality.TEXT.contains("never claim a search you cannot run") &&
-                NovaLocalPersonality.TEXT.contains("never invent an unlisted cure") &&
-                NovaLocalPersonality.TEXT.contains("never re-promise what the wall ruled out") &&
-                NovaLocalPersonality.TEXT.contains("never pivot around a refusal the owner gave") &&
-                NovaLocalPersonality.TEXT.contains("name the nearest true thing as a statement, not a choice")
+            "vc106 F4: NovaLocalPersonality is retired (vc212 — local brain removed)",
+            !File("/Users/aironthompson/nova/project/src/com/nova/agent/NovaLocalPersonality.kt").exists()
         )
     }
 

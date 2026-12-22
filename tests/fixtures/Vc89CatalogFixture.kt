@@ -187,25 +187,14 @@ object Vc89CatalogFixture {
         )
 
         // ---------- local catalogue completeness ----------
-        val localIds = NovaBrains.localEntries().map { it.id }
-        val expectedLocal = listOf(
-            "qwen3.5-0.8b-gguf", "qwen3.5-2b-gguf", "qwen3.5-4b-gguf", "qwen3.5-9b-gguf",
-            "gemma-4-e2b-litertlm", "gemma-4-e4b-litertlm",
-            "lfm3-1.7b-gguf", "lfm3-vl-2b-gguf", "lfm3-audio-2b-gguf",
-            "lfm3-omni-2b-gguf", "d1-2b-gguf", "d1-omni-2b-gguf"
-        )
+        // vc212/RP-212-9: local-brain model catalogue/pins were removed.
+        // Preserve intent by asserting retired local-catalogue symbols are absent
+        // (no stale local model list silently returns) while cloud catalogue stays intact above.
+        val hasLocalEntries = brains.contains("fun localEntries(")
+                val localModelsFile = File(root, "project/src/com/nova/agent/NovaLocalModels.kt")
         check(
-            "vc89 cat: localEntries returns exactly the local set of record, in order (Qwen ladder, Gemma tiers, whole LFM3 family)",
-            localIds == expectedLocal
-        )
-        check(
-            "vc89 cat: every local entry is a local-provider entry with no price (priceClass null — nothing fabricated)",
-            NovaBrains.localEntries().all { it.provider == "local" && it.priceClass == null && it.name.isNotEmpty() }
-        )
-        check(
-            "vc89 cat: the pins of record carry the same ids (NovaLocalModels.PINS + LFM3_PINS)",
-            NovaLocalModels.PINS.map { it.id } == expectedLocal.subList(0, 6) &&
-                NovaLocalModels.LFM3_PINS.map { it.id } == expectedLocal.subList(6, 12)
+            "vc212 cat: retired local-model catalogue/pins are absent (no local model list regresses back in)",
+            !hasLocalEntries && !localModelsFile.exists()
         )
 
         if (failures > 0) {

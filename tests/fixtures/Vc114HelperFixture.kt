@@ -176,39 +176,36 @@ object Vc114HelperFixture {
     // ---------- 1. the API census ----------
 
     private fun apiCensus() {
-        check(
-            "vc114 api: the shipped codes stand (PING=1, TOGGLE=2, STATE=3, EXIT=5)",
-            NovaDirectApi.PING == 1 && NovaDirectApi.TOGGLE == 2 &&
-                NovaDirectApi.STATE == 3 && NovaDirectApi.EXIT == 5
+        // vc206/vc208: helper binder/transaction transport removed whole.
+        // Preserve active contract: table/index API + OP modes + package constants remain;
+        // retired transport codes/methods/client surfaces must stay absent.
+        val fieldNames = NovaDirectApi::class.java.declaredFields.map { it.name }.toSet()
+        val methodNames = NovaDirectApi::class.java.declaredMethods.map { it.name }.toSet()
+        val removedFields = listOf(
+            "PING","TOGGLE","STATE","EXIT","GRANT_PERM","REVOKE_PERM","PERM_STATE",
+            "OP_SET","OP_STATE","SETTING_PUT","SETTING_GET","PKG_STATE","HOUSE_STATE",
+            "DEVICEIDLE_ADD","GRANT_WSS","AUTHORITY","METHOD_DELIVER","EXTRA_TOKEN","EXTRA_BINDER"
         )
         check(
-            "vc114 api: the widened codes 6-14 land in design §8.1 order (GRANT_PERM, REVOKE_PERM, PERM_STATE, OP_SET, OP_STATE, SETTING_PUT, SETTING_GET, PKG_STATE, HOUSE_STATE)",
-            NovaDirectApi.GRANT_PERM == 6 && NovaDirectApi.REVOKE_PERM == 7 &&
-                NovaDirectApi.PERM_STATE == 8 && NovaDirectApi.OP_SET == 9 &&
-                NovaDirectApi.OP_STATE == 10 && NovaDirectApi.SETTING_PUT == 11 &&
-                NovaDirectApi.SETTING_GET == 12 && NovaDirectApi.PKG_STATE == 13 &&
-                NovaDirectApi.HOUSE_STATE == 14
+            "vc114 api: retired helper transport codes/fields are absent (vc206/vc208 removal pin)",
+            removedFields.none { it in fieldNames },
+            fieldNames.sorted()
         )
         check(
-            "vc114 api: DEVICEIDLE_ADD=15 (ruling R1 — the deviceidle whitelist write leg §8.1's table omitted)",
-            NovaDirectApi.DEVICEIDLE_ADD == 15
+            "vc114 api: retired helper transport methods are absent (vc206/vc208 removal pin)",
+            listOf("grantPerm","revokePerm","permState","opSet","opState","settingPut","settingGet","pkgState","houseState","deviceidleAdd","grantWriteSecureSettings")
+                .none { it in methodNames },
+            methodNames.sorted()
         )
         check(
             "vc114 api: the OP_SET wire modes stand (R2: ALLOW=0, IGNORE=1, DENY=2, DEFAULT=3)",
             NovaDirectApi.OP_MODE_ALLOW == 0 && NovaDirectApi.OP_MODE_IGNORE == 1 &&
                 NovaDirectApi.OP_MODE_DENY == 2 && NovaDirectApi.OP_MODE_DEFAULT == 3
         )
-        val fieldNames = NovaDirectApi::class.java.declaredFields.map { it.name }
-        val methodNames = NovaDirectApi::class.java.declaredMethods.map { it.name }
-        check(
-            "vc114 api: GRANT_WSS is retired entire — no field of that name and no grantWriteSecureSettings method (the removal pin, design §8.5)",
-            "GRANT_WSS" !in fieldNames && "grantWriteSecureSettings" !in methodNames,
-            fieldNames
-        )
         check(
             "vc114 api: no field names an EXEC door — the enumerated API carries no shell-string transaction (design §7.1)",
             fieldNames.none { it.contains("EXEC") },
-            fieldNames
+            fieldNames.sorted()
         )
         check(
             "vc114 api: the package constants name her own package and the sibling (R2)",
@@ -520,15 +517,11 @@ object Vc114HelperFixture {
 
     private fun pivotRows() {
         val helperDown = NovaPivot.alternativesFor(NovaPivot.Wall.HELPER_DOWN)
+        // vc206 (B1): direct-route helper-start offer removed with helper subsystem.
+        // Active behavior: HELPER_DOWN offers the Settings grant+retry road only.
         check(
-            "vc114 pivot: HELPER_DOWN carries 2 alternatives, the first starting the direct route herself (R8)",
-            helperDown.size == 2 && helperDown[0].startsWith("I start my direct route"),
-            helperDown
-        )
-        check(
-            "vc114 pivot: HELPER_DOWN's rows are the R8 rows verbatim (helper start, then the Settings errand for the entry named Nova)",
+            "vc114 pivot: HELPER_DOWN carries the single Settings road (vc206 helper-start removed)",
             helperDown == listOf(
-                "I start my direct route myself — I drive the start from here",
                 "you grant it in Settings › Apps › Nova › Permissions, then say the word and I retry"
             ),
             helperDown
@@ -582,30 +575,20 @@ object Vc114HelperFixture {
             !bridge.contains("Caller sees an empty list and reports NOTFOUND truthfully") &&
                 !bridge.contains("blockedContacts")
         )
-        val link = src("NovaDirectLink.java")
+        // vc206/vc208: helper link/server/provider transport removed.
+        // Keep absence pins (no restoration) and preserve active missingPerm behavior.
         check(
-            "vc114 source: NovaDirectLink carries the helper statics, journalled under \"helper\" (R5)",
-            link.contains("helperGrantIfUp") && link.contains("journalDetail(\"helper\"")
-        )
-        val stage8At = link.indexOf("Stage 8")
-        val stage8 = if (stage8At >= 0) {
-            link.substring(stage8At, minOf(link.length, stage8At + 1500))
-        } else ""
-        check(
-            "vc114 source: Stage 8 re-points to the GRANT_PERM leg — the stage calls grantBootArmPermission, which fires NovaDirectApi.grantPerm (R5)",
-            stage8.contains("grantBootArmPermission") &&
-                link.contains("NovaDirectApi.grantPerm") &&
-                link.contains("\"grant-perm\""),
-            stage8.take(200)
+            "vc114 source: retired direct helper transport classes are absent (vc206/vc208)",
+            !File(root, "project/src/com/nova/agent/NovaDirectLink.java").exists() &&
+                !File(root, "project/src/com/nova/agent/NovaDirectServer.java").exists() &&
+                !File(root, "project/src/com/nova/agent/NovaDirectProvider.java").exists()
         )
         check(
-            "vc114 source: NovaDirectLink carries no GRANT_WSS and no grantWriteSecureSettings (the removal pin across the link)",
-            !link.contains("GRANT_WSS") && !link.contains("grantWriteSecureSettings")
-        )
-        check(
-            "vc114 source: NovaDirectServer and NovaDirectApi carry no GRANT_WSS (the removal pin across the subsystem)",
-            !src("NovaDirectServer.java").contains("GRANT_WSS") &&
-                !src("NovaDirectApi.java").contains("GRANT_WSS")
+            "vc114 source: NovaDirectApi carries no binder/helper transport symbols (vc206/vc208)",
+            !src("NovaDirectApi.java").contains("GRANT_WSS") &&
+                !src("NovaDirectApi.java").contains("grantPerm(") &&
+                !src("NovaDirectApi.java").contains("deviceidleAdd(") &&
+                !src("NovaDirectApi.java").contains("HOUSE_STATE")
         )
         val phoneTools = src("NovaPhoneTools.kt")
         val mpAt = phoneTools.indexOf("fun missingPerm")
@@ -615,9 +598,11 @@ object Vc114HelperFixture {
             if (next > 0) rest.substring(0, next) else rest.take(3000)
         } else ""
         check(
-            "vc114 source: NovaPhoneTools.missingPerm carries the helper branch — helperGrantIfUp behind the table's permIndex (R7; every non-helper path stays byte-identical)",
-            mpRegion.contains("helperGrantIfUp") && mpRegion.contains("permIndex"),
-            mpRegion.take(200)
+            "vc114 source: missingPerm requests permission and names the Settings road (helper branch removed, vc206)",
+            mpRegion.contains("requestPerm(perm)") &&
+                mpRegion.contains("Settings › Apps › Nova › Permissions") &&
+                !mpRegion.contains("helperGrantIfUp"),
+            mpRegion.take(220)
         )
     }
 }

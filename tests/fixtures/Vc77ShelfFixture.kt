@@ -204,34 +204,56 @@ object Vc77ShelfFixture {
             extraDir.all { it.startsWith("note:") } && extraDir.isNotEmpty(), extraDir.toString())
         check("vc77: name rule", NovaSkillCore.nameRuleOk("github-pr-workflow") && !NovaSkillCore.nameRuleOk("Bad_Name") && !NovaSkillCore.nameRuleOk("-lead"))
 
-        // ---------- the shelf catalogue census ----------
-        // RP-103S-6 (vc195 strip, owner's order 2026-11-29):
-        // the shelf catalogue asset no longer ships — the
-        // census legs retire with their subject, and the
-        // absence is pinned so the catalogue cannot silently
-        // return. (NovaSkillShelf.catalogue() reads empty and
-        // journals the miss; that degradation is the shipped
-        // behaviour now.)
-        check("vc77: the shelf catalogue no longer ships (RP-103S)", !File(assets, "marketplace/catalogue.json").exists())
+        // ---------- the shelf catalogue / library presence + integrity ----------
+        // RP-103S-6 pinned absence when the library was stripped.
+        // Current authorized tree ships marketplace/catalogue + library
+        // index + skills again; preserve that restored marketplace and
+        // assert meaningful presence/integrity/functionality (not absence).
+        val catalogueFile = File(assets, "marketplace/catalogue.json")
+        val indexFile = File(assets, "nova-skills-index.json")
+        val skillsDir = File(assets, "skills")
+        check("vc77: marketplace catalogue ships", catalogueFile.exists() && catalogueFile.length() > 0)
+        check("vc77: skills library index ships", indexFile.exists() && indexFile.length() > 0)
+        check("vc77: skills library directory ships", skillsDir.exists() && skillsDir.isDirectory)
 
-        // ---------- the in-app library census ----------
-        // RP-103S-6 (as above): the library index and the
-        // shipped skills library no longer ship. The library
-        // the match legs below run over is the empty library —
-        // the shipped state (NovaSkillShelf.library() returns
-        // empty on the missing index).
-        check("vc77: the library index no longer ships (RP-103S)", !File(assets, "nova-skills-index.json").exists())
-        check("vc77: the shipped skills library no longer ships (RP-103S)", !File(assets, "skills").exists())
-        val library = emptyList<NovaSkillCore.LibrarySkill>()
-        // ---------- the Hermes loading match ----------
-        // RP-103S-6: over the empty library (the shipped
-        // state), the matcher matches nothing — the legs that
-        // pinned arxiv / 3-statement-model hits retire with
-        // the library they matched against.
+        val catalogueArr = org.json.JSONArray(catalogueFile.readText())
+        check("vc77: marketplace catalogue is non-empty JSON array", catalogueArr.length() > 0)
+
+        val indexObj = org.json.JSONObject(indexFile.readText())
+        val libraryArr = indexObj.optJSONArray("skills") ?: org.json.JSONArray()
+        check("vc77: nova-skills-index has skills array", libraryArr.length() > 0)
+
+        val library = ArrayList<NovaSkillCore.LibrarySkill>()
+        var libraryShapeOk = true
+        var libraryIndexConsistent = true
+        var libraryFilesPresent = 0
+        for (i in 0 until libraryArr.length()) {
+            val o = libraryArr.optJSONObject(i) ?: run { libraryShapeOk = false; continue }
+            val name = o.optString("name", "")
+            val desc = o.optString("description", "")
+            val family = o.optString("family", "")
+            val repoPath = o.optString("repoPath", "")
+            val catalogueName = o.optString("catalogueName", "").ifEmpty { name }
+            if (name.isBlank() || desc.isBlank() || repoPath.isBlank()) libraryShapeOk = false
+            val skillMd = File(assets, "$repoPath/SKILL.md")
+            if (!skillMd.exists()) {
+                libraryIndexConsistent = false
+            } else {
+                libraryFilesPresent++
+                val parsed = NovaSkillCore.parseSkillMd(skillMd.readText())
+                if (parsed == null || parsed.name != name) libraryIndexConsistent = false
+            }
+            val repoTier = o.optString("repoTier", "bundled")
+            library.add(NovaSkillCore.LibrarySkill(name = name, catalogueName = catalogueName, description = desc, family = family, repoTier = repoTier, repoPath = repoPath))
+        }
+        check("vc77: library index entries have required fields", libraryShapeOk, "count=${libraryArr.length()}")
+        check("vc77: library index entries resolve to parseable SKILL.md files with matching names", libraryIndexConsistent && libraryFilesPresent > 0, "present=$libraryFilesPresent/${libraryArr.length()}")
+
+        // ---------- the Hermes loading match (real shipped library) ----------
         val arxivHit = NovaSkillCore.matchLibrary("search arxiv for recent papers on diffusion models", library, 2)
-        check("vc77: a papers job matches nothing in the empty library (RP-103S)", arxivHit.isEmpty(), arxivHit.map { it.name }.toString())
+        check("vc77: a papers job matches arxiv in the shipped library", arxivHit.any { it.name == "arxiv" || it.repoPath.contains("arxiv") }, arxivHit.map { it.name }.toString())
         val modelHit = NovaSkillCore.matchLibrary("build me a 3-statement financial model for this company", library, 2)
-        check("vc77: a modelling job matches nothing in the empty library (RP-103S)", modelHit.isEmpty(), modelHit.map { it.name }.toString())
+        check("vc77: a modelling job matches a real shipped skill", modelHit.isNotEmpty(), modelHit.map { it.name }.toString())
         val noHit = NovaSkillCore.matchLibrary("zzzz qqqq xxxx", library, 2)
         check("vc77: gibberish matches nothing", noHit.isEmpty(), noHit.map { it.name }.toString())
         val installed = listOf(

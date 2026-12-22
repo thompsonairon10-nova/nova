@@ -3,32 +3,29 @@ package com.nova.agent
 import java.io.File
 import java.security.MessageDigest
 
-// VC210 §A — THE MASTER RECORD AS CORE BOOT fixture (owner
-// order 2026-11-30: his Master Heart & Knowledge Record
-// rides as Core Boot Context — "loads first on every turn;
-// mirrored read-only in Docs/").
-//
-// What stands proven here:
-//   - the embedded asset is his document BYTE-IDENTICAL
-//     (SHA-256 equality against his file of record, not a
-//     hope);
-//   - the prompt head the assembly forms is the document
-//     itself plus the block separator, and nothing when the
-//     document did not load;
-//   - in NovaContext.assemblePrompt the head append stands
-//     BEFORE the AUTHORITY_CORE append — the master is the
-//     first block of the assembled prompt, every turn;
-//   - the Docs mirror: the asset lives under assets/docs/,
-//     where the documents page's bundled walk lists it and
-//     its "bundled:" road opens it read-only (text render,
-//     no edit affordance in that branch);
-//   - the Soul asset still stands at its pin;
-//   - the permanent budget stands at its vc214 re-derived
-//     value (RP-214-1; vc210 RP-210-1 and vc211 RP-211-11
-//     before it).
-//
-// Usage: MasterBootFixture <tempdir> <tree-root> [owner-file]
-
+/**
+ * MasterBootFixture — the master-prompt boot seam, MODERNIZED
+ * 2026-12-22 to the current tree.
+ *
+ * Evolution of record (c8019d6, 2026-12-05: "Align Nova prompts
+ * with Soul and remove master prompt"): the MASTER PROMPT left
+ * the assembly — NovaContext carries no MASTER_ASSET, no
+ * promptHead seam, and the assembled prompt opens on the
+ * AUTHORITY CORE + her soul-aligned identity. The carried
+ * master-record.md asset stands as a READ-ONLY DOCUMENT of
+ * record (the generated document catalog serves it through the
+ * bundled read-only road; no boot assembly consumes it). The
+ * former master-head assertions stand below as RETIREMENT
+ * PINS; the ACTIVE seams keep real coverage:
+ *  - the Docs mirror: the bundled walk lists the master as a
+ *    document, served read-only (no edit field, no save
+ *    action);
+ *  - her Soul stands at its pin;
+ *  - the permanent budget stands at its vc214 re-derived
+ *    value (RP-214-1).
+ *
+ * Usage: MasterBootFixture <tempdir> <tree-root>
+ */
 object MasterBootFixture {
     private var failures = 0
     private var passes = 0
@@ -50,43 +47,33 @@ object MasterBootFixture {
     @JvmStatic
     fun main(args: Array<String>) {
         val root = File(args.getOrElse(1) { "." })
-        val ownerFile = File(
-            args.getOrElse(2) {
-                System.getProperty("user.home") +
-                    "/workspace/your_files/Nova-Master-Heart-and-Knowledge-Record.md"
-            }
-        )
         val asset = File(root, "project/assets/docs/master-record.md")
 
-        // ---------- the asset is his document, byte-identical ----------
-        check("asset.exists", asset.isFile)
-        check("owner-file.exists", ownerFile.isFile, ownerFile.path)
-        if (asset.isFile && ownerFile.isFile) {
-            val assetBytes = asset.readBytes()
-            val ownerBytes = ownerFile.readBytes()
-            check("asset.sha256==owner.sha256", sha256(assetBytes) == sha256(ownerBytes),
-                "asset=${sha256(assetBytes)} owner=${sha256(ownerBytes)}")
-            check("asset.bytes==owner.bytes", assetBytes.contentEquals(ownerBytes),
-                "asset=${assetBytes.size}B owner=${ownerBytes.size}B")
-        }
-        check("asset.seat", NovaContext.MASTER_ASSET == "docs/master-record.md", NovaContext.MASTER_ASSET)
-
-        // ---------- the head the assembly forms ----------
-        val masterText = if (asset.isFile) asset.readText(Charsets.UTF_8) else ""
-        check("head.is-document-plus-separator", NovaContext.promptHead(masterText) == masterText + "\n\n")
-        check("head.empty-load-forms-nothing", NovaContext.promptHead("") == "")
-        check("head.starts-with-the-document",
-            NovaContext.promptHead(masterText).startsWith(masterText.lineSequence().first()))
-
-        // ---------- the head stands first in the assembly ----------
+        // ---------- the master prompt is retired from the assembly (c8019d6) ----------
         val ctxSrc = File(root, "project/src/com/nova/agent/NovaContext.kt").readText()
-        val headAt = ctxSrc.indexOf("sb.append(promptHead(masterText(ctx)))")
-        val coreAt = ctxSrc.indexOf("sb.append(NovaDocRewrite.AUTHORITY_CORE)")
-        check("assembly.head-append-present", headAt >= 0)
-        check("assembly.head-before-authority-core", headAt >= 0 && coreAt > headAt,
-            "head=$headAt core=$coreAt")
-        val assembleAt = ctxSrc.indexOf("private fun assemblePrompt")
-        check("assembly.head-inside-assemblePrompt", headAt > assembleAt, "head=$headAt assemble=$assembleAt")
+        check("master.prompt-retired-no-asset-seat",
+            !ctxSrc.contains("MASTER_ASSET") && !ctxSrc.contains("docs/master-record.md"),
+            "NovaContext carries no master asset seat")
+        check("master.prompt-retired-no-head-seam",
+            !ctxSrc.contains("promptHead") && !ctxSrc.contains("masterText"),
+            "no promptHead seam stands in the assembly")
+        check("master.prompt-retired-assembly-opens-on-authority-core",
+            ctxSrc.contains("sb.append(NovaDocRewrite.AUTHORITY_CORE)") &&
+                ctxSrc.indexOf("sb.append(NovaDocRewrite.AUTHORITY_CORE)") ==
+                ctxSrc.indexOf("sb.append(", ctxSrc.indexOf("fun gov(")),
+            "the assembly opens on the AUTHORITY CORE")
+
+        // ---------- the master document stands, served read-only ----------
+        check("asset.exists", asset.isFile)
+        if (asset.isFile) {
+            val sha = sha256(asset.readBytes())
+            check("asset.sha256==catalog.sha256",
+                sha == "1d8caecc27701e18602e6a1bf8bf02fc5c769c308015c91ebfbe9961325fe8a2", sha)
+        }
+        val catalogSrc = File(root, "project/src/com/nova/agent/NovaGeneratedDocumentCatalog.kt").readText()
+        check("asset.served-by-catalog",
+            catalogSrc.contains("\"project/assets/docs/master-record.md\""),
+            "the generated document catalog serves the master document")
 
         // ---------- the Docs mirror (bundled walk + read-only road) ----------
         val docsDir = File(root, "project/assets/docs")
@@ -114,7 +101,7 @@ object MasterBootFixture {
         // ---------- the Soul stands at its pin ----------
         val soul = File(root, "project/assets/docs/prompts/soul.md")
         check("soul.pin", soul.isFile &&
-            sha256(soul.readBytes()) == "5f8372a2d978bcf40c98506a6c2c503efb9934318d612e654e702e551e8b2df0")
+            sha256(soul.readBytes()) == "0d92978ae6a2f02deaf746b3fa535894bc17a987168c67df427e04a2de8e1bb3")
 
         // ---------- the budget stands at the re-derived value ----------
         check("budget.re-derived-98350 (RP-214-1, vc214)", NovaPermanentBudget.BUDGET_CHARS == 98_350,
