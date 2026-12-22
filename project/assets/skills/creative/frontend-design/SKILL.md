@@ -1,6 +1,7 @@
 ---
 name: frontend-design
 description: Distinctive visual direction and intentional typography/layout for new or redesigned web interfaces.
+version: 1.0.0
 author: Anthropic
 license: Apache-2.0
 platforms: [android]

@@ -68,13 +68,13 @@ object Vc77ShelfFixture {
         val assets = File(tree, "project/assets")
 
         // ---------- the shipped skills library ----------
-        // RP-103S-6 (vc195 strip, owner's order 2026-11-29):
-        // the shipped skills library (130 SKILL.md files,
-        // arxiv among them) no longer ships — the per-skill
-        // legs that stood here retire with their subject.
-        // The parser legs below stand: NovaSkillCore is the
-        // shipped parser her store-side skills system runs.
-        check("vc77: the library ships no arxiv skill — the library itself no longer ships (RP-103S)", !File(assets, "skills/research/arxiv/SKILL.md").exists())
+        // RP-103S-6 (vc195 strip) pinned the library's ABSENCE; the
+        // authorized tree ships the library again (137 SKILL.md files,
+        // arxiv among them — present at 22c9624 and HEAD). The strip's
+        // pin is superseded by the restored library; the leg re-pins
+        // to the shipped presence.
+        check("vc77: the library ships again — arxiv's SKILL.md stands (restored library; RP-103S absence superseded)",
+            File(assets, "skills/research/arxiv/SKILL.md").isFile())
 
         // ---------- the canonical Hermes template (research §5.4) ----------
         val template = """
@@ -216,8 +216,14 @@ object Vc77ShelfFixture {
         check("vc77: skills library index ships", indexFile.exists() && indexFile.length() > 0)
         check("vc77: skills library directory ships", skillsDir.exists() && skillsDir.isDirectory)
 
-        val catalogueArr = org.json.JSONArray(catalogueFile.readText())
-        check("vc77: marketplace catalogue is non-empty JSON array", catalogueArr.length() > 0)
+        // The catalogue's shipped form: an object {shelf, skills} — the
+        // skills array is what NovaSkillCore.parseCatalogue reads. Parse
+        // it the same way (a bare-array read was the retired form).
+        val catalogueObj = org.json.JSONObject(catalogueFile.readText())
+        val catalogueArr = catalogueObj.optJSONArray("skills") ?: org.json.JSONArray()
+        check("vc77: marketplace catalogue is non-empty (skills array under the shipped object form)", catalogueArr.length() > 0)
+        check("vc77: the catalogue parses through the shipped core (parseCatalogue)",
+            NovaSkillCore.parseCatalogue(catalogueFile.readText()).size == catalogueArr.length())
 
         val indexObj = org.json.JSONObject(indexFile.readText())
         val libraryArr = indexObj.optJSONArray("skills") ?: org.json.JSONArray()

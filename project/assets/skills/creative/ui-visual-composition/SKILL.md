@@ -1,6 +1,7 @@
 ---
 name: ui-visual-composition
 description: Visual composition for web and app UI: hierarchy, spacing, typography, color, surfaces, imagery, and resilient states.
+version: 1.0.0
 author: hueyexe
 license: MIT
 platforms: [android]

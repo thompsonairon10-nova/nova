@@ -1,6 +1,7 @@
 ---
 name: appllama-app-design
 description: Mobile app screen and flow design with native-feeling navigation, platform patterns, motion, and responsive interaction.
+version: 1.0.0
 author: Appllama (Antmind Ventures Private Limited)
 license: MIT
 platforms: [android]

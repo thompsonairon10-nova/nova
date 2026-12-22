@@ -49,6 +49,10 @@ for f in sorted(os.listdir(fd)):
     # PROJ0: a one-arg fixture whose Usage names a project root.
     if shape == 'TREE0' and re.search(r'Usage:[^\n]*(ProjectRoot|projectRoot|project root)', s):
         shape = 'PROJ0'
+    # PROJ1: a two-arg fixture whose FIRST arg is the project dir
+    # (File(args[0], "assets/roster")-style) and second the tree root.
+    if shape == 'STD' and re.search(r'File\(args\[0\],\s*"assets/|File\(args\[0\]\)\s*;|project\s*=\s*File\(args\[0\]\)', s):
+        shape = 'PROJ1'
     rows.append((shape, name))
 with open(outp, 'w') as o:
     for tag, name in rows:
@@ -68,6 +72,7 @@ run_one() {
   case "$SHAPE" in
     TREE0) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$ROOT" "$@" 2>&1) ;;
     PROJ0) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$ROOT/project" "$@" 2>&1) ;;
+    PROJ1) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$ROOT/project" "$ROOT" "$@" 2>&1) ;;
     SRC1)  out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT/project/src" "$@" 2>&1) ;;
     STD)   out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT" "$@" 2>&1) ;;
     *)     out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT" "$@" 2>&1) ;;

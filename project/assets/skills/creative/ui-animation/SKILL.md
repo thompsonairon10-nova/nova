@@ -1,6 +1,7 @@
 ---
 name: ui-animation
 description: Purposeful web UI motion, transitions, easing, gestures, and animation performance.
+version: 1.0.0
 author: Matthew Blode
 license: MIT
 platforms: [android]

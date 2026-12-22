@@ -76,7 +76,7 @@ pins = {
  'NovaSnagaPin.kt': f'internal object NovaSnagaPin {{\n    const val SHA256: String = "{snaga_sha}"\n    const val VERSION_CODE: Int = {vc}\n}}',
  'NovaGateToolPin.kt': f'internal object NovaGateToolPin {{\n    const val SHA256: String = "{gate_sha}"\n    const val VERSION: String = "{gate_ver}"\n}}',
  'NovaKbPin.kt': f'internal object NovaKbPin {{\n    const val SHA256: String = "{kb_sha}"\n    const val VERSION_CODE: Int = {vc}\n}}',
- 'NovaBakedClientData.kt': 'internal object NovaBakedClientData {\n    val SLOTS: Map<String, Array<ByteArray>> = mapOf()\n}',
+ 'NovaBakedClientData.kt': 'internal object NovaBakedClientData {\n    val CLIENTS: Map<String, String> = mapOf()\n}',
 }
 for name, body in pins.items():
     open(os.path.join(gen, name), 'w').write(

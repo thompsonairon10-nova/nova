@@ -29,7 +29,12 @@ B="$ROOT/build-out/build"
 OUT="$T/out"
 export JAVA_HOME=$TC/jdk17
 J=$JAVA_HOME/bin/java
-rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/shims"
+# Clear only THIS battery's subdirs — tests/out also carries the
+# verification pipeline's evidence (tests/out/pipeline) and the run
+# battery's runtime scratch; a wholesale wipe would destroy them
+# mid-round.
+rm -rf "$OUT/classes" "$OUT/shims" "$OUT/fixture-argshape.txt"
+mkdir -p "$OUT/classes" "$OUT/shims"
 FAIL=0
 
 if [ ! -d "$B/classes-kotlin" ]; then

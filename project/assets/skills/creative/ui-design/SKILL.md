@@ -1,6 +1,7 @@
 ---
 name: ui-design
 description: Visual direction, UI design refinement, responsive/accessibility guidance, and practical interface review.
+version: 1.0.0
 author: Matthew Blode
 license: MIT
 platforms: [android]

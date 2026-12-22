@@ -110,12 +110,28 @@ else
   )
   TCP="$HOME/workspace/nova-apk/toolchain"
   CP="$T/out/classes:$T/out/shims:$ROOT/build-out/build/classes-kotlin:$ROOT/build-out/build/classes:$TCP/kotlin-2.4.21/lib/kotlin-stdlib.jar:$T/json-20240303.jar:$TCP/platform-extract/android-35/android.jar:$ROOT/project/libs/zxing-core-3.5.3.jar"
+  SHAPE_FILE="$T/out/fixture-argshape.txt"
+  shape_of() { awk -v n="$1" '$2 == n { print $1; exit }' "$SHAPE_FILE" 2>/dev/null; }
   G3FAIL=0
   for fx in "${PROTECTED_SET[@]}"; do
     RT="$T/out/g3-$fx"; rm -rf "$RT"; mkdir -p "$RT"
     EXTRA=""
     [ "$fx" = "McpAuthorizationFixture" ] && EXTRA="tok-full http://localhost:9000/mcp tok-rest"
-    if "$TCP/jdk17/bin/java" -Xmx2g -cp "$CP" "com.nova.agent.$fx" "$RT" "$ROOT" $EXTRA > "$OUT/g3-$fx.log" 2>&1; then
+    SHAPE="$(shape_of "$fx")"; SHAPE="${SHAPE:-STD}"
+    case "$SHAPE" in
+      TREE0) ARG1="$ROOT" ;;
+      PROJ0) ARG1="$ROOT/project" ;;
+      PROJ1) ARG1="$ROOT/project"; ARG2="$ROOT" ;;
+      SRC1)  ARG1="$RT"; ARG2="$ROOT/project/src" ;;
+      *)     ARG1="$RT"; ARG2="$ROOT" ;;
+    esac
+    if [ "$SHAPE" = "PROJ1" ]; then
+      "$TCP/jdk17/bin/java" -Xmx2g -cp "$CP" "com.nova.agent.$fx" "$ARG1" "$ARG2" $EXTRA > "$OUT/g3-$fx.log" 2>&1
+    else
+      "$TCP/jdk17/bin/java" -Xmx2g -cp "$CP" "com.nova.agent.$fx" "$ARG1" "${ARG2:-}" $EXTRA > "$OUT/g3-$fx.log" 2>&1
+    fi
+    RC=$?
+    if [ "$RC" = 0 ]; then
       echo "  PASS $fx" >> "$SUMMARY"
     else
       echo "  FAIL $fx (log: $OUT/g3-$fx.log)" >> "$SUMMARY"

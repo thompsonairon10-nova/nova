@@ -1,6 +1,7 @@
 ---
 name: ux-usability-foundations
 description: Make web and app interfaces clear, forgiving, accessible, and aligned with users' task flow.
+version: 1.0.0
 author: hueyexe
 license: MIT
 platforms: [android]

@@ -1,6 +1,7 @@
 ---
 name: rcs-frontend
 description: Adaptable design studio workflow for distinctive, functional, responsive web and app interfaces.
+version: 1.0.0
 author: RC's Frontend Skill contributors
 license: MIT
 platforms: [android]

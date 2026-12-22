@@ -180,6 +180,32 @@ object RuntimeReadinessFixture {
             File("project/AndroidManifest.xml").readText().contains("FOREGROUND_SERVICE_MICROPHONE") &&
                 File("project/AndroidManifest.xml").readText().contains("ONLY from the owner's user-started live session"))
 
+        // ---------- 8. GATE PARK + STOP WITHDRAWAL (the MCP road) ----------
+        // approvalRefusal's synchronous awaitApproval parks on the ask
+        // latch under 'ask'. That is the designed road — the STOP door
+        // withdraws every waiting ask (NovaChat's STOP arms call
+        // withdrawAllForStop), waking the parked latch with DENY_STOPPED
+        // so the turn's thread is never left parked behind a stop. The
+        // withdraw wakes it, the pending card clears, nothing approved.
+        NovaGate.setMode("pcjobs", "ask")
+        val parked = java.util.concurrent.FutureTask {
+            NovaMcp.approvalRefusal("other-server", "some_tool", JSONObject().put("arguments", JSONObject()))
+        }
+        Thread(parked).start()
+        var w2 = 0
+        while (NovaGate.pending.isEmpty() && w2 < 100) { Thread.sleep(20); w2++ }
+        check("park: the ask is parked with its card registered",
+            NovaGate.pending.isNotEmpty())
+        val withdrawn = NovaGate.withdrawAllForStop()
+        check("park: STOP withdraws the waiting ask",
+            withdrawn >= 1)
+        val parkVerdict = parked.get(5, TimeUnit.SECONDS)
+        check("park: the parked thread wakes DENY_STOPPED with the named refusal line",
+            parkVerdict != null && parkVerdict.contains("Approval stopped") &&
+                parkVerdict.contains("nothing was run"))
+        check("park: the pending card registry is clear after the withdrawal",
+            NovaGate.pending.isEmpty())
+
         println("RUNTIME-READINESS: $pass passed, $fail failed")
         if (fail > 0) exitProcess(1)
     }
