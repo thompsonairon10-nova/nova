@@ -61,7 +61,7 @@ object AgentUseFixture {
         val project = File(tree, "project")
         val rosterDir = File(project, "assets/roster")
         val entries = NovaRoster.parseIndex(File(rosterDir, "index.json").readText())
-        check("setup: the shipped roster index parses to 100 entries", entries.size == NovaRoster.ROSTER_SIZE)
+        check("setup: the shipped roster index parses to ROSTER_SIZE entries", entries.size == NovaRoster.ROSTER_SIZE)
         val loadText: (String) -> String? = { path ->
             val f = File(project, "assets/$path")
             if (f.isFile) f.readText() else null
@@ -114,13 +114,19 @@ object AgentUseFixture {
                 !NovaRoster.staffingNeed(plain, entries, FLOOR).staff)
 
         // ---------- N. the job names the specialist ----------
-        val namedJob = "have the AppSec Engineer check this build's security"
+        // BUILD 144 RE-PIN (owner order 2026-12-06): the adapted
+        // roster's "AppSec Engineer" has no file in the new
+        // library; the repo's own Application Security Engineer
+        // is its successor, so the named job names it. The rule
+        // (a job naming a specialist staffs exactly that
+        // specialist) is unchanged; the name is the library's.
+        val namedJob = "have the Application Security Engineer check this build's security"
         val namedNeed = NovaRoster.staffingNeed(namedJob, entries, FLOOR)
         check("N1 the named-specialist job staffs", namedNeed.staff)
         check("N2 exactly the named specialist staffs",
-            namedNeed.staffed.map { it.entry.slug } == listOf("appsec-engineer"))
+            namedNeed.staffed.map { it.entry.slug } == listOf("application-security-engineer"))
         check("N3 the reason names the specialist and the naming",
-            namedNeed.reason.contains("AppSec Engineer") && namedNeed.reason.contains("by name"))
+            namedNeed.reason.contains("Application Security Engineer") && namedNeed.reason.contains("by name"))
         run {
             val before = workerRuns
             val results = staffAndRun(namedJob)
@@ -129,29 +135,39 @@ object AgentUseFixture {
         }
 
         // ---------- P. separate tracks ----------
+        // BUILD 144 RE-PIN (owner order 2026-12-06): the old
+        // example job no longer staffs under the new library —
+        // measured: its email track's winner is now Email
+        // Marketing Strategist (9) over Email Intelligence
+        // Engineer (8), and both track winners sit in Marketing,
+        // so the distinct-division condition fails. The tracks
+        // LAW is unchanged; the example job is re-based to one
+        // the shipped library staffs, measured the same way:
+        // Content Creator (Marketing, 13) and Code Reviewer
+        // (Engineering, 16), in track order.
         val parallelJob =
-            "write the launch post copy for my business page; at the same time, check my email for the photographer's reply"
+            "write the launch post copy for my business page; at the same time, review this code change for bugs"
         val parNeed = NovaRoster.staffingNeed(parallelJob, entries, FLOOR)
         check("P1 the separate-tracks job staffs", parNeed.staff)
         check("P2 one worker per track, in track order",
             parNeed.staffed.map { it.entry.slug } ==
-                listOf("content-creator", "email-intelligence-engineer"))
+                listOf("content-creator", "code-reviewer"))
         check("P3 the reason states the tracks and names both workers",
             parNeed.reason.contains("separate tracks") &&
                 parNeed.reason.contains("Content Creator") &&
-                parNeed.reason.contains("Email Intelligence Engineer"))
+                parNeed.reason.contains("Code Reviewer"))
         run {
             spawnNames.clear()
             val before = workerRuns
             val results = staffAndRun(parallelJob)
             check("P4 both track workers execute and return, in track order",
                 results.size == 2 && results.all { it.ok } && workerRuns == before + 2 &&
-                    spawnNames == listOf("Content Creator", "Email Intelligence Engineer"))
+                    spawnNames == listOf("Content Creator", "Code Reviewer"))
         }
         // Same two asks with the separator dropped are ONE job:
         // the tracks must be stated, not inferred from content.
         val joinedJob =
-            "write the launch post copy for my business page, check my email for the photographer's reply"
+            "write the launch post copy for my business page, review this code change for bugs"
         check("P5 the same asks without a stated split staff nobody",
             !NovaRoster.staffingNeed(joinedJob, entries, FLOOR).staff)
 
