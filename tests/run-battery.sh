@@ -27,37 +27,7 @@ SHAPE_FILE="$OUT/fixture-argshape.txt"
 PASS=0; FAIL=0; BLOCKED=0
 
 # ---------- detect each fixture's arg shape from its own source ----------
-python3 - "$T/fixtures" "$SHAPE_FILE" << 'PY'
-import re, os, sys
-fd, outp = sys.argv[1], sys.argv[2]
-rows = []
-for f in sorted(os.listdir(fd)):
-    if not f.endswith('.kt'):
-        continue
-    s = open(os.path.join(fd, f)).read()
-    has1 = re.search(r'args\[1\]|args\.getOrElse\(1\)|args\.getOrNull\(1\)', s) is not None
-    has2 = re.search(r'args\[2\]|args\.getOrElse\(2\)|args\.getOrNull\(2\)', s) is not None
-    name = f[:-3]
-    shape = 'MULTI' if has2 else ('STD' if has1 else 'TREE0')
-    # SRC1: a two-arg fixture whose SECOND arg reads a source-root file
-    # (a .kt/.java under src/) — it wants (tempdir, project/src).
-    if shape == 'STD':
-        srcroot = re.search(r'args\.getOrElse\(1\) \{[^}]*\}|File\(args\[1\]\)', s)
-        usage = re.search(r'Usage:[^\n]*<srcdir>|Usage:[^\n]*srcdir', s)
-        if usage or re.search(r'args\[1\][^\n]{0,40}src', s) or re.search(r'srcDir = File\(args\[1\]\)', s):
-            shape = 'SRC1'
-    # PROJ0: a one-arg fixture whose Usage names a project root.
-    if shape == 'TREE0' and re.search(r'Usage:[^\n]*(ProjectRoot|projectRoot|project root)', s):
-        shape = 'PROJ0'
-    # PROJ1: a two-arg fixture whose FIRST arg is the project dir
-    # (File(args[0], "assets/roster")-style) and second the tree root.
-    if shape == 'STD' and re.search(r'File\(args\[0\],\s*"assets/|File\(args\[0\]\)\s*;|project\s*=\s*File\(args\[0\]\)', s):
-        shape = 'PROJ1'
-    rows.append((shape, name))
-with open(outp, 'w') as o:
-    for tag, name in rows:
-        o.write(f'{tag} {name}\n')
-PY
+# Arg shapes: the shared detector (also used by the pipeline G3).
 
 # bash 3.2 (macOS): no associative arrays — look the fixture up per run.
 shape_of() { awk -v n="$1" '$2 == n { print $1; exit }' "$SHAPE_FILE"; }

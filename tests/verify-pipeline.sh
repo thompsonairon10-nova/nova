@@ -111,6 +111,7 @@ else
   TCP="$HOME/workspace/nova-apk/toolchain"
   CP="$T/out/classes:$T/out/shims:$ROOT/build-out/build/classes-kotlin:$ROOT/build-out/build/classes:$TCP/kotlin-2.4.21/lib/kotlin-stdlib.jar:$T/json-20240303.jar:$TCP/platform-extract/android-35/android.jar:$ROOT/project/libs/zxing-core-3.5.3.jar"
   SHAPE_FILE="$T/out/fixture-argshape.txt"
+  if [ ! -s "$SHAPE_FILE" ]; then bash "$T/detect-argshapes.sh" > /dev/null 2>&1; fi
   shape_of() { awk -v n="$1" '$2 == n { print $1; exit }' "$SHAPE_FILE" 2>/dev/null; }
   G3FAIL=0
   for fx in "${PROTECTED_SET[@]}"; do
