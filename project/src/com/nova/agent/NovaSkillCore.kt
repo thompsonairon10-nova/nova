@@ -705,11 +705,12 @@ object NovaSkillCore {
     )
 
     fun matchSkills(jobText: String, skills: List<InstalledSkill>, limit: Int = 2): List<InstalledSkill> {
+        if (limit <= 0) return emptyList()
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
-        // Bounded multiplication: prevent integer overflow when scaling limit for base skill discovery.
-        // Typical use: limit=2 → 4; absolute ceiling ensures we never exceed Int.MAX_VALUE / 2.
-        val safeLimit = if (limit > 0 && limit <= Int.MAX_VALUE / 2) limit * 2 else Int.MAX_VALUE
+        // Bounded multiplication using Long arithmetic, capped by available skill count.
+        // Typical use: limit=2 → 4; Long prevents overflow; cap ensures we never examine more skills than exist.
+        val safeLimit = if (limit > 0) kotlin.math.min(limit.toLong() * 2.toLong(), skills.size.toLong()).toInt() else Int.MAX_VALUE
         val scored = skills.map { skill ->
             var score = 0
             val nameParts = skill.meta.name.lowercase().split('-')
@@ -749,10 +750,13 @@ object NovaSkillCore {
 
     /** Select skills based on user intent. */
     fun selectSkills(jobText: String, skills: List<InstalledSkill>, limit: Int = 3): List<InstalledSkill> {
+        if (limit <= 0) return emptyList()
         val intent = resolveIntent(jobText)
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
-        val baseSkills = matchSkills(jobText, skills, limit * 2)
+        // Bounded multiplication using Long arithmetic, capped by available skill count.
+        val safeLimit = if (limit > 0) kotlin.math.min(limit.toLong() * 2.toLong(), skills.size.toLong()).toInt() else Int.MAX_VALUE
+        val baseSkills = matchSkills(jobText, skills, safeLimit)
         val scored = skills.map { skill ->
             var score = 0
             val nameParts = skill.meta.name.lowercase().split("-")
@@ -956,9 +960,12 @@ object NovaSkillCore {
     /** Description-match scoring (the Hermes loading rule): a job
      *  matches a skill by its name and its description. */
     fun matchLibrary(jobText: String, entries: List<LibrarySkill>, limit: Int = 2): List<LibrarySkill> {
+        if (limit <= 0) return emptyList()
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
-        val baseSkills = matchSkills(jobText, skills, limit * 2)
+        // Bounded multiplication using Long arithmetic, capped by available skill count.
+        val safeLimit = if (limit > 0) kotlin.math.min(limit.toLong() * 2.toLong(), entries.size.toLong()).toInt() else Int.MAX_VALUE
+        val baseSkills = matchSkills(jobText, entries, safeLimit)
         val scored = entries.map { e ->
             var score = 0
             val nameParts = e.name.lowercase().split('-')
