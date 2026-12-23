@@ -35,7 +35,7 @@ shape_of() { awk -v n="$1" '$2 == n { print $1; exit }' "$SHAPE_FILE"; }
 run_one() {
   local name=$1; shift || true
   local SHAPE
-  SHAPE=$(shape_of "$name"); SHAPE=${SHAPE:-STD}
+  SHAPE=${SHAPE:-$(shape_of "$name")}; SHAPE=${SHAPE:-STD}
   local tmp="$OUT/rt-$name"
   rm -rf "$tmp"; mkdir -p "$tmp"
   local out
@@ -43,8 +43,12 @@ run_one() {
     TREE0) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$ROOT" "$@" 2>&1) ;;
     PROJ0) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$ROOT/project" "$@" 2>&1) ;;
     PROJ1) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$ROOT/project" "$ROOT" "$@" 2>&1) ;;
+    PROJ_APK) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$ROOT" "$ROOT/build/Nova-parity-dev.apk" "$@" 2>&1) ;;
+    SRC_APK) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT/project" "$ROOT/build/Nova-parity-dev.apk" "$HOME/workspace/nova-apk/toolchain/android-sdk/build-tools/35.0.0/aapt2" "$@" 2>&1) ;;
     SRC1)  out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT/project/src" "$@" 2>&1) ;;
     STD)   out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT" "$@" 2>&1) ;;
+    TREE2) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT" "$ROOT/project" "$@" 2>&1) ;;
+    TREE_APK) out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT" "$ROOT/build/Nova-parity-dev.apk" "$@" 2>&1) ;;
     *)     out=$("$JAVA" -cp "$CP" "com.nova.agent.$name" "$tmp" "$ROOT" "$@" 2>&1) ;;
   esac
   local rc=$?
@@ -80,6 +84,46 @@ for f in "$T"/fixtures/*.kt; do
   case "$base" in
     McpAuthorizationFixture)
       run_one "$base" "tok-full-aaaa" "http://localhost:9000/mcp" "tok-restricted-bbbb" ;;
+    AttachFixture)
+      SHAPE=TREE0 run_one "$base" ;;
+    FacePackageFixture)
+      SHAPE=TREE2 run_one "$base" ;;
+    GroupBubbleFixture)
+      SHAPE=TREE2 run_one "$base" ;;
+    LearnLoopFixture)
+      SHAPE=TREE2 run_one "$base" ;;
+    LoopRecoveryFixture)
+      SHAPE=TREE2 run_one "$base" ;;
+    PcMessageOutFixture)
+      SHAPE=TREE2 run_one "$base" ;;
+    StopFixFixture)
+      SHAPE=TREE2 run_one "$base" ;;
+    AssistFaceFixture)
+      SHAPE=TREE_APK run_one "$base" ;;
+    Vc131HeaderFixture)
+      SHAPE=TREE_APK run_one "$base" ;;
+    Vc96NativeLibsFixture)
+      SHAPE=TREE_APK run_one "$base" ;;
+    VaultCompletenessFixture)
+      tmp="$OUT/rt-$base"; rm -rf "$tmp"; mkdir -p "$tmp"
+      out=$("$JAVA" -cp "$CP" "com.nova.agent.$base" "$tmp" "$ROOT" "$ROOT/generated/document-text.zip" 2>&1)
+      rc=$?
+      if [ $rc -eq 0 ]; then
+        echo "PASS $base" >> "$RESULTS"; PASS=$((PASS+1))
+      elif echo "$out" | grep -qE "Could not find or load main class|no main method|ClassNotFoundException"; then
+        echo "BLOCKED $base (load)" >> "$RESULTS"; BLOCKED=$((BLOCKED+1))
+        echo "  load-error: $(echo "$out" | head -2 | tail -1)" >> "$RESULTS"
+      elif echo "$out" | grep -qE "ArrayIndexOutOfBoundsException"; then
+        echo "BLOCKED $base (arg-shape: needs extra args)" >> "$RESULTS"; BLOCKED=$((BLOCKED+1))
+      else
+        echo "FAIL $base (rc=$rc)" >> "$RESULTS"; FAIL=$((FAIL+1))
+        echo "$out" | grep -E "FAIL" | head -4 >> "$RESULTS"
+      fi
+      ;;
+    Vc124ApkFixture)
+      SHAPE=PROJ_APK run_one "$base" ;;
+    Vc69LegacyFaceFixture)
+      SHAPE=SRC_APK run_one "$base" ;;
     *)
       run_one "$base" ;;
   esac
