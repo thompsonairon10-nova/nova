@@ -36,7 +36,7 @@ function report() {
 // ---- Test suite ----
 
 test('fridaAttach fails gracefully (UNSUPPORTED only when not installed)', () => {
-  const result = fridaAttach('1234');
+  const result = fridaAttach('999999')  // bogus pid: fast accurate FAIL, no injection attempt into live processes;
   assert.strictEqual(result.ok, false);
   if (isBackendAvailable('frida')) {
     // Installed: attaching to a bogus pid fails for real, never throws.
@@ -94,7 +94,7 @@ test('runtime attachment requires explicit approval', () => {
 });
 
 test('runtime diagnostics never reports unavailable backend as operational', () => {
-  const fridaResult = fridaAttach('1234');
+  const fridaResult = fridaAttach('999999')  // bogus pid: fast accurate FAIL, no injection attempt into live processes;
   const gdbResult = gdbDebug('/bin/ls', [], {});
   // Unavailable backends must report UNSUPPORTED; available ones must
   // fail honestly against bogus targets, never claim success.

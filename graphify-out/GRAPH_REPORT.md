@@ -1,7 +1,7 @@
 # Graph Report - nova  (2026-12-23)
 
 ## Corpus Check
-- 1705 files · ~8,330,872 words
+- 1705 files · ~8,330,896 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 457 file(s) not represented in the graph (top: (none) 204, .xml 88, .zip 44)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `07e64256`
+- Built from commit: `d9ef461d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -11154,8 +11154,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `NovaGeneratedDocumentCatalog` be split into smaller, more focused modules?**
   _Cohesion score 0.0056294326241134755 - nodes in this community are weakly interconnected._
 - **Why does `nova tool: shell` connect `nova tool: shell` to `nova tool: github`, `README.md`, `PDF Skill`, `TimeLeft`, `System Atlas Skill`, `Procedure`, `LogoFlowFixture`, `.offered`, `NovaBrains.kt`, `document-code-safety.py`, `src/com/nova/agent/NovaBridge.java`, `.main`, `Vc70StaleTextFixture`, `.main`, `Vc88TabsFixture`, `Defect9UpdateFixture`, `State`, `NovaElevenLabs`, `Humanizer: Remove AI Writing Patterns`, `.main`, `PromptSession`, `web-failure-index/INDEX.md`, `NovaAssistIntake`, `HomeGateFixture`, `NovaDocumentIndex`, `NovaWatchdogGuard`, `SecureKeyStore`, `Reddit Reading Skill`, `click/_compat.py`, `prompt.py`, `.main`, `Vc81ShellToolFixture`, `build.py`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `NovaSubAgents` be split into smaller, more focused modules?**
   _Cohesion score 0.05078416728902166 - nodes in this community are weakly interconnected._
-- **Why does `Document` connect `Document` to `BufferControl`, `lexers/pygments.py`, `PromptSession`, `prompt.py`, `document.py`, `typing`, `load_vi_bindings`, `named_commands.py`, `insert_comment`, `get_app`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `nova tool: web_fetch` connect `nova tool: shell` to `NovaDocumentIndex`, `README.md`, `NovaSelfEvolveDoor`, `Comparable Company Analysis`, `Vc70StaleTextFixture`, `.main`, `click/__init__.py`, `Op`, `Vc66ThemeFixture`, `E`, `Vc81TerminalFixture`, `Vc94LocalPersonalityFixture`, `NovaSteps`, `NovaBrains.kt`, `VcMemoryLawFixture`, `Reddit Reading Skill`, `web-failure-index/INDEX.md`, `.bg`?**
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
