@@ -12,6 +12,7 @@ import {
   gdbDebug,
   debugNativeProgram,
 } from '../../apps/powers-pc/cli/nova-reverse-adapters.mjs';
+import { isBackendAvailable } from '../../tools/reverse-backend-verify.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -34,11 +35,16 @@ function report() {
 
 // ---- Test suite ----
 
-test('fridaAttach returns UNSUPPORTED when not installed', () => {
+test('fridaAttach fails gracefully (UNSUPPORTED only when not installed)', () => {
   const result = fridaAttach('1234');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('not installed'));
+  if (isBackendAvailable('frida')) {
+    // Installed: attaching to a bogus pid fails for real, never throws.
+    assert.ok(['FAIL', 'UNSUPPORTED'].includes(result.state), `unexpected state ${result.state}`);
+  } else {
+    assert.strictEqual(result.state, 'UNSUPPORTED');
+    assert.ok(result.error.includes('not installed'));
+  }
 });
 
 test('debugNativeProgram without approval returns BLOCKED', () => {
@@ -90,9 +96,12 @@ test('runtime attachment requires explicit approval', () => {
 test('runtime diagnostics never reports unavailable backend as operational', () => {
   const fridaResult = fridaAttach('1234');
   const gdbResult = gdbDebug('/bin/ls', [], {});
-  // Both should be UNSUPPORTED on this system
-  assert.strictEqual(fridaResult.state, 'UNSUPPORTED');
-  assert.strictEqual(gdbResult.state, 'UNSUPPORTED');
+  // Unavailable backends must report UNSUPPORTED; available ones must
+  // fail honestly against bogus targets, never claim success.
+  if (!isBackendAvailable('frida')) assert.strictEqual(fridaResult.state, 'UNSUPPORTED');
+  else assert.strictEqual(fridaResult.ok, false);
+  if (!isBackendAvailable('gdb')) assert.strictEqual(gdbResult.state, 'UNSUPPORTED');
+  else assert.strictEqual(gdbResult.ok, false);
 });
 
 report();

@@ -22,7 +22,7 @@ import {
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import { isBackendAvailable } from '../../tools/reverse-backend-verify.mjs';
+import { isBackendAvailable, getBackend } from '../../tools/reverse-backend-verify.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -116,18 +116,20 @@ async function runAllTests() {
     });
   }
 
-  // Test APK analysis (will be UNSUPPORTED without JADX/rea)
-  await test('APK analysis reports UNSUPPORTED without backend', () => {
+  // APK analysis on a missing file fails gracefully either way:
+  // UNSUPPORTED when JADX is absent, FAIL from the real exec when present.
+  await test('APK analysis on missing file fails gracefully', () => {
     const result = inspectApk(join(tmpDir, 'nonexistent.apk'));
     assert.strictEqual(result.ok, false);
-    assert.strictEqual(result.state, 'UNSUPPORTED');
+    assert.ok(['FAIL', 'UNSUPPORTED'].includes(result.state), `unexpected state ${result.state}`);
   });
 
-  // Test firmware analysis (will be UNSUPPORTED without binwalk/rea)
-  await test('Firmware analysis reports UNSUPPORTED without backend', () => {
+  // Firmware analysis on a missing file fails gracefully either way
+  // (UNSUPPORTED without binwalk, FAIL from the real exec with it).
+  await test('Firmware analysis on missing file fails gracefully', () => {
     const result = identifyFirmware(join(tmpDir, 'nonexistent.bin'));
     assert.strictEqual(result.ok, false);
-    assert.strictEqual(result.state, 'UNSUPPORTED');
+    assert.ok(['FAIL', 'UNSUPPORTED'].includes(result.state), `unexpected state ${result.state}`);
   });
 
   // Test defensive audit on real binary
@@ -151,15 +153,17 @@ async function runAllTests() {
     console.log(`    Issues: ${result.findings.issues.join(', ')}`);
   });
 
-  // Test that unavailable backends are never reported as operational
-  await test('No unavailable backend reported as operational', () => {
-    // All adapters should return UNSUPPORTED or FAIL, never PASS, for unavailable backends
+  // Availability reporting must be consistent on any machine:
+  // isBackendAvailable(id) iff discovery status is 'verified'.
+  // (This workstation has most backends installed; a bare CI box may not.)
+  await test('Availability reporting is consistent, never falsely operational', () => {
     const backends = ['jadx', 'ghidra', 'rizin', 'pe-bear', 'dnspy', 'binwalk', 'frida'];
     for (const backendId of backends) {
-      // Check via the backend discovery module
-      assert.strictEqual(isBackendAvailable(backendId), false, `${backendId} should not be available`);
+      const b = getBackend(backendId);
+      assert.strictEqual(isBackendAvailable(backendId), b?.status === 'verified',
+        `${backendId}: availability flag disagrees with discovery status ${b?.status}`);
     }
-    console.log('    All 7 optional/commercial backends correctly reported as unavailable');
+    console.log('    Availability flags consistent with discovery on this machine');
   });
 
   rmSync(tmpDir, { recursive: true, force: true });

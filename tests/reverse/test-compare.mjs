@@ -7,6 +7,9 @@
  * accurately.
  */
 import assert from 'node:assert';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   compareBinaries,
   reaCompare,
@@ -35,12 +38,29 @@ function report() {
 
 // ---- Test suite ----
 
-test('compareBinaries returns UNSUPPORTED when rea not available', () => {
-  // On this system, rea is not installed
-  const result = compareBinaries('/path/to/old.bin', '/path/to/new.bin');
-  assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
-  assert.ok(result.error.includes('No binary comparison backend'));
+test('compareBinaries falls back to internal comparison when rea not available', () => {
+  // REA binary is not installed on this system; compareBinaries must
+  // still produce a genuine internal comparison (fingerprints +
+  // strings/symbols diff) and say so in its limitations, while the
+  // direct reaCompare adapter below stays honestly UNSUPPORTED.
+  const dir = mkdtempSync(join(tmpdir(), 'nova-compare-test-'));
+  try {
+    const a = join(dir, 'a.bin'), b = join(dir, 'b.bin');
+    writeFileSync(a, Buffer.from('same-prefix\x00shared-string\x00only-in-a\x00'));
+    writeFileSync(b, Buffer.from('same-prefix\x00shared-string\x00only-in-b\x00'));
+    const result = compareBinaries(a, b);
+    assert.strictEqual(result.ok, true);
+    assert.strictEqual(result.state, 'PASS');
+    assert.strictEqual(result.backend, 'rea-internal');
+    assert.strictEqual(result.findings.identical, false);
+    assert.ok(result.findings.added.strings.some(x => x.includes('only-in-b')));
+    assert.ok(result.findings.removed.strings.some(x => x.includes('only-in-a')));
+    assert.ok(result.limitations.some(l => /REA binary unavailable/.test(l)));
+
+    const same = compareBinaries(a, a);
+    assert.strictEqual(same.ok, true);
+    assert.strictEqual(same.findings.identical, true);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('reaCompare returns UNSUPPORTED when not installed', () => {
@@ -78,10 +98,11 @@ test('binary comparison never reports unavailable backend as operational', () =>
 });
 
 test('compareBinaries on nonexistent files handles gracefully', () => {
-  // rea not available, so it returns UNSUPPORTED before touching files
+  // Internal fallback touches the files: missing input is a graceful
+  // structured FAIL (never a throw, never a false PASS).
   const result = compareBinaries('/nonexistent/a', '/nonexistent/b');
   assert.strictEqual(result.ok, false);
-  assert.strictEqual(result.state, 'UNSUPPORTED');
+  assert.strictEqual(result.state, 'FAIL');
 });
 
 report();

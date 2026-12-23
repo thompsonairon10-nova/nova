@@ -20,7 +20,7 @@ import {
 } from '../../apps/powers-pc/cli/cli/nova-router.mjs';
 import { reverseActions } from '../../apps/powers-pc/cli/nova-reverse.mjs';
 import { selectBackend, detectFileType } from '../../apps/powers-pc/cli/nova-reverse-selection.mjs';
-import { isBackendAvailable } from '../../tools/reverse-backend-verify.mjs';
+import { isBackendAvailable, getBackend } from '../../tools/reverse-backend-verify.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -257,12 +257,17 @@ async function runAllTests() {
     console.log(`    LLDB: verified v${b.backend.version}`);
   });
 
-  test('Unavailable backends reported as UNSUPPORTED, never operational', () => {
+  test('Availability reporting consistent, never falsely operational', () => {
+    // Availability-aware: this workstation has most backends installed
+    // and verified; a bare machine may not. The invariant is that the
+    // flag always agrees with discovery status.
     const backends = ['jadx', 'ghidra', 'rizin', 'pe-bear', 'dnspy', 'binwalk', 'frida'];
     for (const bid of backends) {
-      assert.strictEqual(isBackendAvailable(bid), false, `${bid} should not be available`);
+      const b = getBackend(bid);
+      assert.strictEqual(isBackendAvailable(bid), b?.status === 'verified',
+        `${bid}: availability flag disagrees with discovery status ${b?.status}`);
     }
-    console.log(`    All 7 optional/commercial backends correctly reported as unavailable`);
+    console.log(`    Availability flags consistent with discovery on this machine`);
   });
 
   // ===== Summary =====
