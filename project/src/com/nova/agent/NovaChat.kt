@@ -11110,12 +11110,25 @@ object NovaChat {
         if (value.isEmpty()) return "$name returned no text."
         val json = try { JSONObject(value) } catch (_: Exception) { null } ?: return value
         val body = json.optJSONObject("result") ?: json.optJSONObject("structuredContent") ?: json
+        // Failures render as one clear, actionable line — never the raw
+        // MCP/tool JSON envelope (which reads as authentication mumbo
+        // with zero duration/turns and gives the owner nothing to do).
+        if (!body.optBoolean("ok", true) || body.has("error")) {
+            val errText = body.optString("error", "").trim()
+            val looksAuth = listOf("sign in", "sign-in", "login", "authentication", "not logged in")
+                .any { errText.contains(it, ignoreCase = true) }
+            if (looksAuth) {
+                return "$name isn't signed in on the Mac. Open a Mac terminal, run `agy login`, complete Google sign-in there, then retry — nothing to enter here."
+            }
+            if (errText.isNotEmpty()) return errText.take(300)
+            return "$name could not complete the request. Check Nova-Powers MCP status in Settings > Connectors, then retry."
+        }
         val fields = listOf("text", "response", "answer", "output", "stdout", "error")
         for (field in fields) {
             val candidate = body.optString(field, "").trim()
             if (candidate.isNotEmpty() && candidate != "null") return candidate
         }
-        return if (body.optBoolean("ok", true)) value else "$name could not complete the request: $value"
+        return value
     }
 
     /** Nova's own group seat: a defined shape carrying her
