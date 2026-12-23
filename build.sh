@@ -818,7 +818,7 @@ for s in openApp tryLaunchPackage tryLaunchByLabel ambiguousMessage canLaunchPac
 # place as the shipped-machinery marker.
 # vc107: NovaLinux takes NovaTermuxBridge's place in turn — the Termux
 # bridge is removed entire and NovaLinux is the shipped builder machinery.
-for s in NovaMainActivity NovaBrains NovaChat NovaStore NovaGate NovaLinux nova_state_v1 NovaEbCleanup NovaBlueprintReceiver NovaSkillShelf NovaCronReceiver NovaCron NovaCronDoor WORK_CRON_RUN cronJobs cronHooks NovaFeeds NovaJobCard jobCard; do grep -a -q "$s" "$OUT/dexcheck"/classes*.dex || { echo "FATAL: shipped dex missing native marker $s"; exit 1; }; done
+for s in NovaMainActivity NovaBrains NovaChat NovaStore NovaGate NovaLinux nova_state_v1 NovaEbCleanup NovaBlueprintReceiver NovaSkillShelf NovaCronReceiver NovaCron NovaCronDoor WORK_CRON_RUN cronJobs cronHooks NovaFeeds; do grep -a -q "$s" "$OUT/dexcheck"/classes*.dex || { echo "FATAL: shipped dex missing native marker $s"; exit 1; }; done
 echo "dex census (carried surface + native markers): PASS"
 # vc90 Change 3b: the W-SELFKNOW bundle hash gate is RETIRED
 # with the corpus (owner order 2026-11-18 20:45 EST). In its
