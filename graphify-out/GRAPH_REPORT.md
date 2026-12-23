@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5425998a`
+- Built from commit: `b9cccc0d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -11066,9 +11066,9 @@ _Questions this graph is uniquely positioned to answer:_
   _910 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `NovaGeneratedDocumentCatalog` be split into smaller, more focused modules?**
   _Cohesion score 0.0056294326241134755 - nodes in this community are weakly interconnected._
-- **Why does `Document` connect `Document` to `BufferControl`, `lexers/pygments.py`, `PromptSession`, `prompt.py`, `document.py`, `typing`, `load_vi_bindings`, `named_commands.py`, `insert_comment`, `get_app`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `nova tool: shell` connect `nova tool: shell` to `nova tool: github`, `README.md`, `PDF Skill`, `TimeLeft`, `System Atlas Skill`, `Procedure`, `LogoFlowFixture`, `.offered`, `NovaBrains.kt`, `document-code-safety.py`, `src/com/nova/agent/NovaBridge.java`, `.main`, `Vc70StaleTextFixture`, `.main`, `Vc88TabsFixture`, `Defect9UpdateFixture`, `State`, `NovaElevenLabs`, `Humanizer: Remove AI Writing Patterns`, `.main`, `PromptSession`, `NovaAssistIntake`, `HomeGateFixture`, `NovaDocumentIndex`, `NovaWatchdogGuard`, `SecureKeyStore`, `Reddit Reading Skill`, `click/_compat.py`, `prompt.py`, `.main`, `Vc81ShellToolFixture`, `build.py`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Should `NovaSubAgents` be split into smaller, more focused modules?**
   _Cohesion score 0.05078416728902166 - nodes in this community are weakly interconnected._
-- **Why does `nova tool: web_fetch` connect `nova tool: shell` to `NovaDocumentIndex`, `README.md`, `NovaSelfEvolveDoor`, `Comparable Company Analysis`, `Vc70StaleTextFixture`, `.main`, `click/__init__.py`, `Op`, `Vc66ThemeFixture`, `E`, `Vc81TerminalFixture`, `NovaSteps`, `DCF Model Builder`, `NovaBrains.kt`, `VcMemoryLawFixture`, `Reddit Reading Skill`, `.bg`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Why does `Document` connect `Document` to `BufferControl`, `lexers/pygments.py`, `PromptSession`, `prompt.py`, `document.py`, `typing`, `load_vi_bindings`, `named_commands.py`, `insert_comment`, `get_app`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
