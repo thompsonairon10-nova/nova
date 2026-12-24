@@ -109,8 +109,9 @@ mkdir -p "$OUT/classes" "$OUT/classes-kotlin" "$OUT/dex" "$OUT/gen" "$OUT/res-co
 # here — a keyless "baked" build never ships by accident.
 # NOVA_BAKED_KEY_OPENROUTER is required (it backs both the
 # nova-router and openrouter slots); NOVA_BAKED_KEY_GOOGLE
-# bakes the Gemini section when supplied; NOVA_BAKED_KEY_OPENCODE
-# separately bakes the OpenCode Console model key (not the paired-session token);
+# bakes the Gemini section when supplied; OpenCode Console
+# model keys are not baked. The paired-session origin and
+# token stay on their own bake doors.
 # NOVA_BAKED_KEY_OPENROUTER_PEER optionally gives the
 # router slot a distinct OpenRouter key;
 # NOVA_BAKED_KEY_ELEVENLABS optionally bakes her ElevenLabs
@@ -164,7 +165,7 @@ echo "=== baked keys: generate NovaBakedKeyData under build-out/ only ==="
 # Value scan first: an injected value must never already sit
 # in the shipped sources — values live in the environment
 # and the generated build-out source, nowhere else.
-for envname in NOVA_BAKED_KEY_OPENROUTER NOVA_BAKED_KEY_OPENROUTER_PEER NOVA_BAKED_KEY_GOOGLE NOVA_BAKED_KEY_OPENCODE NOVA_BAKED_KEY_ELEVENLABS NOVA_BAKED_PAIR_HOST NOVA_BAKED_LINK_SECRET NOVA_BAKED_OPENCODE_ORIGIN NOVA_BAKED_OPENCODE_TOKEN; do
+for envname in NOVA_BAKED_KEY_OPENROUTER NOVA_BAKED_KEY_OPENROUTER_PEER NOVA_BAKED_KEY_GOOGLE NOVA_BAKED_KEY_ELEVENLABS NOVA_BAKED_PAIR_HOST NOVA_BAKED_LINK_SECRET NOVA_BAKED_OPENCODE_ORIGIN NOVA_BAKED_OPENCODE_TOKEN; do
   eval "bakedval=\${$envname:-}"
   if [ -n "$bakedval" ]; then
     if grep -rqF -e "$bakedval" "$PROJ/src" "$PROJ/assets"; then
@@ -200,7 +201,6 @@ def emit(slot, env_name):
 emit("openrouter", "NOVA_BAKED_KEY_OPENROUTER")
 emit("nova-router", "NOVA_BAKED_KEY_OPENROUTER_PEER")
 emit("google", "NOVA_BAKED_KEY_GOOGLE")
-emit("opencode", "NOVA_BAKED_KEY_OPENCODE")
 emit("elevenlabs", "NOVA_BAKED_KEY_ELEVENLABS")
 emit("pair-host", "NOVA_BAKED_PAIR_HOST")
 emit("link-secret", "NOVA_BAKED_LINK_SECRET")

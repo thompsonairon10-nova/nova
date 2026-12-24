@@ -115,10 +115,11 @@ object VcTabFixture {
             "tabs: the bar carries no Local tab (vc212)"
         )
         ok(
-            pickerSrc.contains("if (pageTab !in listOf(TAB_OPENROUTER, TAB_GOOGLE, TAB_OPENCODE))") &&
+            pickerSrc.contains("if (pageTab !in listOf(TAB_OPENROUTER, TAB_GOOGLE))") &&
                 !pickerSrc.contains("TAB_LOCAL -> localPage(") &&
+                !pickerSrc.contains("TAB_OPENCODE") &&
                 pickerSrc.contains("vc212: the Local tab's page (localPage) is removed"),
-            "tabs: pageTab clamps to the three standing tabs and no Local page routes"
+            "tabs: pageTab clamps to the two standing tabs and no Local or OpenCode page routes"
         )
         ok(
             pickerSrc.contains("\" · ON\"") && !pickerSrc.contains("· running"),
@@ -339,13 +340,15 @@ object VcTabFixture {
         eq(NovaBrains.modelSize("acme/thinks"), "high", "size half: a non-size value is refused, not saved")
         eq(NovaBrains.sizeEffortCarried("openrouter"), true, "size half: the OpenRouter door carries the size on the wire")
         eq(NovaBrains.sizeEffortCarried("google"), false, "size half: the Gemini door carries no Low/Medium/High control")
-        eq(NovaBrains.sizeEffortCarried("opencode"), true, "size half: the OpenCode door carries the Low/Medium/High control (vc238)")
+        eq(NovaBrains.sizeEffortCarried("opencode"), false, "size half: OpenCode is not a model door")
         eq(
             brainsSrc.split("body.put(\"reasoning\", JSONObject().put(\"effort\", size))").size - 1, 2,
             "size half: both OpenAI-shape senders put the stored size on the wire as reasoning effort (count 2)"
         )
-        ok(brainsSrc.split("if (url == ROUTER_URL || url == NovaOpenCodeConsole.CHAT_URL || url == NovaOpenCodeConsole.GO_CHAT_URL)").size - 1 >= 2,
-            "size half: the reasoning-effort put is gated on the doors that carry it (OpenRouter + OpenCode, vc238)")
+        ok(brainsSrc.split("if (url == ROUTER_URL)").size - 1 >= 2,
+            "size half: the reasoning-effort put is gated on the OpenRouter door")
+        ok(!brainsSrc.contains("NovaOpenCodeConsole"),
+            "size half: OpenCode Console model wiring is gone from the brains")
         // The in-chat size CARD is REMOVED (card-removal stages
         // cbe4893 + 07aba2a, 2026-12-21): NovaMainActivity carries no
         // sizeCardModel / buildSizeCard, no size buttons, no door
