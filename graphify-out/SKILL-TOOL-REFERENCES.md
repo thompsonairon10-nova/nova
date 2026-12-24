@@ -65,3 +65,85 @@ Explicit code-formatted or function-call mentions in skill documents, matched to
 - [project/assets/skills/software-development/test-driven-development/SKILL.md](../project/assets/skills/software-development/test-driven-development/SKILL.md) — `shell`
 - [project/assets/skills/web-development/publish-site/SKILL.md](../project/assets/skills/web-development/publish-site/SKILL.md) — `shell`, `web_fetch`
 - [project/assets/skills/web-development/scrollcraft/SKILL.md](../project/assets/skills/web-development/scrollcraft/SKILL.md) — `web_fetch`
+- [skills/adb-youtube-full-control.md](../skills/adb-youtube-full-control.md) — `web_fetch`
+- [skills/agent-merge-conflict-arbiter.md](../skills/agent-merge-conflict-arbiter.md) — `read_file`, `search_files`, `write_file`
+- [skills/antigravity-cli.md](../skills/antigravity-cli.md) — `read_file`
+- [skills/apple-notes.md](../skills/apple-notes.md) — `memory`
+- [skills/architecture-diagram.md](../skills/architecture-diagram.md) — `write_file`
+- [skills/arxiv.md](../skills/arxiv.md) — `grep`
+- [skills/ascii-art.md](../skills/ascii-art.md) — `computer`
+- [skills/ast-grep.md](../skills/ast-grep.md) — `doctor`, `search_files`
+- [skills/auteur.md](../skills/auteur.md) — `read_file`, `write_file`
+- [skills/baoyu-article-illustrator.md](../skills/baoyu-article-illustrator.md) — `read_file`, `write_file`
+- [skills/baoyu-infographic.md](../skills/baoyu-infographic.md) — `write_file`
+- [skills/bioinformatics.md](../skills/bioinformatics.md) — `read_file`
+- [skills/board-ops.md](../skills/board-ops.md) — `grep`
+- [skills/claude-code.md](../skills/claude-code.md) — `plan`
+- [skills/cloudflare-temporary-deploy.md](../skills/cloudflare-temporary-deploy.md) — `write_file`
+- [skills/code-wiki.md](../skills/code-wiki.md) — `git`, `read_file`, `search_files`, `write_file`
+- [skills/computer-use.md](../skills/computer-use.md) — `read_file`, `write_file`
+- [skills/concept-diagrams.md](../skills/concept-diagrams.md) — `write_file`
+- [skills/darwinian-evolver.md](../skills/darwinian-evolver.md) — `git`
+- [skills/design-md.md](../skills/design-md.md) — `write_file`
+- [skills/document-to-action-items.md](../skills/document-to-action-items.md) — `read_file`
+- [skills/dogfood.md](../skills/dogfood.md) — `browser`
+- [skills/dynamic-workflow.md](../skills/dynamic-workflow.md) — `memory`, `read_file`, `search_files`, `write_file`
+- [skills/evaluating-llms-harness.md](../skills/evaluating-llms-harness.md) — `glob`
+- [skills/excalidraw.md](../skills/excalidraw.md) — `write_file`
+- [skills/excel-author.md](../skills/excel-author.md) — `hermes`
+- [skills/gemini-live-bridge.md](../skills/gemini-live-bridge.md) — `list_skills`, `load_skill`, `phone_debug`, `read_file`, `run_command`, `search_web`, `write_file`
+- [skills/grill-me.md](../skills/grill-me.md) — `read_file`, `search_files`
+- [skills/grok.md](../skills/grok.md) — `read_file`, `write_file`
+- [skills/grounded-citations.md](../skills/grounded-citations.md) — `verify`
+- [skills/here-now.md](../skills/here-now.md) — `hermes`
+- [skills/hermes-agent-skill-authoring.md](../skills/hermes-agent-skill-authoring.md) — `grep`, `read_file`, `search_files`, `write_file`
+- [skills/hermes-agent.md](../skills/hermes-agent.md) — `hermes`
+- [skills/hermes-s6-container-supervision.md](../skills/hermes-s6-container-supervision.md) — `hermes`
+- [skills/humanizer.md](../skills/humanizer.md) — `read_file`, `write_file`
+- [skills/live-dashboard.md](../skills/live-dashboard.md) — `read_file`
+- [skills/llm-wiki.md](../skills/llm-wiki.md) — `read_file`, `search_files`
+- [skills/local-dev.md](../skills/local-dev.md) — `git`, `memory`
+- [skills/manim-video.md](../skills/manim-video.md) — `write_file`
+- [skills/maps.md](../skills/maps.md) — `reverse`
+- [skills/mcp-oauth-remote-gateway.md](../skills/mcp-oauth-remote-gateway.md) — `capabilities`, `search_files`
+- [skills/meeting-action-items.md](../skills/meeting-action-items.md) — `read_file`
+- [skills/microsoft-office.md](../skills/microsoft-office.md) — `hermes`, `read_file`, `write_file`
+- [skills/minecraft-modpack-server.md](../skills/minecraft-modpack-server.md) — `write_file`
+- [skills/modal.md](../skills/modal.md) — `remote`
+- [skills/obsidian-second-brain.md](../skills/obsidian-second-brain.md) — `clone`
+- [skills/obsidian.md](../skills/obsidian.md) — `grep`, `read_file`, `search_files`, `write_file`
+- [skills/opencode.md](../skills/opencode.md) — `opencode`
+- [skills/openhands.md](../skills/openhands.md) — `agent`, `opencode`
+- [skills/osint-investigation.md](../skills/osint-investigation.md) — `read_file`, `search_files`
+- [skills/oss-forensics.md](../skills/oss-forensics.md) — `git`
+- [skills/pdf.md](../skills/pdf.md) — `hermes`, `read_file`, `write_file`
+- [skills/pinggy-tunnel.md](../skills/pinggy-tunnel.md) — `search_files`
+- [skills/popular-web-designs.md](../skills/popular-web-designs.md) — `write_file`
+- [skills/pptx-author.md](../skills/pptx-author.md) — `hermes`
+- [skills/pre-push-gate.md](../skills/pre-push-gate.md) — `memory`
+- [skills/pretext.md](../skills/pretext.md) — `write_file`
+- [skills/project-structure.md](../skills/project-structure.md) — `git`, `list_tools`, `memory`
+- [skills/publish-site.md](../skills/publish-site.md) — `git`, `search_files`
+- [skills/python-debugpy.md](../skills/python-debugpy.md) — `search_files`
+- [skills/pytorch-fsdp.md](../skills/pytorch-fsdp.md) — `read_file`
+- [skills/qmd.md](../skills/qmd.md) — `write_file`
+- [skills/reddit-reading.md](../skills/reddit-reading.md) — `doctor`
+- [skills/requesting-code-review.md](../skills/requesting-code-review.md) — `github`
+- [skills/research-paper-writing.md](../skills/research-paper-writing.md) — `git`, `memory`, `read_file`, `search_files`, `write_file`
+- [skills/sdlc-review.md](../skills/sdlc-review.md) — `read_file`, `search_files`
+- [skills/security-advisory.md](../skills/security-advisory.md) — `git`, `memory`
+- [skills/shoulder-watch.md](../skills/shoulder-watch.md) — `computer`, `launch_terminal_app`, `shoulder_watch`
+- [skills/simple-english.md](../skills/simple-english.md) — `read_file`, `write_file`
+- [skills/simplify-code.md](../skills/simplify-code.md) — `git`, `read_file`, `search_files`
+- [skills/sketch.md](../skills/sketch.md) — `write_file`
+- [skills/social-media-content-calendar.md](../skills/social-media-content-calendar.md) — `read_file`
+- [skills/source-graph-documents.md](../skills/source-graph-documents.md) — `read_file`, `run_command`
+- [skills/speech-to-text.md](../skills/speech-to-text.md) — `agent`
+- [skills/spike.md](../skills/spike.md) — `plan`, `read_file`, `write_file`
+- [skills/stripe-link-cli.md](../skills/stripe-link-cli.md) — `read_file`
+- [skills/subagent-driven-development.md](../skills/subagent-driven-development.md) — `plan`, `read_file`
+- [skills/system-atlas.md](../skills/system-atlas.md) — `search_files`, `write_file`
+- [skills/systematic-debugging.md](../skills/systematic-debugging.md) — `read_file`, `search_files`
+- [skills/testing.md](../skills/testing.md) — `capabilities`, `git`, `memory`
+- [skills/watchers.md](../skills/watchers.md) — `read_file`
+- [skills/wiki-lint.md](../skills/wiki-lint.md) — `git`

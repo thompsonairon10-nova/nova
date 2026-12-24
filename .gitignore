@@ -12,6 +12,9 @@ cam/*.png
 cam/*.err
 build/
 
+# Powers CLI runtime installed from the copied package lock.
+node_modules/
+
 # Keep portable Graphify outputs; exclude local caches and machine state.
 /graphify-out/*
 !/graphify-out/graph.json

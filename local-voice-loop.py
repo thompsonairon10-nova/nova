@@ -5,11 +5,11 @@ Pipeline (all on this Mac, no ElevenLabs, no API keys):
   mic (sounddevice, JLab pinned by name) -> energy-VAD turn taking ->
   whisper.cpp STT (~/whisper.cpp, ggml-base.en) -> Muse brain
   (llm_runner.mjs -> Sister callLLM, SOUL.md + persona injected,
-  full tool bridge via nova_client_tools) -> local TTS (macOS `say`,
-  Samantha-preferred; Piper voice if piper binary + model present).
+  full tool bridge via nova_client_tools) -> local TTS (Allison Enhanced via macOS `say`
+  by default; Piper only when explicitly selected).
 
-Half-duplex by design (speak, then listen) — honest local trade-off vs
-ElevenLabs' full-duplex. Ctrl-C = intentional stop (watchdog marker).
+Back-and-forth conversation: Nova listens while you speak, responds aloud, then listens for your next turn.
+Only one speaker talks at a time. Ctrl-C = intentional stop (watchdog marker).
 """
 import fcntl
 import json
@@ -33,7 +33,7 @@ BLOCK_MS = 100
 BLOCK = SR * BLOCK_MS // 1000
 WHISPER_BIN = os.path.join(HOME, "whisper.cpp/build/bin/whisper-cli")
 WHISPER_MODEL = os.path.join(HOME, "whisper.cpp/models/ggml-base.en.bin")
-NODE = os.path.expanduser("~/.nvm/versions/node/v22.24.0/bin/node")
+NODE = os.path.expanduser("~/.local/bin/node")
 RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "llm_runner.mjs")
 STOP_FILE = "/tmp/nova-live-stopped"
 STATUS_FILE = "/tmp/nova-live-status.json"
@@ -96,10 +96,10 @@ TOOLS = [
 
 
 def brain(messages):
-    """One Muse turn (with tool loop, max 3 rounds) via llm_runner."""
+    """One Muse turn (with tool loop, max 8 rounds) via llm_runner."""
     node = NODE if os.path.exists(NODE) else "node"
     convo = list(messages)
-    for _ in range(3):
+    for _ in range(8):
         proc = subprocess.run(
             [node, RUNNER],
             input=json.dumps({"messages": convo, "tools": TOOLS, "max_tokens": 700}),
@@ -157,26 +157,149 @@ def _piper_model():
     return ""
 
 
+def play_wav(path):
+    # Bluetooth headsets in hands-free mode run 8kHz mono and chop playback.
+    # Pick the highest-quality output device (earbuds in stereo > built-in > anything).
+    try:
+        import numpy as _np
+        _w = wave.open(path)
+        _sr = _w.getframerate()
+        _audio = _np.frombuffer(_w.readframes(_w.getnframes()), dtype=_np.int16)
+        _w.close()
+        outs = [(i, d) for i, d in enumerate(sd.query_devices()) if d["max_output_channels"] > 0]
+        dev = max(outs, key=lambda t: (t[1]["default_samplerate"], "JLab" in t[1]["name"]))[0]
+        sd.play(_audio, _sr, device=dev)
+        sd.wait()
+    except Exception:
+        subprocess.run(["afplay", path], timeout=300)
+
+
 def speak(text):
-    """Local TTS: Piper neural voice if present (natural), else macOS `say`."""
+    """Local TTS: selected macOS voice by default; Piper only when explicitly enabled."""
     clean = re.sub(r"[*_`#>\[\]]", "", str(text or "")).strip()
     if not clean:
         return
-    piper = _piper_bin()
-    model = _piper_model()
-    if piper and model:
+    if os.environ.get("NOVA_LOCAL_TTS", "say").lower() == "piper":
+        piper = _piper_bin()
+        model = _piper_model()
+        if piper and model:
+            try:
+                p = subprocess.run([piper, "--model", model, "--output-raw"], input=clean.encode(),
+                                   capture_output=True, timeout=60)
+                if p.returncode == 0 and p.stdout:
+                    print(f"🔊 piper voice: {os.path.basename(model)}", flush=True)
+                    sd.play(np.frombuffer(p.stdout, dtype=np.int16), samplerate=22050)
+                    sd.wait()
+                    return
+                print(f"[piper] rc={p.returncode} {(p.stderr or b'')[:200]} — falling back to say", flush=True)
+            except Exception as e:
+                print(f"[piper] {e} — falling back to say", flush=True)
+    # AAA QUALITY IS THE DEFAULT (owner order 2026-12-23): every voice that is not
+    # an explicit Siri route speaks through the full-precision Kokoro neural voice.
+    # The thin macOS `say` path is an emergency fallback only, never a mode.
+    voice = os.environ.get("NOVA_LOCAL_VOICE", "Heart")
+    kokoro_map = {
+        "heart": "af_heart",
+        "kokoro": "af_heart",
+        "kokoro heart": "af_heart",
+        "bella": "af_bella",
+        "nova voice": "af_nova",
+    }
+    is_siri = voice.strip().lower().startswith("siri")
+    kokoro_voice = None if is_siri else kokoro_map.get(voice.strip().lower(), "af_heart")
+    if kokoro_voice:
+        # AAA enforcement: keep the hot server alive. If it died, restart it here
+        # (model reload ~10s on first call) instead of dropping to low-quality TTS.
+        import socket as _sock
+        _s = _sock.socket()
+        _s.settimeout(1)
+        _server_up = _s.connect_ex(("127.0.0.1", 17788)) == 0
+        _s.close()
+        if not _server_up:
+            print("[kokoro] server down — auto-restarting for AAA quality", flush=True)
+            subprocess.Popen(["/usr/local/bin/python3.12",
+                              os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                           "kokoro", "kokoro-server.py")],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            time.sleep(10)
+    if kokoro_voice:
+        # Chunked streaming with prefetch: full sentences only (natural breaks),
+        # unique file per chunk, next chunk synthesizes WHILE current one plays.
+        sentences = [p.strip() for p in re.split(r"(?<=[.!?])\s+", clean) if p.strip()]
+        parts = []
+        for s in sentences:
+            if parts and len(parts[-1]) + len(s) < 200:
+                parts[-1] += " " + s
+            else:
+                parts.append(s)
+        if not parts:
+            parts = [clean]
+        def _synth(part, out):
+            return subprocess.Popen(["curl", "-s", "--max-time", "120", "-X", "POST",
+                                     "-H", f"X-Voice: {kokoro_voice}",
+                                     "--data-binary", part,
+                                     "http://127.0.0.1:17788/speak", "-o", out],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            p = subprocess.run([piper, "--model", model, "--output-raw"], input=clean.encode(),
-                               capture_output=True, timeout=60)
-            if p.returncode == 0 and p.stdout:
-                print(f"🔊 piper voice: {os.path.basename(model)}", flush=True)
-                sd.play(np.frombuffer(p.stdout, dtype=np.int16), samplerate=22050)
-                sd.wait()
+            ok = True
+            pending = None
+            pending_out = None
+            for i, part in enumerate(parts):
+                # Per-process chunk files: two speak() calls (live loop + a test or a
+                # second utterance) must never write the same file mid-playback.
+                out = f"/tmp/nova-kokoro-{os.getpid()}-{i}.wav"
+                if pending is not None:
+                    # Prefetch already has `out` open. Unlinking it first sends
+                    # the rest of the write to a deleted inode, so chunk 2+
+                    # looks missing and the whole line falls back to `say`.
+                    pending.wait(timeout=130)
+                    pending = None
+                else:
+                    try:
+                        os.remove(out)
+                    except OSError:
+                        pass
+                    p0 = _synth(part, out)
+                    p0.wait(timeout=130)
+                if not os.path.exists(out) or os.path.getsize(out) < 100:
+                    ok = False
+                    break
+                if i == 0:
+                    print(f"🔊 kokoro voice: {kokoro_voice}", flush=True)
+                if i + 1 < len(parts):
+                    pending_out = f"/tmp/nova-kokoro-{os.getpid()}-{i+1}.wav"
+                    try:
+                        os.remove(pending_out)
+                    except OSError:
+                        pass
+                    pending = _synth(parts[i + 1], pending_out)
+                play_wav(out)
+            if ok:
                 return
-            print(f"[piper] rc={p.returncode} {(p.stderr or b'')[:200]} — falling back to say", flush=True)
+            print("[kokoro] server unavailable — falling back to say", flush=True)
         except Exception as e:
-            print(f"[piper] {e} — falling back to say", flush=True)
-    voice = os.environ.get("NOVA_LOCAL_VOICE", "Samantha")
+            print(f"[kokoro] {e} — falling back to say", flush=True)
+    # Siri voices are hidden from the `say` CLI but exposed via AVSpeechSynthesis;
+    # NOVA_LOCAL_VOICE="Siri 1"/"Siri 2" routes through osascript (Aaron = Siri 2, Nicky = Siri 1).
+    siri_map = {
+        "siri 1": "com.apple.ttsbundle.siri_nicky_en-US_compact",
+        "siri 2": "com.apple.ttsbundle.siri_aaron_en-US_compact",
+        "ava": "com.apple.voice.premium.en-US.Ava",
+        "ava premium": "com.apple.voice.premium.en-US.Ava",
+    }
+    siri_id = siri_map.get(voice.strip().lower())
+    if siri_id:
+        js = os.path.join(os.path.dirname(os.path.abspath(__file__)), "siri-speak.js")
+        try:
+            r = subprocess.run(["osascript", "-l", "JavaScript", js, clean, siri_id],
+                               capture_output=True, text=True, timeout=120)
+            if r.returncode == 0 and (r.stdout or "").strip().startswith("SPOKEN"):
+                print(f"🔊 siri voice: {siri_id}", flush=True)
+                return
+            print(f"[siri] {(r.stderr or r.stdout or '')[:200]} — falling back to say", flush=True)
+        except Exception as e:
+            print(f"[siri] {e} — falling back to say", flush=True)
     subprocess.run(["say", "-v", voice, "-r", "180", clean], timeout=120)
 
 

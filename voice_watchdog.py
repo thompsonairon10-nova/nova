@@ -2,7 +2,7 @@
 """Nova live-voice watchdog: automatic error detection + self-heal.
 
 Runs every 60s via LaunchAgent (com.nova.voicewatchdog). Detects:
-  - loop process dead (lock-file pid gone / no mac-voice-gemini-live.py)
+  - loop process dead (lock-file pid gone / no local-voice-loop.py)
   - loop hung (pid alive but its log stale for >180s)
   - LLM/UI endpoint down (127.0.0.1:17661/api/status failing)
 and heals by relaunching the loop (own Terminal window, flock makes
@@ -26,7 +26,7 @@ import urllib.request
 
 HOME = os.path.expanduser("~")
 NOVA = os.path.join(HOME, "nova")
-LOCK_FILE = "/tmp/nova-gemini-live.lock"
+LOCK_FILE = "/tmp/nova-local-voice.lock"
 STOP_FILE = "/tmp/nova-live-stopped"
 UI_URL = "http://127.0.0.1:17661/api/status"
 LOG_STALE_SECS = 180
@@ -46,7 +46,7 @@ def loop_pid():
     try:
         out = subprocess.run(["ps", "-axww", "-o", "pid=,command="], capture_output=True, text=True, timeout=15).stdout
         for line in out.splitlines():
-            if ("mac-voice-gemini-live.py" in line or "gemini_live_bridge.py" in line) and "python3 -" not in line:
+            if "local-voice-loop.py" in line and "python3 -" not in line:
                 return int(line.strip().split(None, 1)[0])
     except Exception:
         pass
@@ -54,7 +54,7 @@ def loop_pid():
 
 
 def newest_loop_log():
-    files = glob.glob("/tmp/nova-gemini-live*.log") + glob.glob("/tmp/nova-gemini-bridge-live*.log")
+    files = glob.glob("/tmp/nova-local-live*.log") + [os.path.expanduser("~/nova/logs/voice-loop.log")]
     if not files:
         return None, None
     newest = max(files, key=os.path.getmtime)
@@ -79,19 +79,9 @@ def launch_loop():
     # Gemini Live bridge is MANUAL ONLY (owner order 2026-12-14): the
     # watchdog never launches it — Powers `/gemini start` or the Gemini
     # Live button starts it; see the manual-mode stand-down in main().
-    use_local = False
-    try:
-        st = json.load(open("/tmp/nova-live-status.json"))
-        use_local = bool(st.get("local"))
-    except Exception:
-        pass
     pybin = "/usr/bin/python3"
-    if use_local:
-        target = "local-voice-loop.py"
-        logname = "local"
-    else:
-        target = "mac-voice-gemini-live.py"
-        logname = "gemini"
+    target = "local-voice-loop.py"
+    logname = "local"
     stamp = time.strftime("%Y-%m-%dT%H-%M-%S")
     log_path = f"/tmp/nova-{logname}-live-{stamp}.log"
     script = f"sleep 1; cd {NOVA} && {pybin} {target} 2>&1 | tee {log_path}"

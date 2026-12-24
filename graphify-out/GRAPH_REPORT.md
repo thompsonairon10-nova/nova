@@ -1,98 +1,98 @@
-# Graph Report - nova  (2026-12-23)
+# Graph Report - nova  (2026-12-24)
 
 ## Corpus Check
-- 1705 files · ~8,330,998 words
+- 1836 files · ~10,689,891 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 457 file(s) not represented in the graph (top: (none) 204, .xml 88, .zip 44)
+- Unclassified: 460 file(s) not represented in the graph (top: (none) 207, .xml 88, .zip 44)
 
 ## Summary
-- 31217 nodes · 73746 edges · 1856 communities (939 shown, 917 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 2270 edges (avg confidence: 0.9)
+- 33980 nodes · 80829 edges · 1851 communities (970 shown, 881 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 2376 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b9c0b52d`
+- Built from commit: `28fce108`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - NovaGeneratedDocumentCatalog
-- NovaSubAgents
-- BufferControl
-- NovaLoop
+- application.py
 - Context
-- installer.py
+- nova-powers.mjs
+- .exit
+- nova-interaction.mjs
 - NovaMainActivity.kt
 - charset_normalizer/api.py
 - proceedSignedIn
-- jsonarray
+- src/com/nova/agent/NovaBridge.java
 - NovaSettingsZoom
-- .main
-- NovaSettingsGithub
+- The Unified Loop — Design of Record
+- nova-reverse.mjs
 - connectionpool.py
 - file
 - NovaDocRewrite
 - NovaAgentBrowser
-- load_vi_bindings
-- requests/__init__.py
-- clihub/site/prompt_toolkit/application/application.py
+- Output
+- Response
+- .dp
 - MultiColumnCompletionMenuControl
 - HTTPHeaderDict
-- .plainKey
-- NovaSmartReply
+- NovaVault
+- .logAction
 - NovaBrains.kt
 - NovaLinuxCore
-- NovaProfile
-- Handler
+- nova-ui-harness.mjs
+- eventloop/__init__.py
 - CharsetMatch
 - .root
 - Document
-- android.content.Intent
+- android.content.Context
 - NovaGroupReplies
-- termui.py
-- .page
+- open_url
+- nova-jarvis-engine.mjs
 - NovaRoster
-- MockRequest
-- NovaRecovery
+- nova-stream-server.mjs
+- .ocRoot
 - .settingsAction
-- Filter
+- get_app
 - NovaJarvisActivity
-- .executeTool
-- .page
+- .lex_document
+- Invoke-NovaCommandRow
 - .currentFile
-- Parameter
-- http2/connection.py
+- click/_compat.py
+- Op
 - Item
-- HTTPResponse
+- util/request.py
 - typing
-- json
-- PlainTextOutput
+- verify_log
+- android.content.Intent
 - .realCloneSection
 - NovaLoginLogic
-- .leg10RecordsAndWiring
+- HTTPResponse
 - NovaFeeds
-- Binding
-- .settings
+- prompt.py
+- .main
 - NovaInstagram
-- UIContent
-- NovaAccounts
-- .runTurnBody
-- Any
+- Session
+- PreparedRequest
+- Session
+- types.py
 - .saveNow
-- _winconsole.py
+- requests/utils.py
 - NovaLearning
-- cli_hub/cli.py
+- nova-tools.mjs
 - .thinkingRenderState
 - Path
-- click/parser.py
+- _OptionParser
 - ShellComplete
-- NovaCalendar
+- NovaStepPayload
 - .main
 - org.json.JSONObject
 - _clip.py
-- _width.py
-- .main
-- NovaUi
+- wcwidth/__init__.py
+- cli_hub/cli.py
+- UIContent
 - .awaitApproval
 - Parser
 - Source
@@ -100,10 +100,10 @@
 - NovaSelfMaintain
 - Command
 - NovaMainActivity.kt
-- NovaJobs
+- TransformationInput
 - .answerChecks
 - WrappedSocket
-- .init
+- .saveNow
 - .main
 - .isLoaded
 - testing.py
@@ -118,18 +118,18 @@
 - mermaid_cli.py
 - NovaSlashRegistry
 - .run
-- page_navigation.py
+- NovaPresence
 - NovaMessenger
 - nova_client_tools.py
 - NovaAutoResume
-- NovaWeb
+- .executeTool
 - .write
 - NovaBus
-- NovaOAuthDoorEngine
+- nova-omega.mjs
 - NovaBotRegistry
 - NovaDeliver
 - .scanFolder
-- regex_parser.py
+- compiler.py
 - EngineId
 - RequestField
 - NovaSettingsPlaid
@@ -139,46 +139,46 @@
 - gToolFor
 - NovaOpenCodeLink
 - Source
-- NovaStepsView.kt
+- .main
 - Vc116SelfFilingFixture
 - HealthBridge.kt
-- NovaInHand
+- SmoothSetFixture
 - linebreak.py
 - .plainKey
 - .run
-- Handler
+- Vc112LinuxSetupFixture.kt
 - NovaReach.kt
 - NovaUpdate
 - NovaChat
-- .buildVoiceSection
+- DecodeError
 - Trivia
 - NovaFacebook
 - NovaUpdate
 - NovaAnswerStraight
-- NovaImage
-- pathlib
-- Vt100_Output
+- .runBrowserJobTool
+- MotionInfo
+- typing
 - NovaSkillCore
 - items.py
-- NovaPresence
-- NovaJarvis
+- NovaEngineBrains
+- NovaHtmlEngine
 - .logAction
 - charset_normalizer/utils.py
 - NovaLiveDisplayMachine
-- DecodeError
-- item
-- NovaChat
+- nova-rag.mjs
+- nova-powers-mcp.mjs
+- nova-mind.mjs
 - click/__init__.py
-- nova_snaga.py
+- json
 - grapheme.py
-- registry.py
-- NovaMessageRead
+- NovaLogin.kt
+- NovaChatExport
 - mac-voice-gemini-live.py
 - .run
 - cd.py
-- NovaChatExport
+- nova-skill-factory.mjs
 - NovaLogin.kt
-- NovaInstagram
+- NovaLoopHarness
 - .main
 - bugsinpy-index/INDEX.md
 - NovaSourceWorkCore
@@ -190,19 +190,18 @@
 - NovaUploadCore
 - RequestField
 - NovaInHandCabinet
-- NovaOpenCodeLink
-- NovaOAuth
+- .ocRoot
+- NovaChat
 - NovaWatchdogGuard
 - NovaTheme
 - NovaChatAdapter
 - NovaElevenLabs
-- HTTPAdapter
 - NovaProfile
 - NovaSnapshots
-- matrix.py
+- oaToolFor
 - NovaUploadCore
-- 1. RUNTIME.md — Android
-- get_app
+- Nova.ps1
+- load_vi_bindings
 - verify-pipeline.sh script
 - NovaOpenCodeConsole
 - NovaLoop
@@ -218,113 +217,114 @@
 - NovaOAuthDoorEngine
 - gToolFor
 - NovaSteps
-- NovaJarvisActivity.kt
+- Op
 - CaseInsensitiveDict
 - call-runtime-deploy/app.py
-- .entries
-- Op
+- subprocess
+- lbo-model
 - .main
-- .open
+- NovaLoop
 - .logsPayload
 - .loadOne
-- ref_node_assert
-- NovaBlueprintReceiver
+- ref_node_fs
+- nova-agent-tasks.mjs
 - SecureKeyStore
 - oaToolFor
 - NovaRestoreAll
-- BrowserPickFixture
-- .main
+- NovaLiveNovaEngine
+- .tickWard
 - NovaLocation
-- NovaSelfView
-- nova-reverse-resources.mjs
-- .main
+- nova-sister-worker.mjs
+- fancy-server.mjs
+- .renderRollback
 - .assemblePrompt
 - NovaUpdate
-- call-runtime/app.py
+- .main
 - .convert
-- HTTPDigestAuth
+- Limit-Text
 - NovaSecureSettingsCore
 - NovaSelfEvolveDoor
 - Vc125SourceFixture
 - NovaRestoreAll
 - Color
 - NovaLawsRegistry
-- The legs (bundle deployment order)
+- org.json.JSONObject
 - .root
-- .main
+- NovaLoopRecovery
 - Vc112StepsFixture
-- SmoothSetFixture
-- register
+- Invoke-DirectJobScan
+- named_commands.py
 - NovaSecureSettingsCore
 - NovaGrowthNotes
-- .pageTitle
+- tempfile
 - NovaUpdateCore
 - AgentBrowserFixture
 - NovaFeeds
-- android.content.Context
+- _LazyFile
 - NovaCalendarDoor
 - JSONArray
 - Match
 - NovaSelfViewCore
 - ProgressBarCounter
-- fastapi — BugsInPy entries
+- .opUpload
 - NovaBluetoothAdapterCore
-- click/_compat.py
+- .main
 - Vc109ImageFixture
 - State
 - Vc108PermanentBudgetFixture
-- NovaLocalSession
-- README.md
+- _winconsole.py
+- Run-LinkWatcher
 - SequenceTextWrapper
 - Win32Output
 - NovaInHandCabinet
 - NovaBuildLoop
-- prompt.py
-- clihub/site/cli_hub/preview.py
+- Window
+- nova-shoulder.mjs
 - Vc107TargetFixture
 - NovaConnectors
 - .tickWard
-- .pollLoop
+- NovaAttach
 - Vc124ApkFixture
-- Vc112LinuxSetupFixture.kt
+- .page
 - NovaLiveDisplayService.kt
 - .getInstance
 - NovaRealtimeClient
 - NovaSteps
 - .main
-- ToolSeat
+- NovaProfile
 - NovaLocation
-- NovaBrowserApproval
+- re
 - NovaLog
 - Vc116SelfFilingFixture
-- PlanRun
+- NovaLiveAudio
 - .derivedL0
 - _Pipe
 - VcMemoryLawFixture
-- .noSnapSection
-- .doorState
+- .increment
+- NovaConnectors
 - NovaCallRecords
-- NovaBridgeHost
+- ElevenLabsEngine
 - Vc112LinuxSetupFixture.kt
 - grapheme.py
 - NovaLoginLogic
 - util/request.py
 - .main
+- NovaPendingCapture
 - .main
 - certifi/core.py
-- .main
-- MockRequest
-- NovaMark
+- matrix.py
+- Invoke-GogConnectFlow
+- .open
 - TelnetProtocolParser
-- NovaSelfEvolve.kt
+- nova-macos-desktop.swift
 - .main
-- .main
-- ByteArray
+- NovaPcTerminal
+- .skillPromptBlock
 - .postConnect
 - VcMemoryLawFixture
-- .main
-- .prepare
-- .programHit
+- nova-capabilities.mjs
+- ClickException
+- NovaUi
 - NovaBookTool.kt
 - NovaCallRecords
 - report.py
@@ -333,39 +333,40 @@
 - _Pipe
 - NovaBookDoor
 - .jobCard
-- .ocRoot
+- package.json
 - NovaGeneratedDocumentCatalog
 - .main
-- NovaBrowserJob
+- NovaBrowserApproval
 - .profileJson
 - Vc105FadeFixture
-- NovaVaultPhone
+- NovaUiHarness
 - .record
 - NovaWatchdogGuard
 - NovaRecognitionService.java
-- FoldTapFixture
-- .dp
+- nova-work.mjs
+- NovaAssistRead
 - SSLTransport
 - ProgressBar
-- String
+- nova-antigravity.mjs
 - Wall
 - .scanFolder
-- named_commands.py
+- CollectiveLedger
 - Vc107LinuxFixture
-- E
+- NovaEngineWiring
 - NovaChatAdapter
 - NovaSignInCode
 - NovaCoverage
 - NovaAppBuild
-- LintReport
+- NovaVaultPhone
+- V
 - pyopenssl.py
 - .sessionId
-- Win32Output
+- NovaInHand
 - NovaSessionFiles
 - NovaFirstRun
-- EngineId
+- NovaAccounts
 - main
-- InputHookSelector
+- CompletionsMenuControl
 - click/_compat.py
 - charset_normalizer/utils.py
 - .assemblePrompt
@@ -373,38 +374,39 @@
 - llm_runner.mjs
 - RoomAdditionsFixture
 - NovaBookDoor
-- .run
-- KeyPress
+- NovaBrowserJob
+- Vc131HeaderFixture
 - State
 - ColorLookupTable
 - .permissionsPage
 - ToolSeat
-- NovaCodeDisplayPolicy
-- Node
-- .entries
-- Op
+- README.md
+- Invoke-FallbackTurn
+- NovaRecovery
+- NovaBlueprintReceiver
 - Vc117RepoFixture
-- .main
-- .main
+- Imap-Connect
+- nova-recovery.mjs
+- .runTurnBody
 - cli/__main__.py
 - buildFace
 - physics_parser.py
 - build.py
 - ANSI
 - NovaAssistIntake
-- test-operational-activation.mjs
-- NovaErrorJournal.kt
-- tqdm — BugsInPy entries
-- NovaMicRoad
-- nova tool: github
-- unittest
-- LinuxLivenessFixture
-- Vc107LinuxFixture
-- .startLoopback
-- NovaVoiceCheck
+- Write-WorkshopJournal
 - Decision
-- .skillPromptBlock
-- NovaSelfView
+- .main
+- NovaMicRoad
+- NovaLocalSession
+- unittest
+- NovaSkillEvolution
+- Vc107LinuxFixture
+- NovaRealtimeClient
+- NovaVoiceCheck
+- WhisperHearFixture
+- .sendSupport
+- call-runtime/app.py
 - NovaFeedsDevice
 - build_report
 - .planDueReminders
@@ -413,12 +415,12 @@
 - E
 - Vc131HeaderFixture
 - Procedure
-- .turnCore
-- NovaStepPayload
-- .main
+- NovaOpenCodeLink
+- test_kokoro_chunk_prefetch.py
+- nova-hermes.mjs
 - NovaCoverage
 - echo
-- socket
+- .main
 - .w
 - clone1.sh
 - NovaNotify.kt
@@ -426,33 +428,33 @@
 - NovaSettingsEmail
 - NovaLiveService.kt
 - .runReset
-- .bigDownloadStart
+- ref_node_url
 - document-code-safety.py
 - src/com/nova/agent/NovaBridge.java
 - .checkMailOnOpen
 - NovaSlot65Audit
-- Variable
-- .view
+- page_navigation.py
+- NovaPhonePcShare
 - NovaToolSpotify
 - .runSelfTest
-- PlainChatContract
-- .sendInternal
-- .sendSupport
+- NovaBridgeHost
+- .main
+- .main
 - .main
 - Defect9UpdateFixture
 - State
 - NovaRecognitionService.java
 - .syntaxColor
-- .main
+- Invoke-FileGate
 - AndroR2
 - android.net.Uri
 - NovaRepoLink
-- requests/utils.py
+- HTTPAdapter
 - embedded-failure-index/INDEX.md
-- Color
+- Callback
 - .main
 - networking-failure-index/INDEX.md
-- The Unified Loop — Design of Record
+- fastapi — BugsInPy entries
 - NovaLinuxCore
 - PromptSession
 - web-failure-index/INDEX.md
@@ -465,10 +467,10 @@
 - .runSelfTest
 - .main
 - Jepsen — consistency analyses of production databases (not a dataset)
-- NovaMark
+- NovaEgm.kt
 - Vc66ThemeFixture
-- Kotlin-bench (Firebender)
-- GroupDmFixture
+- android-failure-index/INDEX.md
+- 1. RUNTIME.md — Android
 - .view
 - .main
 - Hyperlink
@@ -481,20 +483,20 @@
 - sys
 - .main
 - _16ColorCache
-- test-operational-activation.mjs
-- nova-reverse-backend-verify.mjs
-- JSONArray
+- nova-action-parse.mjs
+- .page
+- .flip
 - ._find_no_duplicates
 - .skillPromptBlock
 - NovaRecentRecord.kt
 - Reddit Reading Skill
-- .loadOne
-- document-code-safety.py
-- ReadMessagesFixture
-- NovaSyntax
-- Excel Model Structure
-- .main
 - time
+- document-code-safety.py
+- Send-ChatTurn
+- NovaSyntax
+- Vc112LinuxSetupFixture.kt
+- .main
+- State
 - NovaBookLines
 - NovaSteps
 - Comparable Company Analysis
@@ -502,13 +504,13 @@
 - .main
 - prompt.py
 - State
-- Sentinel
-- math
+- nova-chat.mjs
+- source_scan.py
 - IncrementalEncoder
-- CrashAnalysis (framework-specific exceptions corpus)
+- .turnCore
 - SQLRight — 18 confirmed logic bugs, no published per-bug records
 - NovaChatListModel
-- APOLLO — 10 performance regressions, a toolchain instead of a dataset
+- .callHandlingSection
 - Ask
 - .main
 - .main
@@ -521,75 +523,77 @@
 - .mutedText
 - .keyFor
 - Plan
-- iOS Failure Index — 9 sources of real iOS/Swift coding and debugging failures
+- InputHookSelector
 - .main
 - NovaSocialPlumbing
-- NovaGrowthNotes
-- Networking Failure Index
-- unittest
+- .realCloneSection
+- FoldTapFixture
+- PlainChatContract
 - nova-action-parse.mjs
 - 1797954097448-auto-run-clean-step-8/manifest.json
-- PillTone
+- 10 Powerful Things From YouTube — Professional List
 - NovaStepsView
 - create_connection
 - 1797956691664-auto-run-clean-step-8/manifest.json
 - 1797958723189-auto-run-clean-step-8/manifest.json
-- Vc99ThemeCensusFixture
+- NovaSelfView
 - System Atlas Skill
 - Vc89NotifyIconFixture.kt
 - .parseContactsResult
 - .capturing
 - LogoFlowFixture
 - .offered
+- .fileNote
 - 1797954097666-auto-run-fail-step-5/manifest.json
 - 1797954097677-auto-run-fail-step-8/manifest.json
 - 1797954097680-diagnosis-baseline/manifest.json
-- PlannedAction
+- .entries
 - 1797956691889-auto-run-fail-step-5/manifest.json
 - Vc89StepsEverywhereFixture
 - 1797956691902-auto-run-fail-step-8/manifest.json
-- .transition
+- nova-codex.mjs
 - HungStepFixture
 - FilingOutcome
 - 1797956691905-diagnosis-baseline/manifest.json
 - ._close_with_exception_info
 - MotionFenceFixture
-- PageBridge
+- .main
 - .main
 - 1797958723383-auto-run-fail-step-5/manifest.json
-- Decision
+- .main
 - Vc69StaleTextFixture
 - Vc70StaleTextFixture
-- .saveNow
+- NovaJobs
 - .main
 - Vc73StaleTextFixture
 - Vc88TabsFixture
 - JSONObject
 - 1797958723394-auto-run-fail-step-8/manifest.json
-- FaceFixFixture
+- ExportAllFixture
 - NovaLinux
 - 1797958723397-diagnosis-baseline/manifest.json
-- .main
-- FilingOutcome
-- ColorLookupTable
+- Ev
+- JSONArray
 - run-fixtures-chatrenderfreeze.sh
-- .steps
-- create_connection
+- wrap_text
+- nova-droid-mcp.mjs
 - run-fixtures-ep34.sh
 - run-fixtures-ld2.sh
 - run-fixtures-loopfreeze.sh
 - Humanizer: Remove AI Writing Patterns
 - re
-- AppEval — Android/Kotlin partition
+- Guard
+- NovaInteraction
 - run-fixtures-tabfreeze.sh
-- Attrs
+- BaseStyle
+- build.sh
 - LinuxLivenessFixture
 - RecentlyUsedContainer
-- AI/ML Failure Index
+- NovaFeedsDevice
 - Android Failure Index — 10 phone-side sources of real coding/debugging failures
 - run-fixtures-vc144freeze.sh
 - Databases Failure Index — real DBMS & data-layer failures, mined from GitHub
-- Embedded / IoT Failure Index
+- NovaSelfRepair
 - run-fixtures-vc147freeze.sh
 - run-fixtures-vc148freeze.sh
 - run-fixtures-vc149freeze.sh
@@ -614,16 +618,16 @@
 - run-fixtures-vc168freeze.sh
 - run-fixtures-vc169freeze.sh
 - run-fixtures-vc170freeze.sh
-- Security Failure Index — 10 GitHub sources of real vulnerabilities & security bugs, with fixes
-- COORD
-- .main
-- compiler.py
+- tqdm — BugsInPy entries
+- .match
+- .entries
+- .noSnapSection
 - 1797962476254-auto-run-clean-step-8/manifest.json
 - Vc114HelperFixture
 - 1797963714924-auto-run-clean-step-8/manifest.json
-- Bool
-- State
-- Layout
+- NovaStepEngine
+- Handler
+- nova-context-manager.mjs
 - 1797966050366-auto-run-clean-step-8/manifest.json
 - run-fixtures-vc183freeze.sh
 - run-fixtures-vc184freeze.sh
@@ -632,57 +636,58 @@
 - run-fixtures-vc187freeze.sh
 - run-fixtures-vc188freeze.sh
 - AppLeak
-- NovaAutomationReceiver
+- struct
 - 1797968402333-auto-run-clean-step-8/manifest.json
-- ModelDiff
+- live-voice-ui.js
 - Vc86OfferedFixture
 - 1797969152193-auto-run-clean-step-8/manifest.json
 - 1797975268475-auto-run-clean-step-8/manifest.json
-- reverse-backend-verify.mjs
+- nova-transaction.mjs
 - _Pipe
 - Registry
 - ConnectionPageFixture
 - Label
+- NovaToolSlack
 - .main
-- table_grapheme_overrides/__init__.py
 - 1797978766561-auto-run-clean-step-8/manifest.json
-- NovaFirstRun.kt
-- run-fixtures-freeze.sh
+- databases-failure-index/INDEX.md
+- TabsOutFixture
+- Plan
 - PDF Skill
 - run-fixtures-registry.sh
-- run-x1-legs.sh
+- NovaTaskSwitch
 - .swatchEdge
 - ExportDownloadsFixture
 - .main
 - HungStepFixture
-- .specFor
-- V
+- .record
+- .blockForTurn
+- BaseHTTPConnection
 - 1797979177901-auto-run-clean-step-8/manifest.json
 - .diff
 - PcMessageOutFixture
 - RoleFixture
 - NovaPersonality
 - Vc139SuiteMapFixture
-- UI Animation
-- .get_win32_screen_buffer_info
+- Desktop control, recovery, and repository knowledge
 - .main
 - .result_callback
 - Key
-- NovaPivot
-- NovaRealtimeClient
-- _CompiledGrammar
+- NovaSteps
+- test_phone_terminal_history_contract.py
+- .specFor
 - nameprep
 - PcMessageOutFixture
 - PairStand
 - ProgressBar
 - run-fixtures-vc110freeze.sh
 - needed_census.py
-- NovaSteps
-- .actions
+- .offered
+- DataLoss Benchmark (learnERC)
 - 1797979653064-auto-run-clean-step-8/manifest.json
 - run-fixtures-vc118bfreeze.sh
-- .groupAPayload
-- .sha256Hex
+- NovaSettingsWallet
+- WriteCheck — 35 studied critical transaction bugs + its own detected set
 - big-one/manifest.json
 - compile-sources.sh
 - run-fixtures-vc130freeze.sh
@@ -694,16 +699,16 @@
 - run-vc108-freeze.sh
 - .main
 - 1797981137709-auto-run-clean-step-8/manifest.json
-- nova-reverse-evidence.mjs
+- ref_node_crypto
 - 1797981510643-auto-run-clean-step-8/manifest.json
 - .main
 - .main
 - .main
 - 1797982084288-auto-run-clean-step-8/manifest.json
-- nova-work-index/README.md
+- Property Listings Skill
 - emscripten_fetch_worker.js
-- .start
-- Hyperlink
+- models-ui.js
+- _clip.py
 - Vc91RemovalCensusFixture
 - 1797982677761-auto-run-clean-step-8/manifest.json
 - 1797983115235-auto-run-clean-step-8/manifest.json
@@ -711,7 +716,7 @@
 - 1797983255458-auto-run-clean-step-8/manifest.json
 - LocalBrainAbsenceFixture
 - 1797936514046-auto-run-clean-step-8/manifest.json
-- .start
+- Nova — Steps Feed Fix Order
 - Vc139SuiteMapFixture
 - .main
 - run-fixtures-cabinetdoors.sh
@@ -862,7 +867,7 @@
 - 1797963715147-auto-run-fail-step-5/manifest.json
 - .main
 - 1797963715158-auto-run-fail-step-8/manifest.json
-- NovaSelfRepair
+- .main
 - 1797963715161-diagnosis-baseline/manifest.json
 - NovaMarketplace
 - 1797966050570-auto-run-fail-step-5/manifest.json
@@ -878,7 +883,7 @@
 - Handler
 - 1797968402725-auto-run-fail-step-5/manifest.json
 - backward_delete_char
-- NovaToolNotion
+- SQLite official mirror — a whole engine's fail→pass history, unindexed
 - nova-work-index/INDEX.md
 - Vc89BriefVoiceFixture
 - .sha256Hex
@@ -886,7 +891,7 @@
 - .parseContactsResult
 - downcase_word
 - 1797968402741-auto-run-fail-step-8/manifest.json
-- YouTube Powerful 10
+- LANGUAGE AND GRAMMAR PATTERNS
 - REPO-SYNC.md
 - end_of_history
 - intelwatch/skills/SKILL.md
@@ -954,7 +959,7 @@
 - ChatCommand
 - .main
 - 1797968402745-diagnosis-baseline/manifest.json
-- .main
+- iOS Failure Index — 9 sources of real iOS/Swift coding and debugging failures
 - 1797969152446-auto-run-fail-step-5/manifest.json
 - 1797969152457-auto-run-fail-step-8/manifest.json
 - 1797969152461-diagnosis-baseline/manifest.json
@@ -979,7 +984,7 @@
 - 1797978766722-auto-run-fail-step-8/manifest.json
 - 1797978766724-diagnosis-baseline/manifest.json
 - 1797979178048-auto-run-fail-step-5/manifest.json
-- tickChrome
+- NovaUnderLogo
 - NovaToolDropbox
 - indexes/nova-work-index/vc129.md
 - indexes/nova-work-index/vc130.md
@@ -987,23 +992,22 @@
 - indexes/nova-work-index/vc132.md
 - indexes/nova-work-index/vc133.md
 - indexes/nova-work-index/vc134.md
-- ._find_no_duplicates
+- Networking Failure Index
 - 1797979178057-auto-run-fail-step-8/manifest.json
 - 1797979178060-diagnosis-baseline/manifest.json
 - 1797979653212-auto-run-fail-step-5/manifest.json
 - adb-autoconnect.test.sh
-- test_jarvis_integration_contract.py
 - 1797979653220-auto-run-fail-step-8/manifest.json
 - 1797979653223-diagnosis-baseline/manifest.json
 - 1797980580791-auto-run-fail-step-5/manifest.json
-- source-graph-documents/SKILL.md
+- FILLER AND HEDGING
 - call-runtime/README.md
 - 1797980580797-auto-run-fail-step-8/manifest.json
 - NovaSocialDoors
 - 1797980580799-diagnosis-baseline/manifest.json
 - 1797981137832-auto-run-fail-step-5/manifest.json
 - 1797981137840-auto-run-fail-step-8/manifest.json
-- NovaTerminalAssistantEchoSuppressor
+- Build verification vc324
 - 1797981137842-diagnosis-baseline/manifest.json
 - 1797981510771-auto-run-fail-step-5/manifest.json
 - 1797981510777-auto-run-fail-step-8/manifest.json
@@ -1035,10 +1039,10 @@
 - ui-visual-composition/SKILL.md
 - ux-usability-foundations/SKILL.md
 - setup-wizard-generator/SKILL.md
-- NovaSecrets
+- AI/ML Failure Index
 - 1797982084426-auto-run-fail-step-8/manifest.json
 - 1797982084429-diagnosis-baseline/manifest.json
-- NovaVaultPhone.kt
+- State
 - financial-planning/SKILL.md
 - 1797982677967-auto-run-fail-step-5/manifest.json
 - .main
@@ -1060,13 +1064,12 @@
 - 1797983255735-auto-run-fail-step-8/manifest.json
 - 1797983255739-diagnosis-baseline/manifest.json
 - share-ideas/SKILL.md
-- ToolCallClass
+- Excel Model Structure
 - Vc88AgentMailFixture
-- NovaEngineBrains
+- NovaEngineWiring
 - Vc118MailFixture
-- JSONObject
-- Workflow Integration
-- Plan
+- RosterExecutor
+- Embedded / IoT Failure Index
 - task-management/SKILL.md
 - weekly-review-planning/SKILL.md
 - arxiv/SKILL.md
@@ -1081,10 +1084,10 @@
 - wide-research/SKILL.md
 - codebase-inspection/SKILL.md
 - pr-lens/SKILL.md
-- Common Variations
+- DISPOSITIONS — vc92 Lane G (skills library made hers)
 - MessageActionsFixture
-- .main
-- MatchVariable
+- JarvisPhoneContract
+- info
 - PromptSession
 - NovaTiny
 - Nova-Knowledge-Five-Layers-HIS-WORDS.md
@@ -1093,10 +1096,11 @@
 - presence-absence-proof.sh
 - NovaTiny
 - NovaTiny
+- Security Failure Index — 10 GitHub sources of real vulnerabilities & security bugs, with fixes
 - DroidLeaks
+- Powers Terminal step details
 - .main
-- .main
-- generate_completions
+- STYLE PATTERNS
 - run-fixtures-accounts-help-speaker.sh
 - run-fixtures-actions-small.sh
 - run-fixtures-apkroad.sh
@@ -1143,25 +1147,24 @@
 - run-fixtures-wallmechanics.sh
 - run-vc127-part1-compile.sh
 - MobileDev-Bench
+- UI Animation
 - SQLancer impact dataset — the project's own bug records, published as data
-- Publisher
-- Squirrel — 63 memory-error bugs, anchored by CVEs, recorded in the paper
+- CONTENT PATTERNS
+- Hermitage — what isolation levels actually do, tested by hand
 - self-build.sh
 - run-battery.sh
 - _width.py
-- NovaConnectionHeader.kt
-- .composeLine
-- ControlKind
-- tomlkit/_types.py
-- State
-- State
-- device-benchmarks.sh
-- ReconcileAct
+- .main
+- items.py
+- OpenCodeEventStream
 - MasterBootFixture
+- device-benchmarks.sh
+- NoAgentMailContract
+- .composeLine
 - .main
 - Transport
-- _FDCapture
-- document.py
+- Playbook — Intake (anything new that lands in front of her)
+- ShowWorkLiveToggleContract
 - HeaderIconsFixture
 - Email-to-the-Company-Signing-Key.md
 - bugsinpy-index/README.md
@@ -1189,7 +1192,7 @@
 - episode-21.md
 - never-shipped.md
 - pc-ide.md
-- SkillIntent
+- NovaTerminalAssistantEchoSuppressor
 - standing.md
 - vc100.md
 - vc101.md
@@ -1200,7 +1203,7 @@
 - vc106.md
 - vc107.md
 - vc108.md
-- urllib3/connection.py
+- HTTPConnection
 - vc110.md
 - vc111.md
 - vc112.md
@@ -1216,7 +1219,7 @@
 - vc125.md
 - vc126.md
 - vc127.md
-- backward_kill_word
+- NovaUiDisplayMain
 - vc129.md
 - vc130.md
 - vc131.md
@@ -1237,9 +1240,9 @@
 - ACCEPTANCE.md
 - THIRD_PARTY_NOTICES.md
 - adaptive-runtime-memory/SKILL.md
-- Defect9UpdateFixture
+- NovaErrorJournal.kt
 - setup-voice-stack.sh
-- Variables
+- HasGettableStringKeys
 - REPO-SYNC.md
 - run_python_suites.sh
 - terminal-bubble/run.sh
@@ -1253,81 +1256,82 @@
 - update-code-graph.sh
 - .from_match
 - Vc89LocalGuardFixture
-- insert_comment
-- print_last_kbd_macro
-- LogoFlowFixture
-- .main
-- .main
-- Playbook — Intake (anything new that lands in front of her)
-- terminal-echo/run.sh
-- IncrementalDecoder
-- gravity
-- Steps Bubble Underneath the Logo — Spec Clone (owner-ordered 2026-12-15)
+- STYLE, RHYTHM, AND RHETORIC PATTERNS
+- ToolCallClass
 - .main
 - Episode
 - .main
+- .main
+- Vc78RemovalCensusFixture.kt
+- terminal-echo/run.sh
+- IncrementalDecoder
+- DetailedDiff
+- ClipboardData
+- RecordingPublisher
+- .main
+- HostSeam
 - adb-autoconnect.sh
 - NovaHelper
-- NovaScreens
-- accept_line
-- backward_char
-- backward_delete_char
-- backward_word
-- beginning_of_history
-- beginning_of_line
-- capitalize_word
-- clear_screen
-- complete
-- delete_char
-- downcase_word
-- emacs_editing_mode
-- end_of_history
-- forward_char
-- kill_line
-- next_history
-- prefix_meta
-- redraw_current_line
-- reverse_search_history
-- transpose_chars
-- uppercase_word
-- yank_nth_arg
-- yank_last_arg
-- yank_pop
-- vi_editing_mode
-- Transport
+- locale
+- PERSONALITY AND SOUL
+- Workflow Integration
+- Common Variations
+- ControlKind
+- OnSeekBarChangeListener
+- .main
+- .main
+- .main
+- .main
+- .main
+- .main
+- _only_one_at_a_time
+- _IsPrefixOfLongerMatchCache
+- nova tool: phone_hands
+- COMMUNICATION PATTERNS
+- Case Selector Implementation
+- Best Practices
+- ServeState
+- Publisher
+- DependencyGraph
+- iter_params_for_processing
+- humanizer
+- check-all-syntax.mjs
 - nova-terminal-render.mjs
 - _CharSizesCache
-- NovaGroupChat
+- NovaSubAgents
 - snap-fb4/manifest.json
 - detect-argshapes.sh
-- HasGettableStringKeys
-- PairStand
-- graph-documents.py
-- Registry
-- .main
+- ModelDiff
+- LintReport
+- mac-voice-live.sh
 - ConnectionPageFixture
 - OverlayFixture
 - Vc88PresenceFixture
-- .main
+- NovaChatEdit
 - Vc94HerPageFixture
-- .main
-- Generic wording audit
-- NovaSandbox.kt
-- Vc89StepsEverywhereFixture
-- WallMechanicsFixture
+- .validate
+- NovaReseal
+- NovaPivot
 - demo-voices.sh
-- .main
-- Case Selector Implementation
-- Best Practices
-- Runnable
 - kokoro-client.sh
-- NovaEngineWiring
-- .match
-- lexers/pygments.py
+- FaceFixFixture
+- YouTube Powerful 10
+- LogoFlowFixture
+- .pollLoop
+- nova-work-index/README.md
+- source-graph-documents/SKILL.md
+- Registry
+- .main
+- Vc91RemovalCensusFixture
+- PackageResult
+- TextureInfo
+- YoyoExportReport
+- _FakeSubclassCheck
+- Vc89StepsEverywhereFixture
+- Moc3Info
 - Container
 - _16ColorCache
 - Location
-- .collect
 - 1797937973559-auto-run-clean-step-8/manifest.json
 - 1797940053980-auto-run-clean-step-8/manifest.json
 - 1797941867055-auto-run-clean-step-8/manifest.json
@@ -1341,16 +1345,11 @@
 - 1797941867293-auto-run-fail-step-8/manifest.json
 - 1797941867297-diagnosis-baseline/manifest.json
 - _HTTP2ProbeCache
-- ExportAllFixture
 - RepairOutcome
-- .runReset
-- .main
-- Vc91RemovalCensusFixture
-- _clip.py
-- Vc78RemovalCensusFixture
+- wcwidth.py
 
 ## God Nodes (most connected - your core abstractions)
-1. `NovaGeneratedDocumentCatalog` - 705 edges
+1. `NovaGeneratedDocumentCatalog` - 1021 edges
 2. `NovaChat` - 262 edges
 3. `Document` - 216 edges
 4. `Context` - 171 edges
@@ -1364,8 +1363,8 @@
 ## Surprising Connections (you probably didn't know these)
 - `4. FENCES (bundle's own, riding because the bundle says them)` --references--> `NovaBakedKeys`  [INFERRED]
   prep/MODULE-MAP.md → project/src/com/nova/agent/NovaBakedKeys.kt
-- `Architecture` --references--> `tickChrome()`  [INFERRED]
-  documents/2026-12-15 Steps Bubble Under Logo Spec.md → project/src/com/nova/agent/NovaMainActivity.kt
+- `Commands and source code` --references--> `NovaCodeDisplayPolicy`  [INFERRED]
+  documents/NOVA-CHAT-MESSAGE-RENDERING.md → project/src/com/nova/agent/NovaCodeDisplayPolicy.kt
 - `3. Author the wizard` --references--> `open_url()`  [INFERRED]
   project/assets/skills/devops/setup-wizard-generator/SKILL.md → clihub/site/click/_termui_impl.py
 - `1. RUNTIME.md — Android` --references--> `NovaAgentBrowser`  [INFERRED]
@@ -1395,79 +1394,75 @@
 - 3-file cycle: `clihub/site/wcwidth/__init__.py -> clihub/site/wcwidth/align.py -> clihub/site/wcwidth/_width.py -> clihub/site/wcwidth/__init__.py`
 - 3-file cycle: `clihub/site/wcwidth/__init__.py -> clihub/site/wcwidth/_clip.py -> clihub/site/wcwidth/_width.py -> clihub/site/wcwidth/__init__.py`
 
-## Communities (1856 total, 917 thin omitted)
+## Communities (1851 total, 881 thin omitted)
 
-### Community 1 - "NovaSubAgents"
-Cohesion: 0.05
-Nodes (24):
-- `RosterExecutor`
-- `Subtask`
-- `WorkerResult`
-- `WorkerRunner`
-- `NovaSubAgents`
-- `Kind`
-- `INVOKE`
-- `SWARM (+16 more)`
-
-### Community 2 - "BufferControl"
+### Community 1 - "application.py"
 Cohesion: 0.01
-Nodes (69):
-- `toolbar()`
-- `ansi_escape()`
-- `ANSIFormatter`
-- `FormattedText`
-- `is_formatted_text()`
-- `MagicFormattedText`
-- `merge_formatted_text()`
-- `_merge_formatted_text() (+61 more)`
-
-### Community 3 - "NovaLoop"
-Cohesion: 0.03
-Nodes (35):
-- `NovaGrounding`
-- `SaveClaim`
-- `NovaLoop`
-- `Guard`
-- `StepSnapshot`
-- `Verdict`
-- `Continue`
-- `Rewind (+27 more)`
-
-### Community 4 - "Context"
-Cohesion: 0.04
-Nodes (9):
-- `term_len()`
-- `Context`
-- `show_help()`
-- `HelpFormatter`
-- `iter_rows()`
-- `measure_table()`
-- `wrap_text()`
-- `TextWrapper (+1 more)`
-
-### Community 5 - "installer.py"
-Cohesion: 0.04
-Nodes (57):
+Nodes (81):
+- `_evt()`
+- `load_key()`
 - `main()`
-- `matrix_install()`
-- `_matrix_scope_kind()`
-- `_bundled_install()`
-- `_bundled_uninstall()`
-- `_bundled_update()`
-- `_command_exists()`
-- `doctor_matrix() (+49 more)`
+- `mic_cb()`
+- `recv_loop()`
+- `send_loop()`
+- `signed_url()`
+- `spk_cb() (+73 more)`
+
+### Community 2 - "Context"
+Cohesion: 0.02
+Nodes (21):
+- `augment_usage_errors()`
+- `_complete_visible_commands()`
+- `Context`
+- `_format_deprecated_suffix()`
+- `Option`
+- `Parameter`
+- `ParameterSource`
+- `CompletionItem (+13 more)`
+
+### Community 3 - "nova-powers.mjs"
+Cohesion: 0.02
+Nodes (224):
+- `runAgentPool()`
+- `canAutoRecover()`
+- `claimRecovery()`
+- `dirDefault`
+- `isRecoveryRead()`
+- `listBackground()`
+- `pathFor()`
+- `processAlive() (+216 more)`
+
+### Community 4 - ".exit"
+Cohesion: 0.13
+Nodes (3):
+- `show_version()`
+- `show_help()`
+- `callback()`
+
+### Community 5 - "nova-interaction.mjs"
+Cohesion: 0.04
+Nodes (102):
+- `cliHubManifest()`
+- `cliHubRoot()`
+- `HARNESSES`
+- `INTELWATCH_BOOT`
+- `runCliHubHarness()`
+- `sanitizeArgv()`
+- `SisterEngines`
+- `acquireCapability() (+94 more)`
 
 ### Community 6 - "NovaMainActivity.kt"
 Cohesion: 0.02
-Nodes (168):
+Nodes (196):
+- `Architecture`
 - `Build order (clone checklist)`
-- `activateChatLinks()`
-- `addEditedRow()`
-- `addMessageActionsRow()`
-- `addPreviewAction()`
-- `addStampRow()`
-- `addUndecodableNote()`
-- `ansiColor() (+160 more)`
+- `Known gaps (named`
+- `do not silently fix beyond owner word)`
+- `Settled form (exact numbers)`
+- `Steps Bubble Underneath the Logo — Spec Clone (owner-ordered 2026-12-15)`
+- `Verify (14 checks)`
+- `UPDATE — Steps Feed Fix Order (for Nova's agents)`
+- `NovaForegroundMarker (+188 more)`
 
 ### Community 7 - "charset_normalizer/api.py"
 Cohesion: 0.08
@@ -1490,9 +1485,9 @@ Nodes (5):
 - `Vc118StartFixture`
 - `Vc80SettingsFixture`
 
-### Community 9 - "jsonarray"
-Cohesion: 0.03
-Nodes (12):
+### Community 9 - "src/com/nova/agent/NovaBridge.java"
+Cohesion: 0.04
+Nodes (30):
 - `buildZip()`
 - `collectAssetSources()`
 - `collectDataSources()`
@@ -1500,64 +1495,68 @@ Nodes (12):
 - `manifestText()`
 - `Source`
 - `Stamp`
-- `stampStr() (+4 more)`
+- `stampStr() (+22 more)`
 
 ### Community 10 - "NovaSettingsZoom"
-Cohesion: 0.07
-Nodes (5):
-- `NovaConnectorTools`
-- `NovaSettingsInstagram`
-- `NovaSettingsZoom`
-- `VerifyResult`
-- `ZoomRecord`
-
-### Community 11 - ".main"
-Cohesion: 0.05
-Nodes (17):
-- `Adaptive runtime recovery`
-- `Context compressor and reusable skill`
-- `Follow-up verification`
-- `vc315 signed build`
-- `NovaLoopHarness`
-- `RunState`
-- `NovaLoopRecovery`
-- `Tracker (+9 more)`
-
-### Community 12 - "NovaSettingsGithub"
-Cohesion: 0.05
-Nodes (23):
+Cohesion: 0.03
+Nodes (33):
+- `NovaBakedClients`
+- `ConnectorHttp`
 - `NovaConnectorDoor`
 - `RecordDefect`
 - `TokenOutcome`
 - `Err`
 - `Ok`
-- `TokenRecord`
-- `NovaSettingsGithub`
-- `DeviceCodeOutcome (+15 more)`
+- `TokenRecord (+25 more)`
+
+### Community 11 - "The Unified Loop — Design of Record"
+Cohesion: 0.20
+Nodes (7):
+- `(a) The loop`
+- `in the owner's words (condensed faithfully)`
+- `(b) Settled decisions of record`
+- `(c) Mapping: design beat → where it lives in `agent_loop.py``
+- `(d) What Nova's build still adds beyond this reference`
+- `(e) The hash-collision refinement`
+- `The four attention shapes`
+- `The Unified Loop — Design of Record`
+
+### Community 12 - "nova-reverse.mjs"
+Cohesion: 0.04
+Nodes (77):
+- `auditApkPermissions()`
+- `auditFile()`
+- `binwalkAnalyze()`
+- `compareApkVersions()`
+- `compareBinaries()`
+- `debugNativeProgram()`
+- `decompileBinary()`
+- `detectFirmwareFilesystem() (+69 more)`
 
 ### Community 13 - "connectionpool.py"
-Cohesion: 0.01
-Nodes (71):
+Cohesion: 0.02
+Nodes (81):
+- `prepend_scheme_if_needed()`
+- `_ResponseOptions`
 - `BaseSSLError`
 - `DummyConnection`
+- `HTTPSConnection`
+- `_url_from_connection()`
 - `_wrap_proxy_error()`
-- `_close_pool_connections()`
-- `connection_from_url()`
-- `ConnectionPool`
-- `HTTPConnectionPool`
-- `HTTPSConnectionPool (+63 more)`
+- `connection_from_url() (+73 more)`
 
 ### Community 14 - "file"
 Cohesion: 0.02
-Nodes (4):
+Nodes (5):
+- `PublishSeam`
 - `Harness`
-- `NovaSystemReset`
+- `NovaSandbox`
 - `GroupChatFixture`
 - `ok()`
 
 ### Community 15 - "NovaDocRewrite"
-Cohesion: 0.08
-Nodes (23):
+Cohesion: 0.11
+Nodes (15):
 - `NovaDocRewrite`
 - `Effective`
 - `JournalEntry`
@@ -1565,7 +1564,7 @@ Nodes (23):
 - `Target`
 - `Bundled`
 - `Governing`
-- `Standing (+15 more)`
+- `Standing (+7 more)`
 
 ### Community 16 - "NovaAgentBrowser"
 Cohesion: 0.05
@@ -1579,41 +1578,38 @@ Nodes (33):
 - `Recovery`
 - `RecoveryDecision (+25 more)`
 
-### Community 17 - "load_vi_bindings"
-Cohesion: 0.01
-Nodes (66):
-- `indent()`
-- `reshape_text()`
-- `unindent()`
-- `load_emacs_bindings()`
-- `character_search()`
-- `_goto_char()`
-- `_goto_char_backwards()`
-- `handle_digit() (+58 more)`
+### Community 17 - "Output"
+Cohesion: 0.03
+Nodes (5):
+- `Output`
+- `HeightIsUnknownError`
+- `_output_screen_diff()`
+- `move_cursor()`
+- `reset_attributes()`
 
-### Community 18 - "requests/__init__.py"
-Cohesion: 0.07
-Nodes (16):
+### Community 18 - "Response"
+Cohesion: 0.03
+Nodes (20):
+- `BaseAdapter`
 - `delete()`
 - `get()`
 - `head()`
 - `options()`
 - `patch()`
 - `post()`
-- `put()`
-- `request() (+8 more)`
+- `put() (+12 more)`
 
-### Community 19 - "clihub/site/prompt_toolkit/application/application.py"
-Cohesion: 0.02
-Nodes (21):
-- `Application`
-- `hide_app_from_eventloop_thread()`
-- `hide_app_from_other_thread()`
-- `trace_dispatch()`
-- `in_terminal()`
-- `in_term()`
-- `redraw()`
-- `redraw_in_future() (+13 more)`
+### Community 19 - ".dp"
+Cohesion: 0.03
+Nodes (27):
+- `NovaBookPage`
+- `NovaDueDate`
+- `NovaEngineWorkshopPage`
+- `Runnable`
+- `NovaScreens2`
+- `NovaPanelLogic`
+- `NovaScreens`
+- `Runnable (+19 more)`
 
 ### Community 20 - "MultiColumnCompletionMenuControl"
 Cohesion: 0.01
@@ -1628,52 +1624,56 @@ Nodes (170):
 - `pandas-105 (+162 more)`
 
 ### Community 21 - "HTTPHeaderDict"
-Cohesion: 0.05
-Nodes (5):
+Cohesion: 0.03
+Nodes (7):
 - `ensure_can_construct_http_header_dict()`
 - `HTTPHeaderDict`
 - `HTTPHeaderDictItemView`
 - `_Sentinel`
 - `HTTP2Response`
+- `request()`
+- `BaseHTTPResponse`
 
-### Community 22 - ".plainKey"
-Cohesion: 0.07
+### Community 22 - "NovaVault"
+Cohesion: 0.08
 Nodes (7):
 - `NovaBakedKeys`
 - `geminiKeyPresent()`
+- `providerLabel()`
+- `providerStateNote()`
 - `recordedProbeError()`
-- `NovaSettingsNotion`
-- `VerifyResult`
 - `NovaVault`
 - `Vc118KeysFixture`
 
-### Community 23 - "NovaSmartReply"
-Cohesion: 0.11
-Nodes (7):
-- `NovaSmartReply`
-- `PendingSet`
-- `Pick`
-- `Cancel`
-- `Chosen`
-- `Custom`
-- `None`
+### Community 23 - ".logAction"
+Cohesion: 0.04
+Nodes (49):
+- `1. RUNTIME.md — Android`
+- `armLive()`
+- `beginKeyCapture()`
+- `bridge()`
+- `burnPastedSecret()`
+- `captureConsumeValue()`
+- `consumeKeyCapture()`
+- `doorBare() (+41 more)`
 
 ### Community 24 - "NovaBrains.kt"
 Cohesion: 0.03
-Nodes (138):
+Nodes (155):
+- `vc109 (build number) / v15.5.24`
+- `code 116 — the image door (2026-11-19 → 20)`
 - `vc128 / v15.5.26`
 - `code 118 — she can change what's inside her chat (2026-11-20)`
 - `activeSystem()`
 - `addPickSlot()`
 - `adoptBrainCard()`
-- `assetCatalog()`
 - `BrainReply`
 - `buildGoogleContents()`
-- `buildOaWire() (+130 more)`
+- `buildOaWire() (+147 more)`
 
 ### Community 25 - "NovaLinuxCore"
-Cohesion: 0.05
-Nodes (27):
+Cohesion: 0.04
+Nodes (26):
 - `NovaLinuxCore`
 - `BuilderState`
 - `BUILD_EMPTY`
@@ -1681,34 +1681,35 @@ Nodes (27):
 - `BUILD_KILLED`
 - `BUILD_OK`
 - `BUILDING`
-- `NO_ANSWER (+19 more)`
+- `NO_ANSWER (+18 more)`
 
-### Community 26 - "NovaProfile"
-Cohesion: 0.08
-Nodes (15):
-- `base_of()`
-- `first_prose_line()`
-- `main()`
-- `shelf()`
-- `support_for()`
-- `scope_line()`
-- `load_lines()`
-- `NovaProfile (+7 more)`
+### Community 26 - "nova-ui-harness.mjs"
+Cohesion: 0.06
+Nodes (86):
+- `adb()`
+- `adbBin()`
+- `anchorsMatch()`
+- `anchorTexts()`
+- `appendReplay()`
+- `atomicWrite()`
+- `attr()`
+- `bigrams() (+78 more)`
 
-### Community 27 - "Handler"
-Cohesion: 0.04
-Nodes (7):
-- `NovaLinkScan`
-- `SurfaceTextureListener`
-- `StateCallback`
-- `StateCallback`
-- `NovaLiveCameraView`
-- `StateCallback`
-- `StateCallback`
+### Community 27 - "eventloop/__init__.py"
+Cohesion: 0.02
+Nodes (23):
+- `Application`
+- `hide_app_from_eventloop_thread()`
+- `hide_app_from_other_thread()`
+- `trace_dispatch()`
+- `in_terminal()`
+- `in_term()`
+- `redraw()`
+- `redraw_in_future() (+15 more)`
 
 ### Community 28 - "CharsetMatch"
 Cohesion: 0.03
-Nodes (12):
+Nodes (11):
 - `NovaBridge`
 - `Runnable`
 - `ContactsRead`
@@ -1716,7 +1717,7 @@ Nodes (12):
 - `Runnable`
 - `MediaStoreDownloadsPublisher`
 - `PermissionUiPoster`
-- `HealthBridge.Callback (+4 more)`
+- `HealthBridge.Callback (+3 more)`
 
 ### Community 29 - ".root"
 Cohesion: 0.05
@@ -1732,7 +1733,7 @@ Nodes (21):
 
 ### Community 30 - "Document"
 Cohesion: 0.01
-Nodes (41):
+Nodes (45):
 - `DummyAutoSuggest`
 - `DynamicAutoSuggest`
 - `Suggestion`
@@ -1740,49 +1741,54 @@ Nodes (41):
 - `run_get_suggestion_thread()`
 - `Buffer`
 - `async_validator()`
-- `async_completer() (+33 more)`
+- `async_completer() (+37 more)`
 
-### Community 31 - "android.content.Intent"
+### Community 31 - "android.content.Context"
 Cohesion: 0.06
 Nodes (10):
-- `NovaLinkReceiver`
-- `NovaNotifyPost`
-- `NovaPresenceReceiver`
-- `Runnable`
-- `Runnable`
+- `NovaReminderReceiver`
 - `NovaRollbackReceiver`
+- `Runnable`
+- `Runnable`
+- `NovaWorkService`
+- `Runnable`
 - `Runnable`
 - `Runnable (+2 more)`
 
 ### Community 32 - "NovaGroupReplies"
-Cohesion: 0.27
+Cohesion: 0.36
 Nodes (3):
 - `NovaGroupReplies`
 - `Delivery`
 - `Record`
 
-### Community 33 - "termui.py"
-Cohesion: 0.04
-Nodes (36):
-- `strip_ansi()`
-- `Abort`
-- `Exit`
-- `_build_prompt()`
-- `clear()`
-- `confirm()`
-- `echo_via_pager()`
-- `edit() (+28 more)`
+### Community 33 - "open_url"
+Cohesion: 0.13
+Nodes (13):
+- `open_url()`
+- `1. Scope the procedure`
+- `2. Map each stage's journey`
+- `3. Author the wizard`
+- `4. Verify and hand off`
+- `How Nova runs this`
+- `Pitfalls`
+- `Prerequisites (+5 more)`
 
-### Community 34 - ".page"
-Cohesion: 0.11
-Nodes (3):
-- `NovaConfirm`
-- `NovaSettingsFacebook`
-- `NovaSettingsMessenger`
+### Community 34 - "nova-jarvis-engine.mjs"
+Cohesion: 0.06
+Nodes (82):
+- `briefFromFeeds()`
+- `CACHE_DIR`
+- `cacheFile()`
+- `cacheStats()`
+- `applyClause()`
+- `briefingSpeech()`
+- `briefingText()`
+- `buildView() (+74 more)`
 
 ### Community 35 - "NovaRoster"
-Cohesion: 0.11
-Nodes (10):
+Cohesion: 0.13
+Nodes (9):
 - `NovaRoster`
 - `Candidate`
 - `Entry`
@@ -1790,55 +1796,72 @@ Nodes (10):
 - `NovaRosterAssets`
 - `RosterSpawn`
 - `Request`
-- `AgentUseFixture (+2 more)`
+- `AgentUseFixture (+1 more)`
 
-### Community 36 - "MockRequest"
-Cohesion: 0.12
-Nodes (3):
-- `create_cookie()`
-- `MockResponse`
-- `morsel_to_cookie()`
+### Community 36 - "nova-stream-server.mjs"
+Cohesion: 0.05
+Nodes (74):
+- `acquireLedgerLock()`
+- `atomicWriteAllRoots()`
+- `atomicWriteSync()`
+- `attachClient()`
+- `broadcast()`
+- `callPowersJarvis()`
+- `checkWhoisIdentity()`
+- `claimEnvelope() (+66 more)`
 
-### Community 37 - "NovaRecovery"
+### Community 38 - ".settingsAction"
 Cohesion: 0.06
-Nodes (7):
-- `NovaRecovery`
-- `DiagnosedFault`
-- `ManifestFault`
-- `StartVerdict`
-- `VerifiedPick`
-- `VersionVerdict`
-- `SelfTestSeam`
+Nodes (4):
+- `NovaPhoneTermBridge`
+- `NovaPowersPaneActivity`
+- `NovaAppLock`
+- `GrantSectionFixture`
 
-### Community 39 - "Filter"
-Cohesion: 0.06
-Nodes (7):
-- `Always`
-- `_AndList`
-- `Filter`
-- `_Invert`
-- `Never`
-- `_OrList`
-- `_remove_duplicates()`
+### Community 39 - "get_app"
+Cohesion: 0.02
+Nodes (82):
+- `get_app()`
+- `EditingMode`
+- `buffer_has_focus()`
+- `completion_is_selected()`
+- `control_is_searchable()`
+- `emacs_insert_mode()`
+- `emacs_mode()`
+- `emacs_selection_mode() (+74 more)`
 
 ### Community 40 - "NovaJarvisActivity"
-Cohesion: 0.09
-Nodes (3):
+Cohesion: 0.05
+Nodes (8):
+- `NovaJarvis`
+- `LayerButton`
+- `Result`
 - `NovaJarvisActivity`
 - `Bridge`
+- `WebChromeClient`
+- `WebViewClient`
 - `State`
 
-### Community 41 - ".executeTool"
-Cohesion: 0.06
-Nodes (26):
-- `shellDiffDelta()`
-- `NovaChatEdit`
-- `Candidate`
-- `Diff`
-- `EditOutcome`
-- `Ambiguous`
-- `Edited`
-- `Failed (+18 more)`
+### Community 41 - ".lex_document"
+Cohesion: 0.33
+Nodes (5):
+- `create_line_generator()`
+- `find_closest_generator()`
+- `get_generator()`
+- `get_line()`
+- `get_syntax_sync()`
+
+### Community 42 - "Invoke-NovaCommandRow"
+Cohesion: 0.07
+Nodes (77):
+- `Adopt-BrainCard()`
+- `Ask-ForKey()`
+- `Ask-ForModel()`
+- `Ask-ForProvider()`
+- `C-Seq()`
+- `Complete-LiveStep()`
+- `Confirm-BrowserUpload()`
+- `Ensure-Adb() (+69 more)`
 
 ### Community 43 - ".currentFile"
 Cohesion: 0.09
@@ -1848,70 +1871,85 @@ Nodes (4):
 - `FileSample`
 - `PendingReport`
 
-### Community 44 - "Parameter"
-Cohesion: 0.03
-Nodes (34):
-- `_get_argv_encoding()`
-- `iter_params_for_processing()`
-- `Parameter`
-- `BoolParamType`
-- `Choice`
-- `ChoiceInfoDict`
-- `__class_getitem__()`
-- `CompositeParamType (+26 more)`
+### Community 44 - "click/_compat.py"
+Cohesion: 0.05
+Nodes (42):
+- `_AtomicFile`
+- `_find_binary_reader()`
+- `_find_binary_writer()`
+- `_FixupStream`
+- `_force_correct_text_reader()`
+- `_force_correct_text_stream()`
+- `_force_correct_text_writer()`
+- `get_best_encoding() (+34 more)`
 
-### Community 45 - "http2/connection.py"
-Cohesion: 0.07
-Nodes (6):
-- `HTTP2Connection`
-- `_is_illegal_header_value()`
-- `_is_legal_header_name()`
-- `_LockedObject`
-- `extract_from_urllib3()`
-- `inject_into_urllib3()`
+### Community 45 - "Op"
+Cohesion: 0.05
+Nodes (39):
+- `Kind`
+- `READ`
+- `WRITE`
+- `Op`
+- `catalogue`
+- `currently_playing`
+- `devices`
+- `follow (+31 more)`
 
 ### Community 46 - "Item"
-Cohesion: 0.08
-Nodes (3):
+Cohesion: 0.06
+Nodes (4):
+- `Array`
 - `_ArrayItemGroup`
 - `Item`
-- `Null`
+- `Whitespace`
 
-### Community 47 - "HTTPResponse"
-Cohesion: 0.04
-Nodes (9):
-- `BodyNotHttplibCompatible`
-- `IncompleteRead`
-- `InvalidChunkLength`
-- `ProtocolError`
-- `ResponseNotChunked`
-- `BytesQueueBuffer`
-- `HTTPResponse`
-- `is_fp_closed() (+1 more)`
+### Community 47 - "util/request.py"
+Cohesion: 0.11
+Nodes (8):
+- `UnrewindableBodyError`
+- `body_to_chunks()`
+- `ChunksAndContentLength`
+- `make_headers()`
+- `rewind_body()`
+- `set_file_position()`
+- `_TYPE_FAILEDTELL`
+- `to_bytes()`
 
 ### Community 48 - "typing"
 Cohesion: 0.01
-Nodes (90):
-- `make_input_stream()`
-- `attach_winch_signal_handler()`
-- `AppSession`
-- `create_app_session()`
-- `create_app_session_from_tty()`
-- `get_app_or_none()`
-- `get_app_session()`
-- `set_app() (+82 more)`
+Nodes (34):
+- `_dummy_context_manager()`
+- `DummyInput`
+- `Input`
+- `PipeInput`
+- `create_input()`
+- `create_pipe_input()`
+- `PosixPipeInput`
+- `PosixStdinReader (+26 more)`
 
-### Community 49 - "json"
-Cohesion: 0.03
-Nodes (52):
+### Community 49 - "verify_log"
+Cohesion: 0.02
+Nodes (46):
+- `generate()`
 - `main()`
-- `sha256()`
-- `fail()`
-- `g1_scan()`
-- `load_exemptions()`
+- `parse_rtxt()`
 - `main()`
-- `name_scan()`
-- `sha256() (+44 more)`
+- `GeneratorParity`
+- `make_case()`
+- `ReportTests`
+- `ReferenceConformance (+38 more)`
+
+### Community 50 - "android.content.Intent"
+Cohesion: 0.05
+Nodes (12):
+- `NovaAutomationReceiver`
+- `Runnable`
+- `Runnable`
+- `NovaChatReplyReceiver`
+- `Runnable`
+- `NovaLinkReceiver`
+- `NovaNotifyPost`
+- `NovaPresenceReceiver (+4 more)`
 
 ### Community 51 - ".realCloneSection"
 Cohesion: 0.08
@@ -1924,20 +1962,32 @@ Nodes (6):
 - `Vc86OfferedFixture`
 
 ### Community 52 - "NovaLoginLogic"
-Cohesion: 0.12
-Nodes (8):
+Cohesion: 0.11
+Nodes (13):
 - `NovaLoginLogic`
 - `Attempt`
 - `Gate`
 - `CREATE_FIRST`
 - `PICKER`
 - `UNLOCKED`
-- `NovaPinCrypto`
-- `LoginFixture`
+- `PairStand`
+- `EXACT (+5 more)`
+
+### Community 53 - "HTTPResponse"
+Cohesion: 0.04
+Nodes (8):
+- `_normalize_header_value()`
+- `_normalize_header_values()`
+- `IncompleteRead`
+- `InvalidChunkLength`
+- `BytesQueueBuffer`
+- `HTTPResponse`
+- `is_fp_closed()`
+- `is_response_to_head()`
 
 ### Community 54 - "NovaFeeds"
-Cohesion: 0.06
-Nodes (18):
+Cohesion: 0.09
+Nodes (12):
 - `NovaFeeds`
 - `Cache`
 - `Digest`
@@ -1945,31 +1995,30 @@ Nodes (18):
 - `Kind`
 - `FEED`
 - `Pick`
-- `ServeResult (+10 more)`
+- `ServeResult (+4 more)`
 
-### Community 55 - "Binding"
-Cohesion: 0.03
-Nodes (17):
-- `_CombinedRegistry`
-- `load_emacs_shift_selection_bindings()`
-- `_extend_selection()`
-- `_replace_selection()`
-- `_start_selection()`
-- `unshift_move()`
-- `_yank()`
-- `get_by_name() (+9 more)`
+### Community 55 - "prompt.py"
+Cohesion: 0.01
+Nodes (121):
+- `EditReadOnlyBuffer`
+- `_Retry`
+- `ValidationState`
+- `is_true()`
+- `to_filter()`
+- `_get_reverse_ansi_sequences()`
+- `load_cpr_bindings()`
+- `load_emacs_search_bindings() (+113 more)`
 
-### Community 56 - ".settings"
-Cohesion: 0.10
-Nodes (5):
-- `NovaSettingsLook`
-- `OnSeekBarChangeListener`
-- `AppearanceFixture`
-- `ok()`
+### Community 56 - ".main"
+Cohesion: 0.15
+Nodes (4):
+- `NovaBubbleColourLogic`
 - `AppearancePickFixture`
+- `BubbleColourFixture`
+- `PaletteBwFixture`
 
 ### Community 57 - "NovaInstagram"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (5):
 - `NovaInstagram`
 - `DmMessage`
@@ -1977,74 +2026,75 @@ Nodes (5):
 - `IgPost`
 - `IgProfile`
 
-### Community 58 - "UIContent"
-Cohesion: 0.03
-Nodes (25):
-- `ScrollOffsets`
-- `get_ui_content()`
-- `get_width()`
-- `preferred_content_height()`
-- `preferred_content_width()`
-- `get_line_height()`
-- `get_max_vertical_scroll()`
-- `get_min_vertical_scroll() (+17 more)`
+### Community 58 - "Session"
+Cohesion: 0.14
+Nodes (7):
+- `NovaDiagnose`
+- `Cause`
+- `Check`
+- `Session`
+- `Symptom`
+- `Test`
+- `optStringOrNull()`
 
-### Community 59 - "NovaAccounts"
+### Community 59 - "PreparedRequest"
+Cohesion: 0.02
+Nodes (28):
+- `AuthBase`
+- `_basic_auth_str()`
+- `HTTPBasicAuth`
+- `HTTPProxyAuth`
+- `CookieConflictError`
+- `cookiejar_from_dict()`
+- `_copy_cookie_jar()`
+- `create_cookie() (+20 more)`
+
+### Community 60 - "Session"
 Cohesion: 0.14
 Nodes (3):
-- `NovaAccounts`
-- `onCreate()`
-- `resolveGateTheme()`
+- `OnAttachStateChangeListener`
+- `NovaVoiceSessionService`
+- `Session`
 
-### Community 60 - ".runTurnBody"
-Cohesion: 0.03
-Nodes (31):
-- `AppNameResolver`
-- `AgentRoad`
-- `AGENT`
-- `WORKER`
-- `ReactionStreamFilter`
-- `StreamSink`
-- `StreamSink`
-- `ConcurrentRole (+23 more)`
-
-### Community 61 - "Any"
-Cohesion: 0.04
-Nodes (6):
-- `augment_usage_errors()`
-- `_FakeSubclassCheck`
-- `_format_deprecated_suffix()`
-- `Option`
-- `_write_opts()`
-- `join_options()`
+### Community 61 - "types.py"
+Cohesion: 0.05
+Nodes (20):
+- `_get_argv_encoding()`
+- `ChoiceInfoDict`
+- `__class_getitem__()`
+- `CompositeParamType`
+- `DateTimeInfoDict`
+- `FileInfoDict`
+- `FloatParamType`
+- `FloatRange (+12 more)`
 
 ### Community 62 - ".saveNow"
-Cohesion: 0.07
-Nodes (10):
+Cohesion: 0.05
+Nodes (15):
+- `setModelSize()`
+- `pcLinkStatus()`
+- `NovaVc130Migration`
 - `NovaLink`
 - `JobSendResult`
 - `LinkSession`
 - `Frame`
-- `ParseResult`
-- `ProbeResult`
-- `WsResult`
-- `novaName() (+2 more)`
+- `ParseResult (+7 more)`
 
-### Community 63 - "_winconsole.py"
-Cohesion: 0.10
-Nodes (10):
-- `_NonClosingTextIOWrapper`
-- `ConsoleStream`
-- `get_buffer()`
-- `_get_text_stderr()`
-- `_get_text_stdin()`
-- `_get_text_stdout()`
-- `_is_console()`
-- `_WindowsConsoleRawIOBase (+2 more)`
+### Community 63 - "requests/utils.py"
+Cohesion: 0.02
+Nodes (65):
+- `ChunkedEncodingError`
+- `ConnectionError`
+- `ConnectTimeout`
+- `ContentDecodingError`
+- `FileModeWarning`
+- `HTTPError`
+- `InvalidHeader`
+- `InvalidJSONError (+57 more)`
 
 ### Community 64 - "NovaLearning"
-Cohesion: 0.08
-Nodes (22):
+Cohesion: 0.09
+Nodes (20):
 - `ConsolidationPlan`
 - `NovaLearning`
 - `Cause`
@@ -2052,31 +2102,35 @@ Nodes (22):
 - `HERS`
 - `ROAD`
 - `CloseReport`
-- `Grade (+14 more)`
+- `Grade (+12 more)`
 
-### Community 65 - "cli_hub/cli.py"
-Cohesion: 0.06
-Nodes (29):
-- `_analytics_dir()`
-- `_build_posthog_payload()`
-- `_build_umami_payload()`
-- `detect_invocation_context()`
-- `_detect_is_agent()`
-- `_flush_pending()`
-- `_get_distinct_id()`
-- `_is_enabled() (+21 more)`
+### Community 65 - "nova-tools.mjs"
+Cohesion: 0.04
+Nodes (53):
+- `addHistory()`
+- `checkSkill()`
+- `COMBINE`
+- `combineCandidate`
+- `FACTS`
+- `HANDOFF`
+- `hashAt()`
+- `HERE (+45 more)`
 
 ### Community 66 - ".thinkingRenderState"
-Cohesion: 0.12
-Nodes (4):
+Cohesion: 0.07
+Nodes (8):
+- `DepBar`
+- `EditorRow`
+- `StepsFixture`
 - `ThinkingFixture`
 - `Vc88DisplayFixture`
 - `Vc89ThinkingFadeFixture`
+- `Vc91StepsLawFixture`
 - `Vc92RenderFixture`
 
 ### Community 67 - "Path"
 Cohesion: 0.06
-Nodes (26):
+Nodes (27):
 - `NovaSelfWatch`
 - `Bounds`
 - `DefectLedger`
@@ -2084,19 +2138,19 @@ Nodes (26):
 - `Fault`
 - `PassResult`
 - `RepairKind`
-- `DRAIN_STALE_EPISODES (+18 more)`
+- `DRAIN_STALE_EPISODES (+19 more)`
 
-### Community 68 - "click/parser.py"
-Cohesion: 0.07
-Nodes (12):
+### Community 68 - "_OptionParser"
+Cohesion: 0.06
+Nodes (11):
 - `Argument`
-- `BadArgumentUsage`
 - `BadOptionUsage`
 - `NoSuchOption`
-- `UsageError`
 - `_Argument`
 - `_normalize_opt()`
-- `_Option (+4 more)`
+- `_Option`
+- `_OptionParser`
+- `_ParsingState (+3 more)`
 
 ### Community 69 - "ShellComplete"
 Cohesion: 0.09
@@ -2110,6 +2164,18 @@ Nodes (8):
 - `VcVaultFixture`
 - `FilingProvider`
 
+### Community 70 - "NovaStepPayload"
+Cohesion: 0.13
+Nodes (8):
+- `doorStep()`
+- `fillCloneStep()`
+- `fillStepFound()`
+- `settleStep()`
+- `NovaStepPayload`
+- `Payload`
+- `ResultItem`
+- `StepsInfoFixture`
+
 ### Community 71 - ".main"
 Cohesion: 0.06
 Nodes (24):
@@ -2122,17 +2188,9 @@ Nodes (24):
 - `SELF_STUDY`
 - `Distillation (+16 more)`
 
-### Community 72 - "org.json.JSONObject"
-Cohesion: 0.10
-Nodes (4):
-- `NovaCronGuard`
-- `Decision`
-- `NovaCronReceiver`
-- `NovaDeviceProfile`
-
 ### Community 73 - "_clip.py"
 Cohesion: 0.05
-Nodes (15):
+Nodes (18):
 - `NovaSettingsPicker`
 - `PickSlotState`
 - `TextWatcher`
@@ -2140,42 +2198,47 @@ Nodes (15):
 - `SectionSource`
 - `TextWatcher`
 - `eq()`
-- `ok() (+7 more)`
+- `ok() (+10 more)`
 
-### Community 74 - "_width.py"
-Cohesion: 0.05
+### Community 74 - "wcwidth/__init__.py"
+Cohesion: 0.07
 Nodes (9):
 - `center()`
 - `ljust()`
 - `rjust()`
 - `list_term_programs()`
-- `_merge_ranges()`
-- `TerminalOverrides`
-- `list_versions()`
+- `_strip_repl()`
+- `strip_sequences()`
+- `wrap()`
 - `_wcmatch_version() (+1 more)`
 
-### Community 75 - ".main"
-Cohesion: 0.24
-Nodes (3):
-- `NovaBubbleColourLogic`
-- `BubbleColourFixture`
-- `PaletteBwFixture`
+### Community 75 - "cli_hub/cli.py"
+Cohesion: 0.03
+Nodes (94):
+- `_analytics_dir()`
+- `_build_posthog_payload()`
+- `_build_umami_payload()`
+- `detect_invocation_context()`
+- `_detect_is_agent()`
+- `_flush_pending()`
+- `_get_distinct_id()`
+- `_is_enabled() (+86 more)`
 
-### Community 76 - "NovaUi"
-Cohesion: 0.05
-Nodes (17):
-- `NovaConnectors`
-- `TextWatcher`
-- `Tile`
-- `NovaEngineWorkshopPage`
-- `applyWindowInsetsToChrome()`
-- `buildCallPill()`
-- `buildFace()`
-- `chatOverlayInset() (+9 more)`
+### Community 76 - "UIContent"
+Cohesion: 0.03
+Nodes (26):
+- `fragment_list_to_text()`
+- `get_line_height()`
+- `get_max_vertical_scroll()`
+- `get_min_vertical_scroll()`
+- `get_topmost_visible()`
+- `render_margin()`
+- `WindowRenderInfo`
+- `create_func() (+18 more)`
 
 ### Community 77 - ".awaitApproval"
 Cohesion: 0.05
-Nodes (16):
+Nodes (15):
 - `NovaGate`
 - `PendingAsk`
 - `Verdict`
@@ -2183,17 +2246,18 @@ Nodes (16):
 - `DENY_NEVER`
 - `DENY_OWNER`
 - `DENY_STOPPED`
-- `GATE_ERROR (+8 more)`
+- `GATE_ERROR (+7 more)`
 
 ### Community 78 - "Parser"
-Cohesion: 0.09
-Nodes (3):
+Cohesion: 0.07
+Nodes (4):
 - `key_value()`
 - `value()`
+- `Bool`
 - `Parser`
 
 ### Community 79 - "Source"
-Cohesion: 0.07
+Cohesion: 0.06
 Nodes (13):
 - `NovaPhoneHands`
 - `AdbHands`
@@ -2205,7 +2269,7 @@ Nodes (13):
 - `Manner (+5 more)`
 
 ### Community 80 - "NovaWorkService"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (15):
 - `NovaAutomation`
 - `DoorSink`
@@ -2217,23 +2281,27 @@ Nodes (15):
 - `Result (+7 more)`
 
 ### Community 81 - "NovaSelfMaintain"
-Cohesion: 0.14
-Nodes (3):
+Cohesion: 0.07
+Nodes (7):
 - `NovaSelfMaintain`
+- `Change`
 - `Closure`
+- `Record`
+- `NovaSelfMaintainDoor`
+- `SelfEvolveFixture`
 - `SelfMaintainFixture`
 
 ### Community 82 - "Command"
 Cohesion: 0.02
-Nodes (27):
+Nodes (26):
 - `_check_nested_chain()`
 - `Command`
 - `CommandCollection`
-- `_complete_visible_commands()`
+- `_echo_aborted()`
+- `_format_deprecated_label()`
 - `Group`
 - `decorator()`
-- `decorator()`
-- `decorator() (+19 more)`
+- `decorator() (+18 more)`
 
 ### Community 83 - "NovaMainActivity.kt"
 Cohesion: 0.06
@@ -2247,32 +2315,31 @@ Nodes (37):
 - `AddPerson`
 - `AddStyleNote (+29 more)`
 
-### Community 84 - "NovaJobs"
-Cohesion: 0.15
-Nodes (11):
-- `NovaJobs`
-- `JobState`
-- `CANCELLED`
-- `FAILED`
-- `INTERRUPTED`
-- `QUEUED`
-- `RUNNING`
-- `SUCCEEDED (+3 more)`
+### Community 84 - "TransformationInput"
+Cohesion: 0.05
+Nodes (15):
+- `transform()`
+- `_ProcessedLine`
+- `AfterInput`
+- `DummyProcessor`
+- `ShowArg`
+- `TabsProcessor`
+- `display_to_source()`
+- `source_to_display() (+7 more)`
 
 ### Community 85 - ".answerChecks"
-Cohesion: 0.17
-Nodes (10):
-- `HttpOpenCodeEventStream`
-- `OpenCodeEventStream`
+Cohesion: 0.22
+Nodes (7):
 - `freshRoot()`
 - `liveRoot()`
-- `OcFakeStream`
 - `OcFakeTransport`
 - `Req`
-- `ok() (+2 more)`
+- `ok()`
+- `OpenCodeLinkFixture`
+- `pairedRoot()`
 
 ### Community 86 - "WrappedSocket"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (10):
 - `NovaDaemon`
 - `GoalTrack`
@@ -2283,19 +2350,14 @@ Nodes (10):
 - `DaemonBackFixture`
 - `ok() (+2 more)`
 
-### Community 87 - ".init"
-Cohesion: 0.06
-Nodes (12):
-- `3. CALL-RUNTIME — server piece (separate from the APK)`
-- `4. FENCES (bundle's own`
-- `riding because the bundle says them)`
-- `5. DEPLOYMENT ORDER (bundle README`
-- `applied)`
-- `BUILD 34 — BUNDLE-TO-SOURCE MODULE MAP`
-- `NovaCabinetRecords`
+### Community 87 - ".saveNow"
+Cohesion: 0.08
+Nodes (5):
 - `NovaMessageIds`
-- `NovaSaveDetails`
-- `Fields (+4 more)`
+- `NovaSettingsRollback`
+- `NovaStore`
+- `MemoryFixture`
+- `Vc90SettingsPagesFixture`
 
 ### Community 88 - ".main"
 Cohesion: 0.08
@@ -2320,13 +2382,15 @@ Nodes (10):
 
 ### Community 90 - "testing.py"
 Cohesion: 0.04
-Nodes (6):
+Nodes (9):
 - `BytesIOCopy`
+- `CliRunner`
 - `EchoingStdin`
+- `_FDCapture`
+- `make_input_stream()`
 - `_NamedTextIOWrapper`
 - `_pause_echo()`
-- `Result`
-- `StreamMixer`
+- `Result (+1 more)`
 
 ### Community 91 - "Slot65BrowserFixture"
 Cohesion: 0.06
@@ -2341,14 +2405,13 @@ Nodes (36):
 - `alabel() (+28 more)`
 
 ### Community 92 - "NovaRetrieval"
-Cohesion: 0.09
-Nodes (6):
+Cohesion: 0.10
+Nodes (5):
 - `NovaCabinetHome`
 - `Node`
 - `SourceCount`
 - `CabinetDoorsBaseFixture`
 - `CabinetFixture`
-- `CabinetOrderFixture`
 
 ### Community 93 - "NovaToolGithub"
 Cohesion: 0.08
@@ -2363,8 +2426,8 @@ Nodes (10):
 - `Vc108SessionSearchFixture (+2 more)`
 
 ### Community 95 - "tomlkit/api.py"
-Cohesion: 0.05
-Nodes (26):
+Cohesion: 0.04
+Nodes (30):
 - `aot()`
 - `array()`
 - `boolean()`
@@ -2372,11 +2435,11 @@ Nodes (26):
 - `date()`
 - `datetime()`
 - `document()`
-- `dump() (+18 more)`
+- `dump() (+22 more)`
 
 ### Community 96 - "NovaThinkingFilter"
 Cohesion: 0.07
-Nodes (19):
+Nodes (17):
 - `NovaThinkingClassifier`
 - `BlockResult`
 - `RouterTransport`
@@ -2384,23 +2447,23 @@ Nodes (19):
 - `Transport`
 - `NovaThinkingFilter`
 - `Decision`
-- `BORDERLINE (+11 more)`
+- `BORDERLINE (+9 more)`
 
 ### Community 98 - "NovaThinkingFilter"
 Cohesion: 0.06
-Nodes (10):
-- `NovaProjectContext`
-- `FileText`
+Nodes (8):
 - `NovaSkills`
 - `Record`
 - `Scored`
 - `SkillMeta`
 - `NovaSkillsStore`
-- `DistilOutcome (+2 more)`
+- `DistilOutcome`
+- `Turn`
+- `Vc84SkillsFixture`
 
 ### Community 99 - "mermaid_cli.py"
-Cohesion: 0.05
-Nodes (39):
+Cohesion: 0.08
+Nodes (32):
 - `set_diagram()`
 - `show_diagram()`
 - `render()`
@@ -2408,16 +2471,19 @@ Nodes (39):
 - `list_samples()`
 - `new_project()`
 - `open_project()`
-- `project_info() (+31 more)`
+- `project_info() (+24 more)`
 
 ### Community 100 - "NovaSlashRegistry"
-Cohesion: 0.10
-Nodes (5):
+Cohesion: 0.06
+Nodes (20):
 - `NovaBigDownload`
 - `DirectoryPublisher`
+- `HttpTransport`
 - `Listener`
+- `Publisher`
 - `Registry`
-- `Status`
+- `Runnable`
+- `Response (+12 more)`
 
 ### Community 101 - ".run"
 Cohesion: 0.10
@@ -2425,21 +2491,21 @@ Nodes (6):
 - `NovaConnectorToolKit`
 - `Api`
 - `ToolSpec`
-- `NovaToolLinkedIn`
+- `NovaToolNotion`
 - `NovaToolX`
 - `NovaToolYouTube`
 
-### Community 102 - "page_navigation.py"
-Cohesion: 0.19
-Nodes (11):
-- `load_emacs_page_navigation_bindings()`
-- `load_page_navigation_bindings()`
-- `load_vi_page_navigation_bindings()`
-- `scroll_backward()`
-- `scroll_forward()`
-- `scroll_half_page_down()`
-- `scroll_half_page_up()`
-- `scroll_one_line_down() (+3 more)`
+### Community 102 - "NovaPresence"
+Cohesion: 0.11
+Nodes (14):
+- `NovaPresence`
+- `ArmAction`
+- `Cancel`
+- `FireNow`
+- `Schedule`
+- `Decision`
+- `FollowUp`
+- `Prefs (+6 more)`
 
 ### Community 103 - "NovaMessenger"
 Cohesion: 0.16
@@ -2451,16 +2517,16 @@ Nodes (5):
 - `Vc86MessengerFixture`
 
 ### Community 104 - "nova_client_tools.py"
-Cohesion: 0.06
-Nodes (22):
-- `get_signed_url()`
-- `load_key()`
-- `H`
+Cohesion: 0.10
+Nodes (17):
 - `_fact_value()`
 - `_load_json()`
 - `memory_brief()`
 - `_memory_items()`
-- `memory_search() (+14 more)`
+- `memory_search()`
+- `read_skill()`
+- `remember_fact()`
+- `run_local_command() (+9 more)`
 
 ### Community 105 - "NovaAutoResume"
 Cohesion: 0.04
@@ -2474,7 +2540,7 @@ Nodes (19):
 - `SuperWeirdWordPlugin`
 - `SuspiciousDuplicateAccentPlugin (+11 more)`
 
-### Community 106 - "NovaWeb"
+### Community 106 - ".executeTool"
 Cohesion: 0.12
 Nodes (6):
 - `NovaWeb`
@@ -2485,7 +2551,7 @@ Nodes (6):
 - `Vc92WebVoiceFixture`
 
 ### Community 107 - ".write"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (14):
 - `NovaAudit`
 - `Family`
@@ -2508,19 +2574,20 @@ Nodes (9):
 - `Planned`
 - `PlanResult (+1 more)`
 
-### Community 109 - "NovaOAuthDoorEngine"
-Cohesion: 0.07
-Nodes (7):
-- `NovaBakedClients`
-- `NovaOAuthDoorEngine`
-- `DoorSpec`
-- `VerifyResult`
-- `NovaSettingsLinkedIn`
-- `NovaSettingsX`
-- `NovaSettingsYouTube`
+### Community 109 - "nova-omega.mjs"
+Cohesion: 0.05
+Nodes (62):
+- `wakeSelfEvolution()`
+- `wakeSwarm()`
+- `adb()`
+- `adversarialSwarm()`
+- `applyLevel5Armor()`
+- `brain`
+- `BRAIN_DIR`
+- `callEvolvedTool() (+54 more)`
 
 ### Community 110 - "NovaBotRegistry"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (3):
 - `NovaBotRegistry`
 - `BotRecord`
@@ -2550,20 +2617,21 @@ Nodes (9):
 - `LANDED`
 - `NO_SUCH_JOB (+1 more)`
 
-### Community 113 - "regex_parser.py"
-Cohesion: 0.14
-Nodes (7):
-- `Lookahead`
-- `parse_regex()`
-- `_parse()`
-- `wrapped_result()`
-- `wrap()`
-- `Regex`
-- `Repeat`
+### Community 113 - "compiler.py"
+Cohesion: 0.05
+Nodes (20):
+- `compile()`
+- `_compile_from_parse_tree()`
+- `_CompiledGrammar`
+- `contains_variable()`
+- `transform()`
+- `transform()`
+- `AnyNode`
+- `Lookahead (+12 more)`
 
 ### Community 114 - "EngineId"
 Cohesion: 0.05
-Nodes (23):
+Nodes (19):
 - `ConvertError`
 - `EmptyKeyError`
 - `EmptyTableNameError`
@@ -2571,7 +2639,7 @@ Nodes (23):
 - `InvalidCharInStringError`
 - `InvalidControlChar`
 - `InvalidDateError`
-- `InvalidDateTimeError (+15 more)`
+- `InvalidDateTimeError (+11 more)`
 
 ### Community 115 - "RequestField"
 Cohesion: 0.10
@@ -2635,8 +2703,8 @@ Nodes (19):
 - `Stamp (+11 more)`
 
 ### Community 121 - "NovaOpenCodeLink"
-Cohesion: 0.09
-Nodes (7):
+Cohesion: 0.07
+Nodes (9):
 - `NovaArchive`
 - `ExportResult`
 - `MediaStorePublisher`
@@ -2644,6 +2712,7 @@ Nodes (7):
 - `Publisher`
 - `StoreUsage`
 - `Usage`
+- `Vc97ArchiveFixture (+1 more)`
 
 ### Community 122 - "Source"
 Cohesion: 0.08
@@ -2652,32 +2721,15 @@ Nodes (3):
 - `_State`
 - `_StateHandler`
 
-### Community 123 - "NovaStepsView.kt"
-Cohesion: 0.07
-Nodes (5):
-- `BrailleSpinnerView`
-- `FadeHost`
-- `RailLine`
-- `PulsingDotView`
-- `StepsCodexFixture`
-
 ### Community 125 - "HealthBridge.kt"
-Cohesion: 0.11
-Nodes (5):
+Cohesion: 0.10
+Nodes (6):
 - `NovaWallMechanics`
 - `Blocker`
 - `BlockerLogFixture`
 - `BlockerMasterFixture`
 - `ProgramBlockersFixture`
-
-### Community 126 - "NovaInHand"
-Cohesion: 0.19
-Nodes (5):
-- `NovaInHand`
-- `Decision`
-- `Mode`
-- `HAND_BACK`
-- `SEARCH`
+- `WallMechanicsFixture`
 
 ### Community 127 - "linebreak.py"
 Cohesion: 0.11
@@ -2692,8 +2744,8 @@ Nodes (18):
 - `_is_ea() (+10 more)`
 
 ### Community 128 - ".plainKey"
-Cohesion: 0.09
-Nodes (11):
+Cohesion: 0.10
+Nodes (10):
 - `NovaBus`
 - `ApplyResult`
 - `BusNote`
@@ -2701,9 +2753,9 @@ Nodes (11):
 - `HttpBusTransport`
 - `NetworkCallback`
 - `ScanResult`
-- `SyncOutcome (+3 more)`
+- `SyncOutcome (+2 more)`
 
-### Community 130 - "Handler"
+### Community 130 - "Vc112LinuxSetupFixture.kt"
 Cohesion: 0.14
 Nodes (4):
 - `MainActivity`
@@ -2712,7 +2764,7 @@ Nodes (4):
 - `NativeEvents`
 
 ### Community 132 - "NovaUpdate"
-Cohesion: 0.19
+Cohesion: 0.20
 Nodes (3):
 - `NovaUpdate`
 - `FetchOutcome`
@@ -2730,18 +2782,29 @@ Nodes (51):
 - `decisionLogLine()`
 - `deferred() (+43 more)`
 
+### Community 134 - "DecodeError"
+Cohesion: 0.08
+Nodes (8):
+- `DecodeError`
+- `BrotliDecoder`
+- `ContentDecoder`
+- `DeflateDecoder`
+- `_get_decoder()`
+- `GzipDecoder`
+- `MultiDecoder`
+- `ZstdDecoder`
+
 ### Community 135 - "Trivia"
-Cohesion: 0.06
-Nodes (5):
+Cohesion: 0.07
+Nodes (4):
 - `Date`
 - `DateTime`
-- `_format_time()`
 - `Time`
 - `Trivia`
 
 ### Community 137 - "NovaUpdate"
-Cohesion: 0.14
-Nodes (13):
+Cohesion: 0.09
+Nodes (21):
 - `NovaUpdateCore`
 - `Act`
 - `DELETE_INSTALL_COPY`
@@ -2749,11 +2812,11 @@ Nodes (13):
 - `Judge`
 - `NOT_NEWER`
 - `OK`
-- `UNREADABLE (+5 more)`
+- `UNREADABLE (+13 more)`
 
 ### Community 138 - "NovaAnswerStraight"
-Cohesion: 0.06
-Nodes (28):
+Cohesion: 0.05
+Nodes (32):
 - `NovaAnswerStraight`
 - `BendRoute`
 - `ASK_WHICH`
@@ -2761,86 +2824,82 @@ Nodes (28):
 - `STEER`
 - `ConcurrentSort`
 - `BEND`
-- `ORDER (+20 more)`
+- `ORDER (+24 more)`
 
-### Community 139 - "NovaImage"
-Cohesion: 0.17
-Nodes (4):
-- `NovaImage`
-- `ImageResult`
-- `Failure`
-- `Success`
+### Community 139 - ".runBrowserJobTool"
+Cohesion: 0.06
+Nodes (24):
+- `AppNameResolver`
+- `Browser`
+- `PlannedAction`
+- `Blocked`
+- `CloseTab`
+- `Commit`
+- `Done`
+- `Download (+16 more)`
 
-### Community 140 - "pathlib"
-Cohesion: 0.03
-Nodes (31):
-- `compare_models()`
-- `DiffItem`
-- `ModelDiff`
-- `build_dependency_graph()`
-- `DependencyGraph`
-- `ParamUsage`
-- `DetailedDiff`
-- `diff_models() (+23 more)`
-
-### Community 141 - "Vt100_Output"
-Cohesion: 0.02
-Nodes (13):
-- `PromptToolkitSSHServer`
-- `PromptToolkitSSHSession`
-- `_ConnectionStdout`
-- `_dummy_interact()`
-- `TelnetConnection`
-- `get_size()`
-- `size_received()`
-- `ttype_received() (+5 more)`
+### Community 141 - "typing"
+Cohesion: 0.01
+Nodes (82):
+- `CursorShape`
+- `CursorShapeConfig`
+- `DynamicCursorShapeConfig`
+- `ModalCursorShapeConfig`
+- `SimpleCursorShapeConfig`
+- `to_cursor_shape_config()`
+- `Size`
+- `create_win32_event() (+74 more)`
 
 ### Community 142 - "NovaSkillCore"
-Cohesion: 0.10
-Nodes (8):
+Cohesion: 0.09
+Nodes (15):
 - `NovaSkillCore`
 - `Blueprint`
 - `InstalledSkill`
 - `LibrarySkill`
 - `RequiredEnv`
-- `SkillMeta`
-- `ChiefOfStaffChainFixture`
-- `NovaSkillBoundaryFixture`
+- `SkillIntent`
+- `ANALYSIS`
+- `BRIEFING (+7 more)`
 
 ### Community 143 - "items.py"
-Cohesion: 0.10
-Nodes (16):
+Cohesion: 0.14
+Nodes (7):
 - `NovaQuarantine`
-- `Expect`
-- `ANY`
-- `RECORDS`
-- `STATE`
-- `HeldRecord`
 - `Refusal`
-- `ReleaseOutcome (+8 more)`
+- `ReleaseOutcome`
+- `AlreadyReleased`
+- `NotFound`
+- `Released`
+- `VcLd2QuarantineFixture`
 
-### Community 144 - "NovaPresence"
-Cohesion: 0.06
-Nodes (17):
-- `NovaActivityLedger`
-- `NovaPcTerminal`
-- `PcTermCommand`
-- `NovaPresence`
-- `ArmAction`
-- `Cancel`
-- `FireNow`
-- `Schedule (+9 more)`
+### Community 144 - "NovaEngineBrains"
+Cohesion: 0.07
+Nodes (25):
+- `Founder`
+- `NovaEngineBrains`
+- `BotDesign`
+- `BrainPort`
+- `Claim`
+- `DesignOutcome`
+- `Designed`
+- `Failed (+17 more)`
 
-### Community 145 - "NovaJarvis"
-Cohesion: 0.24
-Nodes (3):
-- `NovaJarvis`
-- `LayerButton`
-- `Result`
-
-### Community 146 - ".logAction"
+### Community 145 - "NovaHtmlEngine"
 Cohesion: 0.10
 Nodes (8):
+- `NovaCodeDisplayPolicy`
+- `NovaHtmlEngine`
+- `Page`
+- `updateRevealTargetInPlace()`
+- `NovaMark`
+- `Plan`
+- `Seg`
+- `Vc88RenderFixture`
+
+### Community 146 - ".logAction"
+Cohesion: 0.12
+Nodes (7):
 - `NovaVoiceStack`
 - `SpeakEngine`
 - `CHATTERBOX_NANO`
@@ -2848,7 +2907,6 @@ Nodes (8):
 - `KOKORO`
 - `NONE`
 - `StackRecord`
-- `WhisperHearFixture`
 
 ### Community 147 - "charset_normalizer/utils.py"
 Cohesion: 0.17
@@ -2862,53 +2920,56 @@ Nodes (12):
 - `is_hangul()`
 - `is_hiragana() (+4 more)`
 
-### Community 149 - "DecodeError"
+### Community 149 - "nova-rag.mjs"
+Cohesion: 0.05
+Nodes (54):
+- `BIN_CANDIDATE`
+- `CLI_DIR`
+- `extractRunOutput()`
+- `HOME`
+- `loadAliases()`
+- `metadataAction()`
+- `OC_CONFIG`
+- `opencodeAction() (+46 more)`
+
+### Community 150 - "nova-powers-mcp.mjs"
+Cohesion: 0.06
+Nodes (54):
+- `resolveAdb()`
+- `adb()`
+- `ADB_PATH`
+- `adbBinary()`
+- `cap()`
+- `deviceList()`
+- `ensure()`
+- `packageVersion() (+46 more)`
+
+### Community 151 - "nova-mind.mjs"
 Cohesion: 0.08
-Nodes (8):
-- `DecodeError`
-- `BrotliDecoder`
-- `ContentDecoder`
-- `DeflateDecoder`
-- `_get_decoder()`
-- `GzipDecoder`
-- `MultiDecoder`
-- `ZstdDecoder`
-
-### Community 150 - "item"
-Cohesion: 0.04
-Nodes (5):
-- `AbstractTable`
-- `Array`
-- `InlineTable`
-- `item()`
-- `Whitespace`
-
-### Community 151 - "NovaChat"
-Cohesion: 0.03
-Nodes (12):
-- `NovaChat`
-- `ReactionParse`
-- `SisterRun`
-- `ToolPruneOutcome`
-- `VoiceNoteState`
-- `IDLE`
-- `READY`
-- `RECORDING (+4 more)`
+Nodes (60):
+- `adb()`
+- `adbBinary()`
+- `archiveCurrent()`
+- `beginSession()`
+- `BRAIN`
+- `clean()`
+- `CURRENT`
+- `digest() (+52 more)`
 
 ### Community 152 - "click/__init__.py"
-Cohesion: 0.03
-Nodes (44):
-- `_BaseCommand`
-- `_check_iter()`
-- `_echo_aborted()`
-- `_format_deprecated_label()`
-- `_MultiCommand`
-- `check_iter()`
-- `convert()`
-- `ParameterSource (+36 more)`
+Cohesion: 0.02
+Nodes (67):
+- `diagram()`
+- `export()`
+- `project()`
+- `session()`
+- `matrix()`
+- `previews()`
+- `strip_ansi()`
+- `_BaseCommand (+59 more)`
 
-### Community 153 - "nova_snaga.py"
-Cohesion: 0.10
+### Community 153 - "json"
+Cohesion: 0.12
 Nodes (17):
 - `CapabilityDenied`
 - `create_tool()`
@@ -2931,29 +2992,25 @@ Nodes (13):
 - `CONNECTOR_WRITE`
 - `PURCHASE (+5 more)`
 
-### Community 155 - "registry.py"
-Cohesion: 0.14
-Nodes (10):
-- `list_clis()`
-- `_source_tag()`
-- `_ensure_cache_dir()`
-- `fetch_all_clis()`
-- `_fetch_json()`
-- `fetch_public_registry()`
-- `fetch_registry()`
-- `list_categories() (+2 more)`
+### Community 155 - "NovaLogin.kt"
+Cohesion: 0.05
+Nodes (4):
+- `NovaConnectionHeader`
+- `NovaLiveDisplayPanel`
+- `FadeHost`
+- `Color`
 
-### Community 156 - "NovaMessageRead"
-Cohesion: 0.10
-Nodes (8):
+### Community 156 - "NovaChatExport"
+Cohesion: 0.06
+Nodes (11):
+- `NovaChatExport`
 - `NovaMessageRead`
 - `ModeTap`
 - `PASS`
 - `STOP_MODE`
 - `TapAction`
 - `START`
-- `STOP`
-- `TalkBackFixture`
+- `STOP (+3 more)`
 
 ### Community 157 - "mac-voice-gemini-live.py"
 Cohesion: 0.05
@@ -2979,13 +3036,25 @@ Nodes (16):
 - `filter_alt_coherence_matches()`
 - `get_target_features() (+8 more)`
 
-### Community 161 - "NovaLogin.kt"
-Cohesion: 0.12
+### Community 160 - "nova-skill-factory.mjs"
+Cohesion: 0.11
+Nodes (53):
+- `writeJobSkill()`
+- `createSiteSkill()`
+- `siteSkillName()`
+- `composePlan()`
+- `designSkill()`
+- `extractInput()`
+- `factoryCanHandle()`
+- `matchingRecipes() (+45 more)`
+
+### Community 162 - "NovaLoopHarness"
+Cohesion: 0.13
 Nodes (4):
-- `NovaBiometric`
-- `AuthenticationCallback`
-- `NovaLoginUi`
-- `TextWatcher`
+- `NovaLoopHarness`
+- `RunState`
+- `DiffSettleFixture`
+- `LoopHarnessFixture`
 
 ### Community 163 - ".main"
 Cohesion: 0.04
@@ -3006,8 +3075,8 @@ Nodes (45):
 - `4.2 Approaches investigated and rejected — with the evidence (+37 more)`
 
 ### Community 164 - "bugsinpy-index/INDEX.md"
-Cohesion: 0.06
-Nodes (21):
+Cohesion: 0.04
+Nodes (32):
 - `cookiecutter-1`
 - `cookiecutter-2`
 - `cookiecutter-3`
@@ -3015,7 +3084,7 @@ Nodes (21):
 - `cookiecutter — BugsInPy entries`
 - `httpie-1`
 - `httpie-2`
-- `httpie-3 (+13 more)`
+- `httpie-3 (+24 more)`
 
 ### Community 165 - "NovaSourceWorkCore"
 Cohesion: 0.04
@@ -3039,16 +3108,16 @@ Nodes (5):
 - `AgentPermsFixture`
 
 ### Community 167 - "NovaSelfKnowledge"
-Cohesion: 0.11
-Nodes (10):
+Cohesion: 0.09
+Nodes (12):
+- `NovaDebugEvidence`
+- `Collected`
 - `NovaSourceWork`
 - `NovaSourceWorkCore`
 - `Change`
 - `ChatCommand`
 - `CompileCheck`
-- `FileSession`
-- `None`
-- `Open (+2 more)`
+- `FileSession (+4 more)`
 
 ### Community 168 - "NovaVideoJobs"
 Cohesion: 0.12
@@ -3107,27 +3176,26 @@ Nodes (44):
 - `youtube-dl-15`
 - `youtube-dl-16 (+36 more)`
 
-### Community 174 - "NovaOpenCodeLink"
-Cohesion: 0.07
-Nodes (17):
-- `NovaOpenCodeLink`
+### Community 174 - ".ocRoot"
+Cohesion: 0.11
+Nodes (5):
 - `HttpOpenCodeTransport`
-- `Info`
 - `OpenCodeTransport`
-- `PairingParse`
-- `Part`
-- `PermAsk`
-- `Question (+9 more)`
+- `Reply`
+- `Session`
+- `NovaSettingsOpenCode`
 
-### Community 175 - "NovaOAuth"
-Cohesion: 0.08
-Nodes (6):
-- `ConnectorHttp`
-- `NovaOAuth`
-- `Pending`
-- `Spec`
-- `NovaSettingsDropbox`
-- `VerifyResult`
+### Community 175 - "NovaChat"
+Cohesion: 0.02
+Nodes (27):
+- `NovaChat`
+- `ReactionParse`
+- `SisterRun`
+- `ToolPruneOutcome`
+- `VoiceNoteState`
+- `IDLE`
+- `READY`
+- `RECORDING (+19 more)`
 
 ### Community 177 - "NovaTheme"
 Cohesion: 0.07
@@ -3156,18 +3224,6 @@ Nodes (42):
 - `Cold start latency (~19s)`
 - `Data Storage (+34 more)`
 
-### Community 180 - "HTTPAdapter"
-Cohesion: 0.04
-Nodes (29):
-- `HTTPAdapter`
-- `SOCKSProxyManager()`
-- `_urllib3_request_context()`
-- `ChunkedEncodingError`
-- `ConnectionError`
-- `ConnectTimeout`
-- `ContentDecodingError`
-- `HTTPError (+21 more)`
-
 ### Community 181 - "NovaProfile"
 Cohesion: 0.10
 Nodes (7):
@@ -3191,17 +3247,17 @@ Nodes (8):
 - `RESTORED`
 - `Vc97SnapshotFixture`
 
-### Community 183 - "matrix.py"
-Cohesion: 0.07
-Nodes (20):
-- `all_recipes()`
-- `_as_list()`
-- `_capability_match_field()`
-- `capability_matches()`
-- `check_provider_requirements()`
-- `_ensure_cache_dir()`
-- `fetch_all_matrices()`
-- `fetch_matrix_registry() (+12 more)`
+### Community 183 - "oaToolFor"
+Cohesion: 0.12
+Nodes (10):
+- `allOaTools()`
+- `oaToolFor()`
+- `oaToolsForSeat()`
+- `toolOaDownload()`
+- `toolOaEngines()`
+- `toolOaNovaUpdate()`
+- `toolOaSkillShelf()`
+- `toolOaTabs() (+2 more)`
 
 ### Community 184 - "NovaUploadCore"
 Cohesion: 0.10
@@ -3215,31 +3271,32 @@ Nodes (13):
 - `REFUSED`
 - `RESTORE (+5 more)`
 
-### Community 185 - "1. RUNTIME.md — Android"
-Cohesion: 0.09
-Nodes (7):
-- `1. RUNTIME.md — Android`
-- `NovaForegroundMarker`
-- `NovaPendingCapture`
-- `Record`
-- `NovaVoice`
-- `CameraFixFixture`
-- `Vc88VoiceFixture`
+### Community 185 - "Nova.ps1"
+Cohesion: 0.08
+Nodes (53):
+- `Collect-Uia()`
+- `Do-Turn()`
+- `Ensure-CallerApiKey()`
+- `Ensure-CallerBuilt()`
+- `Ensure-Win()`
+- `Get-BrainStatePlainWord()`
+- `Get-BrainStateSummary()`
+- `Get-CallerDir() (+45 more)`
 
-### Community 186 - "get_app"
-Cohesion: 0.02
-Nodes (92):
-- `get_app()`
-- `CompletionState`
-- `EditingMode`
-- `buffer_has_focus()`
-- `completion_is_selected()`
-- `control_is_searchable()`
-- `emacs_insert_mode()`
-- `emacs_mode() (+84 more)`
+### Community 186 - "load_vi_bindings"
+Cohesion: 0.01
+Nodes (65):
+- `indent()`
+- `reshape_text()`
+- `unindent()`
+- `load_emacs_bindings()`
+- `character_search()`
+- `_goto_char()`
+- `_goto_char_backwards()`
+- `handle_digit() (+57 more)`
 
 ### Community 187 - "verify-pipeline.sh script"
-Cohesion: 0.18
+Cohesion: 0.20
 Nodes (11):
 - `build.sh script`
 - `JAVA_HOME`
@@ -3249,13 +3306,6 @@ Nodes (11):
 - `record()`
 - `run_gate()`
 - `verify-pipeline.sh script (+3 more)`
-
-### Community 188 - "NovaOpenCodeConsole"
-Cohesion: 0.23
-Nodes (3):
-- `setModelSize()`
-- `NovaOpenCodeConsole`
-- `Model`
 
 ### Community 190 - "NovaTheme"
 Cohesion: 0.05
@@ -3310,13 +3360,13 @@ Nodes (38):
 ### Community 194 - "Handler"
 Cohesion: 0.05
 Nodes (7):
-- `HealthBridge`
-- `Callback`
-- `Runnable`
-- `NovaVoiceSessionService`
-- `Session`
-- `Handler`
-- `Looper`
+- `NovaLinkScan`
+- `SurfaceTextureListener`
+- `StateCallback`
+- `StateCallback`
+- `NovaLiveCameraView`
+- `StateCallback`
+- `StateCallback`
 
 ### Community 195 - "NovaBigDownload"
 Cohesion: 0.12
@@ -3342,16 +3392,15 @@ Nodes (7):
 - `SelfKnowledgeFixture`
 
 ### Community 197 - "NovaElevenLabs"
-Cohesion: 0.11
-Nodes (4):
+Cohesion: 0.12
+Nodes (3):
 - `NovaElevenLabs`
-- `FreeVoice`
 - `ElevenLabsVoiceFixture`
 - `VoiceStripFixture`
 
 ### Community 198 - "nova-reverse-adapters.mjs"
-Cohesion: 0.08
-Nodes (48):
+Cohesion: 0.04
+Nodes (82):
 - `auditApkPermissions()`
 - `auditFile()`
 - `binwalkAnalyze()`
@@ -3359,7 +3408,7 @@ Nodes (48):
 - `compareBinaries()`
 - `debugNativeProgram()`
 - `decompileBinary()`
-- `detectFirmwareFilesystem() (+40 more)`
+- `detectFirmwareFilesystem() (+74 more)`
 
 ### Community 199 - "NovaOAuthDoorEngine"
 Cohesion: 0.12
@@ -3371,16 +3420,28 @@ Nodes (5):
 - `Vc108ToolPruneFixture`
 
 ### Community 200 - "gToolFor"
+Cohesion: 0.12
+Nodes (21):
+- `allGTools()`
+- `assetCatalog()`
+- `cacheFile()`
+- `ensureGemCheckLoaded()`
+- `googleModels()`
+- `gToolFor()`
+- `gToolsForSeat()`
+- `mergedCatalog() (+13 more)`
+
+### Community 202 - "Op"
 Cohesion: 0.08
 Nodes (22):
-- `allGTools()`
-- `allOaTools()`
-- `gToolFor()`
-- `migrateInheritedProviderStart()`
-- `numOrNull()`
-- `oaToolFor()`
-- `sandboxParameters()`
-- `strList() (+14 more)`
+- `Op`
+- `ACCOUNT`
+- `COPY`
+- `CREATE_FOLDER`
+- `CREATE_SHARED_LINK`
+- `DELETE`
+- `DOWNLOAD`
+- `FILE_REQUEST_CREATE (+14 more)`
 
 ### Community 204 - "call-runtime-deploy/app.py"
 Cohesion: 0.19
@@ -3394,7 +3455,19 @@ Nodes (18):
 - `health()`
 - `message() (+10 more)`
 
-### Community 206 - "Op"
+### Community 205 - "subprocess"
+Cohesion: 0.04
+Nodes (55):
+- `main()`
+- `matrix_install()`
+- `_bundled_install()`
+- `_bundled_uninstall()`
+- `_bundled_update()`
+- `_command_exists()`
+- `doctor_matrix()`
+- `_find_npm() (+47 more)`
+
+### Community 206 - "lbo-model"
 Cohesion: 0.05
 Nodes (38):
 - `Attribution`
@@ -3407,46 +3480,72 @@ Nodes (38):
 - `Core Principles (+30 more)`
 
 ### Community 207 - ".main"
-Cohesion: 0.07
-Nodes (7):
+Cohesion: 0.05
+Nodes (9):
 - `DeviceBridge`
 - `NovaCredStore`
 - `RawEntry`
 - `FakeDevice`
+- `StopAutomationFixture`
+- `CountingHands`
 - `FakeDevice`
-- `Vc86CredFixture`
-- `FakeDevice`
+- `Vc86CredFixture (+1 more)`
+
+### Community 208 - "NovaLoop"
+Cohesion: 0.08
+Nodes (9):
+- `NovaGrounding`
+- `SaveClaim`
+- `NovaLoop`
+- `SendClass`
+- `SEND_READ_ONLY`
+- `WORK`
+- `ToolOutcome`
+- `Vc132WorkModeFixture (+1 more)`
 
 ### Community 209 - ".logsPayload"
-Cohesion: 0.12
-Nodes (3):
+Cohesion: 0.10
+Nodes (4):
+- `NovaAdbSnapshot`
 - `NovaSnaga`
 - `NovaSnagaCore`
 - `SnagaFixture`
 
 ### Community 210 - ".loadOne"
-Cohesion: 0.11
-Nodes (15):
+Cohesion: 0.06
+Nodes (30):
+- `The two Live switches — a handoff report for Nova`
+- `What he is asking you`
+- `What the owner has decided`
+- `What the owner reported`
+- `What the workshop found in your source (build 79 / vc171)`
 - `NovaSelfDrive`
 - `AdbHands`
-- `Manner`
-- `HEADLESS`
-- `LIVE`
-- `ReadOutcome`
-- `Failed`
-- `NoHands (+7 more)`
+- `Decision (+22 more)`
 
-### Community 211 - "ref_node_assert"
-Cohesion: 0.07
-Nodes (8):
-- `../nova-powers.mjs`
-- `../nova-terminal-catalog.mjs`
-- `../nova-tool-catalog.mjs`
-- `runWithFake()`
-- `startFakeModel()`
-- `STORE`
-- `SRC`
-- `STORE`
+### Community 211 - "ref_node_fs"
+Cohesion: 0.02
+Nodes (106):
+- `../../apps/powers-pc/cli/nova-reverse-evidence.mjs`
+- `chain`
+- `forward()`
+- `PORT`
+- `readToken()`
+- `rl`
+- `token`
+- `TOKEN_FILE (+98 more)`
+
+### Community 212 - "nova-agent-tasks.mjs"
+Cohesion: 0.11
+Nodes (49):
+- `agentTool()`
+- `NovaAgentBridge`
+- `syncPhoneQuietly()`
+- `availability()`
+- `CORE_KINDS`
+- `handoff()`
+- `HANDOFF_FILE`
+- `inferLockStatus() (+41 more)`
 
 ### Community 213 - "SecureKeyStore"
 Cohesion: 0.05
@@ -3461,7 +3560,7 @@ Nodes (37):
 - `Filters (+29 more)`
 
 ### Community 214 - "oaToolFor"
-Cohesion: 0.14
+Cohesion: 0.13
 Nodes (4):
 - `NovaDeviceProofs`
 - `ChainResult`
@@ -3477,15 +3576,24 @@ Nodes (5):
 - `Inspection`
 - `RestoreAllFixture`
 
-### Community 217 - ".main"
-Cohesion: 0.16
-Nodes (6):
-- `CronField`
-- `Schedule`
-- `Cron`
-- `Every`
-- `Once`
-- `Vc77ShelfFixture`
+### Community 216 - "NovaLiveNovaEngine"
+Cohesion: 0.14
+Nodes (3):
+- `NovaLiveNovaEngine`
+- `NovaLivePipeline`
+- `Pipeline`
+
+### Community 217 - ".tickWard"
+Cohesion: 0.13
+Nodes (12):
+- `NovaSentinel`
+- `NovaSentinelCore`
+- `Action`
+- `DEFECT`
+- `HEAL`
+- `NONE`
+- `REST`
+- `Health (+4 more)`
 
 ### Community 218 - "NovaLocation"
 Cohesion: 0.14
@@ -3498,28 +3606,38 @@ Nodes (7):
 - `VEHICLE`
 - `WALKING`
 
-### Community 220 - "nova-reverse-resources.mjs"
-Cohesion: 0.12
-Nodes (13):
-- `transitionState()`
-- `acquireHeavyweightLock()`
-- `cleanupAllTempWorkspaces()`
-- `cleanupTempWorkspace()`
-- `getHeavyweightLockHolder()`
-- `HARDWARE`
-- `HEAVYWEIGHT_OPERATIONS`
-- `heavyweightQueue (+5 more)`
+### Community 219 - "nova-sister-worker.mjs"
+Cohesion: 0.07
+Nodes (49):
+- `collectAntigravity()`
+- `collectHermes()`
+- `collectOpenCode()`
+- `collectPowers()`
+- `hermesBin()`
+- `HOME`
+- `isoFromMs()`
+- `learnSync() (+41 more)`
 
-### Community 221 - ".main"
-Cohesion: 0.16
-Nodes (7):
-- `NovaCabinetDoors`
-- `Door`
-- `ADD_ENTRY`
-- `DELETE`
-- `EDIT`
-- `SEND_TO_VAULT`
-- `CabinetDoorsFixture`
+### Community 220 - "fancy-server.mjs"
+Cohesion: 0.06
+Nodes (42):
+- `bundledInstalled()`
+- `bundledRoot()`
+- `cap()`
+- `DEFAULT_TIMEOUT`
+- `ENGINES`
+- `ensure()`
+- `HEADLESS`
+- `loadPlaywright() (+34 more)`
+
+### Community 221 - ".renderRollback"
+Cohesion: 0.11
+Nodes (5):
+- `NovaCabinetPage`
+- `NovaCabinetRecords`
+- `NovaSaveDetails`
+- `Fields`
+- `RollbackRestoreFixture`
 
 ### Community 223 - "NovaUpdate"
 Cohesion: 0.07
@@ -3530,21 +3648,21 @@ Nodes (5):
 - `write_and_flush()`
 - `write_and_flush_in_loop()`
 
-### Community 225 - "call-runtime/app.py"
-Cohesion: 0.19
-Nodes (11):
-- `auth()`
-- `consent()`
-- `db()`
-- `delete()`
-- `gather()`
-- `health()`
-- `message()`
-- `messages() (+3 more)`
+### Community 225 - ".main"
+Cohesion: 0.14
+Nodes (8):
+- `NovaCabinetDoors`
+- `Door`
+- `ADD_ENTRY`
+- `DELETE`
+- `EDIT`
+- `SEND_TO_VAULT`
+- `NovaRollbackAutoSave`
+- `CabinetDoorsFixture`
 
 ### Community 226 - ".convert"
-Cohesion: 0.12
-Nodes (14):
+Cohesion: 0.08
+Nodes (16):
 - `NovaChatSummaries`
 - `BrainSummaryProvider`
 - `ExtractiveSummaryProvider`
@@ -3552,21 +3670,23 @@ Nodes (14):
 - `ALREADY_SUMMARIZED`
 - `CONVERTED`
 - `EXPORT_FAILED`
-- `NOT_FOUND (+6 more)`
+- `NOT_FOUND (+8 more)`
 
-### Community 227 - "HTTPDigestAuth"
-Cohesion: 0.06
-Nodes (5):
-- `HTTPDigestAuth`
-- `guess_json_utf()`
-- `parse_dict_header()`
-- `parse_list_header()`
-- `unquote_header_value()`
+### Community 227 - "Limit-Text"
+Cohesion: 0.09
+Nodes (49):
+- `Add-FeedLine()`
+- `Convert-VttToText()`
+- `Copy-StartMenuShortcutToDesktop()`
+- `Get-GoalWorkspaceSlug()`
+- `Get-InstallerFamily()`
+- `Get-LanguageForExtension()`
+- `Get-WorkshopExe()`
+- `Get-YouTubeId() (+41 more)`
 
 ### Community 228 - "NovaSecureSettingsCore"
-Cohesion: 0.17
-Nodes (6):
-- `NovaSecureSettings`
+Cohesion: 0.23
+Nodes (5):
 - `NovaSecureSettingsCore`
 - `Piece`
 - `FLIP`
@@ -3586,8 +3706,8 @@ Nodes (35):
 - `Core Linkages (Must Always Hold) (+27 more)`
 
 ### Community 231 - "NovaRestoreAll"
-Cohesion: 0.13
-Nodes (13):
+Cohesion: 0.10
+Nodes (15):
 - `NovaEngineCodegen`
 - `CompileResult`
 - `DeployOutcome`
@@ -3595,10 +3715,10 @@ Nodes (13):
 - `Failed`
 - `DeployReceipt`
 - `FixerPort`
-- `GenOutcome (+5 more)`
+- `GenOutcome (+7 more)`
 
 ### Community 232 - "Color"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (4):
 - `NovaCallSession`
 - `ScopedToken`
@@ -3612,47 +3732,56 @@ Nodes (3):
 - `Seed`
 - `LawsRegistryFixture`
 
-### Community 234 - "The legs (bundle deployment order)"
-Cohesion: 0.11
-Nodes (18):
-- `ACCEPTANCE.md checklist (item by item`
-- `real outcomes)`
-- `BAKE — DONE (re-fired run`
-- `2026-12-03 14:48–15:03 EST)`
-- `Battery / censuses / diff`
-- `Call-runtime acceptance (INTEGRATION.md)`
-- `Checkpoints`
-- `FREEZE REPORT — Nova build 34 (v15.5.133`
-- `versionCode 225) [SKELETON — fill at lane cut]`
-- `LEG 0 — PROVIDER RULE (owner's word`
-- `applied before the legs)`
-- `LEG 1 — TEXT STREAMING (+10 more)`
+### Community 234 - "org.json.JSONObject"
+Cohesion: 0.10
+Nodes (4):
+- `NovaCronGuard`
+- `Decision`
+- `NovaCronReceiver`
+- `NovaDeviceProfile`
 
 ### Community 235 - ".root"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (3):
 - `NovaPageState`
 - `NovaSkillShelf`
 - `ShelfItem`
 
-### Community 236 - ".main"
+### Community 236 - "NovaLoopRecovery"
 Cohesion: 0.13
-Nodes (4):
-- `ShelfEntry`
-- `MarketplaceLifecycleFixture`
-- `NovaBlueprintCancelSim`
-- `Vc92SkillsFixture`
+Nodes (8):
+- `NovaLoopRecovery`
+- `Tracker`
+- `Decision`
+- `Blocked`
+- `Continue`
+- `Pivot`
+- `Streak`
+- `LoopRecoveryFixture`
 
-### Community 239 - "register"
-Cohesion: 0.13
-Nodes (7):
-- `beginning_of_buffer()`
-- `call_last_kbd_macro()`
-- `kill_word()`
-- `operate_and_get_next()`
-- `register()`
-- `decorator()`
-- `start_kbd_macro()`
+### Community 238 - "Invoke-DirectJobScan"
+Cohesion: 0.12
+Nodes (41):
+- `Add-StreamStepFile()`
+- `Close-InterruptedJobs()`
+- `Drain-PCOutbox()`
+- `Get-CappedSteps()`
+- `Get-FrameFileForId()`
+- `Get-JobTimeoutSec()`
+- `Get-LedgerEntry()`
+- `Get-LedgerStateRank() (+33 more)`
+
+### Community 239 - "named_commands.py"
+Cohesion: 0.03
+Nodes (55):
+- `display_completions_like_readline()`
+- `generate_completions()`
+- `accept_line()`
+- `backward_char()`
+- `backward_delete_char()`
+- `backward_kill_word()`
+- `backward_word()`
+- `beginning_of_buffer() (+47 more)`
 
 ### Community 240 - "NovaSecureSettingsCore"
 Cohesion: 0.12
@@ -3666,12 +3795,17 @@ Nodes (9):
 - `pairedRoot()`
 - `ProviderFakeTransport (+1 more)`
 
-### Community 242 - ".pageTitle"
-Cohesion: 0.16
-Nodes (3):
-- `SettingsTabsFixture`
-- `TabsOutFixture`
-- `Vc88AssistantFixture`
+### Community 242 - "tempfile"
+Cohesion: 0.08
+Nodes (15):
+- `atomic_open()`
+- `extract_zipped_paths()`
+- `base_of()`
+- `first_prose_line()`
+- `main()`
+- `shelf()`
+- `support_for()`
+- `scope_line() (+7 more)`
 
 ### Community 243 - "NovaUpdateCore"
 Cohesion: 0.06
@@ -3711,26 +3845,41 @@ Nodes (33):
 - `Content Discipline`
 - `Copyright and Reference Models (+25 more)`
 
-### Community 246 - "android.content.Context"
-Cohesion: 0.07
-Nodes (7):
-- `NovaReminderReceiver`
-- `NovaReseal`
-- `NovaWorkService`
-- `Runnable`
-- `Runnable`
-- `Runnable`
-- `Runnable`
+### Community 246 - "_LazyFile"
+Cohesion: 0.08
+Nodes (5):
+- `format_filename()`
+- `_KeepOpenFile`
+- `_LazyFile`
+- `open_file()`
+- `_PacifyFlushWrapper`
+
+### Community 247 - "NovaCalendarDoor"
+Cohesion: 0.10
+Nodes (3):
+- `NovaCalendar`
+- `NovaCalendarDoor`
+- `NovaCalendarFixture`
 
 ### Community 248 - "JSONArray"
-Cohesion: 0.11
-Nodes (3):
+Cohesion: 0.08
+Nodes (6):
+- `RailLine`
 - `RailRecord`
 - `StepsRailFixture`
 - `ThinkBulletsFixture`
+- `check()`
+- `ThinkingEchoFixture`
+
+### Community 249 - "Match"
+Cohesion: 0.07
+Nodes (3):
+- `Match`
+- `MatchVariable`
+- `Variables`
 
 ### Community 250 - "NovaSelfViewCore"
-Cohesion: 0.17
+Cohesion: 0.15
 Nodes (3):
 - `NovaSelfViewCore`
 - `Node`
@@ -3748,21 +3897,9 @@ Nodes (13):
 - `GITHUB`
 - `WEB (+5 more)`
 
-### Community 252 - "fastapi — BugsInPy entries"
-Cohesion: 0.11
-Nodes (17):
-- `fastapi-1`
-- `fastapi-10`
-- `fastapi-11`
-- `fastapi-12`
-- `fastapi-13`
-- `fastapi-14`
-- `fastapi-15`
-- `fastapi-16 (+9 more)`
-
 ### Community 253 - "NovaBluetoothAdapterCore"
-Cohesion: 0.11
-Nodes (14):
+Cohesion: 0.07
+Nodes (20):
 - `NovaBluetoothAdapter`
 - `FlipKind`
 - `GRANT_MISSING`
@@ -3770,19 +3907,16 @@ Nodes (14):
 - `NOT_LANDED`
 - `FlipResult`
 - `NovaBluetoothAdapterCore`
-- `Attempt (+6 more)`
+- `Attempt (+12 more)`
 
-### Community 254 - "click/_compat.py"
-Cohesion: 0.05
-Nodes (40):
-- `_AtomicFile`
-- `_find_binary_reader()`
-- `_find_binary_writer()`
-- `_FixupStream`
-- `_force_correct_text_reader()`
-- `_force_correct_text_stream()`
-- `_force_correct_text_writer()`
-- `get_best_encoding() (+32 more)`
+### Community 254 - ".main"
+Cohesion: 0.11
+Nodes (5):
+- `ShelfEntry`
+- `MarketplaceLifecycleFixture`
+- `NovaBlueprintCancelSim`
+- `SelectionBenchmarkFixture`
+- `Vc92SkillsFixture`
 
 ### Community 255 - "Vc109ImageFixture"
 Cohesion: 0.06
@@ -3819,38 +3953,40 @@ Nodes (7):
 - `Plan`
 - `Vc108PermanentBudgetFixture`
 
-### Community 259 - "README.md"
-Cohesion: 0.03
-Nodes (43):
-- `Build verification vc324`
-- `Checks that passed`
-- `Device verification still needed`
-- `Failures and corrections`
-- `Result`
-- `Compiled document index and text fallback`
-- `Background work`
-- `Computer preview (+35 more)`
+### Community 258 - "_winconsole.py"
+Cohesion: 0.10
+Nodes (10):
+- `_NonClosingTextIOWrapper`
+- `ConsoleStream`
+- `get_buffer()`
+- `_get_text_stderr()`
+- `_get_text_stdin()`
+- `_get_text_stdout()`
+- `_is_console()`
+- `_WindowsConsoleRawIOBase (+2 more)`
 
-### Community 260 - "SequenceTextWrapper"
-Cohesion: 0.06
-Nodes (6):
-- `iter_sequences()`
-- `_strip_repl()`
-- `strip_sequences()`
-- `HyperlinkParams`
-- `SequenceTextWrapper`
-- `wrap()`
+### Community 259 - "Run-LinkWatcher"
+Cohesion: 0.11
+Nodes (35):
+- `ConvertFrom-PointB64()`
+- `ConvertTo-Base64Url()`
+- `ConvertTo-PointB64()`
+- `Ensure-LinkSecret()`
+- `Ensure-SharedLinkDirs()`
+- `Get-LinkDiscoveryState()`
+- `Get-LinkEndpoints()`
+- `Get-LinkIdentity() (+27 more)`
 
 ### Community 261 - "Win32Output"
-Cohesion: 0.12
+Cohesion: 0.14
 Nodes (3):
 - `AttachFixFixture`
 - `AttachFixture`
 - `GenStream`
 
 ### Community 262 - "NovaInHandCabinet"
-Cohesion: 0.19
-Nodes (8):
+Cohesion: 0.10
+Nodes (11):
 - `NovaInHandCabinet`
 - `Fingerprint`
 - `Resolution`
@@ -3858,43 +3994,42 @@ Nodes (8):
 - `HELD_SAME`
 - `MISSING`
 - `UNKNOWN`
-- `InHandCabinetFixture`
+- `NovaInHandFiles (+3 more)`
 
 ### Community 263 - "NovaBuildLoop"
-Cohesion: 0.06
-Nodes (14):
+Cohesion: 0.11
+Nodes (7):
 - `NovaBuildLoop`
 - `ActionOutcome`
 - `Check`
 - `Env`
 - `Record`
 - `Step`
-- `NovaDiagnose`
-- `Cause (+6 more)`
+- `Vc98BuildLoopFixture`
 
-### Community 264 - "prompt.py"
+### Community 264 - "Window"
 Cohesion: 0.01
-Nodes (126):
+Nodes (82):
+- `_CombinedRegistry`
+- `SimpleCache`
 - `Point`
-- `is_true()`
-- `to_filter()`
-- `load_cpr_bindings()`
-- `load_emacs_search_bindings()`
-- `focus_next()`
-- `focus_previous()`
-- `load_mouse_bindings() (+118 more)`
+- `fragment_list_width()`
+- `ColorColumn`
+- `ConditionalContainer`
+- `Container`
+- `DynamicContainer (+74 more)`
 
-### Community 265 - "clihub/site/cli_hub/preview.py"
-Cohesion: 0.07
-Nodes (51):
-- `_backup_dir_for()`
-- `list_backups()`
-- `restore()`
-- `snapshot()`
-- `track_launch()`
-- `launch()`
-- `preview_html()`
-- `preview_inspect() (+43 more)`
+### Community 265 - "nova-shoulder.mjs"
+Cohesion: 0.13
+Nodes (32):
+- `appendEvent()`
+- `BLOCKED_KILL`
+- `buildSnapshot()`
+- `clip()`
+- `collectNewEvents()`
+- `dbQuery()`
+- `dirNames()`
+- `doKill() (+24 more)`
 
 ### Community 267 - "NovaConnectors"
 Cohesion: 0.06
@@ -3921,32 +4056,17 @@ Nodes (30):
 - `Creative Divergence (use only when user requests experimental/creative/unique output)`
 - `Creative Standard (+22 more)`
 
-### Community 269 - ".pollLoop"
-Cohesion: 0.16
-Nodes (4):
-- `DownloadOutcome`
-- `Publisher`
-- `DownloadStallTracker`
-- `Tracked`
-
-### Community 271 - "Vc112LinuxSetupFixture.kt"
-Cohesion: 0.29
-Nodes (12):
-- `binaryBytes()`
-- `check()`
-- `l1Section()`
-- `l2Section()`
-- `l3Section()`
-- `main()`
-- `plainText()`
-- `runChildGiant() (+4 more)`
-
-### Community 272 - "NovaLiveDisplayService.kt"
+### Community 269 - "NovaAttach"
 Cohesion: 0.09
-Nodes (3):
-- `NovaLiveDisplayFrames`
-- `NovaLiveDisplayService`
-- `Callback`
+Nodes (8):
+- `NovaAttach`
+- `PdfResult`
+- `PickResult`
+- `ReceiptProgress`
+- `ReceiptRefused`
+- `StreamStoreResult`
+- `TextExtract`
+- `ZipResult`
 
 ### Community 274 - "NovaRealtimeClient"
 Cohesion: 0.07
@@ -3984,39 +4104,26 @@ Nodes (29):
 - `Further reading (load when relevant)`
 - `Handling Issues (+21 more)`
 
-### Community 277 - "ToolSeat"
-Cohesion: 0.09
-Nodes (26):
-- `CallShape`
-- `PHONE`
-- `PLANNING`
-- `REASONING`
-- `TALK`
-- `VOICE`
-- `WORKING`
-- `callShapeFor() (+18 more)`
-
 ### Community 278 - "NovaLocation"
 Cohesion: 0.14
-Nodes (6):
+Nodes (5):
 - `NovaLocation`
 - `Ambient`
 - `Fix`
 - `Reading`
-- `Runnable`
 - `LocationFixture`
 
-### Community 279 - "NovaBrowserApproval"
-Cohesion: 0.11
-Nodes (18):
-- `NovaBrowserApproval`
-- `ConsumeVerdict`
-- `ALREADY_CONSUMED`
-- `CONSUMED`
-- `EXPIRED`
-- `INVALID_TOKEN`
-- `NOT_APPROVED`
-- `REJECTED (+10 more)`
+### Community 279 - "re"
+Cohesion: 0.08
+Nodes (12):
+- `get_encodings_from_content()`
+- `_match_hostname()`
+- `is_ipaddress()`
+- `CertificateError`
+- `_dnsname_match()`
+- `_ipaddress_match()`
+- `match_hostname()`
+- `_TYPE_PEER_CERT_RET_DICT (+4 more)`
 
 ### Community 280 - "NovaLog"
 Cohesion: 0.10
@@ -4029,26 +4136,28 @@ Nodes (6):
 - `Vc97JournalFixture`
 
 ### Community 281 - "Vc116SelfFilingFixture"
-Cohesion: 0.17
-Nodes (6):
+Cohesion: 0.12
+Nodes (14):
 - `NovaCabinetFiling`
 - `BrainFilingProvider`
 - `FilingExtraction`
-- `FilingPersistence`
-- `FilingProvider`
-- `FilingResult`
+- `FilingOutcome`
+- `BLOCKED_EMPTY`
+- `BLOCKED_PARSE`
+- `BLOCKED_PERSISTENCE`
+- `BLOCKED_PROVIDER (+6 more)`
 
-### Community 282 - "PlanRun"
-Cohesion: 0.15
+### Community 282 - "NovaLiveAudio"
+Cohesion: 0.11
 Nodes (8):
-- `PlanRun`
-- `StepState`
-- `DONE`
-- `FAILED`
-- `PENDING`
-- `READY`
-- `RUNNING`
-- `SKIPPED`
+- `NovaLiveAudio`
+- `Capture`
+- `Player`
+- `Vad`
+- `VadEvent`
+- `SEGMENT_READY`
+- `SILENCE`
+- `SPEECH_START`
 
 ### Community 283 - ".derivedL0"
 Cohesion: 0.07
@@ -4086,22 +4195,36 @@ Nodes (28):
 - `Clean output (parse XML to readable format)`
 - `Common Categories (+20 more)`
 
+### Community 287 - "NovaConnectors"
+Cohesion: 0.03
+Nodes (16):
+- `NovaConfirm`
+- `NovaConnectors`
+- `NovaConnectorTools`
+- `NovaOAuthDoorEngine`
+- `DoorSpec`
+- `VerifyResult`
+- `NovaSettingsFacebook`
+- `NovaSettingsInstagram (+8 more)`
+
 ### Community 288 - "NovaCallRecords"
-Cohesion: 0.22
+Cohesion: 0.10
 Nodes (3):
 - `NovaCallRecords`
 - `DeleteOutcome`
 - `CallBothWaysFixture`
 
-### Community 289 - "NovaBridgeHost"
-Cohesion: 0.18
-Nodes (3):
-- `NovaBridgeHost`
-- `OAuthRedirect`
-- `Result`
+### Community 289 - "ElevenLabsEngine"
+Cohesion: 0.14
+Nodes (5):
+- `NovaLiveWss`
+- `Client`
+- `Frame`
+- `ParsedUrl`
+- `LiveWssFixture`
 
 ### Community 290 - "Vc112LinuxSetupFixture.kt"
-Cohesion: 0.13
+Cohesion: 0.11
 Nodes (7):
 - `NativeEvents`
 - `NovaLiveStream`
@@ -4112,7 +4235,7 @@ Nodes (7):
 - `TextStreamFixture`
 
 ### Community 291 - "grapheme.py"
-Cohesion: 0.11
+Cohesion: 0.10
 Nodes (13):
 - `BreakResult`
 - `_find_cluster_start()`
@@ -4135,6 +4258,22 @@ Nodes (27):
 - `References`
 - `Section 1 — Words (Rules 1.1-1.14) (+19 more)`
 
+### Community 295 - "NovaPendingCapture"
+Cohesion: 0.25
+Nodes (3):
+- `NovaPendingCapture`
+- `Record`
+- `CameraFixFixture`
+
+### Community 296 - ".main"
+Cohesion: 0.11
+Nodes (5):
+- `NovaImage`
+- `ImageResult`
+- `Failure`
+- `Success`
+- `Vc109ImageFixture`
+
 ### Community 297 - "certifi/core.py"
 Cohesion: 0.19
 Nodes (4):
@@ -4143,26 +4282,36 @@ Nodes (4):
 - `where()`
 - `TestCertifi`
 
-### Community 298 - ".main"
-Cohesion: 0.17
-Nodes (6):
-- `PhoneControlSpec`
-- `Entry`
-- `Vc103ToggleFixture`
-- `Node`
-- `Outcome`
-- `World`
+### Community 298 - "matrix.py"
+Cohesion: 0.09
+Nodes (17):
+- `all_recipes()`
+- `_as_list()`
+- `_capability_match_field()`
+- `capability_matches()`
+- `check_provider_requirements()`
+- `_ensure_cache_dir()`
+- `fetch_all_matrices()`
+- `fetch_matrix_registry() (+9 more)`
 
-### Community 300 - "NovaMark"
+### Community 299 - "Invoke-GogConnectFlow"
 Cohesion: 0.12
-Nodes (7):
-- `NovaHtmlEngine`
-- `Page`
-- `updateRevealTargetInPlace()`
-- `NovaMark`
-- `Plan`
-- `Seg`
-- `Vc88RenderFixture`
+Nodes (32):
+- `Fail-GogConnect()`
+- `Get-BrowserDestination()`
+- `Get-BrowserToken()`
+- `Get-GcloudAccount()`
+- `Get-GcloudPath()`
+- `Get-GogAccount()`
+- `Get-GogClientDownload()`
+- `Get-GogConnectState() (+24 more)`
+
+### Community 300 - ".open"
+Cohesion: 0.11
+Nodes (3):
+- `PageBridge`
+- `NovaHtmlPreview`
+- `WebViewClient`
 
 ### Community 301 - "TelnetProtocolParser"
 Cohesion: 0.10
@@ -4176,17 +4325,17 @@ Nodes (10):
 - `QUIC-Fuzz bug set`
 - `RPIB — Routing Protocol Implementation Bugs (ToDiff lab) (+2 more)`
 
-### Community 302 - "NovaSelfEvolve.kt"
-Cohesion: 0.17
-Nodes (20):
-- `buildRequestProblems()`
-- `composeBuildRequest()`
-- `CrossingPackage`
-- `crossingProblems()`
-- `deskTreeHash()`
-- `deskTreeHashOfDir()`
-- `forbiddenKeyHits()`
-- `Layer (+12 more)`
+### Community 302 - "nova-macos-desktop.swift"
+Cohesion: 0.09
+Nodes (13):
+- `AppKit`
+- `ApplicationServices`
+- `AVFoundation`
+- `doRecord()`
+- `TapHandler`
+- `Foundation`
+- `checkFront()`
+- `fail() (+5 more)`
 
 ### Community 303 - ".main"
 Cohesion: 0.26
@@ -4209,24 +4358,32 @@ Nodes (3):
 - `Report`
 - `VcMemoryLawFixture`
 
-### Community 308 - ".main"
-Cohesion: 0.23
-Nodes (3):
-- `NovaInHandFiles`
-- `HeldFile`
-- `InHandFilesFixture`
+### Community 308 - "nova-capabilities.mjs"
+Cohesion: 0.11
+Nodes (25):
+- `ADVISORY_FLAGS`
+- `ASSISTANT_DEFS`
+- `buildAssistantArgs()`
+- `buildCapabilityRegistry()`
+- `candidatePaths()`
+- `discoverAdvisoryAssistants()`
+- `discoverAssistants()`
+- `findExecutable() (+17 more)`
 
-### Community 310 - ".programHit"
-Cohesion: 0.13
-Nodes (12):
-- `NovaSentinel`
-- `NovaSentinelCore`
-- `Action`
-- `DEFECT`
-- `HEAL`
-- `NONE`
-- `REST`
-- `Health (+4 more)`
+### Community 309 - "ClickException"
+Cohesion: 0.11
+Nodes (3):
+- `ClickException`
+- `edit()`
+- `Editor`
+
+### Community 310 - "NovaUi"
+Cohesion: 0.07
+Nodes (4):
+- `TextWatcher`
+- `Tile`
+- `NovaUi`
+- `OnAttachStateChangeListener`
 
 ### Community 311 - "NovaBookTool.kt"
 Cohesion: 0.10
@@ -4291,36 +4448,39 @@ Nodes (25):
 - `Overview`
 - `Red Flags — STOP and Start Over (+17 more)`
 
-### Community 319 - ".ocRoot"
-Cohesion: 0.11
-Nodes (5):
-- `renderRoomAsks()`
-- `roomAsksSignature()`
-- `NovaOpenCodeSeat`
-- `RenderedLine`
-- `NovaSettingsOpenCode`
+### Community 319 - "package.json"
+Cohesion: 0.07
+Nodes (30):
+- `author`
+- `bugs`
+- `url`
+- `dependencies`
+- `playwright@^1.66.1`
+- `playwright-core@^1.66.1`
+- `ws@^8.23.4`
+- `description (+22 more)`
 
 ### Community 320 - "NovaGeneratedDocumentCatalog"
-Cohesion: 0.21
+Cohesion: 0.18
 Nodes (3):
 - `NovaCabinet`
 - `Ride`
 - `Vc116CabinetLabelsFixture`
 
-### Community 322 - "NovaBrowserJob"
-Cohesion: 0.07
+### Community 322 - "NovaBrowserApproval"
+Cohesion: 0.11
 Nodes (18):
-- `NovaBrowserJob`
-- `OverlayKind`
-- `CONTEXTUAL`
-- `NONE`
-- `NUISANCE`
-- `ParkResult`
-- `Expired`
-- `ResolvedByHand (+10 more)`
+- `NovaBrowserApproval`
+- `ConsumeVerdict`
+- `ALREADY_CONSUMED`
+- `CONSUMED`
+- `EXPIRED`
+- `INVALID_TOKEN`
+- `NOT_APPROVED`
+- `REJECTED (+10 more)`
 
 ### Community 323 - ".profileJson"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (12):
 - `NovaVaultLibrary`
 - `CodeAreaFact`
@@ -4331,17 +4491,17 @@ Nodes (12):
 - `LangFact`
 - `LayoutFact (+4 more)`
 
-### Community 325 - "NovaVaultPhone"
-Cohesion: 0.24
-Nodes (11):
-- `NovaVaultPhone`
-- `AppFact`
-- `BatteryFact`
-- `DeviceFact`
-- `GrantFact`
-- `PhoneFacts`
-- `PlatformFact`
-- `PlatformFileFact (+3 more)`
+### Community 325 - "NovaUiHarness"
+Cohesion: 0.10
+Nodes (14):
+- `NovaUiDisplay`
+- `Plan`
+- `NovaUiHarness`
+- `Compat`
+- `Control`
+- `Automatic`
+- `Closed`
+- `Manual (+6 more)`
 
 ### Community 326 - ".record"
 Cohesion: 0.11
@@ -4367,38 +4527,49 @@ Nodes (24):
 - `4. Write `README.md``
 - `5. Write `architecture.md` (+16 more)`
 
-### Community 329 - "FoldTapFixture"
-Cohesion: 0.21
-Nodes (5):
-- `chatModelInput()`
-- `HistoryCardState`
-- `messageVersion()`
-- `summarizeOlderMessages()`
-- `FoldTapFixture`
+### Community 329 - "nova-work.mjs"
+Cohesion: 0.09
+Nodes (22):
+- `assistants`
+- `createReach()`
+- `fingerprint()`
+- `reach`
+- `root`
+- `index()`
+- `indexes`
+- `pump() (+14 more)`
 
-### Community 330 - ".dp"
-Cohesion: 0.05
-Nodes (12):
-- `NovaCabinetPage`
-- `NovaDueDate`
-- `show()`
-- `NovaScreens2`
-- `NovaScreens`
-- `NovaSettings2`
-- `NovaSettings`
-- `Category (+4 more)`
+### Community 330 - "NovaAssistRead"
+Cohesion: 0.16
+Nodes (8):
+- `NovaAssistRead`
+- `EmptyReason`
+- `FAILED`
+- `GAVE_NOTHING`
+- `SWITCH_OFF`
+- `Node`
+- `Reading`
+- `AssistFaceFixture`
 
 ### Community 331 - "SSLTransport"
-Cohesion: 0.04
-Nodes (14):
-- `_match_hostname()`
-- `ProxySchemeUnsupported`
-- `SSLError`
-- `assert_fingerprint()`
-- `create_urllib3_context()`
+Cohesion: 0.06
+Nodes (4):
 - `_is_key_file_encrypted()`
-- `CertificateError`
-- `_dnsname_match() (+6 more)`
+- `ssl_wrap_socket()`
+- `_ssl_wrap_socket_impl()`
+- `SSLTransport`
+
+### Community 333 - "nova-antigravity.mjs"
+Cohesion: 0.13
+Nodes (26):
+- `AGY_BIN`
+- `agyCommand()`
+- `antigravityAction()`
+- `authFailed()`
+- `CLI_DIR`
+- `extractTurnOutput()`
+- `HOME`
+- `loadAliases() (+18 more)`
 
 ### Community 334 - "Wall"
 Cohesion: 0.08
@@ -4424,15 +4595,15 @@ Nodes (23):
 - `Default: standalone HTML file`
 - `Design System (+15 more)`
 
-### Community 336 - "named_commands.py"
-Cohesion: 0.14
+### Community 336 - "CollectiveLedger"
+Cohesion: 0.22
 Nodes (6):
-- `end_kbd_macro()`
-- `forward_word()`
-- `menu_complete_backward()`
-- `quoted_insert()`
-- `undo()`
-- `unix_line_discard()`
+- `CollectiveLedger`
+- `createCollectiveLedger()`
+- `fingerprintFile()`
+- `pidAlive()`
+- `redactEvidence()`
+- `sleepSync()`
 
 ### Community 337 - "Vc107LinuxFixture"
 Cohesion: 0.16
@@ -4446,21 +4617,20 @@ Nodes (9):
 - `WEB`
 - `LinkSpan (+1 more)`
 
-### Community 338 - "E"
+### Community 338 - "NovaEngineWiring"
 Cohesion: 0.14
-Nodes (8):
-- `delete_horizontal_space()`
-- `edit_and_execute()`
-- `end_of_buffer()`
-- `end_of_file()`
-- `end_of_line()`
-- `previous_history()`
-- `self_insert()`
-- `yank()`
+Nodes (7):
+- `NovaEngineWiring`
+- `RouterPort`
+- `ServedModelPort`
+- `TurnWire`
+- `WorkOutcome`
+- `EnginesWiringFixture`
+- `ScriptedPort`
 
 ### Community 340 - "NovaSignInCode"
 Cohesion: 0.16
-Nodes (8):
+Nodes (9):
 - `NovaSignInCode`
 - `Verdict`
 - `EXHAUSTED`
@@ -4468,7 +4638,7 @@ Nodes (8):
 - `NONE`
 - `OK`
 - `WRONG`
-- `NovaSignInCodes`
+- `NovaSignInCodes (+1 more)`
 
 ### Community 341 - "NovaCoverage"
 Cohesion: 0.24
@@ -4478,13 +4648,34 @@ Nodes (3):
 - `Vc135CoverageFixture`
 
 ### Community 342 - "NovaAppBuild"
-Cohesion: 0.21
-Nodes (5):
+Cohesion: 0.14
+Nodes (6):
 - `NovaAppBuild`
 - `Route`
 - `APK`
 - `NONE`
 - `WEB`
+- `PinpointFixture`
+
+### Community 343 - "NovaVaultPhone"
+Cohesion: 0.16
+Nodes (13):
+- `NovaVaultPhone`
+- `AppFact`
+- `BatteryFact`
+- `DeviceFact`
+- `DriveStepFact`
+- `GrantFact`
+- `PhoneFacts`
+- `PlatformFact (+5 more)`
+
+### Community 344 - "V"
+Cohesion: 0.15
+Nodes (4):
+- `batch()`
+- `_check_iter()`
+- `check_iter()`
+- `convert()`
 
 ### Community 345 - "pyopenssl.py"
 Cohesion: 0.04
@@ -4510,6 +4701,15 @@ Nodes (27):
 - `Build`
 - `Build delivery records (+19 more)`
 
+### Community 347 - "NovaInHand"
+Cohesion: 0.19
+Nodes (5):
+- `NovaInHand`
+- `Decision`
+- `Mode`
+- `HAND_BACK`
+- `SEARCH`
+
 ### Community 348 - "NovaSessionFiles"
 Cohesion: 0.31
 Nodes (4):
@@ -4518,18 +4718,6 @@ Nodes (4):
 - `SweepPlan`
 - `SweepReport`
 
-### Community 350 - "EngineId"
-Cohesion: 0.06
-Nodes (38):
-- `NovaEngines`
-- `EngineBudget`
-- `EngineDescriptor`
-- `EngineId`
-- `API`
-- `BROWSER`
-- `CODEGEN`
-- `CREATIVE (+30 more)`
-
 ### Community 351 - "main"
 Cohesion: 0.20
 Nodes (4):
@@ -4537,6 +4725,16 @@ Nodes (4):
 - `_iter_stdin()`
 - `_looks_like_alabel()`
 - `main()`
+
+### Community 352 - "CompletionsMenuControl"
+Cohesion: 0.05
+Nodes (6):
+- `CompletionState`
+- `CompletionsMenuControl`
+- `get_line()`
+- `meta_width()`
+- `_get_menu_item_fragments()`
+- `MultiColumnCompletionMenuControl`
 
 ### Community 353 - "click/_compat.py"
 Cohesion: 0.09
@@ -4551,16 +4749,16 @@ Nodes (21):
 - `Output Structure (+13 more)`
 
 ### Community 354 - "charset_normalizer/utils.py"
-Cohesion: 0.11
-Nodes (19):
+Cohesion: 0.09
+Nodes (21):
 - `⚠️ Anti-Hallucination Guardrails`
 - `API Rate Limiting`
 - `Ethical Use Guidelines`
 - `Example Scenarios`
+- `How Nova runs this`
 - `Investigator 1: Local Git Investigator`
 - `Investigator 2: GitHub API Investigator`
-- `Investigator 3: Wayback Machine Investigator`
-- `Investigator 4: GH Archive / BigQuery Investigator (+11 more)`
+- `Investigator 3: Wayback Machine Investigator (+13 more)`
 
 ### Community 355 - ".assemblePrompt"
 Cohesion: 0.09
@@ -4611,29 +4809,17 @@ Nodes (20):
 - `Examples`
 - `Export (+12 more)`
 
-### Community 360 - ".run"
-Cohesion: 0.05
-Nodes (21):
+### Community 360 - "NovaBrowserJob"
+Cohesion: 0.04
+Nodes (35):
+- `NovaBrowserJob`
 - `BrowserJobRecord`
 - `Engine`
 - `PreparedElement`
 - `EngineResult`
 - `Hands`
-- `Parks`
-- `Read`
-- `Verdict (+13 more)`
-
-### Community 361 - "KeyPress"
-Cohesion: 0.01
-Nodes (43):
-- `create_win32_event()`
-- `wait_for_handles()`
-- `_get_reverse_ansi_sequences()`
-- `PosixStdinReader`
-- `_attached_input()`
-- `cooked_mode`
-- `_detached_input()`
-- `_Flush (+35 more)`
+- `OverlayKind`
+- `CONTEXTUAL (+27 more)`
 
 ### Community 362 - "State"
 Cohesion: 0.09
@@ -4661,17 +4847,17 @@ Nodes (20):
 - `7. Contract Inspector (+12 more)`
 
 ### Community 364 - ".permissionsPage"
-Cohesion: 0.11
-Nodes (18):
+Cohesion: 0.10
+Nodes (20):
+- `auteur`
 - `Auteur Skill`
 - `Banned (rewrite`
 - `don't tweak)`
 - `Critical numbers (memorize; full context in reference files)`
+- `How Nova runs this`
 - `How to Run`
 - `Network access`
-- `Phases at a glance`
-- `Pitfalls`
-- `Prerequisites (+10 more)`
+- `Phases at a glance (+12 more)`
 
 ### Community 365 - "ToolSeat"
 Cohesion: 0.10
@@ -4685,56 +4871,77 @@ Nodes (20):
 - `Install llama.cpp`
 - `llama-cpp (+12 more)`
 
-### Community 366 - "NovaCodeDisplayPolicy"
-Cohesion: 0.15
-Nodes (7):
-- `Commands and source code`
-- `HTML preview and APK delivery`
-- `Message content and links`
-- `Nova chat message rendering`
-- `Source locations`
-- `Thoughts and action cards`
-- `NovaCodeDisplayPolicy`
+### Community 366 - "README.md"
+Cohesion: 0.04
+Nodes (27):
+- `Adaptive runtime recovery`
+- `Context compressor and reusable skill`
+- `Follow-up verification`
+- `vc315 signed build`
+- `Compiled document index and text fallback`
+- `Findings`
+- `Generic wording audit`
+- `Scope and next review (+19 more)`
 
-### Community 367 - "Node"
-Cohesion: 0.21
-Nodes (3):
-- `AnyNode`
-- `Node`
-- `NodeSequence`
+### Community 367 - "Invoke-FallbackTurn"
+Cohesion: 0.19
+Nodes (25):
+- `Add-FallbackQueueJob()`
+- `Ask-ForLocalModel()`
+- `Ensure-LocalManualServer()`
+- `Get-BestLocalModel()`
+- `Get-FallbackQueue()`
+- `Get-LocalLabelText()`
+- `Get-LocalManualLabelText()`
+- `Get-LocalModelEntry() (+17 more)`
 
-### Community 368 - ".entries"
-Cohesion: 0.08
-Nodes (5):
-- `Vc115ReviewFixture`
-- `Vc92SelfRecoveryFixture`
-- `HostSeam`
-- `Vc94Defect3Fixture`
-- `HostSeam`
-
-### Community 369 - "Op"
+### Community 368 - "NovaRecovery"
 Cohesion: 0.05
-Nodes (39):
-- `Kind`
-- `READ`
-- `WRITE`
-- `Op`
-- `catalogue`
-- `currently_playing`
-- `devices`
-- `follow (+31 more)`
-
-### Community 373 - ".main"
-Cohesion: 0.07
 Nodes (10):
-- `NovaContextWindow`
-- `Selection`
-- `TrimResult`
-- `repeat`
-- `BlankReturnFixture`
-- `Surface`
-- `ChatSeamsFixture`
-- `RuntimeReadinessFixture (+2 more)`
+- `NovaRecovery`
+- `DiagnosedFault`
+- `ManifestFault`
+- `StartVerdict`
+- `VerifiedPick`
+- `VersionVerdict`
+- `SelfTestSeam`
+- `Vc92SelfRecoveryFixture (+2 more)`
+
+### Community 371 - "Imap-Connect"
+Cohesion: 0.17
+Nodes (23):
+- `Convert-HtmlToText()`
+- `Decode-BodyText()`
+- `Decode-MimeWord()`
+- `Format-MailItems()`
+- `Get-GmailCreds()`
+- `Get-MailEncoding()`
+- `Get-MimeText()`
+- `Imap-Close() (+15 more)`
+
+### Community 372 - "nova-recovery.mjs"
+Cohesion: 0.15
+Nodes (19):
+- `approvalCard()`
+- `consumeApproval()`
+- `hmac()`
+- `mintApproval()`
+- `store`
+- `verifyApproval()`
+- `buildAutoLearnCall()`
+- `shouldAutoLearn() (+11 more)`
+
+### Community 373 - ".runTurnBody"
+Cohesion: 0.02
+Nodes (42):
+- `AgentRoad`
+- `AGENT`
+- `WORKER`
+- `ReactionStreamFilter`
+- `StreamSink`
+- `StreamSink`
+- `ConcurrentRole`
+- `JOB (+34 more)`
 
 ### Community 374 - "cli/__main__.py"
 Cohesion: 0.14
@@ -4775,89 +4982,81 @@ Nodes (19):
 - `excel-author`
 - `Formulas over hardcodes (+11 more)`
 
-### Community 379 - "NovaAssistIntake"
-Cohesion: 0.11
-Nodes (10):
-- `NovaAssistIntake`
-- `Payload`
-- `NovaAssistRead`
-- `EmptyReason`
-- `FAILED`
-- `GAVE_NOTHING`
-- `SWITCH_OFF`
-- `Node (+2 more)`
+### Community 380 - "Write-WorkshopJournal"
+Cohesion: 0.24
+Nodes (22):
+- `Add-MakerNote()`
+- `Copy-SeedIfAbsent()`
+- `Enter-StoreLock()`
+- `Exit-StoreLock()`
+- `Get-ProactiveState()`
+- `Get-RoutinesStore()`
+- `Get-RoutineState()`
+- `Get-TrackingStore() (+14 more)`
 
-### Community 380 - "test-operational-activation.mjs"
-Cohesion: 0.27
-Nodes (4):
-- `../../apps/powers-pc/cli/nova-reverse-evidence.mjs`
-- `callReverseAction()`
-- `runAllTests()`
-- `test()`
+### Community 381 - "Decision"
+Cohesion: 0.13
+Nodes (11):
+- `ReadUrlGuard`
+- `Decision`
+- `NEW_URL`
+- `REPEAT_FIRST_NOTICE`
+- `REPEAT_SILENT`
+- `SearchQueryGuard`
+- `Decision`
+- `NEW_QUERY (+3 more)`
 
-### Community 381 - "NovaErrorJournal.kt"
-Cohesion: 0.70
-Nodes (4):
-- `countFor()`
-- `Entry`
-- `journalDir()`
-- `summary()`
-
-### Community 382 - "tqdm — BugsInPy entries"
-Cohesion: 0.18
-Nodes (10):
-- `tqdm-1`
-- `tqdm-2`
-- `tqdm-3`
-- `tqdm-4`
-- `tqdm-5`
-- `tqdm-6`
-- `tqdm-7`
-- `tqdm-8 (+2 more)`
+### Community 382 - ".main"
+Cohesion: 0.15
+Nodes (6):
+- `CronField`
+- `Schedule`
+- `Cron`
+- `Every`
+- `Once`
+- `Vc77ShelfFixture`
 
 ### Community 383 - "NovaMicRoad"
-Cohesion: 0.09
-Nodes (11):
+Cohesion: 0.17
+Nodes (7):
 - `NovaLinkIntake`
 - `Door`
 - `OPENCODE`
 - `TAILSCALE`
 - `Found`
-- `TokenVault`
-- `VaultTokenVault`
-- `EmbeddedLinkFixture (+3 more)`
-
-### Community 384 - "nova tool: github"
-Cohesion: 0.14
-Nodes (10):
-- `Core discipline (applies to every workflow)`
-- `github`
-- `GitHub`
-- `How Nova runs this`
-- `Preflight (once per job)`
-- `The work`
-- `Verification`
-- `How Nova runs this (+2 more)`
+- `EmbeddedLinkFixture`
+- `IntakeOcTransport`
 
 ### Community 385 - "unittest"
-Cohesion: 0.13
-Nodes (13):
+Cohesion: 0.11
+Nodes (18):
 - `NovaToolRegistry`
+- `Location`
+- `LINUX_BRIDGE`
+- `ON_DEVICE`
+- `REMOTE_PC`
+- `SERVER`
 - `Registration`
-- `SideEffect`
-- `CREDENTIAL`
-- `DESTRUCTIVE`
-- `EXTERNAL`
-- `FINANCIAL`
-- `INSTALL (+5 more)`
+- `SideEffect (+10 more)`
 
-### Community 386 - "LinuxLivenessFixture"
-Cohesion: 0.18
-Nodes (4):
-- `LinuxRepairFixture`
-- `ok()`
-- `Vc148DexClosureFixture`
-- `Vc96NativeLibsFixture`
+### Community 386 - "NovaSkillEvolution"
+Cohesion: 0.21
+Nodes (3):
+- `NovaSkillEvolution`
+- `Decision`
+- `NovaSkillEvolutionFixture`
+
+### Community 388 - "NovaRealtimeClient"
+Cohesion: 0.06
+Nodes (20):
+- `Consent`
+- `NovaRealtimeClient`
+- `Engine`
+- `Listener`
+- `LiveConfig`
+- `LoopbackEngine`
+- `SessionCredential`
+- `State (+12 more)`
 
 ### Community 389 - "NovaVoiceCheck"
 Cohesion: 0.26
@@ -4866,17 +5065,17 @@ Nodes (3):
 - `Sentence`
 - `Vc89VoiceFixture`
 
-### Community 390 - "Decision"
-Cohesion: 0.31
-Nodes (9):
-- `Decision`
-- `Back`
-- `Blocked`
-- `Done`
-- `Invalid`
-- `OpenTab`
-- `Swipe`
-- `Tap (+1 more)`
+### Community 392 - "call-runtime/app.py"
+Cohesion: 0.19
+Nodes (11):
+- `auth()`
+- `consent()`
+- `db()`
+- `delete()`
+- `gather()`
+- `health()`
+- `message()`
+- `messages() (+3 more)`
 
 ### Community 393 - "NovaFeedsDevice"
 Cohesion: 0.11
@@ -4977,38 +5176,58 @@ Nodes (29):
 - `When to use`
 - `Workflow (+21 more)`
 
-### Community 402 - "NovaStepPayload"
-Cohesion: 0.12
-Nodes (7):
-- `fillCloneStep()`
-- `NovaStepEngine`
-- `Row`
-- `NovaStepPayload`
-- `Payload`
-- `ResultItem`
-- `StepsInfoFixture`
+### Community 401 - "NovaOpenCodeLink"
+Cohesion: 0.06
+Nodes (14):
+- `NovaOpenCodeLink`
+- `Info`
+- `PairingParse`
+- `Part`
+- `Road`
+- `LAN`
+- `TAILNET`
+- `TUNNEL (+6 more)`
 
-### Community 404 - "NovaCoverage"
-Cohesion: 0.15
-Nodes (6):
-- `The two Live switches — a handoff report for Nova`
-- `What he is asking you`
-- `What the owner has decided`
-- `What the owner reported`
-- `What the workshop found in your source (build 79 / vc171)`
-- `LiveSwitchFixture`
+### Community 402 - "test_kokoro_chunk_prefetch.py"
+Cohesion: 0.14
+Nodes (4):
+- `KokoroChunkPrefetch`
+- `load_voice_loop()`
+- `_Proc`
+- `_Sock`
+
+### Community 403 - "nova-hermes.mjs"
+Cohesion: 0.19
+Nodes (19):
+- `BIN_CANDIDATE`
+- `CLI_DIR`
+- `hermesAction()`
+- `HOME`
+- `INSTALLER_BIN`
+- `INSTALLER_TARGET`
+- `loadAliases()`
+- `mcpSdkInstalled() (+11 more)`
 
 ### Community 405 - "echo"
 Cohesion: 0.03
-Nodes (97):
+Nodes (96):
 - `auto_backup()`
-- `lint_model()`
-- `load_moc3()`
-- `ExpressionRef`
-- `load_model()`
-- `MotionRef`
-- `save_model()`
-- `scan_directory() (+89 more)`
+- `_backup_dir_for()`
+- `list_backups()`
+- `restore()`
+- `snapshot()`
+- `compare_models()`
+- `build_dependency_graph()`
+- `ParamUsage (+88 more)`
+
+### Community 406 - ".main"
+Cohesion: 0.13
+Nodes (5):
+- `LinuxRepairFixture`
+- `ok()`
+- `LiveVadFixture`
+- `Vc148DexClosureFixture`
+- `Vc96NativeLibsFixture`
 
 ### Community 407 - ".w"
 Cohesion: 0.17
@@ -5034,16 +5253,16 @@ Nodes (18):
 - `JAVA_HOME (+10 more)`
 
 ### Community 409 - "NovaNotify.kt"
-Cohesion: 0.09
-Nodes (13):
-- `NovaChatReplyReceiver`
-- `Runnable`
+Cohesion: 0.12
+Nodes (12):
 - `ensureChannel()`
 - `installAppForegroundTracking()`
 - `journal()`
 - `notifySmallIcon()`
+- `novaName()`
 - `permissionGranted()`
-- `ReplyRoute (+5 more)`
+- `ReplyRoute`
+- `replyRoute() (+4 more)`
 
 ### Community 410 - ".main"
 Cohesion: 0.11
@@ -5077,16 +5296,20 @@ Nodes (17):
 - `2026-12-02 05:48 EST; reconciled) (+9 more)`
 
 ### Community 412 - "NovaLiveService.kt"
-Cohesion: 0.16
-Nodes (14):
-- `2. OWNER'S WORDS — §PANEL-PHONE-ICON + LIVE IN THE ORIGINAL CHAT`
-- `clearVoiceProbes()`
-- `ensureChannel()`
-- `loopbackTestOn()`
-- `NovaLiveService`
-- `onBind()`
-- `onCreate()`
-- `onStartCommand() (+6 more)`
+Cohesion: 0.07
+Nodes (31):
+- `ACCEPTANCE.md checklist (item by item`
+- `real outcomes)`
+- `BAKE — DONE (re-fired run`
+- `2026-12-03 14:48–15:03 EST)`
+- `Battery / censuses / diff`
+- `Call-runtime acceptance (INTEGRATION.md)`
+- `Checkpoints`
+- `FREEZE REPORT — Nova build 34 (v15.5.133`
+- `versionCode 225) [SKELETON — fill at lane cut]`
+- `LEG 0 — PROVIDER RULE (owner's word`
+- `applied before the legs)`
+- `LEG 1 — TEXT STREAMING (+23 more)`
 
 ### Community 413 - ".runReset"
 Cohesion: 0.11
@@ -5100,9 +5323,9 @@ Nodes (17):
 - `tornado-15`
 - `tornado-16 (+9 more)`
 
-### Community 414 - ".bigDownloadStart"
-Cohesion: 0.08
-Nodes (13):
+### Community 414 - "ref_node_url"
+Cohesion: 0.07
+Nodes (36):
 - `entry`
 - `maxTokens`
 - `model`
@@ -5110,7 +5333,7 @@ Nodes (13):
 - `sanitizeParams()`
 - `sanitizeTools()`
 - `tools`
-- `act (+5 more)`
+- `delay() (+28 more)`
 
 ### Community 415 - "document-code-safety.py"
 Cohesion: 0.11
@@ -5149,32 +5372,28 @@ Nodes (17):
 - `How to Use (+9 more)`
 
 ### Community 418 - "NovaSlot65Audit"
-Cohesion: 0.13
-Nodes (15):
-- `Integration with Other Skills`
-- `JavaScript`
-- `Pitfalls`
-- `Pre-Commit Code Verification`
-- `Python`
-- `Reference: Common Patterns to Flag`
-- `Step 1 — Get the diff`
-- `Step 2 — Static security scan (+7 more)`
+Cohesion: 0.07
+Nodes (25):
+- `Core discipline (applies to every workflow)`
+- `github`
+- `GitHub`
+- `How Nova runs this`
+- `Preflight (once per job)`
+- `The work`
+- `Verification`
+- `How Nova runs this (+17 more)`
 
-### Community 419 - "Variable"
-Cohesion: 0.19
-Nodes (4):
-- `contains_variable()`
-- `transform()`
-- `transform()`
-- `Variable`
-
-### Community 420 - ".view"
-Cohesion: 0.18
-Nodes (4):
-- `NovaLiveDisplayPanel`
-- `OnAttachStateChangeListener`
-- `NovaPhonePcShare`
-- `Share`
+### Community 419 - "page_navigation.py"
+Cohesion: 0.23
+Nodes (9):
+- `load_vi_page_navigation_bindings()`
+- `scroll_backward()`
+- `scroll_forward()`
+- `scroll_half_page_down()`
+- `scroll_half_page_up()`
+- `scroll_one_line_down()`
+- `scroll_one_line_up()`
+- `scroll_page_down() (+1 more)`
 
 ### Community 421 - "NovaToolSpotify"
 Cohesion: 0.10
@@ -5200,9 +5419,16 @@ Nodes (8):
 - `PARTIALLY_VERIFIED`
 - `VERIFYING`
 
-### Community 424 - ".sendInternal"
-Cohesion: 0.06
-Nodes (19):
+### Community 423 - "NovaBridgeHost"
+Cohesion: 0.15
+Nodes (3):
+- `NovaBridgeHost`
+- `OAuthRedirect`
+- `Result`
+
+### Community 424 - ".main"
+Cohesion: 0.11
+Nodes (11):
 - `NovaJobLeases`
 - `AcquireResult`
 - `Blocked`
@@ -5210,7 +5436,7 @@ Nodes (19):
 - `Lease`
 - `LeaseRequest`
 - `Mode`
-- `EXCLUSIVE_WRITE (+11 more)`
+- `EXCLUSIVE_WRITE (+3 more)`
 
 ### Community 427 - ".main"
 Cohesion: 0.11
@@ -5276,6 +5502,18 @@ Nodes (16):
 - `No external sends`
 - `One idea per slide (+8 more)`
 
+### Community 432 - "Invoke-FileGate"
+Cohesion: 0.20
+Nodes (18):
+- `Copy-GateTree()`
+- `Get-GateBaseline()`
+- `Get-GateConfig()`
+- `Get-GateFailingTests()`
+- `Get-GateImports()`
+- `Get-GatePython()`
+- `Get-GateQuoted()`
+- `Get-GateRoot() (+10 more)`
+
 ### Community 433 - "AndroR2"
 Cohesion: 0.25
 Nodes (7):
@@ -5297,20 +5535,19 @@ Nodes (6):
 - `WEB`
 - `Match`
 
-### Community 436 - "requests/utils.py"
-Cohesion: 0.01
-Nodes (72):
-- `BaseAdapter`
-- `AuthBase`
-- `_basic_auth_str()`
-- `HTTPBasicAuth`
-- `HTTPProxyAuth`
-- `cookiejar_from_dict()`
-- `_copy_cookie_jar()`
-- `extract_cookies_to_jar() (+64 more)`
+### Community 436 - "HTTPAdapter"
+Cohesion: 0.06
+Nodes (7):
+- `HTTPAdapter`
+- `SOCKSProxyManager()`
+- `_urllib3_request_context()`
+- `get_auth_from_url()`
+- `select_proxy()`
+- `urldefragauth()`
+- `SOCKSProxyManager`
 
 ### Community 439 - ".main"
-Cohesion: 0.12
+Cohesion: 0.17
 Nodes (6):
 - `NovaUserIcon`
 - `NovaUserIconLogic`
@@ -5329,17 +5566,17 @@ Nodes (6):
 - `PhysicsSetting`
 - `PhysicsVertex`
 
-### Community 441 - "The Unified Loop — Design of Record"
-Cohesion: 0.20
-Nodes (7):
-- `(a) The loop`
-- `in the owner's words (condensed faithfully)`
-- `(b) Settled decisions of record`
-- `(c) Mapping: design beat → where it lives in `agent_loop.py``
-- `(d) What Nova's build still adds beyond this reference`
-- `(e) The hash-collision refinement`
-- `The four attention shapes`
-- `The Unified Loop — Design of Record`
+### Community 441 - "fastapi — BugsInPy entries"
+Cohesion: 0.11
+Nodes (17):
+- `fastapi-1`
+- `fastapi-10`
+- `fastapi-11`
+- `fastapi-12`
+- `fastapi-13`
+- `fastapi-14`
+- `fastapi-15`
+- `fastapi-16 (+9 more)`
 
 ### Community 442 - "NovaLinuxCore"
 Cohesion: 0.12
@@ -5420,7 +5657,7 @@ Nodes (15):
 - `How Nova runs this (+7 more)`
 
 ### Community 448 - "main"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (13):
 - `ACL Short Papers & Findings`
 - `Common Issues and Solutions`
@@ -5467,7 +5704,7 @@ Nodes (7):
 - `What it holds (verified from the repos and published analyses)`
 - `Why / how detail`
 
-### Community 454 - "NovaMark"
+### Community 454 - "NovaEgm.kt"
 Cohesion: 0.27
 Nodes (10):
 - `coldReview()`
@@ -5479,19 +5716,20 @@ Nodes (10):
 - `latest()`
 - `listText() (+2 more)`
 
-### Community 456 - "Kotlin-bench (Firebender)"
-Cohesion: 0.25
-Nodes (7):
-- `Kotlin-bench (Firebender)`
+### Community 456 - "android-failure-index/INDEX.md"
+Cohesion: 0.08
+Nodes (21):
+- `AppEval — Android/Kotlin partition`
 - `Pass evidence`
 - `Record shape / indexability`
 - `Size / format / licence / maintenance`
 - `Verdict`
 - `What it holds`
 - `Why / how detail`
+- `CrashAnalysis (framework-specific exceptions corpus) (+13 more)`
 
-### Community 457 - "GroupDmFixture"
-Cohesion: 0.22
+### Community 457 - "1. RUNTIME.md — Android"
+Cohesion: 0.28
 Nodes (3):
 - `GroupDmFixture`
 - `FakeClock`
@@ -5622,7 +5860,7 @@ Nodes (14):
 - `Step 0: The interview (+6 more)`
 
 ### Community 469 - "_16ColorCache"
-Cohesion: 0.30
+Cohesion: 0.20
 Nodes (8):
 - `c1FormCreate()`
 - `c2FormDuplicate()`
@@ -5633,17 +5871,17 @@ Nodes (8):
 - `main()`
 - `seedFlow()`
 
-### Community 471 - "nova-reverse-backend-verify.mjs"
-Cohesion: 0.29
-Nodes (11):
-- `BACKENDS`
-- `checkPlatform()`
-- `discoverBackends()`
-- `discoverBackendsSummary()`
-- `findBinary()`
-- `getBackend()`
-- `getVersion()`
-- `isBackendAvailable() (+3 more)`
+### Community 470 - "nova-action-parse.mjs"
+Cohesion: 0.24
+Nodes (16):
+- `closeUnclosed()`
+- `CONTROL_ESCAPES`
+- `diagnoseJsonError()`
+- `escapeControlChar()`
+- `isHex4()`
+- `parseActionJson()`
+- `parseActionMatches()`
+- `parseNativeToolArguments() (+8 more)`
 
 ### Community 473 - "._find_no_duplicates"
 Cohesion: 0.17
@@ -5679,15 +5917,17 @@ Nodes (10):
 - `reddit-reading`
 - `Reddit Reading Skill (+2 more)`
 
-### Community 477 - ".loadOne"
-Cohesion: 0.12
-Nodes (6):
-- `NovaAttach`
-- `PickResult`
-- `ReceiptProgress`
-- `ReceiptRefused`
-- `StreamStoreResult`
-- `TextExtract`
+### Community 477 - "time"
+Cohesion: 0.06
+Nodes (31):
+- `fatal()`
+- `main()`
+- `note()`
+- `vault_get()`
+- `fatal()`
+- `main()`
+- `note()`
+- `vault_get() (+23 more)`
 
 ### Community 478 - "document-code-safety.py"
 Cohesion: 0.31
@@ -5697,6 +5937,18 @@ Nodes (5):
 - `in_detector_literal()`
 - `safe_document()`
 - `shannon()`
+
+### Community 479 - "Send-ChatTurn"
+Cohesion: 0.17
+Nodes (17):
+- `Add-WorkaroundDuty()`
+- `Ensure-Language()`
+- `Ensure-Tool()`
+- `Find-LanguageRow()`
+- `Find-ToolJson()`
+- `Find-ToolRow()`
+- `Get-ScoopExePath()`
+- `Get-ToolDefinitions() (+9 more)`
 
 ### Community 480 - "NovaSyntax"
 Cohesion: 0.20
@@ -5710,55 +5962,54 @@ Nodes (10):
 - `PLAIN`
 - `STRING (+2 more)`
 
-### Community 481 - "Excel Model Structure"
-Cohesion: 0.25
-Nodes (8):
-- `Border Standards (REQUIRED for Professional Appearance)`
-- `DCF Sheet Detailed Structure`
-- `Excel Model Structure`
-- `Formatting Standards`
-- `Formula Recalculation (MANDATORY)`
-- `Sensitivity Analysis (Bottom of DCF Sheet)`
-- `Sheet Architecture`
-- `WACC Sheet Structure`
+### Community 481 - "Vc112LinuxSetupFixture.kt"
+Cohesion: 0.29
+Nodes (12):
+- `binaryBytes()`
+- `check()`
+- `l1Section()`
+- `l2Section()`
+- `l3Section()`
+- `main()`
+- `plainText()`
+- `runChildGiant() (+4 more)`
 
 ### Community 482 - ".main"
-Cohesion: 0.10
-Nodes (6):
+Cohesion: 0.11
+Nodes (5):
 - `NovaLimits`
 - `SelfHealFixture`
 - `Vc96SelfHealFixture`
-- `FakeReporter`
 - `FakeSteps`
 - `HostSeam`
 
-### Community 483 - "time"
-Cohesion: 0.08
-Nodes (24):
-- `fatal()`
-- `main()`
-- `note()`
-- `vault_get()`
-- `fatal()`
-- `main()`
-- `note()`
-- `vault_get() (+16 more)`
+### Community 483 - "State"
+Cohesion: 0.21
+Nodes (9):
+- `NovaToolStatus`
+- `Reading`
+- `State`
+- `CANCELLED`
+- `FAILED`
+- `RUNNING`
+- `SUCCESS`
+- `TIMEOUT (+1 more)`
 
 ### Community 485 - "NovaSteps"
-Cohesion: 0.11
-Nodes (18):
+Cohesion: 0.14
+Nodes (13):
 - `APPENDIX - vc207 freeze dispositions and re-pin register`
 - `APPENDIX — vc217 FINAL combine lane (build 125)`
 - `DISPOSITIONS - beside the vc209 tree`
 - `DISPOSITIONS — vc230 appendix (build 33`
 - `v15.5.132`
 - `vc224)`
-- `DISPOSITIONS — vc92 Lane G (skills library made hers)`
 - `FINAL CUTS appendix (this lane: §LEARN-LOOP + §STEPS-INFORMATION on the combined tree)`
-- `Final shipped library: 131 skills`
-- `all (a)`
-- `all under assets/skills/ in one library.`
-- `Gate dispositions (D-207-*) (+10 more)`
+- `Gate dispositions (D-207-*)`
+- `§LEARN-LOOP — FINAL CUT 1 (worker register`
+- `2026-12-01)`
+- `PART — vc218 lane register (build 126`
+- `MAUS BUILD A + §TOP-FLOAT + §FOLD-FIX + §STEP-PACE) (+5 more)`
 
 ### Community 486 - "Comparable Company Analysis"
 Cohesion: 0.04
@@ -5821,8 +6072,20 @@ Nodes (13):
 - `Pitfalls`
 - `Prerequisites (+5 more)`
 
-### Community 492 - "math"
-Cohesion: 0.24
+### Community 491 - "nova-chat.mjs"
+Cohesion: 0.16
+Nodes (12):
+- `args`
+- `cfg`
+- `CFG_FILE`
+- `connect()`
+- `nova()`
+- `pinnedAgent()`
+- `rl`
+- `save() (+4 more)`
+
+### Community 492 - "source_scan.py"
+Cohesion: 0.25
 Nodes (6):
 - `g1_scan()`
 - `in_def()`
@@ -5831,19 +6094,18 @@ Nodes (6):
 - `main()`
 - `shannon()`
 
-### Community 494 - "CrashAnalysis (framework-specific exceptions corpus)"
-Cohesion: 0.25
-Nodes (7):
-- `CrashAnalysis (framework-specific exceptions corpus)`
-- `Pass evidence`
-- `Record shape / indexability`
-- `Size / format / licence / maintenance`
-- `Verdict`
-- `What it holds`
-- `Why / how detail`
+### Community 494 - ".turnCore"
+Cohesion: 0.11
+Nodes (6):
+- `roomAsksSignature()`
+- `NovaOpenCodeDirect`
+- `Outcome`
+- `PermAsk`
+- `Question`
+- `QuestionAsk`
 
 ### Community 495 - "SQLRight — 18 confirmed logic bugs, no published per-bug records"
-Cohesion: 0.25
+Cohesion: 0.29
 Nodes (7):
 - `Licence / maintenance`
 - `Pass evidence`
@@ -5866,17 +6128,18 @@ Nodes (21):
 - `HISTORY`
 - `MESSAGE (+13 more)`
 
-### Community 497 - "APOLLO — 10 performance regressions, a toolchain instead of a dataset"
-Cohesion: 0.25
+### Community 497 - ".callHandlingSection"
+Cohesion: 0.20
 Nodes (7):
-- `APOLLO — 10 performance regressions`
-- `a toolchain instead of a dataset`
-- `Licence / maintenance`
-- `Pass evidence`
-- `Record shape / indexability`
-- `Size / format`
-- `What it holds (verified from the repo)`
-- `Why / how detail`
+- `2. OWNER'S WORDS — §PANEL-PHONE-ICON + LIVE IN THE ORIGINAL CHAT`
+- `3. CALL-RUNTIME — server piece (separate from the APK)`
+- `4. FENCES (bundle's own`
+- `riding because the bundle says them)`
+- `5. DEPLOYMENT ORDER (bundle README`
+- `applied)`
+- `BUILD 34 — BUNDLE-TO-SOURCE MODULE MAP`
+- `FreeVoice`
+- `NovaSettingsVoices`
 
 ### Community 498 - "Ask"
 Cohesion: 0.15
@@ -6032,17 +6295,6 @@ Nodes (12):
 - `Fake successes — routes that LIE`
 - `How Nova runs this (+4 more)`
 
-### Community 511 - "iOS Failure Index — 9 sources of real iOS/Swift coding and debugging failures"
-Cohesion: 0.29
-Nodes (6):
-- `Honest gaps`
-- `How an agent uses this`
-- `iOS Failure Index — 9 sources of real iOS/Swift coding and debugging failures`
-- `Mine first (ranked shortlist for an iOS/Swift growth pass)`
-- `The 9`
-- `The Android comparison`
-- `plainly`
-
 ### Community 512 - ".main"
 Cohesion: 0.23
 Nodes (4):
@@ -6051,7 +6303,7 @@ Nodes (4):
 - `isGrey()`
 - `ok()`
 
-### Community 514 - "NovaGrowthNotes"
+### Community 514 - ".realCloneSection"
 Cohesion: 0.12
 Nodes (9):
 - `NovaCloneEngine`
@@ -6062,28 +6314,6 @@ Nodes (9):
 - `LINUX_UNREADABLE`
 - `NOT_HELD`
 - `REFUSE_SELF (+1 more)`
-
-### Community 515 - "Networking Failure Index"
-Cohesion: 0.29
-Nodes (6):
-- `Final verdict: does a standalone networking shelf exist?`
-- `Honest gaps`
-- `How to use this index`
-- `Networking Failure Index`
-- `Ranked shortlist (mine in this order)`
-- `The 10 sources`
-
-### Community 516 - "unittest"
-Cohesion: 0.04
-Nodes (14):
-- `fields()`
-- `LedgerTests`
-- `LinuxAdbPathTest`
-- `NoAgentMailContract`
-- `read()`
-- `Phase2StabilityContract`
-- `PhoneHandsShutdownContract`
-- `section() (+6 more)`
 
 ### Community 517 - "nova-action-parse.mjs"
 Cohesion: 0.24
@@ -6107,36 +6337,29 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 519 - "PillTone"
-Cohesion: 0.33
-Nodes (6):
-- `PillTone`
-- `INFO`
-- `NEVER`
-- `OFF`
-- `ON`
-- `WARN`
-
-### Community 520 - "NovaStepsView"
-Cohesion: 0.09
-Nodes (5):
-- `NovaStepsView`
-- `DepBar`
-- `EditorRow`
-- `RailSpec`
-- `Vc91StepsLawFixture`
+### Community 519 - "10 Powerful Things From YouTube — Professional List"
+Cohesion: 0.17
+Nodes (11):
+- `10. Micro Discipline Techniques / Reducing Friction`
+- `10 Powerful Things From YouTube — Professional List`
+- `1. Discipline as Self-Love`
+- `2. Build a New Identity`
+- `3. Environmental Cues`
+- `4. Loss Aversion`
+- `5. Systems Over Motivation / Building Automated Systems`
+- `6. Sustainable Routines (+3 more)`
 
 ### Community 521 - "create_connection"
-Cohesion: 0.07
-Nodes (23):
-- `Authorized work and responses`
-- `Nova development`
-- `Phone terminal changes`
+Cohesion: 0.11
+Nodes (18):
 - `2026-12-15 — Nova vc315`
 - `2026-12-15 — Nova vc316`
 - `2026-12-15 — Nova vc317 terminal picker and bubble`
 - `2026-12-15 — vc319 Powers Terminal step details`
-- `Build and delivery log (+15 more)`
+- `Build and delivery log`
+- `Delivery`
+- `Failed or unverified`
+- `Graphify source graphs (+10 more)`
 
 ### Community 522 - "1797956691664-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -6157,18 +6380,6 @@ Nodes (6):
 - `reason`
 - `storeFile`
 - `ts`
-
-### Community 524 - "Vc99ThemeCensusFixture"
-Cohesion: 0.17
-Nodes (11):
-- `spacy-1`
-- `spacy-10`
-- `spacy-2`
-- `spacy-3`
-- `spacy-4`
-- `spacy-5`
-- `spacy-6`
-- `spacy-7 (+3 more)`
 
 ### Community 525 - "System Atlas Skill"
 Cohesion: 0.17
@@ -6242,6 +6453,18 @@ Nodes (11):
 - `Prerequisites`
 - `Procedure (+3 more)`
 
+### Community 531 - ".fileNote"
+Cohesion: 0.23
+Nodes (8):
+- `NovaVaultNotes`
+- `Filed`
+- `Found`
+- `Outcome`
+- `CREATED`
+- `EDIT_KEPT`
+- `UNCHANGED`
+- `UPDATED`
+
 ### Community 532 - "1797954097666-auto-run-fail-step-5/manifest.json"
 Cohesion: 0.29
 Nodes (6):
@@ -6272,17 +6495,12 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 535 - "PlannedAction"
-Cohesion: 0.16
-Nodes (19):
-- `PlannedAction`
-- `Blocked`
-- `CloseTab`
-- `Commit`
-- `Done`
-- `Download`
-- `ElementFill`
-- `ElementTap (+11 more)`
+### Community 535 - ".entries"
+Cohesion: 0.13
+Nodes (3):
+- `NovaJournal`
+- `Vc115ReviewFixture`
+- `Vc68WriteBackFixture`
 
 ### Community 536 - "1797956691889-auto-run-fail-step-5/manifest.json"
 Cohesion: 0.29
@@ -6315,6 +6533,18 @@ Nodes (6):
 - `reason`
 - `storeFile`
 - `ts`
+
+### Community 539 - "nova-codex.mjs"
+Cohesion: 0.24
+Nodes (14):
+- `authFailed()`
+- `CLI_DIR`
+- `CODEX_BIN`
+- `codexAction()`
+- `HOME`
+- `loadAliases()`
+- `metadataAction()`
+- `pickSessionId() (+6 more)`
 
 ### Community 541 - "FilingOutcome"
 Cohesion: 0.18
@@ -6363,8 +6593,8 @@ Nodes (10):
 - `Quick Reference (+2 more)`
 
 ### Community 546 - ".main"
-Cohesion: 0.10
-Nodes (10):
+Cohesion: 0.12
+Nodes (9):
 - `NovaLiveDiff`
 - `Line`
 - `LineKind`
@@ -6372,7 +6602,7 @@ Nodes (10):
 - `CONTEXT`
 - `DEL`
 - `OwnerStreams`
-- `Stream (+2 more)`
+- `Stream (+1 more)`
 
 ### Community 547 - "1797958723383-auto-run-fail-step-5/manifest.json"
 Cohesion: 0.29
@@ -6384,17 +6614,13 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 548 - "Decision"
-Cohesion: 0.25
-Nodes (8):
-- `How to Run`
-- `Pitfalls`
-- `Prerequisites`
-- `Procedure`
-- `Property Listings Skill`
-- `Quick Reference`
-- `Verification`
-- `When to Use`
+### Community 548 - ".main"
+Cohesion: 0.27
+Nodes (4):
+- `NovaContextWindow`
+- `Selection`
+- `TrimResult`
+- `ChatSeamsFixture`
 
 ### Community 549 - "Vc69StaleTextFixture"
 Cohesion: 0.18
@@ -6420,17 +6646,17 @@ Nodes (10):
 - `rss-feeds`
 - `RSS Feeds Skill (+2 more)`
 
-### Community 551 - ".saveNow"
-Cohesion: 0.03
-Nodes (54):
-- `NovaNaturalTime`
-- `Clock`
-- `Parsed`
-- `armLive()`
-- `beginKeyCapture()`
-- `bridge()`
-- `burnPastedSecret()`
-- `captureConsumeValue() (+46 more)`
+### Community 551 - "NovaJobs"
+Cohesion: 0.15
+Nodes (11):
+- `NovaJobs`
+- `JobState`
+- `CANCELLED`
+- `FAILED`
+- `INTERRUPTED`
+- `QUEUED`
+- `RUNNING`
+- `SUCCEEDED (+3 more)`
 
 ### Community 552 - ".main"
 Cohesion: 0.18
@@ -6488,24 +6714,17 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 560 - ".main"
-Cohesion: 0.23
-Nodes (3):
-- `Vc98ChatExportWireFixture`
-- `Publisher`
-- `Publisher`
-
-### Community 561 - "FilingOutcome"
-Cohesion: 0.25
-Nodes (8):
-- `FilingOutcome`
-- `BLOCKED_EMPTY`
-- `BLOCKED_PARSE`
-- `BLOCKED_PERSISTENCE`
-- `BLOCKED_PROVIDER`
-- `BLOCKED_TRANSACTION`
-- `FILED`
-- `NO_UNFILED_CONTENT`
+### Community 561 - "Ev"
+Cohesion: 0.13
+Nodes (9):
+- `ElevenLabsEngine`
+- `ElevenLabsEvents`
+- `Ev`
+- `AgentResponse`
+- `Audio`
+- `Interrupted`
+- `Other`
+- `PingHandled (+1 more)`
 
 ### Community 563 - "run-fixtures-chatrenderfreeze.sh"
 Cohesion: 0.20
@@ -6520,22 +6739,29 @@ Nodes (9):
 - `Other (3)`
 - `Read (18) (+1 more)`
 
-### Community 564 - ".steps"
-Cohesion: 0.22
-Nodes (6):
-- `Nova — Steps Feed Fix Order`
-- `The proof it works`
-- `The source facts (checked in her code)`
-- `What is wrong`
-- `What must NOT change`
-- `What to build`
+### Community 564 - "wrap_text"
+Cohesion: 0.14
+Nodes (8):
+- `term_len()`
+- `_write_opts()`
+- `iter_rows()`
+- `join_options()`
+- `measure_table()`
+- `wrap_text()`
+- `TextWrapper`
+- `_truncate_visible()`
 
-### Community 565 - "create_connection"
-Cohesion: 0.28
-Nodes (3):
-- `allowed_gai_family()`
-- `create_connection()`
-- `_set_socket_options()`
+### Community 565 - "nova-droid-mcp.mjs"
+Cohesion: 0.24
+Nodes (12):
+- `callRpc()`
+- `CONFIG_FILE`
+- `configureDroidFromPrompt()`
+- `droidPhone()`
+- `post()`
+- `readConnection()`
+- `redact()`
+- `rpcMessage() (+4 more)`
 
 ### Community 566 - "run-fixtures-ep34.sh"
 Cohesion: 0.20
@@ -6575,16 +6801,16 @@ Nodes (9):
 - `UI (+1 more)`
 
 ### Community 569 - "Humanizer: Remove AI Writing Patterns"
-Cohesion: 0.03
-Nodes (57):
-- `10. Rule of Three Overuse`
-- `11. Elegant Variation (Synonym Cycling)`
-- `12. False Ranges`
-- `13. Passive Voice and Subjectless Fragments`
-- `14. Em Dash Overuse`
-- `15. Overuse of Boldface`
-- `16. Inline-Header Vertical Lists`
-- `17. Title Case in Headings (+49 more)`
+Cohesion: 0.20
+Nodes (10):
+- `Attribution`
+- `Full Example`
+- `How to provide a sample`
+- `How to use it in Nova`
+- `Humanizer: Remove AI Writing Patterns`
+- `Output Format`
+- `Process`
+- `Voice Calibration (optional) (+2 more)`
 
 ### Community 570 - "re"
 Cohesion: 0.29
@@ -6597,37 +6823,43 @@ Nodes (7):
 - `Platform compatibility`
 - `When to use this vs built-in tools`
 
-### Community 572 - "AppEval — Android/Kotlin partition"
-Cohesion: 0.29
-Nodes (7):
-- `AppEval — Android/Kotlin partition`
-- `Pass evidence`
-- `Record shape / indexability`
-- `Size / format / licence / maintenance`
+### Community 571 - "Guard"
+Cohesion: 0.26
+Nodes (6):
+- `Guard`
+- `StepSnapshot`
 - `Verdict`
-- `What it holds`
-- `Why / how detail`
+- `Continue`
+- `Rewind`
+- `Stop`
 
-### Community 574 - "Attrs"
+### Community 572 - "NovaInteraction"
+Cohesion: 0.24
+Nodes (3):
+- `NovaInteraction`
+- `Route`
+- `NovaInteractionFixture`
+
+### Community 574 - "BaseStyle"
 Cohesion: 0.02
-Nodes (40):
+Nodes (33):
 - `memoized()`
 - `decorator()`
 - `new_callable()`
-- `SimpleCache`
 - `PygmentsTokens`
+- `_TokenCache`
 - `_StyleStringHasStyleCache`
 - `_StyleStringToAttrsCache`
-- `choice() (+32 more)`
+- `create_default_choice_input_style() (+25 more)`
 
-### Community 578 - "AI/ML Failure Index"
-Cohesion: 0.33
+### Community 575 - "build.sh"
+Cohesion: 0.18
 Nodes (5):
-- `AI/ML Failure Index`
-- `Honest gaps`
-- `How an agent uses this`
-- `Mine first (ranked shortlist)`
-- `The 10`
+- `Authorized work and responses`
+- `Nova development`
+- `Phone terminal changes`
+- `JAVA_HOME`
+- `PATH`
 
 ### Community 579 - "Android Failure Index — 10 phone-side sources of real coding/debugging failures"
 Cohesion: 0.33
@@ -6648,14 +6880,15 @@ Nodes (5):
 - `Mine first (ranked shortlist)`
 - `The 10`
 
-### Community 582 - "Embedded / IoT Failure Index"
-Cohesion: 0.33
-Nodes (5):
-- `Embedded / IoT Failure Index`
-- `Honest gaps`
-- `How an agent uses this`
-- `Mine first (ranked shortlist)`
-- `The 10`
+### Community 582 - "NovaSelfRepair"
+Cohesion: 0.27
+Nodes (6):
+- `NovaSelfRepair`
+- `Action`
+- `COOLDOWN`
+- `RETRY`
+- `SEARCH_WORKAROUND`
+- `RepairResult`
 
 ### Community 584 - "run-fixtures-vc148freeze.sh"
 Cohesion: 0.22
@@ -6890,8 +7123,8 @@ Nodes (8):
 - `Visualization Types`
 
 ### Community 603 - "NovaCron"
-Cohesion: 0.07
-Nodes (10):
+Cohesion: 0.08
+Nodes (9):
 - `NovaCron`
 - `GuardDecision`
 - `GuardKind`
@@ -6899,7 +7132,7 @@ Nodes (10):
 - `HOLD_UNTIL`
 - `NEED_APPROVAL`
 - `STOP`
-- `NovaCronDoor (+2 more)`
+- `NovaCronDoor (+1 more)`
 
 ### Community 604 - "run-fixtures-vc168freeze.sh"
 Cohesion: 0.22
@@ -6945,22 +7178,25 @@ Nodes (8):
 - `Verification`
 - `When to Use`
 
-### Community 607 - "Security Failure Index — 10 GitHub sources of real vulnerabilities & security bugs, with fixes"
-Cohesion: 0.33
-Nodes (5):
-- `Honest gaps`
-- `How an agent uses this`
-- `Mine-first shortlist (for a security slice of her database)`
-- `Security Failure Index — 10 GitHub sources of real vulnerabilities & security bugs`
-- `with fixes`
-- `The 10`
+### Community 607 - "tqdm — BugsInPy entries"
+Cohesion: 0.18
+Nodes (10):
+- `tqdm-1`
+- `tqdm-2`
+- `tqdm-3`
+- `tqdm-4`
+- `tqdm-5`
+- `tqdm-6`
+- `tqdm-7`
+- `tqdm-8 (+2 more)`
 
-### Community 610 - "compiler.py"
-Cohesion: 0.25
-Nodes (3):
-- `compile()`
-- `_compile_from_parse_tree()`
-- `tokenize_regex()`
+### Community 608 - ".match"
+Cohesion: 0.38
+Nodes (4):
+- `NovaStopTrigger`
+- `Result`
+- `NOT_A_COMMAND`
+- `STOP`
 
 ### Community 612 - "1797962476254-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -6982,24 +7218,27 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 616 - "State"
-Cohesion: 0.25
-Nodes (8):
-- `State`
-- `DONE`
-- `FAILED`
-- `IDLE`
-- `INTERRUPTED`
-- `PUBLISHING`
-- `RUNNING`
-- `VERIFYING`
+### Community 616 - "Handler"
+Cohesion: 0.04
+Nodes (6):
+- `NovaUiInspectMain`
+- `HealthBridge`
+- `Callback`
+- `Handler`
+- `Looper`
+- `Base64`
 
-### Community 617 - "Layout"
-Cohesion: 0.05
-Nodes (3):
-- `Layout`
-- `walk()`
-- `walk()`
+### Community 617 - "nova-context-manager.mjs"
+Cohesion: 0.23
+Nodes (10):
+- `compressToolHistory()`
+- `captureTerminalOutput()`
+- `estimateTokens()`
+- `formatToolResult()`
+- `planContext()`
+- `RAW_LOG_DIR`
+- `RAW_LOG_INDEX`
+- `redact() (+2 more)`
 
 ### Community 618 - "1797966050366-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -7093,12 +7332,13 @@ Nodes (7):
 - `What it holds`
 - `Why / how detail`
 
-### Community 626 - "NovaAutomationReceiver"
-Cohesion: 0.25
-Nodes (3):
-- `NovaAutomationReceiver`
-- `Runnable`
-- `Runnable`
+### Community 626 - "struct"
+Cohesion: 0.21
+Nodes (4):
+- `address_in_network()`
+- `dotted_netmask()`
+- `main()`
+- `needed_of()`
 
 ### Community 627 - "1797968402333-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -7110,19 +7350,20 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 628 - "ModelDiff"
-Cohesion: 0.25
-Nodes (7):
-- `DataLoss Benchmark (learnERC)`
-- `Pass evidence`
-- `Record shape / indexability`
-- `Size / format / licence / maintenance`
-- `Verdict`
-- `What it holds`
-- `Why / how detail`
+### Community 628 - "live-voice-ui.js"
+Cohesion: 0.17
+Nodes (8):
+- `btn`
+- `geminiBtn`
+- `ocGemini`
+- `ocLive`
+- `ocNew`
+- `ocSpeak`
+- `speakBtn`
+- `statusEl`
 
 ### Community 629 - "Vc86OfferedFixture"
-Cohesion: 0.29
+Cohesion: 0.25
 Nodes (7):
 - `DroidDefects`
 - `Pass evidence`
@@ -7152,17 +7393,17 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 632 - "reverse-backend-verify.mjs"
-Cohesion: 0.31
-Nodes (10):
-- `BACKENDS`
-- `checkPlatform()`
-- `discoverBackends()`
-- `discoverBackendsSummary()`
-- `findBinary()`
-- `getBackend()`
-- `getVersion()`
-- `isBackendAvailable() (+2 more)`
+### Community 632 - "nova-transaction.mjs"
+Cohesion: 0.27
+Nodes (11):
+- `auditChangeSet()`
+- `collectFiles()`
+- `listTransactions()`
+- `NovaTransaction`
+- `readManifest()`
+- `restoreTransaction()`
+- `safeTxId()`
+- `sha256() (+3 more)`
 
 ### Community 633 - "_Pipe"
 Cohesion: 0.25
@@ -7211,17 +7452,12 @@ Nodes (8):
 - `What it holds`
 - `Why / how detail`
 
-### Community 638 - "table_grapheme_overrides/__init__.py"
-Cohesion: 0.29
-Nodes (7):
-- `Hermitage — what isolation levels actually do`
-- `tested by hand`
-- `Licence / maintenance`
-- `Pass evidence`
-- `Record shape / indexability`
-- `Size / format`
-- `What it holds (verified from the repo)`
-- `Why / how detail`
+### Community 638 - ".main"
+Cohesion: 0.24
+Nodes (3):
+- `NovaSystemReset`
+- `NovaSystemResetCore`
+- `SystemResetFixture`
 
 ### Community 639 - "1797978766561-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -7233,28 +7469,30 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 640 - "NovaFirstRun.kt"
-Cohesion: 0.25
-Nodes (7):
-- `Leopard — 23 isolation-related bugs with per-bug reproducers (in PDF)`
+### Community 640 - "databases-failure-index/INDEX.md"
+Cohesion: 0.08
+Nodes (21):
+- `APOLLO — 10 performance regressions`
+- `a toolchain instead of a dataset`
 - `Licence / maintenance`
 - `Pass evidence`
 - `Record shape / indexability`
 - `Size / format`
 - `What it holds (verified from the repo)`
 - `Why / how detail`
+- `Leopard — 23 isolation-related bugs with per-bug reproducers (in PDF) (+13 more)`
 
-### Community 642 - "run-fixtures-freeze.sh"
-Cohesion: 0.29
-Nodes (7):
-- `Licence / maintenance`
-- `Pass evidence`
-- `Record shape / indexability`
-- `Size / format`
-- `SQLite official mirror — a whole engine's fail→pass history`
-- `unindexed`
-- `What it holds (verified from the repo)`
-- `Why / how detail`
+### Community 642 - "Plan"
+Cohesion: 0.22
+Nodes (9):
+- `Plan`
+- `ALREADY_HELD`
+- `INTAKE_FULL`
+- `LINUX_NOT_READY`
+- `LINUX_UNREADABLE`
+- `QUEUE`
+- `QUEUE_FULL`
+- `REFUSE_SSH (+1 more)`
 
 ### Community 643 - "PDF Skill"
 Cohesion: 0.18
@@ -7278,17 +7516,6 @@ Nodes (7):
 - `TXBug — 140 transaction bugs with root causes and fixing information`
 - `What it holds (verified from the repo)`
 - `Why / how detail`
-
-### Community 645 - "run-x1-legs.sh"
-Cohesion: 0.25
-Nodes (7):
-- `Licence / maintenance`
-- `Pass evidence`
-- `Record shape / indexability`
-- `Size / format`
-- `What it holds (verified from the repo)`
-- `Why / how detail`
-- `WriteCheck — 35 studied critical transaction bugs + its own detected set`
 
 ### Community 646 - ".swatchEdge"
 Cohesion: 0.22
@@ -7336,6 +7563,16 @@ Nodes (7):
 - `Procedure`
 - `Verification`
 - `When to Use`
+
+### Community 652 - "BaseHTTPConnection"
+Cohesion: 0.03
+Nodes (6):
+- `BaseHTTPConnection`
+- `BaseHTTPSConnection`
+- `_close_pool_connections()`
+- `EmscriptenHttpResponseWrapper`
+- `HeaderParsingError`
+- `assert_header_parsing()`
 
 ### Community 653 - "1797979177901-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -7407,46 +7644,53 @@ Nodes (8):
 - `Step 6.4: Rebuttal Writing`
 - `Step 6.5: Paper Evolution Tracking`
 
-### Community 659 - "UI Animation"
-Cohesion: 0.33
-Nodes (5):
-- `Decide first`
-- `Implement`
-- `In-chat HTML`
-- `References`
-- `UI Animation`
+### Community 660 - "Desktop control, recovery, and repository knowledge"
+Cohesion: 0.25
+Nodes (7):
+- `Background work`
+- `Computer preview`
+- `Desktop control`
+- `recovery`
+- `and repository knowledge`
+- `Document and graph maintenance`
+- `Phone camera`
+- `Phone screen on the computer`
+- `Presentation preferences`
 
 ### Community 663 - "Key"
-Cohesion: 0.07
+Cohesion: 0.04
 Nodes (9):
 - `decode()`
 - `_emits_header()`
 - `_header_less_aots()`
 - `_is_empty_aot()`
 - `_render_empty_aot()`
+- `AbstractTable`
 - `AoT`
-- `Comment`
-- `Table (+1 more)`
-
-### Community 665 - "NovaRealtimeClient"
-Cohesion: 0.20
-Nodes (4):
-- `NovaRealtimeClient`
-- `SessionCredential`
-- `LiveVoiceFixture`
-- `Rec`
+- `Comment (+1 more)`
 
 ### Community 670 - "ProgressBar"
-Cohesion: 0.05
-Nodes (18):
-- `create_key_bindings()`
+Cohesion: 0.06
+Nodes (17):
 - `ProgressBar`
 - `width_for_formatter()`
 - `ProgressBarCounter`
 - `Bar`
 - `create_default_formatters()`
 - `_format_timedelta()`
-- `Formatter (+10 more)`
+- `Formatter`
+- `_hue_to_rgb() (+9 more)`
+
+### Community 674 - "DataLoss Benchmark (learnERC)"
+Cohesion: 0.25
+Nodes (7):
+- `DataLoss Benchmark (learnERC)`
+- `Pass evidence`
+- `Record shape / indexability`
+- `Size / format / licence / maintenance`
+- `Verdict`
+- `What it holds`
+- `Why / how detail`
 
 ### Community 675 - "1797979653064-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -7467,6 +7711,17 @@ Nodes (6):
 - `For AI Agents`
 - `Installation`
 - `Usage`
+
+### Community 678 - "WriteCheck — 35 studied critical transaction bugs + its own detected set"
+Cohesion: 0.25
+Nodes (7):
+- `Licence / maintenance`
+- `Pass evidence`
+- `Record shape / indexability`
+- `Size / format`
+- `What it holds (verified from the repo)`
+- `Why / how detail`
+- `WriteCheck — 35 studied critical transaction bugs + its own detected set`
 
 ### Community 681 - "run-fixtures-vc130freeze.sh"
 Cohesion: 0.29
@@ -7560,17 +7815,17 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 690 - "nova-reverse-evidence.mjs"
-Cohesion: 0.15
-Nodes (10):
-- `EvidenceState`
-- `fingerprintFile()`
-- `redactSecrets()`
-- `SECRET_REDACTION_RULES`
-- `serializeEvidence()`
-- `sha256()`
-- `VALID_TRANSITIONS`
-- `OPERATION_FILETYPE (+2 more)`
+### Community 690 - "ref_node_crypto"
+Cohesion: 0.07
+Nodes (42):
+- `desktopGeometry()`
+- `desktopLease()`
+- `dir`
+- `exec`
+- `file`
+- `keys`
+- `normalizePointer()`
+- `ownerDesktopInput() (+34 more)`
 
 ### Community 691 - "1797981510643-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -7625,6 +7880,18 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
+### Community 696 - "Property Listings Skill"
+Cohesion: 0.25
+Nodes (8):
+- `How to Run`
+- `Pitfalls`
+- `Prerequisites`
+- `Procedure`
+- `Property Listings Skill`
+- `Quick Reference`
+- `Verification`
+- `When to Use`
+
 ### Community 697 - "emscripten_fetch_worker.js"
 Cohesion: 0.29
 Nodes (6):
@@ -7636,6 +7903,29 @@ Nodes (6):
 - `driving the living web)`
 - `the limits of the fetch (no rendered browser)`
 - `web_search / web_fetch`
+
+### Community 698 - "models-ui.js"
+Cohesion: 0.50
+Nodes (7):
+- `mkBtn()`
+- `paintBtn()`
+- `renderAll()`
+- `renderList()`
+- `renderPicks()`
+- `renderUsing()`
+- `rowBtn()`
+
+### Community 699 - "_clip.py"
+Cohesion: 0.06
+Nodes (16):
+- `clip()`
+- `_clip_painter()`
+- `_queue()`
+- `_write_cells()`
+- `_clip_simple()`
+- `_HyperlinkAction`
+- `_HyperlinkResult`
+- `_process_hyperlink() (+8 more)`
 
 ### Community 701 - "1797982677761-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -7677,14 +7967,15 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 708 - ".start"
-Cohesion: 0.27
-Nodes (5):
-- `HttpTransport`
-- `Publisher`
-- `Runnable`
-- `Response`
-- `Transport`
+### Community 708 - "Nova — Steps Feed Fix Order"
+Cohesion: 0.22
+Nodes (6):
+- `Nova — Steps Feed Fix Order`
+- `The proof it works`
+- `The source facts (checked in her code)`
+- `What is wrong`
+- `What must NOT change`
+- `What to build`
 
 ### Community 710 - ".main"
 Cohesion: 0.36
@@ -9025,16 +9316,6 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 859 - "NovaSelfRepair"
-Cohesion: 0.27
-Nodes (6):
-- `NovaSelfRepair`
-- `Action`
-- `COOLDOWN`
-- `RETRY`
-- `SEARCH_WORKAROUND`
-- `RepairResult`
-
 ### Community 860 - "1797963715161-diagnosis-baseline/manifest.json"
 Cohesion: 0.29
 Nodes (6):
@@ -9095,6 +9376,18 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
+### Community 875 - "SQLite official mirror — a whole engine's fail→pass history, unindexed"
+Cohesion: 0.25
+Nodes (7):
+- `Licence / maintenance`
+- `Pass evidence`
+- `Record shape / indexability`
+- `Size / format`
+- `SQLite official mirror — a whole engine's fail→pass history`
+- `unindexed`
+- `What it holds (verified from the repo)`
+- `Why / how detail`
+
 ### Community 880 - ".parseContactsResult"
 Cohesion: 0.67
 Nodes (4):
@@ -9112,6 +9405,18 @@ Nodes (6):
 - `reason`
 - `storeFile`
 - `ts`
+
+### Community 883 - "LANGUAGE AND GRAMMAR PATTERNS"
+Cohesion: 0.25
+Nodes (8):
+- `10. Rule of Three Overuse`
+- `11. Elegant Variation (Synonym Cycling)`
+- `12. False Ranges`
+- `13. Passive Voice and Subjectless Fragments`
+- `7. Overused "AI Vocabulary" Words`
+- `8. Avoidance of "is"/"are" (Copula Avoidance)`
+- `9. Negative Parallelisms and Tailing Negations`
+- `LANGUAGE AND GRAMMAR PATTERNS`
 
 ### Community 884 - "REPO-SYNC.md"
 Cohesion: 0.67
@@ -9689,6 +9994,14 @@ Nodes (5):
 - `SetEntry`
 - `Status`
 
+### Community 949 - ".main"
+Cohesion: 0.16
+Nodes (4):
+- `OnScrollListener`
+- `FacePackageFixture`
+- `RollbackFixture`
+- `Surface`
+
 ### Community 950 - "1797968402745-diagnosis-baseline/manifest.json"
 Cohesion: 0.29
 Nodes (6):
@@ -9699,12 +10012,16 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 951 - ".main"
-Cohesion: 0.24
-Nodes (3):
-- `ok()`
-- `OomStreamFixture`
-- `RecordingPublisher`
+### Community 951 - "iOS Failure Index — 9 sources of real iOS/Swift coding and debugging failures"
+Cohesion: 0.29
+Nodes (6):
+- `Honest gaps`
+- `How an agent uses this`
+- `iOS Failure Index — 9 sources of real iOS/Swift coding and debugging failures`
+- `Mine first (ranked shortlist for an iOS/Swift growth pass)`
+- `The 9`
+- `The Android comparison`
+- `plainly`
 
 ### Community 952 - "1797969152446-auto-run-fail-step-5/manifest.json"
 Cohesion: 0.29
@@ -9840,7 +10157,7 @@ Nodes (6):
 - `ts`
 
 ### Community 968 - "NovaMicRoad"
-Cohesion: 0.20
+Cohesion: 0.19
 Nodes (5):
 - `NovaMicRoad`
 - `Ear`
@@ -9868,16 +10185,16 @@ Nodes (5):
 - `Theory Papers`
 
 ### Community 972 - "fetch.py"
-Cohesion: 0.03
-Nodes (27):
-- `BaseHTTPConnection`
-- `BaseHTTPSConnection`
+Cohesion: 0.05
+Nodes (24):
 - `EmscriptenHTTPConnection`
 - `has_jspi()`
 - `is_cross_origin_isolated()`
 - `is_in_browser_main_thread()`
 - `is_in_node()`
-- `_is_node_js() (+19 more)`
+- `_is_node_js()`
+- `is_worker_available()`
+- `_JSPIReadStream (+16 more)`
 
 ### Community 973 - "1797978766722-auto-run-fail-step-8/manifest.json"
 Cohesion: 0.29
@@ -9909,10 +10226,9 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
-### Community 976 - "tickChrome"
-Cohesion: 0.04
-Nodes (25):
-- `UPDATE — Steps Feed Fix Order (for Nova's agents)`
+### Community 976 - "NovaUnderLogo"
+Cohesion: 0.08
+Nodes (17):
 - `Nova — Steps`
 - `Fixed All The Way (order for Nova's agents)`
 - `The proof it works`
@@ -9920,19 +10236,15 @@ Nodes (25):
 - `What Harlem wants`
 - `What must NOT change`
 - `What to build`
-- `newestGroupArrivalTs() (+17 more)`
+- `NovaUnderLogo`
+- `DisplayJob (+9 more)`
 
 ### Community 977 - "NovaToolDropbox"
-Cohesion: 0.06
-Nodes (27):
-- `ContentResponse`
+Cohesion: 0.15
+Nodes (3):
 - `NovaToolDropbox`
 - `Entry`
 - `FolderPage`
-- `Op`
-- `ACCOUNT`
-- `COPY`
-- `CREATE_FOLDER (+19 more)`
 
 ### Community 978 - "indexes/nova-work-index/vc129.md"
 Cohesion: 0.50
@@ -9973,6 +10285,16 @@ Nodes (4):
 - `PATH`
 - `run()`
 - `run-x1-legs.sh script`
+
+### Community 984 - "Networking Failure Index"
+Cohesion: 0.29
+Nodes (6):
+- `Final verdict: does a standalone networking shelf exist?`
+- `Honest gaps`
+- `How to use this index`
+- `Networking Failure Index`
+- `Ranked shortlist (mine in this order)`
+- `The 10 sources`
 
 ### Community 985 - "1797979178057-auto-run-fail-step-8/manifest.json"
 Cohesion: 0.29
@@ -10043,6 +10365,18 @@ Nodes (6):
 - `storeFile`
 - `ts`
 
+### Community 993 - "FILLER AND HEDGING"
+Cohesion: 0.25
+Nodes (8):
+- `23. Filler Phrases`
+- `24. Excessive Hedging`
+- `25. Generic Positive Conclusions`
+- `26. Hyphenated Word Pair Overuse`
+- `27. Persuasive Authority Tropes`
+- `28. Signposting and Announcements`
+- `29. Fragmented Headers`
+- `FILLER AND HEDGING`
+
 ### Community 995 - "1797980580797-auto-run-fail-step-8/manifest.json"
 Cohesion: 0.29
 Nodes (6):
@@ -10082,6 +10416,15 @@ Nodes (6):
 - `reason`
 - `storeFile`
 - `ts`
+
+### Community 1000 - "Build verification vc324"
+Cohesion: 0.33
+Nodes (5):
+- `Build verification vc324`
+- `Checks that passed`
+- `Device verification still needed`
+- `Failures and corrections`
+- `Result`
 
 ### Community 1001 - "1797981137842-diagnosis-baseline/manifest.json"
 Cohesion: 0.29
@@ -10300,12 +10643,14 @@ Nodes (4):
 - `Nova Promotion Gate`
 - `The standing rule`
 
-### Community 1032 - "NovaSecrets"
-Cohesion: 0.39
-Nodes (3):
-- `NovaSecrets`
-- `Finding`
-- `Scan`
+### Community 1032 - "AI/ML Failure Index"
+Cohesion: 0.33
+Nodes (5):
+- `AI/ML Failure Index`
+- `Honest gaps`
+- `How an agent uses this`
+- `Mine first (ranked shortlist)`
+- `The 10`
 
 ### Community 1033 - "1797982084426-auto-run-fail-step-8/manifest.json"
 Cohesion: 0.29
@@ -10326,6 +10671,16 @@ Nodes (6):
 - `reason`
 - `storeFile`
 - `ts`
+
+### Community 1035 - "State"
+Cohesion: 0.33
+Nodes (6):
+- `State`
+- `COARSE`
+- `FRESH`
+- `NO_FIX`
+- `NO_PERMISSION`
+- `STALE`
 
 ### Community 1036 - "financial-planning/SKILL.md"
 Cohesion: 0.50
@@ -10455,15 +10810,15 @@ Nodes (6):
 
 ### Community 1053 - "nova tool: shell"
 Cohesion: 0.03
-Nodes (38):
+Nodes (34):
 - `dynamic-workflow`
-- `How Nova runs this`
-- `auteur`
 - `How Nova runs this`
 - `dcf-model`
 - `Environment`
 - `How Nova runs this`
-- `§5 — Register joins the amendment pass must rule on (not decided here) (+30 more)`
+- `§5 — Register joins the amendment pass must rule on (not decided here)`
+- `How Nova runs this`
+- `intake (+26 more)`
 
 ### Community 1054 - "1797983255735-auto-run-fail-step-8/manifest.json"
 Cohesion: 0.29
@@ -10493,51 +10848,49 @@ Nodes (4):
 - `Step 8.2: Conference Talk / Spotlight`
 - `Step 8.3: Blog Post / Social Media`
 
-### Community 1057 - "ToolCallClass"
-Cohesion: 0.19
+### Community 1057 - "Excel Model Structure"
+Cohesion: 0.25
 Nodes (8):
-- `vc109 (build number) / v15.5.24`
-- `code 116 — the image door (2026-11-19 → 20)`
-- `classifyToolCall()`
-- `resolveToolName()`
-- `ToolCallClass`
-- `KNOWN_UNSENT`
-- `SENT`
-- `UNKNOWN`
-- `nova tool: generate_image`
+- `Border Standards (REQUIRED for Professional Appearance)`
+- `DCF Sheet Detailed Structure`
+- `Excel Model Structure`
+- `Formatting Standards`
+- `Formula Recalculation (MANDATORY)`
+- `Sensitivity Analysis (Bottom of DCF Sheet)`
+- `Sheet Architecture`
+- `WACC Sheet Structure`
 
-### Community 1059 - "NovaEngineBrains"
-Cohesion: 0.10
-Nodes (19):
-- `Founder`
-- `NovaEngineBrains`
-- `BotDesign`
-- `BrainPort`
-- `Claim`
-- `DesignOutcome`
-- `Designed`
-- `Failed (+11 more)`
+### Community 1059 - "NovaEngineWiring"
+Cohesion: 0.06
+Nodes (37):
+- `NovaEngines`
+- `EngineBudget`
+- `EngineDescriptor`
+- `EngineId`
+- `API`
+- `BROWSER`
+- `CODEGEN`
+- `CREATIVE (+29 more)`
 
-### Community 1062 - "Workflow Integration"
-Cohesion: 0.40
+### Community 1061 - "RosterExecutor"
+Cohesion: 0.16
+Nodes (7):
+- `RosterExecutor`
+- `Subtask`
+- `WorkerResult`
+- `WorkerRunner`
+- `ChiefOfStaffChainFixture`
+- `SwarmGateFixture`
+- `Vc92RosterSpawnFixture`
+
+### Community 1063 - "Embedded / IoT Failure Index"
+Cohesion: 0.33
 Nodes (5):
-- `At Start of DCF Build`
-- `Available Data Sources`
-- `Before Delivering Model (MANDATORY)`
-- `During Model Construction`
-- `Workflow Integration`
-
-### Community 1063 - "Plan"
-Cohesion: 0.22
-Nodes (9):
-- `Plan`
-- `ALREADY_HELD`
-- `INTAKE_FULL`
-- `LINUX_NOT_READY`
-- `LINUX_UNREADABLE`
-- `QUEUE`
-- `QUEUE_FULL`
-- `REFUSE_SSH (+1 more)`
+- `Embedded / IoT Failure Index`
+- `Honest gaps`
+- `How an agent uses this`
+- `Mine first (ranked shortlist)`
+- `The 10`
 
 ### Community 1064 - "task-management/SKILL.md"
 Cohesion: 0.67
@@ -10637,26 +10990,50 @@ Nodes (3):
 - `run-fixtures-voicestrip.sh script`
 - `TMPDIR`
 
-### Community 1078 - "Common Variations"
+### Community 1078 - "DISPOSITIONS — vc92 Lane G (skills library made hers)"
 Cohesion: 0.40
 Nodes (5):
-- `Common Variations`
-- `Cyclical Companies`
-- `High-Growth Technology Companies`
-- `Mature/Stable Companies`
-- `Multi-Segment Companies`
+- `DISPOSITIONS — vc92 Lane G (skills library made hers)`
+- `Final shipped library: 131 skills`
+- `all (a)`
+- `all under assets/skills/ in one library.`
+- `Reference parity set — /opt/muse/skills`
+- `58 skills: 33 (a) (of which 24 authored in new`
+- `9 already hers under another name)`
+- `25 (b)`
+- `Shipped library of record — 192 skills: 107 (a)`
+- `85 (b)`
+- `vc94 addendum (Order 12`
+- `owner 2026-11-19) — connector removal`
+
+### Community 1081 - "info"
+Cohesion: 0.29
+Nodes (3):
+- `_implementation()`
+- `info()`
+- `main()`
 
 ### Community 1082 - "PromptSession"
 Cohesion: 0.02
-Nodes (30):
+Nodes (21):
 - `_display_home_path()`
 - `ReplSkin`
 - `AutoSuggest`
 - `AutoSuggestFromHistory`
 - `ConditionalAutoSuggest`
-- `GrammarValidator`
-- `CursorShapeConfig`
-- `DynamicCursorShapeConfig (+22 more)`
+- `FastDictCache`
+- `InputHook`
+- `DummyHistory (+13 more)`
+
+### Community 1090 - "Security Failure Index — 10 GitHub sources of real vulnerabilities & security bugs, with fixes"
+Cohesion: 0.33
+Nodes (5):
+- `Honest gaps`
+- `How an agent uses this`
+- `Mine-first shortlist (for a security slice of her database)`
+- `Security Failure Index — 10 GitHub sources of real vulnerabilities & security bugs`
+- `with fixes`
+- `The 10`
 
 ### Community 1091 - "DroidLeaks"
 Cohesion: 0.25
@@ -10669,6 +11046,25 @@ Nodes (7):
 - `What it holds`
 - `Why / how detail`
 
+### Community 1092 - "Powers Terminal step details"
+Cohesion: 0.40
+Nodes (4):
+- `Powers Terminal step details`
+- `Source and behavior`
+- `Verification`
+- `What appears`
+
+### Community 1094 - "STYLE PATTERNS"
+Cohesion: 0.29
+Nodes (7):
+- `14. Em Dash Overuse`
+- `15. Overuse of Boldface`
+- `16. Inline-Header Vertical Lists`
+- `17. Title Case in Headings`
+- `18. Emojis`
+- `19. Curly Quotation Marks`
+- `STYLE PATTERNS`
+
 ### Community 1144 - "MobileDev-Bench"
 Cohesion: 0.25
 Nodes (7):
@@ -10679,6 +11075,15 @@ Nodes (7):
 - `Verdict`
 - `What it holds`
 - `Why / how detail`
+
+### Community 1145 - "UI Animation"
+Cohesion: 0.33
+Nodes (5):
+- `Decide first`
+- `Implement`
+- `In-chat HTML`
+- `References`
+- `UI Animation`
 
 ### Community 1146 - "SQLancer impact dataset — the project's own bug records, published as data"
 Cohesion: 0.25
@@ -10692,17 +11097,29 @@ Nodes (7):
 - `What it holds (verified from the repo)`
 - `Why / how detail`
 
-### Community 1149 - "Squirrel — 63 memory-error bugs, anchored by CVEs, recorded in the paper"
+### Community 1147 - "CONTENT PATTERNS"
+Cohesion: 0.29
+Nodes (7):
+- `1. Undue Emphasis on Significance`
+- `Legacy`
+- `and Broader Trends`
+- `2. Undue Emphasis on Notability and Media Coverage`
+- `3. Superficial Analyses with -ing Endings`
+- `4. Promotional and Advertisement-like Language`
+- `5. Vague Attributions and Weasel Words`
+- `6. Outline-like "Challenges and Future Prospects" Sections`
+- `CONTENT PATTERNS`
+
+### Community 1149 - "Hermitage — what isolation levels actually do, tested by hand"
 Cohesion: 0.25
 Nodes (7):
+- `Hermitage — what isolation levels actually do`
+- `tested by hand`
 - `Licence / maintenance`
 - `Pass evidence`
 - `Record shape / indexability`
 - `Size / format`
-- `Squirrel — 63 memory-error bugs`
-- `anchored by CVEs`
-- `recorded in the paper`
-- `What it holds (verified from the repo and its paper)`
+- `What it holds (verified from the repo)`
 - `Why / how detail`
 
 ### Community 1150 - "self-build.sh"
@@ -10721,56 +11138,35 @@ Nodes (3):
 - `shape_of()`
 
 ### Community 1152 - "_width.py"
-Cohesion: 0.06
-Nodes (18):
-- `clip()`
-- `_clip_simple()`
-- `_process_hyperlink()`
-- `_text_sizing_clip()`
-- `flush()`
+Cohesion: 0.07
+Nodes (12):
 - `_clamp_ambiguous_width()`
 - `get_term_overrides()`
-- `resolve_terminal() (+10 more)`
+- `_merge_ranges()`
+- `resolve_terminal()`
+- `TerminalOverrides`
+- `get()`
+- `_FieldMeta`
+- `_scan_zwj_cluster_end() (+4 more)`
 
-### Community 1156 - "ControlKind"
-Cohesion: 0.40
-Nodes (5):
-- `ControlKind`
-- `PILL`
-- `ROWS`
-- `SWITCH`
-- `SetSpec`
-
-### Community 1157 - "tomlkit/_types.py"
-Cohesion: 0.07
-Nodes (5):
+### Community 1157 - "items.py"
+Cohesion: 0.04
+Nodes (13):
+- `BoolType`
+- `KeyType`
+- `Null`
+- `String`
+- `StringType`
 - `_CustomDict`
 - `_CustomFloat`
-- `_CustomInt`
-- `_CustomList`
-- `WrapperType`
+- `_CustomInt (+5 more)`
 
-### Community 1158 - "State"
-Cohesion: 0.25
-Nodes (8):
-- `State`
-- `CONNECTING`
-- `ERROR`
-- `IDLE`
-- `INTERRUPTED`
-- `LISTENING`
-- `RECONNECTING`
-- `RESPONDING`
-
-### Community 1159 - "State"
-Cohesion: 0.33
-Nodes (6):
-- `State`
-- `COARSE`
-- `FRESH`
-- `NO_FIX`
-- `NO_PERMISSION`
-- `STALE`
+### Community 1158 - "OpenCodeEventStream"
+Cohesion: 0.38
+Nodes (3):
+- `HttpOpenCodeEventStream`
+- `OpenCodeEventStream`
+- `OcFakeStream`
 
 ### Community 1161 - "device-benchmarks.sh"
 Cohesion: 0.83
@@ -10779,60 +11175,7 @@ Nodes (3):
 - `device-benchmarks.sh script`
 - `total_of()`
 
-### Community 1162 - "ReconcileAct"
-Cohesion: 0.33
-Nodes (6):
-- `ReconcileAct`
-- `CLEAR_STAGED`
-- `DELETE_INSTALL_COPY`
-- `DELETE_STAGED`
-- `MARK_ROAD_PROOF`
-- `NOTE_PENDING`
-
-### Community 1167 - "document.py"
-Cohesion: 0.05
-Nodes (11):
-- `Clipboard`
-- `ClipboardData`
-- `DummyClipboard`
-- `DynamicClipboard`
-- `InMemoryClipboard`
-- `PyperclipClipboard`
-- `_DocumentCache`
-- `_ImmutableLineList (+3 more)`
-
-### Community 1217 - "SkillIntent"
-Cohesion: 0.25
-Nodes (8):
-- `SkillIntent`
-- `ANALYSIS`
-- `BRIEFING`
-- `MANAGEMENT`
-- `RESEARCH`
-- `SCHEDULING`
-- `TASK`
-- `UNKNOWN`
-
-### Community 1228 - "urllib3/connection.py"
-Cohesion: 0.03
-Nodes (28):
-- `ProxyConfig`
-- `_ResponseOptions`
-- `_get_default_user_agent()`
-- `HTTPConnection`
-- `HTTPSConnection`
-- `_normalize_header_value()`
-- `_normalize_header_values()`
-- `_ssl_wrap_socket_and_match_hostname() (+20 more)`
-
-### Community 1313 - ".from_match"
-Cohesion: 0.16
-Nodes (3):
-- `NovaTurnWall`
-- `WallPark`
-- `Vc106PivotFixture`
-
-### Community 1338 - "Playbook — Intake (anything new that lands in front of her)"
+### Community 1166 - "Playbook — Intake (anything new that lands in front of her)"
 Cohesion: 0.40
 Nodes (5):
 - `key-shaped material (the vault door)`
@@ -10842,34 +11185,72 @@ Nodes (5):
 - `the intake verdict (USE IT / TAKE THE KNOW / REJECT)`
 - `when intake fails (the workaround search first)`
 
-### Community 1341 - "gravity"
-Cohesion: 0.05
-Nodes (8):
-- `refreshSecureEntryHost()`
-- `NovaSecureEntry`
-- `TextWatcher`
-- `NovaSettingsAgents`
-- `NovaAppLock`
-- `NovaSettingsVoices`
-- `NovaSettingsWallet`
-- `Door`
+### Community 1228 - "HTTPConnection"
+Cohesion: 0.02
+Nodes (18):
+- `ProxyConfig`
+- `_get_default_user_agent()`
+- `HTTPConnection`
+- `_ssl_wrap_socket_and_match_hostname()`
+- `_tunnel()`
+- `_wrap_ipv6()`
+- `_WrappedAndVerifiedSocket`
+- `NameResolutionError (+10 more)`
 
-### Community 1342 - "Steps Bubble Underneath the Logo — Spec Clone (owner-ordered 2026-12-15)"
-Cohesion: 0.33
-Nodes (5):
-- `Architecture`
-- `Known gaps (named`
-- `do not silently fix beyond owner word)`
-- `Settled form (exact numbers)`
-- `Steps Bubble Underneath the Logo — Spec Clone (owner-ordered 2026-12-15)`
-- `Verify (14 checks)`
+### Community 1265 - "NovaErrorJournal.kt"
+Cohesion: 0.70
+Nodes (4):
+- `countFor()`
+- `Entry`
+- `journalDir()`
+- `summary()`
 
-### Community 1345 - ".main"
-Cohesion: 0.47
+### Community 1313 - ".from_match"
+Cohesion: 0.16
 Nodes (3):
-- `eq()`
+- `NovaTurnWall`
+- `WallPark`
+- `Vc106PivotFixture`
+
+### Community 1321 - "STYLE, RHYTHM, AND RHETORIC PATTERNS"
+Cohesion: 0.33
+Nodes (6):
+- `30. Forced Metaphors and Figurative Overwriting`
+- `31. Dramatic Fragmentation and Punchy Kickers`
+- `32. Rhetorical Questions Answered Immediately`
+- `33. Sentence-Opener Tics`
+- `34. Reassurance Kickers`
+- `STYLE`
+- `RHYTHM`
+- `AND RHETORIC PATTERNS`
+
+### Community 1330 - "ToolCallClass"
+Cohesion: 0.33
+Nodes (6):
+- `classifyToolCall()`
+- `resolveToolName()`
+- `ToolCallClass`
+- `KNOWN_UNSENT`
+- `SENT`
+- `UNKNOWN`
+
+### Community 1342 - "ClipboardData"
+Cohesion: 0.07
+Nodes (7):
+- `Clipboard`
+- `ClipboardData`
+- `DummyClipboard`
+- `DynamicClipboard`
+- `InMemoryClipboard`
+- `PyperclipClipboard`
+- `SelectionType`
+
+### Community 1343 - "RecordingPublisher"
+Cohesion: 0.22
+Nodes (3):
 - `ok()`
-- `VcSixPickFixture`
+- `OomStreamFixture`
+- `RecordingPublisher`
 
 ### Community 1346 - "adb-autoconnect.sh"
 Cohesion: 1.00
@@ -10878,14 +11259,83 @@ Nodes (3):
 - `set_state()`
 - `adb-autoconnect.sh script`
 
-### Community 1348 - "NovaScreens"
-Cohesion: 0.07
-Nodes (5):
-- `NovaPanelLogic`
+### Community 1348 - "locale"
+Cohesion: 0.04
+Nodes (6):
 - `TextWatcher`
-- `PanelButtonFixture`
-- `TabsIconsFixture`
-- `TabsRestoreFixture`
+- `NovaPersona`
+- `WebViewClient`
+- `TextWatcher`
+- `NovaSecureEntry`
+- `TextWatcher`
+
+### Community 1350 - "PERSONALITY AND SOUL"
+Cohesion: 0.40
+Nodes (5):
+- `After (has a pulse):`
+- `Before (clean but soulless):`
+- `How to add voice:`
+- `PERSONALITY AND SOUL`
+- `Signs of soulless writing (even if technically "clean"):`
+
+### Community 1351 - "Workflow Integration"
+Cohesion: 0.40
+Nodes (5):
+- `At Start of DCF Build`
+- `Available Data Sources`
+- `Before Delivering Model (MANDATORY)`
+- `During Model Construction`
+- `Workflow Integration`
+
+### Community 1352 - "Common Variations"
+Cohesion: 0.40
+Nodes (5):
+- `Common Variations`
+- `Cyclical Companies`
+- `High-Growth Technology Companies`
+- `Mature/Stable Companies`
+- `Multi-Segment Companies`
+
+### Community 1353 - "ControlKind"
+Cohesion: 0.40
+Nodes (5):
+- `ControlKind`
+- `PILL`
+- `ROWS`
+- `SWITCH`
+- `SetSpec`
+
+### Community 1365 - "COMMUNICATION PATTERNS"
+Cohesion: 0.50
+Nodes (4):
+- `20. Collaborative Communication Artifacts`
+- `21. Knowledge-Cutoff Disclaimers`
+- `22. Sycophantic/Servile Tone`
+- `COMMUNICATION PATTERNS`
+
+### Community 1366 - "Case Selector Implementation"
+Cohesion: 0.50
+Nodes (4):
+- `Base Case`
+- `Bear Case`
+- `Bull Case`
+- `Case Selector Implementation`
+
+### Community 1367 - "Best Practices"
+Cohesion: 0.50
+Nodes (4):
+- `Best Practices`
+- `Documentation`
+- `Model Construction`
+- `Quality Control`
+
+### Community 1368 - "ServeState"
+Cohesion: 0.50
+Nodes (4):
+- `ServeState`
+- `EMPTY`
+- `FRESH`
+- `STALE`
 
 ### Community 1375 - "nova-terminal-render.mjs"
 Cohesion: 0.60
@@ -10894,106 +11344,61 @@ Nodes (3):
 - `physicalRows()`
 - `visibleWidth()`
 
-### Community 1377 - "NovaGroupChat"
-Cohesion: 0.05
-Nodes (15):
+### Community 1377 - "NovaSubAgents"
+Cohesion: 0.03
+Nodes (36):
 - `NovaGroupChat`
 - `Arrival`
 - `Msg`
 - `Participant`
 - `NovaGroupDm`
+- `buildGroupTabRow()`
 - `newestGroupArrival()`
-- `refreshGroupPanel()`
-- `NovaRoomJobs (+7 more)`
+- `openDmView() (+28 more)`
 
-### Community 1383 - "PairStand"
-Cohesion: 0.40
-Nodes (5):
-- `PairStand`
-- `EXACT`
-- `MIGRATION`
-- `MISMATCH`
-- `NEW`
+### Community 1390 - "NovaChatEdit"
+Cohesion: 0.08
+Nodes (25):
+- `shellDiffDelta()`
+- `NovaChatEdit`
+- `Candidate`
+- `Diff`
+- `EditOutcome`
+- `Ambiguous`
+- `Edited`
+- `Failed (+17 more)`
 
-### Community 1394 - "Generic wording audit"
-Cohesion: 0.50
-Nodes (3):
-- `Findings`
-- `Generic wording audit`
-- `Scope and next review`
-
-### Community 1405 - "Case Selector Implementation"
-Cohesion: 0.50
-Nodes (4):
-- `Base Case`
-- `Bear Case`
-- `Bull Case`
-- `Case Selector Implementation`
-
-### Community 1406 - "Best Practices"
-Cohesion: 0.50
-Nodes (4):
-- `Best Practices`
-- `Documentation`
-- `Model Construction`
-- `Quality Control`
-
-### Community 1427 - "NovaEngineWiring"
-Cohesion: 0.17
-Nodes (6):
-- `NovaEngineWiring`
-- `RouterPort`
-- `ServedModelPort`
-- `TurnWire`
-- `WorkOutcome`
-- `ScriptedPort`
-
-### Community 1453 - ".match"
+### Community 1396 - ".validate"
 Cohesion: 0.22
-Nodes (8):
-- `MidWorkSort`
-- `BEND`
-- `QUESTION`
-- `STOP`
-- `NovaStopTrigger`
-- `Result`
-- `NOT_A_COMMAND`
-- `STOP`
+Nodes (9):
+- `Expect`
+- `ANY`
+- `RECORDS`
+- `STATE`
+- `HeldRecord`
+- `Spec`
+- `Verdict`
+- `Admitted (+1 more)`
 
-### Community 1475 - "lexers/pygments.py"
-Cohesion: 0.07
-Nodes (10):
-- `PygmentsLexer`
-- `create_line_generator()`
-- `find_closest_generator()`
-- `get_generator()`
-- `get_line()`
-- `get_syntax_sync()`
-- `RegexSync`
-- `SyncFromStart (+2 more)`
+### Community 1419 - ".pollLoop"
+Cohesion: 0.19
+Nodes (4):
+- `DownloadOutcome`
+- `Publisher`
+- `DownloadStallTracker`
+- `Tracked`
 
 ### Community 1478 - "Container"
 Cohesion: 0.04
-Nodes (9):
-- `key()`
+Nodes (8):
 - `Container`
 - `ends_with_whitespace()`
 - `_equal_with_nan()`
 - `OutOfOrderTableProxy`
 - `NonExistentKey`
 - `DottedKey`
-- `Key (+1 more)`
-
-### Community 1518 - "Location"
-Cohesion: 0.11
-Nodes (7):
-- `LocationListener`
-- `LocationListener`
-- `Location`
-- `LINUX_BRIDGE`
-- `ON_DEVICE`
-- `REMOTE_PC`
-- `SERVER`
+- `Key`
+- `SingleKey`
 
 ### Community 1573 - "1797937973559-auto-run-clean-step-8/manifest.json"
 Cohesion: 0.29
@@ -11125,37 +11530,37 @@ Nodes (6):
 - `REWROTE_FROM_MEMORY`
 - `SETTINGS_REPAIRED`
 
-### Community 1715 - "_clip.py"
-Cohesion: 0.09
-Nodes (19):
+### Community 1715 - "wcwidth.py"
+Cohesion: 0.08
+Nodes (14):
 - `_apply_sgr_wrap()`
-- `_clip_painter()`
-- `_queue()`
-- `_write_cells()`
-- `_HyperlinkAction`
-- `_HyperlinkResult`
 - `_reconstruct_painter()`
-- `append_sequence() (+11 more)`
+- `append_sequence()`
+- `_color_params_to_str()`
+- `_merge_hybrid_colors()`
+- `_parse_extended_color()`
+- `propagate_sgr()`
+- `_SGR (+6 more)`
 
 ## Knowledge Gaps
-- **910 isolated node(s):** `JAVA_HOME`, `PATH`, `JAVA_HOME`, `PATH`, `JAVA_HOME` (+905 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 11068 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **917 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **924 isolated node(s):** `JAVA_HOME`, `PATH`, `AVFoundation`, `Speech`, `RFC-1918` (+919 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 11615 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **881 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `NovaTurnContext` connect `.runTurnBody` to `NovaSubAgents`, `.run`, `NovaRoster`, `NovaLoop`, `.from_match`, `NovaOmegaCore`, `.sendInternal`, `.write`, `.main`, `tickChrome`, `NovaStepPayload`, `NovaEngineWiring`, `NovaChat`, `EngineId`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+- **Why does `NovaTurnContext` connect `.runTurnBody` to `NovaSubAgents`, `.run`, `.from_match`, `NovaOmegaCore`, `NovaStepEngine`, `.main`, `.write`, `NovaChatEdit`, `NovaChat`, `NovaLoop`, `NovaEngineWiring`?**
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Are the 46 inferred relationships involving `Document` (e.g. with `AutoSuggest` and `AutoSuggestFromHistory`) actually correct?**
   _`Document` has 46 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `JAVA_HOME`, `PATH`, `JAVA_HOME` to the rest of the system?**
-  _910 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `JAVA_HOME`, `PATH`, `AVFoundation` to the rest of the system?**
+  _924 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `NovaGeneratedDocumentCatalog` be split into smaller, more focused modules?**
-  _Cohesion score 0.0056294326241134755 - nodes in this community are weakly interconnected._
-- **Why does `nova tool: shell` connect `nova tool: shell` to `nova tool: github`, `README.md`, `PDF Skill`, `TimeLeft`, `System Atlas Skill`, `Procedure`, `LogoFlowFixture`, `.offered`, `NovaBrains.kt`, `document-code-safety.py`, `src/com/nova/agent/NovaBridge.java`, `.main`, `Vc70StaleTextFixture`, `.main`, `Vc88TabsFixture`, `Defect9UpdateFixture`, `State`, `NovaElevenLabs`, `Humanizer: Remove AI Writing Patterns`, `.main`, `PromptSession`, `web-failure-index/INDEX.md`, `NovaAssistIntake`, `HomeGateFixture`, `NovaDocumentIndex`, `NovaWatchdogGuard`, `SecureKeyStore`, `Reddit Reading Skill`, `click/_compat.py`, `prompt.py`, `.main`, `Vc81ShellToolFixture`, `build.py`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
-- **Should `NovaSubAgents` be split into smaller, more focused modules?**
-  _Cohesion score 0.05078416728902166 - nodes in this community are weakly interconnected._
-- **Why does `nova tool: web_fetch` connect `nova tool: shell` to `NovaDocumentIndex`, `README.md`, `NovaSelfEvolveDoor`, `Comparable Company Analysis`, `Vc70StaleTextFixture`, `.main`, `click/__init__.py`, `Op`, `Vc66ThemeFixture`, `E`, `Vc81TerminalFixture`, `Vc94LocalPersonalityFixture`, `NovaSteps`, `NovaBrains.kt`, `VcMemoryLawFixture`, `Reddit Reading Skill`, `web-failure-index/INDEX.md`, `.bg`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+  _Cohesion score 0.003888920896468284 - nodes in this community are weakly interconnected._
+- **Why does `nova tool: shell` connect `nova tool: shell` to `PDF Skill`, `TimeLeft`, `System Atlas Skill`, `Procedure`, `LogoFlowFixture`, `.offered`, `NovaBrains.kt`, `document-code-safety.py`, `src/com/nova/agent/NovaBridge.java`, `NovaSlot65Audit`, `.main`, `Vc70StaleTextFixture`, `.main`, `Vc88TabsFixture`, `Defect9UpdateFixture`, `State`, `NovaElevenLabs`, `.main`, `PromptSession`, `web-failure-index/INDEX.md`, `NovaAssistIntake`, `HomeGateFixture`, `NovaDocumentIndex`, `NovaWatchdogGuard`, `SecureKeyStore`, `humanizer`, `Reddit Reading Skill`, `click/_compat.py`, `charset_normalizer/utils.py`, `prompt.py`, `.permissionsPage`, `README.md`, `.main`, `Vc81ShellToolFixture`, `build.py`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Should `application.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.012083230933071188 - nodes in this community are weakly interconnected._
+- **Why does `NovaChat` connect `NovaChat` to `.plainKey`, `NovaSubAgents`, `.convert`, `.run`, `.main`, `NovaMainActivity.kt`, `NovaPendingCapture`, `.write`, `NovaLinux`, `NovaBotRegistry`, `.dp`, `.runTurnBody`, `.logAction`, `NovaBrains.kt`, `NovaChatExport`, `SmoothSetFixture`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
