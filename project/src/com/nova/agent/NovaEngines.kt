@@ -42,14 +42,8 @@ import org.json.JSONObject
 object NovaEngines {
 
     enum class EngineId {
-        CREATIVE, REASONING, PLANNING, CODEGEN, TOOL_FACTORY,
-        DEBUGGER, EXECUTION, BROWSER, SCREEN, API, MEMORY,
-        LEARNING, MULTI_AGENT, SCHEDULER, DEPLOYMENT, RECOVERY,
-        ROUTER, PLUGIN,
-        BUILDING, CLONING, REVERSE,
-        INTERACTION, UI_HARNESS, GRANDMASTER, GODS_EYE, OMEGA,
-        RAG, CLI_BUILD, SKILL_FACTORY, PROACTIVE, EVOLUTION,
-        ADVERSARIAL_SWARM, BUS
+        REASONING, PLANNING, DEBUGGER, EXECUTION, SCREEN,
+        API, MEMORY, RECOVERY, ROUTER, PLUGIN, UI_HARNESS
     }
 
     /** One engine's identity of record: what it is, what real
@@ -66,45 +60,24 @@ object NovaEngines {
     )
 
     val DESCRIPTORS: List<EngineDescriptor> = listOf(
-        EngineDescriptor(EngineId.CREATIVE, "Creative engine",
-            "NovaEngineBrains.designBot creates and enables manually invoked, read-only bot workers", true),
         EngineDescriptor(EngineId.REASONING, "Reasoning engine",
             "NovaEngineBrains.reasonAbout over the NovaBrains router port", true),
         EngineDescriptor(EngineId.PLANNING, "Planning engine",
             "NovaEngineBrains.planFor over the NovaBrains router port", true),
-        EngineDescriptor(EngineId.CODEGEN, "Code generator",
-            "NovaSelfMaintainDoor + NovaSourceWork (gated source editing and compile-check road)", false),
-        EngineDescriptor(EngineId.TOOL_FACTORY, "Tool factory",
-            "NovaSnaga + the Snaga registry in her Linux", false,
-            "TOOL — snaga_bridge"),
         EngineDescriptor(EngineId.DEBUGGER, "Debugger",
             "NovaDebugEvidence (named Linux logs + carried source) + NovaDiagnose sessions + NovaLoopRecovery", false),
         EngineDescriptor(EngineId.EXECUTION, "Execution engine",
-            "NovaLinux / NovaLinuxCore job machinery + NovaStepEngine", false,
+            "NovaLinux / NovaLinuxCore job machinery + NovaStepEngine; Linux is the fallback when the Powers server is down", false,
             "TOOLS — shell and build_project"),
-        EngineDescriptor(EngineId.BROWSER, "Browser engine",
-            "NovaBrowserJob + NovaAgentBrowser + NovaWeb", false,
-            "TOOL — browser_job; requires paired ADB and a supported foreground browser"),
         EngineDescriptor(EngineId.SCREEN, "Screen engine",
             "NovaAdbUi + NovaPhoneHands + NovaSelfDrive", false,
             "TOOLS — phone_hands and self_drive"),
         EngineDescriptor(EngineId.API, "API engine",
-            "NovaConnectorTools + NovaMcp + NovaDirectApi", false,
+            "Nova-Powers PC is the server; NovaMcp calls it first and falls back to Linux when that server is down", false,
             "TOOLS — connector actions and call_mcp_tool/read_resource/list_resources"),
         EngineDescriptor(EngineId.MEMORY, "Memory engine",
             "NovaMemoryVault + NovaCabinet + NovaRetrieval", false,
             "TOOLS — book, nova_tabs, and memory-backed app doors"),
-        EngineDescriptor(EngineId.LEARNING, "Learning engine",
-            "NovaLearning (checkpoint / closeJob cull / Verified: codec)", false,
-            "MODULE — no dedicated engine action in this registry"),
-        EngineDescriptor(EngineId.MULTI_AGENT, "Multi-agent engine",
-            "NovaSubAgents + RosterExecutor + NovaSwarmGate + NovaGroupChat", false,
-            "TOOLS — invoke_subagent, define_subagent, manage_subagents, swarm, run_workflow"),
-        EngineDescriptor(EngineId.SCHEDULER, "Scheduler",
-            "NovaCron + NovaCronMath + NovaDaemon / NovaWorkService", false,
-            "MODULES — scheduled work is reached through its owning app/tool doors"),
-        EngineDescriptor(EngineId.DEPLOYMENT, "Deployment engine",
-            "NovaChatDoors build_project/build_app + NovaApkRoad + verified NovaDeliver publish", false),
         EngineDescriptor(EngineId.RECOVERY, "Recovery engine",
             "NovaRecovery + NovaLoopRecovery + NovaPivot", false,
             "TOOLS/MODULES — nova_update and self-maintenance recovery roads"),
@@ -114,51 +87,9 @@ object NovaEngines {
         EngineDescriptor(EngineId.PLUGIN, "Plugin engine",
             "NovaSkills shelf + NovaMcp servers", false,
             "TOOLS — skill_shelf, MCP tools, and search_marketplace"),
-        EngineDescriptor(EngineId.BUILDING, "Building engine",
-            "Powers SisterEngines.building through nova_powers_engine", false,
-            "MCP — Nova-Powers PC nova_powers_engine name=building"),
-        EngineDescriptor(EngineId.CLONING, "Cloning engine",
-            "Powers SisterEngines.cloning through nova_powers_clone", false,
-            "MCP — Nova-Powers PC nova_powers_clone"),
-        EngineDescriptor(EngineId.REVERSE, "Reverse Engineering Engine",
-            "Powers reverseActions through the nova_rea_reverse tools", false,
-            "MCP — Nova-Powers PC nova_rea_reverse_identify/inspect/strings/apk/status"),
-        EngineDescriptor(EngineId.INTERACTION, "Universal Interaction Engine",
-            "Powers nova-interaction through nova_powers_interaction", false,
-            "MCP — Nova-Powers PC nova_powers_interaction"),
         EngineDescriptor(EngineId.UI_HARNESS, "Native UI harness",
             "NovaUiHarness screen parse, diagnosis, and compatibility; Powers ui-status for the PC harness", false,
-            "CORE — NovaUiHarness; MCP — nova_powers_interaction ui-status"),
-        EngineDescriptor(EngineId.GRANDMASTER, "Grandmaster Engine",
-            "Powers GrandmasterEngine diagnose, syntax verify, and audit", false,
-            "MCP — nova_powers_diagnose_error, nova_powers_verify_syntax, nova_powers_audit_code"),
-        EngineDescriptor(EngineId.GODS_EYE, "God's Eye View",
-            "NovaJarvis God's Eye View globe and live intelligence", false,
-            "TOOL — jarvis"),
-        EngineDescriptor(EngineId.OMEGA, "Omega Consciousness Engine",
-            "NovaOmegaCore census and health line", false,
-            "CORE — NovaOmegaCore"),
-        EngineDescriptor(EngineId.RAG, "Adaptive Intelligence Engine",
-            "Powers hybrid retrieval through nova_powers_memory search", false,
-            "MCP — Nova-Powers PC nova_powers_memory action=search"),
-        EngineDescriptor(EngineId.CLI_BUILD, "Autonomous CLI Build Engine",
-            "NovaCliHub CLI-Anything harnesses", false,
-            "TOOL — cli_hub"),
-        EngineDescriptor(EngineId.SKILL_FACTORY, "Autonomous Skill Factory",
-            "Powers skill factory through nova_powers_skill_factory", false,
-            "MCP — Nova-Powers PC nova_powers_skill_factory"),
-        EngineDescriptor(EngineId.PROACTIVE, "Proactive ambient daemon",
-            "NovaDaemon job card plus NovaOmegaCore health", false,
-            "CORE — NovaDaemon and NovaOmegaCore"),
-        EngineDescriptor(EngineId.EVOLUTION, "Recursive self-evolution",
-            "NovaSelfEvolveDoor crossings and pipeline", false,
-            "TOOL — self_evolve"),
-        EngineDescriptor(EngineId.ADVERSARIAL_SWARM, "Adversarial swarm",
-            "Powers adversarialSwarm through nova_powers_adversarial_swarm", false,
-            "MCP — Nova-Powers PC nova_powers_adversarial_swarm"),
-        EngineDescriptor(EngineId.BUS, "Shared consciousness bus",
-            "NovaBus shared consciousness bus", false,
-            "TOOL — bus_sync")
+            "CORE — NovaUiHarness; MCP — nova_powers_interaction ui-status")
     )
 
     fun descriptor(id: EngineId): EngineDescriptor =
@@ -170,16 +101,8 @@ object NovaEngines {
 
     fun budgetFor(id: EngineId): EngineBudget = when (id) {
         EngineId.EXECUTION -> EngineBudget(600_000L, 2)
-        EngineId.CODEGEN -> EngineBudget(600_000L, 1)
         EngineId.DEBUGGER -> EngineBudget(600_000L, 1)
-        EngineId.MULTI_AGENT -> EngineBudget(600_000L, 4)
-        EngineId.DEPLOYMENT -> EngineBudget(300_000L, 1)
-        EngineId.BROWSER -> EngineBudget(300_000L, 2)
         EngineId.SCREEN -> EngineBudget(600_000L, 1)
-        EngineId.SCHEDULER -> EngineBudget(120_000L, 4)
-        EngineId.BUILDING, EngineId.CLONING, EngineId.REVERSE,
-        EngineId.INTERACTION, EngineId.SKILL_FACTORY,
-        EngineId.ADVERSARIAL_SWARM, EngineId.CLI_BUILD -> EngineBudget(600_000L, 1)
         else -> EngineBudget(180_000L, 2)
     }
 
@@ -308,9 +231,10 @@ object NovaEngines {
                 val arr = root.optJSONArray("jobs") ?: JSONArray()
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
+                    val engine = EngineId.values().firstOrNull { it.name == o.optString("engine") } ?: continue
                     val job = EngineJob(
                         jobId = o.getString("jobId"),
-                        engine = EngineId.valueOf(o.getString("engine")),
+                        engine = engine,
                         state = JobState.valueOf(o.getString("state")),
                         admittedAtMs = o.optLong("admittedAtMs", 0L),
                         settledAtMs = o.optLong("settledAtMs", -1L),

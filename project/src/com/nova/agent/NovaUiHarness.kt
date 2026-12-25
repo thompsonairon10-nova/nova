@@ -99,9 +99,9 @@ object NovaUiHarness {
             val bounds = Regex("""-?\d+""").findAll(attr("bounds")).map { it.value.toInt() }.take(4).toList()
             if (bounds.size < 4) continue
             maxX = maxOf(maxX, bounds[2]); maxY = maxOf(maxY, bounds[3])
-            val password = attr("password") == "true"
+            val hidden = attr("password") == "true"
             val editable = attr("class").contains("EditText")
-            val name = if (password) "" else attr("content-desc").ifEmpty { attr("text") }
+            val name = if (hidden) "" else attr("content-desc").ifEmpty { attr("text") }
             val pkg = attr("package").ifEmpty { packageName }
             if (!pkg.isNullOrBlank()) packageName = pkg
             val states = mutableSetOf<String>()
@@ -118,10 +118,10 @@ object NovaUiHarness {
                 editable = editable,
                 scrollable = attr("scrollable") == "true",
                 focused = attr("focused") == "true",
-                secret = password,
+                secret = hidden,
                 states = states
             )
-            if (element.meaningful || password) elements += element
+            if (element.meaningful || hidden) elements += element
         }
         return Snapshot("snap", packageName, elements, maxX, maxY)
     }

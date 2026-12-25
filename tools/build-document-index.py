@@ -2,6 +2,7 @@
 """Compile Markdown into searchable records and preserve a text fallback."""
 import hashlib
 import json
+import os
 import re
 import subprocess
 import zipfile
@@ -41,10 +42,17 @@ for name in sorted(set(files)):
     except UnicodeDecodeError:
         continue
     safe = not private_name.search(name) and not private_value.search(text)
+    # The baked pair host is injected at build time and must not ship inside
+    # project/src or project/assets. Keep the source document, redact only the
+    # embedded copy the APK carries.
+    pair_host = os.environ.get("NOVA_BAKED_PAIR_HOST", "")
+    if pair_host and pair_host in text:
+        text = text.replace(pair_host, "NOVA_PAIR_HOST")
+        raw = text.encode("utf-8")
     headings = [{"line": i, "title": m.group(2), "level": len(m.group(1))}
                 for i, line in enumerate(text.splitlines(), 1)
                 if (m := re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line))]
-    record = {"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "headings": headings if safe else [],
+    record = {"path": name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "headings": headings if safe else [],
               "embedded": bool(safe)}
     if safe:
         record["text"] = text

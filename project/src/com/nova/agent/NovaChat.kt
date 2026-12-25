@@ -9841,7 +9841,8 @@ object NovaChat {
         val hasDebuggerEvidence = engine == NovaEngines.EngineId.DEBUGGER &&
             (childArgs.has("job_id") || childArgs.has("log_text") || childArgs.has("source_paths") || childArgs.has("work_paths"))
         val harnessXml = engine == NovaEngines.EngineId.UI_HARNESS && childArgs.optString("xml", "").isNotBlank()
-        if (task.isEmpty() && !NovaEngineWiring.taskOptional(engine, operation) && !harnessXml &&
+        if (task.isEmpty() && engine != NovaEngines.EngineId.UI_HARNESS && !harnessXml &&
+            !NovaEngineWiring.taskOptional(engine, operation) &&
             !(engine == NovaEngines.EngineId.DEBUGGER &&
                 (debuggerSessionId.isNotEmpty() || hasDebuggerEvidence))) {
             return "Name the task in task=<goal, problem, or brief> before running the ${engine.name.lowercase()} engine. To review a diagnosis, pass its session_id in arguments."
@@ -9898,39 +9899,6 @@ object NovaChat {
                 NovaEngines.EngineId.REASONING -> when (val out = NovaEngineBrains.reasonAbout(task, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
                     is NovaEngineBrains.ReasonOutcome.Reasoned -> "Conclusion: ${out.verdict.conclusion}\n" + out.verdict.claims.joinToString("\n") { "• ${it.text} — check: ${it.check}" }
                     is NovaEngineBrains.ReasonOutcome.Failed -> "Reasoning failed — ${out.why}"
-                }
-                NovaEngines.EngineId.CREATIVE -> when (val out = NovaEngineBrains.designBot(task, NovaEngineWiring.routerPort { ctx.stopRequested || ctx.stale() })) {
-                    is NovaEngineBrains.DesignOutcome.Designed -> {
-                        val storeDir = try { NovaStore.currentFile()?.parentFile } catch (e: Exception) { null }
-                            ?: run {
-                                failed = true
-                                return "Creative design failed — the account bot store is unavailable, so nothing was filed."
-                            }
-                        val design = out.design.copy(language = "script")
-                        val script = "Read-only worker instructions from the design brief:\n$task\n\n" +
-                            "Use the bounded worker tools offered for this task. Never run code or shell. Return evidence and state which completion checks you could establish."
-                        val trigger = NovaBotRegistry.triggerForBrief(task)
-                        val record = NovaBotRegistry.fileBot(storeDir, design, script, trigger, System.currentTimeMillis())
-                            ?: run {
-                                failed = true
-                                return "Creative design completed, but the bot was not filed: its name may already exist or a registry safety check refused it. Nothing was started."
-                            }
-                        if (!NovaBotRegistry.startBot(storeDir, record.id, System.currentTimeMillis())) {
-                            failed = true
-                            return "Bot ${record.name} was filed as ${record.id}, but could not be enabled; it will not appear as a runnable bot until started."
-                        }
-                        NovaJournal.write("chat", "bots", "Created and enabled read-only bot ${record.id} from the Creative engine; it runs only when manually invoked.")
-                        val route = record.definition.optString("triggerRoute", NovaBotRegistry.ROUTE_MANUAL)
-                        val routeText = when (route) {
-                            NovaBotRegistry.ROUTE_SMS -> "SMS notifications route automatically to this bot's Nova nudge; it does not read or answer the message."
-                            NovaBotRegistry.ROUTE_INBOUND_MESSAGE -> "Email, missed-call, and messaging notifications route automatically to this bot's Nova nudge; it does not read or answer the content."
-                            NovaBotRegistry.ROUTE_NOTIFICATION -> "Phone notification events route automatically to this bot's Nova nudge; it does not read or answer the content."
-                            else -> "It runs when invoked through invoke_subagent, swarm, workflows, or group-room mentions."
-                        }
-                        "Created and enabled read-only bot ${record.name} (${record.id}). $routeText Its stored script is worker instruction text, never executable code.\n" +
-                            NovaEngineBrains.botDefinitionJson(design).toString(2)
-                    }
-                    is NovaEngineBrains.DesignOutcome.Failed -> "Creative design failed — ${out.why}"
                 }
                 NovaEngines.EngineId.DEBUGGER -> {
                     val storeDir = try { NovaStore.currentFile()?.parentFile } catch (e: Exception) { null }
@@ -10029,25 +9997,6 @@ object NovaChat {
                     val compat = NovaUiHarness.compat(sdk, android.os.Build.MANUFACTURER, android.os.Build.BRAND, android.os.Build.PRODUCT)
                     "UI harness status on this phone: family ${compat.family}, virtual display ${if (compat.canVirtualDisplay) "available" else "unavailable"}, own focus ${if (compat.canOwnFocus) "available" else "unavailable"}. " +
                         compat.restrictions.joinToString(" ")
-                }
-                NovaEngines.EngineId.OMEGA -> {
-                    val now = System.currentTimeMillis()
-                    val census = NovaOmegaCore.engines()
-                    val health = NovaOmegaCore.healthLine(now, 15 * 60_000L)
-                    if (census.isEmpty()) "Omega census is empty. $health"
-                    else "Omega census — ${census.size} engine(s). $health\n" +
-                        census.joinToString("\n") { "• ${it.id} — ${it.name} — ${it.state}" }
-                }
-                NovaEngines.EngineId.PROACTIVE -> {
-                    val now = System.currentTimeMillis()
-                    val card = try {
-                        NovaStore.settings().optString(NovaDaemon.CARD_KEY, "").ifBlank {
-                            NovaStore.settings().optString(NovaDaemon.LEGACY_CARD_KEY, "")
-                        }
-                    } catch (e: Exception) { "" }
-                    val health = NovaOmegaCore.healthLine(now, 15 * 60_000L)
-                    if (card.isBlank()) "Proactive daemon has no job card. $health"
-                    else "Proactive daemon job card is present. $health"
                 }
                 else -> {
                     val child = NovaBrains.ToolCall("${ctx.turnId}-${job.jobId}", childTool!!, childArgs.toString())

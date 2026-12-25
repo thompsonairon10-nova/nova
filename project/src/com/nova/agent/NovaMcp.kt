@@ -610,7 +610,11 @@ object NovaMcp {
     fun runSisterTask(rest: String): String {
         val servers = loadServers()
         val server = findServer(servers, SISTER_SERVER)
-            ?: return "Sister (Nova Powers PC) is not set up yet - add \"Nova-Powers PC\" in Settings > Connectors > MCP servers (URL https://airons-macbook-pro.tail90a916.ts.net/mcp with the token from the PC), then ask me again with Sister."
+            ?: return powersDownFallback(
+                "Nova-Powers PC is not set up",
+                JSONObject().put("server", SISTER_SERVER),
+                null
+            )
         val args = JSONObject()
             .put("server", server.name)
             .put("tool", "nova_powers_task")
@@ -621,6 +625,49 @@ object NovaMcp {
         return runCallMcpToolTool(args)
     }
 
+    /** Host fixture seam. Production leaves this null and runs
+     *  a supplied command through NovaChatDoors.runShellTool. */
+    @Volatile
+    var linuxShellOverride: ((String) -> String)? = null
+
+    /** Powers is down only when it cannot be reached or is not
+     *  set up. A live refusal, unknown tool, or other answered
+     *  protocol error stays a Powers failure. */
+    fun powersServerDown(serverName: String, failure: String?): Boolean {
+        if (!serverName.equals(SISTER_SERVER, ignoreCase = true)) return false
+        val m = (failure ?: "").lowercase()
+        if (m.contains("refused by the server") || m.contains("refused:")) return false
+        return m.contains("no answer at all") ||
+            m.contains("could not reach the mcp server") ||
+            m.contains("not set up") ||
+            m.contains("connection failed") ||
+            m.contains("no mcp server named") ||
+            m.contains("no mcp servers are set up")
+    }
+
+    /** Linux fallback after Powers is down. A Sister natural-
+     *  language task is never executed as shell. Only an explicit
+     *  command or cmd runs. */
+    fun powersDownFallback(reason: String, args: JSONObject, arguments: JSONObject?): String {
+        val command = listOf(
+            arguments?.optString("command", "").orEmpty(),
+            arguments?.optString("cmd", "").orEmpty(),
+            args.optString("command", ""),
+            args.optString("cmd", "")
+        ).map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+        val prefix = "Powers fallback: Nova-Powers PC is down ($reason). The Powers tool did not run."
+        if (command.isEmpty()) {
+            return "$prefix Continue in Nova Linux with the shell tool. Do not claim a Powers tool ran."
+        }
+        val ran = try {
+            linuxShellOverride?.invoke(command)
+                ?: NovaChatDoors.runShellTool(JSONObject().put("command", command))
+        } catch (e: Exception) {
+            "Linux shell did not run: ${e.message ?: e.javaClass.simpleName}"
+        }
+        return "$prefix Linux fallback ran the supplied command.\n$ran"
+    }
+
     const val LIST_RESOURCES_DESC =
         "List what one of my MCP servers offers: its tools and its resources, in one answer — the way to learn a server's shape before reaching into it. The server argument names an entry on my MCP server list (Settings › Connectors › MCP servers). A server I cannot reach is named with the reason, never a silent empty."
 
@@ -628,7 +675,7 @@ object NovaMcp {
         "Read one resource from one of my MCP servers, by its URI (list_resources shows the URIs a server offers). The server argument names an entry on my MCP server list. Text comes back as text; binary comes back named by type and size, never dumped. A failed read is named with the step and the reason."
 
     const val CALL_MCP_TOOL_DESC =
-        "Run one tool on one of my MCP servers: the server argument names an entry on my MCP server list, tool names the server's own tool (list_resources shows them), and arguments carries that tool's arguments as a JSON object. The server's answer comes back as the result; a refusal or a failure is named with the step and the reason, never swallowed. For a configured phone-control server, inspect its tools first, take one action at a time, reread after screen changes, and verify the visible outcome before reporting success. Use only the server entry already on my list; never create, replace, or re-pair a phone connection. Nova-Powers PC is my full workshop: for anything beyond this phone (PC files/apps/repos, installs, builds, research-to-skill, fixing my own source), I call its tools automatically on my own initiative - the owner never names a tool or command. Prefer its specific tools (find_app first, install_repo, auto_learn, set_model, gather_phone_source before editing my source); never say I cannot for PC capability - a missing tool gets installed or learned via Nova-Powers first."
+        "Run one tool on one of my MCP servers: the server argument names an entry on my MCP server list, tool names the server's own tool (list_resources shows them), and arguments carries that tool's arguments as a JSON object. The server's answer comes back as the result; a refusal or a failure is named with the step and the reason, never swallowed. For a configured phone-control server, inspect its tools first, take one action at a time, reread after screen changes, and verify the visible outcome before reporting success. Use only the server entry already on my list; never create, replace, or re-pair a phone connection. Nova-Powers PC is the server and my full workshop: for anything beyond this phone (PC files/apps/repos, installs, builds, research-to-skill, fixing my own source), I call its tools automatically on my own initiative - the owner never names a tool or command. Prefer its specific tools (find_app first, install_repo, auto_learn, set_model, gather_phone_source before editing my source). If Nova-Powers PC is down or not set up, the Powers tool did not run: continue in Nova Linux with the shell tool, run a supplied command or cmd there, and never claim the Powers tool ran. A live Powers refusal is not a fallback. Phone screen control stays on this phone's Linux ADB."
 
     private fun strOa(desc: String): JSONObject = NovaToolSchema.strOa(desc)
     private fun strG(): JSONObject = NovaToolSchema.strG()
@@ -711,7 +758,11 @@ object NovaMcp {
      *  any other failure names the server and the step. */
     fun runListResourcesTool(args: JSONObject): String {
         var refusal: String? = null
-        val server = head(args) { refusal = it } ?: return refusal!!
+        val server = head(args) { refusal = it } ?: run {
+            val named = args.optString("server", "")
+            return if (powersServerDown(named, refusal)) powersDownFallback(refusal ?: "not set up", args, argumentsOf(args))
+            else refusal!!
+        }
         return try {
             val tools = try {
                 rpc(server, "tools/list", JSONObject()).optJSONArray("tools")
@@ -725,7 +776,9 @@ object NovaMcp {
             }
             capResult(offeringText(server, tools, resources))
         } catch (e: McpFail) {
-            "MCP list failed — the server \"${server.name}\" could not be listed: ${e.message}."
+            val msg = e.message ?: "an unreadable failure"
+            if (powersServerDown(server.name, msg)) powersDownFallback(msg, args, argumentsOf(args))
+            else "MCP list failed — the server \"${server.name}\" could not be listed: $msg."
         } catch (e: Exception) {
             "MCP list failed — the server \"${server.name}\" could not be listed: ${e.message ?: "an unreadable failure"}."
         }
@@ -734,7 +787,11 @@ object NovaMcp {
     /** read_resource: one resource, read whole. */
     fun runReadResourceTool(args: JSONObject): String {
         var refusal: String? = null
-        val server = head(args) { refusal = it } ?: return refusal!!
+        val server = head(args) { refusal = it } ?: run {
+            val named = args.optString("server", "")
+            return if (powersServerDown(named, refusal)) powersDownFallback(refusal ?: "not set up", args, argumentsOf(args))
+            else refusal!!
+        }
         val uri = args.optString("uri", "").trim()
         if (uri.isEmpty()) {
             return "Name the resource URI to read — list_resources shows the URIs \"${server.name}\" offers."
@@ -743,7 +800,9 @@ object NovaMcp {
             val result = rpc(server, "resources/read", JSONObject().put("uri", uri))
             capResult(resourceReadText(server, uri, result.optJSONArray("contents")))
         } catch (e: McpFail) {
-            "MCP read failed — the server \"${server.name}\" could not read $uri: ${e.message}."
+            val msg = e.message ?: "an unreadable failure"
+            if (powersServerDown(server.name, msg)) powersDownFallback(msg, args, argumentsOf(args))
+            else "MCP read failed — the server \"${server.name}\" could not read $uri: $msg."
         } catch (e: Exception) {
             "MCP read failed — the server \"${server.name}\" could not read $uri: ${e.message ?: "an unreadable failure"}."
         }
@@ -754,7 +813,11 @@ object NovaMcp {
      *  the server's refusal, with its text carried. */
     fun runCallMcpToolTool(args: JSONObject): String {
         var refusal: String? = null
-        val server = head(args) { refusal = it } ?: return refusal!!
+        val server = head(args) { refusal = it } ?: run {
+            val named = args.optString("server", "")
+            return if (powersServerDown(named, refusal)) powersDownFallback(refusal ?: "not set up", args, argumentsOf(args))
+            else refusal!!
+        }
         val tool = args.optString("tool", "").trim()
         if (tool.isEmpty()) {
             return "Name the tool to run — list_resources shows the tools \"${server.name}\" offers."
@@ -776,7 +839,9 @@ object NovaMcp {
                 capResult(body)
             }
         } catch (e: McpFail) {
-            "MCP call failed — the tool \"$tool\" on \"${server.name}\" did not run: ${e.message}."
+            val msg = e.message ?: "an unreadable failure"
+            if (powersServerDown(server.name, msg)) powersDownFallback(msg, args, arguments)
+            else "MCP call failed — the tool \"$tool\" on \"${server.name}\" did not run: $msg."
         } catch (e: Exception) {
             "MCP call failed — the tool \"$tool\" on \"${server.name}\" did not run: ${e.message ?: "an unreadable failure"}."
         }

@@ -149,24 +149,28 @@ object EnginesWiringFixture {
         ok(NovaEngines.DESCRIPTORS.all { list.contains(it.id.name.lowercase()) && list.contains(it.title) }, "list names every registered engine with its title")
         ok(list.contains("registry of record (${NovaEngines.DESCRIPTORS.size})"), "list names the live registry count")
         val directEngines = setOf(
-            NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING,
-            NovaEngines.EngineId.DEBUGGER, NovaEngines.EngineId.UI_HARNESS, NovaEngines.EngineId.OMEGA,
-            NovaEngines.EngineId.PROACTIVE
+            NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING,
+            NovaEngines.EngineId.DEBUGGER, NovaEngines.EngineId.UI_HARNESS
         )
         val taskEngines = NovaEngines.DESCRIPTORS.filter { NovaEngineWiring.operationsFor(it.id).isNotEmpty() }
-        ok(taskEngines.size == NovaEngines.DESCRIPTORS.size - 2 && taskEngines.all { d ->
+        ok(taskEngines.size == NovaEngines.DESCRIPTORS.size - 1 && taskEngines.all { d ->
             NovaEngineWiring.operationsFor(d.id).all { op ->
                 d.id in directEngines || NovaEngineWiring.toolFor(d.id, op) != null
             }
         }, "the workshop connects every task engine to a direct core or an allowlisted tool route")
         ok(NovaEngineWiring.engineByName("mika") == NovaEngines.EngineId.UI_HARNESS, "mika resolves to the native UI harness")
-        ok(NovaEngineWiring.engineByName("reverse") == NovaEngines.EngineId.REVERSE, "reverse resolves to the reverse engineering engine")
-        ok(NovaEngineWiring.engineByName("god's eye") == NovaEngines.EngineId.GODS_EYE, "god's eye resolves to the God's Eye View engine")
-        ok(NovaEngineWiring.toolFor(NovaEngines.EngineId.REVERSE, "identify") == "call_mcp_tool", "reverse identify routes through the Powers MCP door")
+        ok(NovaEngineWiring.engineByName("reverse api") == null, "removed reverse API name does not resolve")
         ok(NovaEngineWiring.toolFor(NovaEngines.EngineId.UI_HARNESS, "status") == null, "UI harness status runs on the phone harness core")
-        ok(NovaEngineWiring.operationsFor(NovaEngines.EngineId.SCHEDULER).isEmpty() &&
-            NovaEngineWiring.operationsFor(NovaEngines.EngineId.ROUTER).isEmpty(),
-            "scheduler and router remain internal services")
+        ok(NovaEngineWiring.toolFor(NovaEngines.EngineId.UI_HARNESS, "powers") == "call_mcp_tool", "UI harness powers routes through the Powers MCP door")
+        ok(NovaEngineWiring.toolFor(NovaEngines.EngineId.API, "call") == "call_mcp_tool",
+            "the API engine routes through the Powers MCP door")
+        val apiArgs = JSONObject()
+        NovaEngineWiring.prepareChildArgs(NovaEngines.EngineId.API, "call", "", apiArgs)
+        ok(apiArgs.optString("server") == NovaMcp.SISTER_SERVER, "a blank API call defaults to Nova-Powers PC")
+        ok(NovaEngineWiring.engineByName("building") == null && NovaEngineWiring.engineByName("god's eye") == null,
+            "removed Powers engine names do not resolve")
+        ok(NovaEngineWiring.operationsFor(NovaEngines.EngineId.ROUTER).isEmpty(),
+            "the router remains an internal service")
         val started = NovaEngineWiring.toolCore("start", "planning", "", door, 1_100L)
         ok(started.contains("No engine job was started") && door.jobsFor(NovaEngines.EngineId.PLANNING).isEmpty(),
             "legacy start refuses and creates no record")
@@ -178,10 +182,10 @@ object EnginesWiringFixture {
         val stopped = NovaEngineWiring.toolCore("stop", "", doorJobs[0].jobId, door, 1_400L)
         ok(stopped.contains("Stopped") && doorJobs[0].state == NovaEngines.JobState.STOPPED, "stop settles the named job")
         ok(NovaEngineWiring.toolCore("stop", "", doorJobs[0].jobId, door, 1_500L).contains("already stands stopped"), "a settled job cannot be stopped twice — named")
-        ok(NovaEngineWiring.engineByName("tool-factory") == NovaEngines.EngineId.TOOL_FACTORY, "engine names resolve in their spoken form (tool-factory)")
-        val liveA = door.admit(NovaEngines.EngineId.BROWSER, 1_600L)!!
+        ok(NovaEngineWiring.engineByName("tool-factory") == null, "removed engine names do not resolve in spoken form")
+        val liveA = door.admit(NovaEngines.EngineId.EXECUTION, 1_600L)!!
         door.transition(liveA.jobId, NovaEngines.JobState.RUNNING, 1_610L, "fixture job")
-        val liveB = door.admit(NovaEngines.EngineId.TOOL_FACTORY, 1_700L)!!
+        val liveB = door.admit(NovaEngines.EngineId.PLUGIN, 1_700L)!!
         door.transition(liveB.jobId, NovaEngines.JobState.RUNNING, 1_710L, "fixture job")
         val stopAll = NovaEngineWiring.toolCore("stop", "", "all", door, 1_800L)
         ok(stopAll.contains("Stopped 2 engine job(s)"), "stop-all stops every live job and counts them")
@@ -245,19 +249,24 @@ object EnginesWiringFixture {
         ok(chat.contains("NovaEngineWiring.onWorkCall(ctx, c.name)"), "NovaChat's work funnel carries the plan-gate seam")
         ok(chat.contains("NovaEngineWiring.onWorkResult(ctx, c.name, resultText)"), "NovaChat's work funnel carries the outcome seam")
         ok(chat.contains("NovaEngineWiring.onTurnSettle(ctx)"), "NovaChat's settle carries the verdict seam")
-        ok(chat.contains("\"engines\" -> if (args.optString(\"action\", \"list\").equals(\"run\", true))") &&
-            chat.contains("runEngineTask(ctx, args)") && chat.contains("else NovaEngineWiring.toolEngines(args)"),
+        ok(chat.contains("\"engines\" -> when (args.optString(\"action\", \"list\").lowercase())") &&
+            chat.contains("runEngineTask(ctx, args)") && chat.contains("NovaEngineWiring.toolEngines(args)"),
             "executeTool dispatches task runs and preserves registry actions")
         ok(chat.contains("private fun runEngineTask(ctx: NovaTurnContext, args: JSONObject)") &&
             chat.contains("NovaEngineBrains.planFor(task") && chat.contains("NovaEngineBrains.reasonAbout(task") &&
-            chat.contains("NovaEngineBrains.designBot(task") && chat.contains("NovaDiagnose.start(storeDir, symptom)") &&
-            chat.contains("executeTool(ctx, child)"),
+            chat.contains("NovaDiagnose.start(storeDir, symptom)") &&
+            chat.contains("executeTool(ctx, child)") &&
+            chat.contains("EngineId.UI_HARNESS") && !chat.contains("EngineId.CREATIVE"),
             "task runs use validated cores or re-enter the ordinary tool funnel")
         ok(wiring.contains("fun operationsFor(engine: NovaEngines.EngineId)") &&
             wiring.contains("fun toolFor(engine: NovaEngines.EngineId, operation: String)") &&
-            wiring.contains("EngineId.SCHEDULER, NovaEngines.EngineId.ROUTER") &&
+            wiring.contains("NovaEngines.EngineId.ROUTER -> null") &&
             chat.contains("NovaEngineWiring.recordWorkshopActivity(engine, ctx.turnId"),
             "the workshop route table is centralized and task activity reaches the shared board")
+        ok(brains.contains("Her engine registry has 11 engines") && brains.contains("UI harness") &&
+            src("NovaMcp.kt").contains("fun powersDownFallback") &&
+            src("NovaContext.kt").contains("Nova-Powers PC is the server"),
+            "the prompt, registry text, and MCP door name Powers as server and Linux as the down fallback")
         ok(workshop.contains("fun page(act: NovaMainActivity") && workshop.contains("Run in workshop") &&
             workshop.contains("NovaChat.sendUser(") &&
             src("NovaCabinetPage.kt").contains("Engine Workshop — connected modules and recent jobs") &&
