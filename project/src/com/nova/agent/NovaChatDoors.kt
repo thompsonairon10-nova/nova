@@ -6328,6 +6328,49 @@ object NovaChatDoors {
                     settleStep(step, !line.startsWith("BLOCKED"), line)
                     NovaChat.noteWithIdleSteps(line)
                 }
+                NovaInstantPhone.Command.Time -> {
+                    val step = doorStep("clock", "Read the time", "I'm reading this phone's clock now.", doing = "Reading the time")
+                    val line = "It is " + SimpleDateFormat("EEEE, MMMM d, yyyy, h:mm a z", Locale.US).format(Date()) + "."
+                    settleStep(step, true, line)
+                    NovaChat.noteWithIdleSteps(line)
+                }
+                NovaInstantPhone.Command.Mute -> {
+                    val step = doorStep("volume", "Mute volume", "I'm muting the media volume now.", doing = "Muting the volume")
+                    val r = b.muteMedia(true)
+                    settleStep(step, r.startsWith("OK"), r)
+                    NovaChat.noteWithIdleSteps(r)
+                }
+                NovaInstantPhone.Command.Unmute -> {
+                    val step = doorStep("volume", "Unmute volume", "I'm unmuting the media volume now.", doing = "Unmuting the volume")
+                    val r = b.muteMedia(false)
+                    settleStep(step, r.startsWith("OK"), r)
+                    NovaChat.noteWithIdleSteps(r)
+                }
+                is NovaInstantPhone.Command.Brightness -> {
+                    val step = doorStep("wrench", "Set brightness", "I'm setting the screen brightness to ${command.percent}% now.", doing = "Setting the brightness")
+                    val r = b.setBrightness(command.percent)
+                    settleStep(step, r.startsWith("OK"), r)
+                    NovaChat.noteWithIdleSteps(r)
+                }
+                is NovaInstantPhone.Command.Alarm -> {
+                    val stamp = "%02d:%02d".format(command.hour, command.minute)
+                    val step = doorStep("clock", "Set an alarm", "I'm setting an alarm for $stamp now.", doing = "Setting an alarm")
+                    val r = b.setAlarm(command.hour, command.minute, "Nova alarm")
+                    settleStep(step, r.startsWith("OK"), r)
+                    NovaChat.noteWithIdleSteps(r)
+                }
+                is NovaInstantPhone.Command.Media -> {
+                    val step = doorStep("play", "Media ${command.action}", "I'm sending ${command.action} to the music player now.", doing = "Controlling playback")
+                    val r = b.mediaControl(command.action)
+                    settleStep(step, r.startsWith("OK"), r)
+                    NovaChat.noteWithIdleSteps(r)
+                }
+                NovaInstantPhone.Command.Lock -> {
+                    val step = doorStep("shield", "Lock the phone", "I'm locking your phone for you now.", doing = "Locking your phone")
+                    val r = b.lockScreen()
+                    settleStep(step, r.startsWith("OK"), r)
+                    NovaChat.noteWithIdleSteps("Lock: $r")
+                }
             }
             return true
         }

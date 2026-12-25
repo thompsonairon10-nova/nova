@@ -26,6 +26,7 @@ import android.hardware.camera2.CameraManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.media.AudioManager;
+import android.view.KeyEvent;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -988,6 +989,8 @@ public class NovaBridge {
         } catch (Exception e) { return "BLOCKED: Flashlight failed: " + e.getMessage(); }
     }
 
+    private int lastMediaVolume = -1;
+
     @JavascriptInterface
     public String setVolume(int percent) {
         try {
@@ -995,8 +998,40 @@ public class NovaBridge {
             int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
             int vol = Math.max(0, Math.min(max, (int) Math.round(max * (percent / 100.0))));
             am.setStreamVolume(AudioManager.STREAM_MUSIC, vol, 0);
+            if (percent > 0) lastMediaVolume = percent;
             return "OK: Media volume set to " + percent + "%.";
         } catch (Exception e) { return "BLOCKED: Volume failed: " + e.getMessage(); }
+    }
+
+    @JavascriptInterface
+    public String muteMedia(boolean mute) {
+        try {
+            AudioManager am = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+            int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            int currentPercent = max <= 0 ? 0 : (int) Math.round(cur * 100.0 / max);
+            if (mute) {
+                if (currentPercent > 0) lastMediaVolume = currentPercent;
+                return setVolume(0);
+            }
+            int restore = lastMediaVolume > 0 ? lastMediaVolume : 40;
+            return setVolume(restore);
+        } catch (Exception e) { return "BLOCKED: Mute failed: " + e.getMessage(); }
+    }
+
+    @JavascriptInterface
+    public String mediaControl(String action) {
+        int code;
+        if ("pause".equals(action) || "play".equals(action)) code = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+        else if ("next".equals(action)) code = KeyEvent.KEYCODE_MEDIA_NEXT;
+        else if ("previous".equals(action)) code = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
+        else return "BLOCKED: Unknown media action.";
+        try {
+            AudioManager am = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+            return "OK: Media " + action + ".";
+        } catch (Exception e) { return "BLOCKED: Media control failed: " + e.getMessage(); }
     }
 
     @JavascriptInterface

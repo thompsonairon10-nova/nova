@@ -118,11 +118,11 @@ object NovaPhoneHands {
 
     /** One field as the model sees it: a numbered target line. */
     fun summarizeField(f: NovaAutoRun.FieldLine): String {
-        val name = f.label.ifBlank { f.text }.ifBlank { f.hint }
+        val name = NovaScreenGuard.scrub(f.label.ifBlank { f.text }.ifBlank { f.hint })
         val sb = StringBuilder()
         sb.append(f.idx).append(" · ").append(f.cls)
         if (name.isNotBlank()) sb.append(" · \"").append(name.take(60)).append("\"")
-        if (f.reserved == "none" && f.text.isNotBlank() && f.text != name) sb.append(" · text \"").append(f.text.take(60)).append("\"")
+        if (f.reserved == "none" && f.text.isNotBlank() && f.text != name) sb.append(" · text \"").append(NovaScreenGuard.scrub(f.text).take(60)).append("\"")
         if (f.clickable) sb.append(" · tappable")
         if (f.editable) sb.append(" · typeable")
         if (f.reserved != "none") sb.append(" · protected (").append(f.reserved).append(")")
@@ -1171,6 +1171,12 @@ object NovaPhoneHands {
                 }
             }
             val s = svc() ?: return@runHands LegResult(false, handsWallLine())
+            if (action != "back" && action != "home") {
+                val pkg = try { NovaAutoRun.currentPackage() } catch (_: Exception) { null }
+                if (NovaScreenGuard.sensitivePackage(pkg)) {
+                    return@runHands LegResult(false, NovaScreenGuard.refuseLine(pkg ?: "this app"))
+                }
+            }
             when (action) {
                 "read" -> execRead(s)
                 "tap", "long_press" -> execTapLike(s, action, target, stopRequested)
