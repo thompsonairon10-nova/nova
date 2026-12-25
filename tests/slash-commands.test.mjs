@@ -33,6 +33,7 @@ test('every catalogued slash command has a dispatch path', () => {
     if (explicit.has(cmd)) continue;
     if (cmd.startsWith('reverse_') || cmd === 'reverse') continue; // reverse family handler
     if (toolNames.has(cmd)) continue; // generic TOOL_CATALOG fallback
+    if (item.kind === 'skill') continue; // skill-name fallback before Unknown command
     uncovered.push(cmd);
   }
   assert.deepEqual(uncovered, [], `commands with no dispatch path: ${uncovered.join(', ')}`);
@@ -49,6 +50,15 @@ test('key commands dispatch to their named behavior (source anchors)', () => {
   assert.ok(SRC.indexOf('TOOL_CATALOG.some') > -1 && SRC.indexOf('TOOL_CATALOG.some') < SRC.indexOf('Unknown command'));
   // Reverse family dispatched before Unknown command.
   assert.ok(SRC.indexOf("cmd.startsWith('reverse_')") > -1);
+  // Skill names dispatch before Unknown command.
+  assert.ok(SRC.indexOf('runSkillCommand(skillCmd.name') > -1 && SRC.indexOf('runSkillCommand(skillCmd.name') < SRC.indexOf('Unknown command'));
+});
+
+test('skills are slash commands and a video path uses the watch skill', () => {
+  const catalog = terminalCommandCatalog();
+  assert.ok(catalog.some(item => item.command === '/youtube-content' && item.kind === 'skill'));
+  assert.ok(catalog.some(item => item.command === '/watch' && item.kind === 'shortcut'));
+  assert.match(SRC, /cmd === 'watch' && isVideoWatchRequest\(rest\)/);
 });
 
 test('approvalMode gates consequential actions (review holds, auto runs)', async () => {
@@ -70,9 +80,9 @@ test('approvalMode gates consequential actions (review holds, auto runs)', async
 
 test('approval mode persists to disk and status bar shows it', async () => {
   await cli.handleInput('/mode review');
-  // nova-powers.mjs STORE is hardcoded to ~/.nova-cli (SisterMind honors
-  // NOVA_LINK_HOME, STORE does not) — read the real persisted file.
-  const persisted = JSON.parse(readFileSync(join(process.env.HOME, '.nova-cli', 'approval-mode.json'), 'utf8'));
+  // nova-powers.mjs STORE honors NOVA_STORE (set to the temp STORE
+  // above), falling back to ~/.nova-cli — read the persisted file there.
+  const persisted = JSON.parse(readFileSync(join(process.env.NOVA_STORE || join(process.env.HOME, '.nova-cli'), 'approval-mode.json'), 'utf8'));
   assert.equal(persisted.mode, 'review');
   assert.match(cli.statusBarText({ model: 'x', health: {} }), /REVIEW/);
   await cli.handleInput('/mode auto');

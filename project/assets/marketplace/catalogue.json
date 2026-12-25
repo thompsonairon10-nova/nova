@@ -919,6 +919,13 @@
    "source": "skills/creative/ux-usability-foundations"
   },
   {
+   "name": "watch",
+   "family": "Media",
+   "tier": "bundled",
+   "blurb": "Watch a video (URL or local path). Downloads with yt-dlp, extracts auto-scaled frames with ffmpeg, pulls the transcript from captions (or local WhisperX / cloud Whisper fallback), and hands the result to the agent so it can answer questions about what's in the video.",
+   "source": "skills/media/watch"
+  },
+  {
    "name": "watchers",
    "family": "DevOps",
    "tier": "bundled",

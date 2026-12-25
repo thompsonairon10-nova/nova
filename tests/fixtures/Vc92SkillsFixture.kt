@@ -43,9 +43,9 @@ object Vc92SkillsFixture {
         // ---- the tree on disk ----
         val skillFiles = skillsRoot.walkTopDown().filter { it.isFile && it.name == "SKILL.md" }.toList()
         // The 130-of-record count is superseded: the authorized tree ships
-        // the library again (137 SKILL.md files — the restored 130 plus the
+        // the library again (138 SKILL.md files — the restored 130 plus the
         // newer source-graph-documents and the library's own additions).
-        check("vc92: final library count is 137 (the restored library of record; the vc94-era 130 count superseded)", skillFiles.size == 137, "${skillFiles.size}")
+        check("vc92: final library count is 138 (the restored library of record; the vc94-era 130 count superseded)", skillFiles.size == 138, "${skillFiles.size}")
         check("vc92: optional-skills root is gone (one library)", !File(assets, "optional-skills").exists())
         check("vc92: hermes-skills-index.json is gone", !File(assets, "hermes-skills-index.json").exists())
         val indexFile = File(assets, "nova-skills-index.json")
@@ -126,7 +126,7 @@ object Vc92SkillsFixture {
         check("vc92: DISPOSITIONS.md is on disk beside the lane tree", dispFile.isFile, dispFile.path)
         if (dispFile.isFile) {
             val lines = dispFile.readLines().filter { it.startsWith("- `") }
-            check("vc92: dispositions cover 250 of record + the 11-skill 2026-12-22 addendum = 261", lines.size == 261, "${lines.size}")
+            check("vc92: dispositions cover 250 of record + the 12-skill 2026-12-22 addendum = 262", lines.size == 262, "${lines.size}")
             val aNamesRaw = lines.filter { "— (a" in it }.map { it.substringAfter("- `").substringBefore("`") }.toSet()
             // The one rename of record (DISPOSITIONS.md footer): the authoring skill
             // ships as skill-authoring; its disposition line stands under its old name.

@@ -146,28 +146,43 @@ object EnginesWiringFixture {
         println("== F1: the chat door over the registry ==")
         val door = NovaEngines.EngineLedger()
         val list = NovaEngineWiring.toolCore("list", "", "", door, 1_000L)
-        ok(NovaEngines.DESCRIPTORS.all { list.contains(it.id.name.lowercase()) && list.contains(it.title) }, "list names all 18 engines with their titles")
-        val directEngines = setOf(NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.DEBUGGER)
+        ok(NovaEngines.DESCRIPTORS.all { list.contains(it.id.name.lowercase()) && list.contains(it.title) }, "list names every registered engine with its title")
+        ok(list.contains("registry of record (${NovaEngines.DESCRIPTORS.size})"), "list names the live registry count")
+        val directEngines = setOf(
+            NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING,
+            NovaEngines.EngineId.DEBUGGER, NovaEngines.EngineId.UI_HARNESS, NovaEngines.EngineId.OMEGA,
+            NovaEngines.EngineId.PROACTIVE
+        )
         val taskEngines = NovaEngines.DESCRIPTORS.filter { NovaEngineWiring.operationsFor(it.id).isNotEmpty() }
-        ok(taskEngines.size == 16 && taskEngines.all { d ->
-            NovaEngineWiring.operationsFor(d.id).all { op -> d.id in directEngines || NovaEngineWiring.toolFor(d.id, op) != null }
-        }, "the workshop connects all 16 task engines to a direct core or an allowlisted tool route")
+        ok(taskEngines.size == NovaEngines.DESCRIPTORS.size - 2 && taskEngines.all { d ->
+            NovaEngineWiring.operationsFor(d.id).all { op ->
+                d.id in directEngines || NovaEngineWiring.toolFor(d.id, op) != null
+            }
+        }, "the workshop connects every task engine to a direct core or an allowlisted tool route")
+        ok(NovaEngineWiring.engineByName("mika") == NovaEngines.EngineId.UI_HARNESS, "mika resolves to the native UI harness")
+        ok(NovaEngineWiring.engineByName("reverse") == NovaEngines.EngineId.REVERSE, "reverse resolves to the reverse engineering engine")
+        ok(NovaEngineWiring.engineByName("god's eye") == NovaEngines.EngineId.GODS_EYE, "god's eye resolves to the God's Eye View engine")
+        ok(NovaEngineWiring.toolFor(NovaEngines.EngineId.REVERSE, "identify") == "call_mcp_tool", "reverse identify routes through the Powers MCP door")
+        ok(NovaEngineWiring.toolFor(NovaEngines.EngineId.UI_HARNESS, "status") == null, "UI harness status runs on the phone harness core")
         ok(NovaEngineWiring.operationsFor(NovaEngines.EngineId.SCHEDULER).isEmpty() &&
             NovaEngineWiring.operationsFor(NovaEngines.EngineId.ROUTER).isEmpty(),
             "scheduler and router remain internal services")
         val started = NovaEngineWiring.toolCore("start", "planning", "", door, 1_100L)
+        ok(started.contains("No engine job was started") && door.jobsFor(NovaEngines.EngineId.PLANNING).isEmpty(),
+            "legacy start refuses and creates no record")
+        val admitted = door.admit(NovaEngines.EngineId.PLANNING, 1_150L)!!
+        door.transition(admitted.jobId, NovaEngines.JobState.RUNNING, 1_160L, "fixture job")
         val doorJobs = door.jobsFor(NovaEngines.EngineId.PLANNING)
-        ok(doorJobs.size == 1 && doorJobs[0].state == NovaEngines.JobState.RUNNING && started.contains(doorJobs[0].jobId), "start admits a RUNNING job and names its id")
-        ok(started.contains("ledger record"), "the start answer names what a registry job IS — no fake run")
-        ok(NovaEngineWiring.toolCore("start", "frobnicator", "", door, 1_200L).contains("No engine named"), "an unknown engine is refused, named")
         val ledgerRead = NovaEngineWiring.toolCore("ledger", "", "", door, 1_300L)
         ok(ledgerRead.contains(doorJobs[0].jobId) && ledgerRead.contains("running"), "the ledger reads the job back with its state")
         val stopped = NovaEngineWiring.toolCore("stop", "", doorJobs[0].jobId, door, 1_400L)
         ok(stopped.contains("Stopped") && doorJobs[0].state == NovaEngines.JobState.STOPPED, "stop settles the named job")
         ok(NovaEngineWiring.toolCore("stop", "", doorJobs[0].jobId, door, 1_500L).contains("already stands stopped"), "a settled job cannot be stopped twice — named")
-        NovaEngineWiring.toolCore("start", "browser", "", door, 1_600L)
-        NovaEngineWiring.toolCore("start", "tool-factory", "", door, 1_700L)
-        ok(door.jobsFor(NovaEngines.EngineId.TOOL_FACTORY).size == 1, "engine names resolve in their spoken form (tool-factory)")
+        ok(NovaEngineWiring.engineByName("tool-factory") == NovaEngines.EngineId.TOOL_FACTORY, "engine names resolve in their spoken form (tool-factory)")
+        val liveA = door.admit(NovaEngines.EngineId.BROWSER, 1_600L)!!
+        door.transition(liveA.jobId, NovaEngines.JobState.RUNNING, 1_610L, "fixture job")
+        val liveB = door.admit(NovaEngines.EngineId.TOOL_FACTORY, 1_700L)!!
+        door.transition(liveB.jobId, NovaEngines.JobState.RUNNING, 1_710L, "fixture job")
         val stopAll = NovaEngineWiring.toolCore("stop", "", "all", door, 1_800L)
         ok(stopAll.contains("Stopped 2 engine job(s)"), "stop-all stops every live job and counts them")
         val roundTrip = NovaEngines.EngineLedger.fromJson(door.toJson())

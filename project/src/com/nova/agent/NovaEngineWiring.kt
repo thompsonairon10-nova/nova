@@ -336,8 +336,72 @@ object NovaEngineWiring {
     // ---------- F1 core: the chat tool door ----------
 
     fun engineByName(raw: String): NovaEngines.EngineId? {
-        val norm = raw.trim().uppercase().replace('-', '_').replace(' ', '_')
+        val cleaned = raw.trim().lowercase()
+            .replace("'", "")
+            .replace("’", "")
+            .replace('-', ' ')
+            .replace('_', ' ')
+            .replace(Regex("\\s+"), " ")
+        val alias = when (cleaned) {
+            "building", "build" -> NovaEngines.EngineId.BUILDING
+            "coding", "code", "code generator" -> NovaEngines.EngineId.CODEGEN
+            "debugging", "debug", "debugger" -> NovaEngines.EngineId.DEBUGGER
+            "self heal", "selfheal" -> NovaEngines.EngineId.RECOVERY
+            "cloning", "clone" -> NovaEngines.EngineId.CLONING
+            "reverse", "re", "reverse engineering", "reverse engineering engine" -> NovaEngines.EngineId.REVERSE
+            "interaction", "universal interaction", "universal interaction engine" -> NovaEngines.EngineId.INTERACTION
+            "ui harness", "native ui harness", "harness", "mika" -> NovaEngines.EngineId.UI_HARNESS
+            "grandmaster", "grandmaster engine" -> NovaEngines.EngineId.GRANDMASTER
+            "gods eye", "gods eye view", "god eye", "jarvis" -> NovaEngines.EngineId.GODS_EYE
+            "omega", "omega consciousness", "omega consciousness engine" -> NovaEngines.EngineId.OMEGA
+            "rag", "adaptive intelligence", "adaptive intelligence engine" -> NovaEngines.EngineId.RAG
+            "cli build", "autonomous cli build", "autonomous cli build engine", "cli anything" -> NovaEngines.EngineId.CLI_BUILD
+            "skill factory", "autonomous skill factory", "skill" -> NovaEngines.EngineId.SKILL_FACTORY
+            "proactive", "proactive ambient daemon", "ambient daemon" -> NovaEngines.EngineId.PROACTIVE
+            "evolution", "recursive self evolution", "self evolution", "evolve" -> NovaEngines.EngineId.EVOLUTION
+            "adversarial swarm", "swarm engine" -> NovaEngines.EngineId.ADVERSARIAL_SWARM
+            "bus", "shared consciousness bus", "consciousness bus" -> NovaEngines.EngineId.BUS
+            else -> null
+        }
+        if (alias != null) return alias
+        val norm = cleaned.uppercase().replace(' ', '_')
         return NovaEngines.EngineId.values().firstOrNull { it.name == norm }
+    }
+
+    /** Blank operation defaults to the first allowlisted
+     *  operation for the Powers engines and the three brain
+     *  cores. Other engines still require a named operation. */
+    fun defaultOperation(engine: NovaEngines.EngineId): String {
+        val ops = operationsFor(engine)
+        return when (engine) {
+            NovaEngines.EngineId.PLANNING,
+            NovaEngines.EngineId.REASONING,
+            NovaEngines.EngineId.CREATIVE,
+            NovaEngines.EngineId.BUILDING,
+            NovaEngines.EngineId.CLONING,
+            NovaEngines.EngineId.REVERSE,
+            NovaEngines.EngineId.INTERACTION,
+            NovaEngines.EngineId.UI_HARNESS,
+            NovaEngines.EngineId.GRANDMASTER,
+            NovaEngines.EngineId.GODS_EYE,
+            NovaEngines.EngineId.OMEGA,
+            NovaEngines.EngineId.RAG,
+            NovaEngines.EngineId.CLI_BUILD,
+            NovaEngines.EngineId.SKILL_FACTORY,
+            NovaEngines.EngineId.PROACTIVE,
+            NovaEngines.EngineId.EVOLUTION,
+            NovaEngines.EngineId.ADVERSARIAL_SWARM,
+            NovaEngines.EngineId.BUS -> ops.firstOrNull().orEmpty()
+            else -> ""
+        }
+    }
+
+    fun taskOptional(engine: NovaEngines.EngineId, operation: String): Boolean {
+        if (engine == NovaEngines.EngineId.DEBUGGER) return false
+        return operation in setOf(
+            "status", "list", "crossings", "discover", "powers",
+            "read", "doctor"
+        )
     }
 
     /** The task operations the workshop may offer. Kept beside
@@ -355,12 +419,27 @@ object NovaEngineWiring {
         NovaEngines.EngineId.SCREEN -> listOf("phone", "drive", "view")
         NovaEngines.EngineId.API -> listOf("call", "read", "list")
         NovaEngines.EngineId.MEMORY -> listOf("save", "files")
-        NovaEngines.EngineId.LEARNING -> listOf("skills")
+        NovaEngines.EngineId.LEARNING -> listOf("skills", "research")
         NovaEngines.EngineId.MULTI_AGENT -> listOf("invoke", "swarm", "workflow", "define", "manage")
         NovaEngines.EngineId.SCHEDULER, NovaEngines.EngineId.ROUTER -> emptyList()
         NovaEngines.EngineId.DEPLOYMENT -> listOf("project", "app", "verify")
-        NovaEngines.EngineId.RECOVERY -> listOf("maintain", "evolve", "fetch", "install", "status", "cancel")
+        NovaEngines.EngineId.RECOVERY -> listOf("maintain", "fetch", "install", "status", "cancel")
         NovaEngines.EngineId.PLUGIN -> listOf("marketplace", "api", "resource")
+        NovaEngines.EngineId.BUILDING -> listOf("build")
+        NovaEngines.EngineId.CLONING -> listOf("clone")
+        NovaEngines.EngineId.REVERSE -> listOf("identify", "inspect", "strings", "apk", "status", "doctor")
+        NovaEngines.EngineId.INTERACTION -> listOf("discover", "awaken")
+        NovaEngines.EngineId.UI_HARNESS -> listOf("status", "read", "powers")
+        NovaEngines.EngineId.GRANDMASTER -> listOf("diagnose", "verify", "audit")
+        NovaEngines.EngineId.GODS_EYE -> listOf("status", "command", "open")
+        NovaEngines.EngineId.OMEGA -> listOf("status")
+        NovaEngines.EngineId.RAG -> listOf("search")
+        NovaEngines.EngineId.CLI_BUILD -> listOf("list", "run")
+        NovaEngines.EngineId.SKILL_FACTORY -> listOf("run")
+        NovaEngines.EngineId.PROACTIVE -> listOf("status")
+        NovaEngines.EngineId.EVOLUTION -> listOf("crossings", "pipeline")
+        NovaEngines.EngineId.ADVERSARIAL_SWARM -> listOf("review")
+        NovaEngines.EngineId.BUS -> listOf("status", "sync")
     }
 
     /** Map one workshop operation to its existing tool door.
@@ -374,14 +453,127 @@ object NovaEngineWiring {
         NovaEngines.EngineId.SCREEN -> mapOf("phone" to "phone_hands", "drive" to "self_drive", "view" to "self_view")[operation]
         NovaEngines.EngineId.API -> mapOf("call" to "call_mcp_tool", "read" to "read_resource", "list" to "list_resources")[operation]
         NovaEngines.EngineId.MEMORY -> mapOf("save" to "nova_tabs", "files" to "device_files")[operation]
-        NovaEngines.EngineId.LEARNING -> if (operation == "skills") "skill_shelf" else null
+        NovaEngines.EngineId.LEARNING -> mapOf("skills" to "skill_shelf", "research" to "call_mcp_tool")[operation]
         NovaEngines.EngineId.MULTI_AGENT -> mapOf("invoke" to "invoke_subagent", "swarm" to "swarm", "workflow" to "run_workflow", "define" to "define_subagent", "manage" to "manage_subagents")[operation]
         NovaEngines.EngineId.DEPLOYMENT -> mapOf("project" to "build_project", "app" to "build_app", "verify" to "verify_signed_app")[operation]
-        NovaEngines.EngineId.RECOVERY -> mapOf("maintain" to "self_maintain", "evolve" to "self_evolve", "fetch" to "nova_update", "install" to "nova_update", "status" to "nova_update", "cancel" to "nova_update")[operation]
+        NovaEngines.EngineId.RECOVERY -> mapOf("maintain" to "self_maintain", "fetch" to "nova_update", "install" to "nova_update", "status" to "nova_update", "cancel" to "nova_update")[operation]
         NovaEngines.EngineId.PLUGIN -> mapOf("marketplace" to "search_marketplace", "api" to "call_mcp_tool", "resource" to "read_resource")[operation]
+        NovaEngines.EngineId.BUILDING, NovaEngines.EngineId.CLONING,
+        NovaEngines.EngineId.REVERSE, NovaEngines.EngineId.INTERACTION,
+        NovaEngines.EngineId.GRANDMASTER, NovaEngines.EngineId.RAG,
+        NovaEngines.EngineId.SKILL_FACTORY, NovaEngines.EngineId.ADVERSARIAL_SWARM ->
+            if (operation in operationsFor(engine)) "call_mcp_tool" else null
+        NovaEngines.EngineId.UI_HARNESS -> if (operation == "powers") "call_mcp_tool" else null
+        NovaEngines.EngineId.GODS_EYE -> if (operation in setOf("status", "command", "open")) "jarvis" else null
+        NovaEngines.EngineId.CLI_BUILD -> if (operation in setOf("list", "run")) "cli_hub" else null
+        NovaEngines.EngineId.EVOLUTION -> if (operation in setOf("crossings", "pipeline")) "self_evolve" else null
+        NovaEngines.EngineId.BUS -> if (operation in setOf("status", "sync")) "bus_sync" else null
         NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING,
         NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.SCHEDULER,
-        NovaEngines.EngineId.ROUTER -> null
+        NovaEngines.EngineId.ROUTER, NovaEngines.EngineId.OMEGA,
+        NovaEngines.EngineId.PROACTIVE -> null
+    }
+
+    /** Fill the child-tool arguments for a Powers or phone
+     *  engine route. Existing explicit fields stay. */
+    fun prepareChildArgs(
+        engine: NovaEngines.EngineId,
+        operation: String,
+        task: String,
+        childArgs: JSONObject
+    ) {
+        when (engine) {
+            NovaEngines.EngineId.LEARNING -> if (operation == "research") {
+                sisterCall(childArgs, "nova_powers_learn", JSONObject().put("topic", task).put("query", task))
+            }
+            NovaEngines.EngineId.BUILDING -> sisterCall(
+                childArgs, "nova_powers_engine",
+                JSONObject().put("name", "building").put("project", task).put("task", task)
+            )
+            NovaEngines.EngineId.CLONING -> {
+                val what = childArgs.optString("what", "").ifBlank {
+                    if (task.startsWith("http://") || task.startsWith("https://")) "site" else "dir"
+                }
+                sisterCall(
+                    childArgs, "nova_powers_clone",
+                    JSONObject().put("what", what).put("target", task).put("url", task).put("path", task)
+                )
+            }
+            NovaEngines.EngineId.REVERSE -> {
+                val tool = when (operation) {
+                    "inspect" -> "nova_rea_reverse_inspect"
+                    "strings" -> "nova_rea_reverse_strings"
+                    "apk" -> "nova_rea_reverse_apk"
+                    "status" -> "nova_rea_reverse_status"
+                    "doctor" -> "nova_rea_reverse_doctor"
+                    else -> "nova_rea_reverse_identify"
+                }
+                val mcp = JSONObject()
+                if (operation !in setOf("status", "doctor")) mcp.put("path", childArgs.optString("path", task))
+                sisterCall(childArgs, tool, mcp)
+            }
+            NovaEngines.EngineId.INTERACTION -> sisterCall(
+                childArgs, "nova_powers_interaction",
+                JSONObject()
+                    .put("action", if (operation == "awaken") "job-awaken" else "discover")
+                    .put("objective", task)
+            )
+            NovaEngines.EngineId.UI_HARNESS -> if (operation == "powers") {
+                sisterCall(
+                    childArgs, "nova_powers_interaction",
+                    JSONObject().put("action", "ui-status").put("objective", task)
+                )
+            }
+            NovaEngines.EngineId.GRANDMASTER -> {
+                val path = childArgs.optString("path", task)
+                when (operation) {
+                    "verify" -> sisterCall(childArgs, "nova_powers_verify_syntax", JSONObject().put("path", path))
+                    "audit" -> sisterCall(childArgs, "nova_powers_audit_code", JSONObject().put("path", path))
+                    else -> sisterCall(
+                        childArgs, "nova_powers_diagnose_error",
+                        JSONObject().put("error", task).put("context", childArgs.optString("context", ""))
+                    )
+                }
+            }
+            NovaEngines.EngineId.RAG -> sisterCall(
+                childArgs, "nova_powers_memory",
+                JSONObject().put("action", "search").put("query", task)
+            )
+            NovaEngines.EngineId.SKILL_FACTORY -> sisterCall(
+                childArgs, "nova_powers_skill_factory",
+                JSONObject().put("action", "run").put("objective", task).put("task", task)
+            )
+            NovaEngines.EngineId.ADVERSARIAL_SWARM -> sisterCall(
+                childArgs, "nova_powers_adversarial_swarm",
+                JSONObject().put("task", task)
+            )
+            NovaEngines.EngineId.GODS_EYE -> {
+                if (!childArgs.has("action")) childArgs.put("action", operation)
+                if (operation == "command" && childArgs.optString("text", "").isBlank()) childArgs.put("text", task)
+            }
+            NovaEngines.EngineId.CLI_BUILD -> {
+                if (!childArgs.has("action")) childArgs.put("action", operation)
+                if (operation == "run" && childArgs.optString("harness", "").isBlank()) childArgs.put("harness", task)
+            }
+            NovaEngines.EngineId.EVOLUTION -> if (!childArgs.has("action")) childArgs.put("action", operation)
+            NovaEngines.EngineId.BUS -> if (!childArgs.has("action")) childArgs.put("action", operation)
+            else -> { }
+        }
+    }
+
+    private fun sisterCall(childArgs: JSONObject, tool: String, mcp: JSONObject) {
+        if (childArgs.optString("server", "").isBlank()) childArgs.put("server", NovaMcp.SISTER_SERVER)
+        if (childArgs.optString("tool", "").isBlank()) childArgs.put("tool", tool)
+        val existing = childArgs.optJSONObject("arguments")
+        if (existing == null) {
+            childArgs.put("arguments", mcp)
+        } else {
+            val keys = mcp.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (!existing.has(key)) existing.put(key, mcp.get(key))
+            }
+        }
     }
 
     /** The shared workshop census records real use as it happens;
@@ -402,7 +594,7 @@ object NovaEngineWiring {
     fun toolCore(action: String, engineName: String, jobId: String, ledger: NovaEngines.EngineLedger, nowMs: Long): String {
         return when (action.trim().lowercase()) {
             "list" -> {
-                val sb = StringBuilder("Her engines — the registry of record (18):\n")
+                val sb = StringBuilder("Her engines — the registry of record (${NovaEngines.DESCRIPTORS.size}):\n")
                 for (d in NovaEngines.DESCRIPTORS) {
                     val jobs = ledger.jobsFor(d.id)
                     val live = jobs.count { it.state == NovaEngines.JobState.RUNNING || it.state == NovaEngines.JobState.QUEUED }

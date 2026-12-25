@@ -68,8 +68,24 @@ object EnginesFixture {
         val tree = File(args[1])
 
         // ---------- the registry ----------
-        check("registry carries exactly 18 engines",
-            NovaEngines.DESCRIPTORS.size == 18)
+        check("registry carries every phone engine and every Powers engine",
+            NovaEngines.DESCRIPTORS.size == NovaEngines.EngineId.values().size &&
+                NovaEngines.DESCRIPTORS.size == 33)
+        check("Powers engine titles stand in the registry",
+            listOf(
+                "Building engine", "Cloning engine",
+                "Reverse Engineering Engine", "Universal Interaction Engine", "Native UI harness",
+                "Grandmaster Engine", "God's Eye View", "Omega Consciousness Engine",
+                "Adaptive Intelligence Engine", "Autonomous CLI Build Engine",
+                "Autonomous Skill Factory", "Proactive ambient daemon",
+                "Recursive self-evolution", "Adversarial swarm", "Shared consciousness bus"
+            ).all { title -> NovaEngines.DESCRIPTORS.any { it.title == title } })
+        check("the eight browser engines are gone",
+            listOf(
+                "Chromium browser engine", "Firefox browser engine", "WebKit browser engine",
+                "Chrome browser engine", "Edge browser engine", "Brave browser engine",
+                "Opera browser engine", "System Firefox browser engine"
+            ).none { title -> NovaEngines.DESCRIPTORS.any { it.title == title } })
         check("every EngineId has a descriptor",
             NovaEngines.EngineId.values().all { id ->
                 NovaEngines.DESCRIPTORS.any { it.id == id }
@@ -298,7 +314,15 @@ object EnginesFixture {
             NovaEngines.EngineId.SCHEDULER to "NovaCron.kt",
             NovaEngines.EngineId.RECOVERY to "NovaRecovery.kt",
             NovaEngines.EngineId.ROUTER to "NovaBrains.kt",
-            NovaEngines.EngineId.PLUGIN to "NovaSkills.kt"
+            NovaEngines.EngineId.PLUGIN to "NovaSkills.kt",
+            NovaEngines.EngineId.UI_HARNESS to "NovaUiHarness.kt",
+            NovaEngines.EngineId.GODS_EYE to "NovaJarvis.kt",
+            NovaEngines.EngineId.OMEGA to "NovaOmegaCore.kt",
+            NovaEngines.EngineId.CLI_BUILD to "NovaCliHub.kt",
+            NovaEngines.EngineId.PROACTIVE to "NovaDaemon.kt",
+            NovaEngines.EngineId.EVOLUTION to "NovaSelfEvolve.kt",
+            NovaEngines.EngineId.BUS to "NovaBus.kt",
+            NovaEngines.EngineId.INTERACTION to "NovaInteraction.kt"
         )
         for ((id, file) in backingFiles) {
             check("engine $id is backed by real shipped machinery ($file)",

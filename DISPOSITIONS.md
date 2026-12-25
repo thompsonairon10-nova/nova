@@ -3103,8 +3103,8 @@ by any surviving tree; their tree-side pins stand green.
 ## ADDENDUM (2026-12-22): the post-vc209 shipped skills — provisionally dispositioned (a)
 
 The vc209-era PART ONE records 192 shipped + 58 Muse = 250 dispositions.
-The authorized tree's shipped library now stands at 137 SKILL.md files;
-eleven of them post-date the vc209 register. Each was ADDED TO THE
+The authorized tree's shipped library now stands at 138 SKILL.md files;
+twelve of them post-date the vc209 register. Each was ADDED TO THE
 SHIPPED LIBRARY by the owner's own commits (listed per skill below) —
 the strongest available evidence of the owner's disposition: a skill
 the owner ships into assets/skills/, runnable on her final toolset,
@@ -3122,10 +3122,11 @@ nothing here invents a runtime she does not have.
 - `ui-animation` (creative) — (a) PROVISIONAL, evidenced by b530c34 (the owner shipped it into the library).
 - `frontend-design` (creative) — (a) PROVISIONAL, evidenced by b530c34 (the owner shipped it into the library).
 - `adaptive-runtime-memory` (nova) — (a) PROVISIONAL, evidenced by ed386cf Prepare vc315 phone terminal source and adaptive memory skill (the owner shipped it into the library).
+- `watch` (media) — (a) PROVISIONAL, evidenced by the owner request to add the Claude Code watch skill to all repos.
 - `youtube-powerful-10` (nova) — (a) PROVISIONAL, evidenced by a4e9c59 Bundle YouTube Powerful 10 guidance in Nova and verify vc323 (the owner shipped it into the library).
 - `source-graph-documents` (nova) — (a) PROVISIONAL, evidenced by 34995e3 Keep Nova vault indexed offline and auto-sync when enabled (the owner shipped it into the library).
 
- census note: the vc92 fixture's shipped-library census now reads 137;
+ census note: the vc92 fixture's shipped-library census now reads 138;
  the 3 AgentMail-era skills (accounts-and-mail, customer-outreach,
  email-inbox-triage) left with 868a776 and are recorded absent in
  nova-skills-index.json's absentFromRepo field of record.

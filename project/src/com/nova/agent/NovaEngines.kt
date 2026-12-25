@@ -45,7 +45,11 @@ object NovaEngines {
         CREATIVE, REASONING, PLANNING, CODEGEN, TOOL_FACTORY,
         DEBUGGER, EXECUTION, BROWSER, SCREEN, API, MEMORY,
         LEARNING, MULTI_AGENT, SCHEDULER, DEPLOYMENT, RECOVERY,
-        ROUTER, PLUGIN
+        ROUTER, PLUGIN,
+        BUILDING, CLONING, REVERSE,
+        INTERACTION, UI_HARNESS, GRANDMASTER, GODS_EYE, OMEGA,
+        RAG, CLI_BUILD, SKILL_FACTORY, PROACTIVE, EVOLUTION,
+        ADVERSARIAL_SWARM, BUS
     }
 
     /** One engine's identity of record: what it is, what real
@@ -109,7 +113,52 @@ object NovaEngines {
             "AUTOMATIC — model dispatch for chat and engine brain calls"),
         EngineDescriptor(EngineId.PLUGIN, "Plugin engine",
             "NovaSkills shelf + NovaMcp servers", false,
-            "TOOLS — skill_shelf, MCP tools, and search_marketplace")
+            "TOOLS — skill_shelf, MCP tools, and search_marketplace"),
+        EngineDescriptor(EngineId.BUILDING, "Building engine",
+            "Powers SisterEngines.building through nova_powers_engine", false,
+            "MCP — Nova-Powers PC nova_powers_engine name=building"),
+        EngineDescriptor(EngineId.CLONING, "Cloning engine",
+            "Powers SisterEngines.cloning through nova_powers_clone", false,
+            "MCP — Nova-Powers PC nova_powers_clone"),
+        EngineDescriptor(EngineId.REVERSE, "Reverse Engineering Engine",
+            "Powers reverseActions through the nova_rea_reverse tools", false,
+            "MCP — Nova-Powers PC nova_rea_reverse_identify/inspect/strings/apk/status"),
+        EngineDescriptor(EngineId.INTERACTION, "Universal Interaction Engine",
+            "Powers nova-interaction through nova_powers_interaction", false,
+            "MCP — Nova-Powers PC nova_powers_interaction"),
+        EngineDescriptor(EngineId.UI_HARNESS, "Native UI harness",
+            "NovaUiHarness screen parse, diagnosis, and compatibility; Powers ui-status for the PC harness", false,
+            "CORE — NovaUiHarness; MCP — nova_powers_interaction ui-status"),
+        EngineDescriptor(EngineId.GRANDMASTER, "Grandmaster Engine",
+            "Powers GrandmasterEngine diagnose, syntax verify, and audit", false,
+            "MCP — nova_powers_diagnose_error, nova_powers_verify_syntax, nova_powers_audit_code"),
+        EngineDescriptor(EngineId.GODS_EYE, "God's Eye View",
+            "NovaJarvis God's Eye View globe and live intelligence", false,
+            "TOOL — jarvis"),
+        EngineDescriptor(EngineId.OMEGA, "Omega Consciousness Engine",
+            "NovaOmegaCore census and health line", false,
+            "CORE — NovaOmegaCore"),
+        EngineDescriptor(EngineId.RAG, "Adaptive Intelligence Engine",
+            "Powers hybrid retrieval through nova_powers_memory search", false,
+            "MCP — Nova-Powers PC nova_powers_memory action=search"),
+        EngineDescriptor(EngineId.CLI_BUILD, "Autonomous CLI Build Engine",
+            "NovaCliHub CLI-Anything harnesses", false,
+            "TOOL — cli_hub"),
+        EngineDescriptor(EngineId.SKILL_FACTORY, "Autonomous Skill Factory",
+            "Powers skill factory through nova_powers_skill_factory", false,
+            "MCP — Nova-Powers PC nova_powers_skill_factory"),
+        EngineDescriptor(EngineId.PROACTIVE, "Proactive ambient daemon",
+            "NovaDaemon job card plus NovaOmegaCore health", false,
+            "CORE — NovaDaemon and NovaOmegaCore"),
+        EngineDescriptor(EngineId.EVOLUTION, "Recursive self-evolution",
+            "NovaSelfEvolveDoor crossings and pipeline", false,
+            "TOOL — self_evolve"),
+        EngineDescriptor(EngineId.ADVERSARIAL_SWARM, "Adversarial swarm",
+            "Powers adversarialSwarm through nova_powers_adversarial_swarm", false,
+            "MCP — Nova-Powers PC nova_powers_adversarial_swarm"),
+        EngineDescriptor(EngineId.BUS, "Shared consciousness bus",
+            "NovaBus shared consciousness bus", false,
+            "TOOL — bus_sync")
     )
 
     fun descriptor(id: EngineId): EngineDescriptor =
@@ -128,6 +177,9 @@ object NovaEngines {
         EngineId.BROWSER -> EngineBudget(300_000L, 2)
         EngineId.SCREEN -> EngineBudget(600_000L, 1)
         EngineId.SCHEDULER -> EngineBudget(120_000L, 4)
+        EngineId.BUILDING, EngineId.CLONING, EngineId.REVERSE,
+        EngineId.INTERACTION, EngineId.SKILL_FACTORY,
+        EngineId.ADVERSARIAL_SWARM, EngineId.CLI_BUILD -> EngineBudget(600_000L, 1)
         else -> EngineBudget(180_000L, 2)
     }
 

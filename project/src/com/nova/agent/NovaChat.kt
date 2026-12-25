@@ -6405,6 +6405,11 @@ object NovaChat {
                 NovaSkillShelf.skillPromptBlock(actx, userText)            } catch (e: Exception) {
                 ""
             }
+            val wakeBlock = if (gateStraightQuestion) "" else try {
+                NovaJobAwaken.wakeForTurn(actx, userText)
+            } catch (e: Exception) {
+                ""
+            }
             // vc84: the learning loop's consult + the project
             // context auto-read ride the same head, beside the
             // roster hook — a learned or library skill whose
@@ -6493,7 +6498,7 @@ object NovaChat {
             val preferenceBlock = try { NovaPreferenceMemory.observeAndBlock(userText) } catch (_: Exception) { "" }
             val system = NovaContext.systemPrompt(actx) + runCatching { NovaWorkBoard.hint(ctx) }.getOrDefault("") + preferenceBlock + REACTION_PROMPT +
                 SUGGESTION_OUTCOMES_PROMPT +
-                NovaShowMe.DIAGRAM_CHAT_PROMPT + rosterBlock + skillBlock +
+                NovaShowMe.DIAGRAM_CHAT_PROMPT + rosterBlock + skillBlock + wakeBlock +
                 skillsBlock + projectBlock + answerBlock + buildPreviewBlock + showBlock + inHandBlock
             // Context window (the context-window close note §5.3): the FULL
             // history, trimmed only by the active brain's offered
@@ -9818,22 +9823,26 @@ object NovaChat {
         val task = args.optString("task", "").trim()
         val operations = NovaEngineWiring.operationsFor(engine)
         val operation = args.optString("operation", "").trim().ifEmpty {
-            if (engine in setOf(NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.REASONING, NovaEngines.EngineId.CREATIVE)) operations.firstOrNull().orEmpty() else ""
+            NovaEngineWiring.defaultOperation(engine)
         }
         if (operation !in operations) {
             return if (operations.isEmpty()) "The ${engine.name.lowercase()} engine is an internal service; it has no standalone workshop task."
             else "The ${engine.name.lowercase()} engine does not support \"$operation\". Choose: ${operations.joinToString(", ")}."
         }
         val childTool = NovaEngineWiring.toolFor(engine, operation)
-        val childArgs = if (childTool != null || engine == NovaEngines.EngineId.DEBUGGER) try {
-            JSONObject(args.optString("arguments", "{}"))
+        val childArgs = if (childTool != null || engine == NovaEngines.EngineId.DEBUGGER ||
+            engine == NovaEngines.EngineId.UI_HARNESS) try {
+            JSONObject(args.optString("arguments", "{}").ifBlank { "{}" })
         } catch (e: Exception) {
             return "Engine task refused: arguments must be a JSON object string."
         } else JSONObject()
+        NovaEngineWiring.prepareChildArgs(engine, operation, task, childArgs)
         val debuggerSessionId = childArgs.optString("session_id", "").trim()
         val hasDebuggerEvidence = engine == NovaEngines.EngineId.DEBUGGER &&
             (childArgs.has("job_id") || childArgs.has("log_text") || childArgs.has("source_paths") || childArgs.has("work_paths"))
-        if (task.isEmpty() && !(engine == NovaEngines.EngineId.DEBUGGER &&
+        val harnessXml = engine == NovaEngines.EngineId.UI_HARNESS && childArgs.optString("xml", "").isNotBlank()
+        if (task.isEmpty() && !NovaEngineWiring.taskOptional(engine, operation) && !harnessXml &&
+            !(engine == NovaEngines.EngineId.DEBUGGER &&
                 (debuggerSessionId.isNotEmpty() || hasDebuggerEvidence))) {
             return "Name the task in task=<goal, problem, or brief> before running the ${engine.name.lowercase()} engine. To review a diagnosis, pass its session_id in arguments."
         }
@@ -9999,6 +10008,46 @@ object NovaChat {
                         }
                         is NovaEngineBrains.ReasonOutcome.Failed -> "Diagnosis ${session.id} recorded with the symptom, but its preliminary analysis failed — ${NovaSecrets.scan(out.why).redacted}. No device tests or repairs were run."
                     }
+                }
+                NovaEngines.EngineId.UI_HARNESS -> if (operation == "powers") {
+                    val child = NovaBrains.ToolCall("${ctx.turnId}-${job.jobId}", childTool!!, childArgs.toString())
+                    executeTool(ctx, child)
+                } else if (operation == "read") {
+                    val xml = childArgs.optString("xml", "").trim()
+                    if (xml.isEmpty()) {
+                        failed = true
+                        "UI harness read needs arguments.xml with a screen dump."
+                    } else {
+                        val snap = NovaUiHarness.parseDump(xml, childArgs.optInt("width", 0), childArgs.optInt("height", 0))
+                        val diagnosis = NovaUiHarness.diagnose(snap)
+                        "UI harness read ${snap.elements.size} element(s). State: ${diagnosis.state}." +
+                            (diagnosis.cause?.let { " Cause: $it." } ?: "") +
+                            (if (diagnosis.needsHuman) " Human takeover: ${diagnosis.takeoverReason ?: "needed"}." else "")
+                    }
+                } else {
+                    val sdk = android.os.Build.VERSION.SDK_INT
+                    val compat = NovaUiHarness.compat(sdk, android.os.Build.MANUFACTURER, android.os.Build.BRAND, android.os.Build.PRODUCT)
+                    "UI harness status on this phone: family ${compat.family}, virtual display ${if (compat.canVirtualDisplay) "available" else "unavailable"}, own focus ${if (compat.canOwnFocus) "available" else "unavailable"}. " +
+                        compat.restrictions.joinToString(" ")
+                }
+                NovaEngines.EngineId.OMEGA -> {
+                    val now = System.currentTimeMillis()
+                    val census = NovaOmegaCore.engines()
+                    val health = NovaOmegaCore.healthLine(now, 15 * 60_000L)
+                    if (census.isEmpty()) "Omega census is empty. $health"
+                    else "Omega census — ${census.size} engine(s). $health\n" +
+                        census.joinToString("\n") { "• ${it.id} — ${it.name} — ${it.state}" }
+                }
+                NovaEngines.EngineId.PROACTIVE -> {
+                    val now = System.currentTimeMillis()
+                    val card = try {
+                        NovaStore.settings().optString(NovaDaemon.CARD_KEY, "").ifBlank {
+                            NovaStore.settings().optString(NovaDaemon.LEGACY_CARD_KEY, "")
+                        }
+                    } catch (e: Exception) { "" }
+                    val health = NovaOmegaCore.healthLine(now, 15 * 60_000L)
+                    if (card.isBlank()) "Proactive daemon has no job card. $health"
+                    else "Proactive daemon job card is present. $health"
                 }
                 else -> {
                     val child = NovaBrains.ToolCall("${ctx.turnId}-${job.jobId}", childTool!!, childArgs.toString())
