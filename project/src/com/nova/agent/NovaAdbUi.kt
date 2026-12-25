@@ -201,8 +201,8 @@ object NovaAdbUi {
                 val bounds = parser.getAttributeValue(null, "bounds") ?: "[0,0][0,0]"
                 val nums = Regex("\\d+").findAll(bounds).map { it.value }.take(4).toList()
                 if (nums.size == 4) {
-                    val label = desc.ifEmpty { text }.replace("\\", "\\\\").replace("\"", "\\\"").take(100)
-                    val value = text.replace("\\", "\\\\").replace("\"", "\\\"").take(100)
+                    val label = NovaScreenGuard.scrub(desc.ifEmpty { text }).replace("\\", "\\\\").replace("\"", "\\\"").take(100)
+                    val value = NovaScreenGuard.scrub(text).replace("\\", "\\\\").replace("\"", "\\\"").take(100)
                     val editable = cls.contains("EditText")
                     val isCredentialField = parser.getAttributeValue(null, "password") == "true"
                     val clickable = parser.getAttributeValue(null, "clickable") == "true"

@@ -1136,6 +1136,12 @@ object NovaPhoneHands {
             // the tool is called means her hands never move.
             if (driveStopped(stopRequested)) return@runHands LegResult(false, driveStopLine(0))
             val adbCtx = try { NovaChat.appCtx } catch (_: Exception) { null }
+            if (adbCtx != null && NovaAdbUi.connected(adbCtx) && action != "back" && action != "home") {
+                val pkg = NovaAdbUi.foregroundPackage(adbCtx)
+                if (NovaScreenGuard.sensitivePackage(pkg)) {
+                    return@runHands LegResult(false, NovaScreenGuard.refuseLine(pkg ?: "this app"))
+                }
+            }
             if (adbCtx != null && NovaAdbUi.connected(adbCtx) && action != "drive") {
                 val raw = NovaAdbUi.readStructured(adbCtx)
                     ?: return@runHands LegResult(false, "BLOCKED: ADB could not read the current screen.")

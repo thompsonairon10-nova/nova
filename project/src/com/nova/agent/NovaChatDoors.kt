@@ -6272,6 +6272,23 @@ object NovaChatDoors {
     private fun gateAsk(cap: String, label: String, stopRequested: (() -> Boolean)? = null): NovaGate.Verdict =
         NovaGate.awaitApproval(cap, label, stopRequested)
 
+    private fun batteryLine(): String {
+        return try {
+            val ctx = NovaChat.appCtx
+            val intent = ctx.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+            val level = intent?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+            if (level < 0 || scale <= 0) return "BLOCKED: This phone did not report a battery level."
+            val pct = level * 100 / scale
+            val status = intent?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ?: -1
+            val charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == android.os.BatteryManager.BATTERY_STATUS_FULL
+            if (charging) "Battery is $pct% and charging." else "Battery is $pct%."
+        } catch (e: Exception) {
+            "BLOCKED: Battery read failed (${e.javaClass.simpleName})."
+        }
+    }
+
     private fun phoneCommand(t: String, low: String): Boolean {
         // vc111: capture the turn context OBJECT here, at the
         // head, before any thread spawn — the gate legs below
@@ -6280,6 +6297,40 @@ object NovaChatDoors {
         // predicates read this captured object's flag instead.
         val turnCtx = NovaTurnRegistry.current()
         val b = bridge() ?: return false
+
+        // Instant phone commands: natural phrases that do not need
+        // an AI call. Ideas credited to OpenUltron; the matcher and
+        // the doors below are Nova's own.
+        NovaInstantPhone.match(low)?.let { command ->
+            when (command) {
+                is NovaInstantPhone.Command.Flashlight -> {
+                    val word = if (command.on) "on" else "off"
+                    val step = doorStep("flash", "Flashlight $word", "I'm turning the flashlight $word for you now.", doing = "Turning the flashlight $word")
+                    val r = b.flashlight(command.on)
+                    settleStep(step, r.startsWith("OK"), r)
+                    NovaChat.noteWithIdleSteps("Flashlight $word: $r")
+                }
+                is NovaInstantPhone.Command.Timer -> {
+                    val step = doorStep("timer", "Set a timer", "I'm setting a timer for ${command.seconds} seconds now.", doing = "Setting a timer")
+                    val r = b.setTimer(command.seconds, "Nova timer")
+                    settleStep(step, r.startsWith("OK"), r)
+                    NovaChat.noteWithIdleSteps(r)
+                }
+                is NovaInstantPhone.Command.Volume -> {
+                    val step = doorStep("volume", "Set volume", "I'm setting the media volume to ${command.percent}% now.", doing = "Setting the volume")
+                    val r = b.setVolume(command.percent)
+                    settleStep(step, r.startsWith("OK"), r)
+                    NovaChat.noteWithIdleSteps(r)
+                }
+                NovaInstantPhone.Command.Battery -> {
+                    val step = doorStep("battery", "Read battery", "I'm reading this phone's battery now.", doing = "Reading the battery")
+                    val line = batteryLine()
+                    settleStep(step, !line.startsWith("BLOCKED"), line)
+                    NovaChat.noteWithIdleSteps(line)
+                }
+            }
+            return true
+        }
 
         // Calls.
         val callM = Regex("""^call\s+(.+)$""", RegexOption.IGNORE_CASE).find(t)
