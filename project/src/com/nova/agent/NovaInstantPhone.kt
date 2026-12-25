@@ -1,0 +1,72 @@
+package com.nova.agent
+
+/**
+ * Instant phone commands, taken as a behavior from OpenUltron's
+ * phone instant-command set and rewritten for Nova's own doors.
+ * A match runs on the phone without an AI call. Unmatched text
+ * falls through to the existing chat path.
+ *
+ * Credit for the instant-command idea: OpenUltron by
+ * codeWithNitish01, Apache-2.0. No OpenUltron source is copied.
+ */
+object NovaInstantPhone {
+
+    sealed class Command {
+        data class Flashlight(val on: Boolean) : Command()
+        data class Timer(val seconds: Int) : Command()
+        data class Volume(val percent: Int) : Command()
+        object Battery : Command()
+    }
+
+    fun match(raw: String): Command? {
+        val text = raw.trim().lowercase()
+            .replace(Regex("""^(hey\s+)?nova[,:]?\s+"""), "")
+            .replace(Regex("""[.!?]+$"""), "")
+            .trim()
+        if (text.isEmpty()) return null
+
+        flashlight(text)?.let { return it }
+        timer(text)?.let { return it }
+        volume(text)?.let { return it }
+        if (text == "battery" || text == "what's my battery" || text == "whats my battery" ||
+            text == "how much battery" || text == "battery level" || text == "what's my battery level" ||
+            text == "whats my battery level"
+        ) return Command.Battery
+        return null
+    }
+
+    private fun flashlight(text: String): Command.Flashlight? {
+        val on = Regex("""^(?:turn|switch)\s+on\s+(?:the\s+)?(?:flashlight|torch|flash light)$""")
+        val off = Regex("""^(?:turn|switch)\s+off\s+(?:the\s+)?(?:flashlight|torch|flash light)$""")
+        val bare = Regex("""^(?:flashlight|torch)\s+(on|off)$""")
+        return when {
+            on.matches(text) -> Command.Flashlight(true)
+            off.matches(text) -> Command.Flashlight(false)
+            else -> bare.matchEntire(text)?.let { Command.Flashlight(it.groupValues[1] == "on") }
+        }
+    }
+
+    private fun timer(text: String): Command.Timer? {
+        val m = Regex(
+            """^(?:set\s+(?:a\s+)?)?timer\s+(?:for\s+)?(\d+)\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)$"""
+        ).matchEntire(text) ?: return null
+        val n = m.groupValues[1].toIntOrNull() ?: return null
+        if (n <= 0) return null
+        val unit = m.groupValues[2]
+        val seconds = when {
+            unit.startsWith("h") -> n * 3600
+            unit.startsWith("m") -> n * 60
+            else -> n
+        }
+        if (seconds > 24 * 3600) return null
+        return Command.Timer(seconds)
+    }
+
+    private fun volume(text: String): Command.Volume? {
+        val m = Regex("""^(?:set\s+)?(?:the\s+)?volume\s+(?:to\s+)?(\d{1,3})\s*%?$""").matchEntire(text)
+            ?: return null
+        val n = m.groupValues[1].toIntOrNull() ?: return null
+        if (n !in 0..100) return null
+        return Command.Volume(n)
+    }
+}
