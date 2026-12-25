@@ -23,6 +23,10 @@ object NovaInstantPhone {
         object Mute : Command()
         object Unmute : Command()
         object Lock : Command()
+        object Hello : Command()
+        object Thanks : Command()
+        object Who : Command()
+        object Hush : Command()
     }
 
     fun match(raw: String): Command? {
@@ -51,6 +55,18 @@ object NovaInstantPhone {
         if (text == "lock" || text == "lock phone" || text == "lock the phone" ||
             text == "lock screen" || text == "lock my phone"
         ) return Command.Lock
+        if (text == "hello" || text == "hi" || text == "hey" || text == "good morning" ||
+            text == "good afternoon" || text == "good evening"
+        ) return Command.Hello
+        if (text == "thanks" || text == "thank you" || text == "thanks nova" || text == "thank you nova") {
+            return Command.Thanks
+        }
+        if (text == "who are you" || text == "what are you" || text == "what's your name" ||
+            text == "whats your name"
+        ) return Command.Who
+        if (text == "stop talking" || text == "be quiet" || text == "stop speaking" || text == "quiet") {
+            return Command.Hush
+        }
         return null
     }
 
