@@ -13,16 +13,28 @@ class NovaUltronGuardContract(unittest.TestCase):
         self.assertIn("NovaInstantPhone.Command.Timer", doors)
         self.assertIn("NovaInstantPhone.Command.Volume", doors)
         self.assertIn("NovaInstantPhone.Command.Battery", doors)
+        self.assertIn("NovaInstantPhone.Command.Time", doors)
+        self.assertIn("NovaInstantPhone.Command.Mute", doors)
+        self.assertIn("NovaInstantPhone.Command.Brightness", doors)
+        self.assertIn("NovaInstantPhone.Command.Alarm", doors)
+        self.assertIn("NovaInstantPhone.Command.Media", doors)
+        self.assertIn("NovaInstantPhone.Command.Lock", doors)
+        bridge = (SRC / "NovaBridge.java").read_text()
+        self.assertIn("public String mediaControl(String action)", bridge)
+        self.assertIn("public String muteMedia(boolean mute)", bridge)
 
     def test_screen_read_is_scrubbed(self):
         adb = (SRC / "NovaAdbUi.kt").read_text()
         self.assertIn("NovaScreenGuard.scrub", adb)
+        hands = (SRC / "NovaPhoneHands.kt").read_text()
+        self.assertIn("NovaScreenGuard.scrub", hands)
 
     def test_sensitive_apps_are_refused(self):
         hands = (SRC / "NovaPhoneHands.kt").read_text()
         self.assertIn("NovaScreenGuard.sensitivePackage", hands)
         self.assertIn("NovaScreenGuard.refuseLine", hands)
         self.assertIn('action != "back" && action != "home"', hands)
+        self.assertIn("NovaAutoRun.currentPackage()", hands)
 
 
 if __name__ == "__main__":
