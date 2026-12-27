@@ -85,7 +85,7 @@ object NovaSettings {
         Category("credentials", "Secure credentials", "Website usernames and passwords, stored encrypted", "ic_step_file", "🔑"),
         Category("notifications", "Notifications", "When she may post a notification", "ic_step_spark", "🔔"),
         Category("appearance", "Appearance", "Your icon and colour, theme, her picture size", "ic_step_eye", "◐"),
-        Category("keys", "Providers API", "Keys are built in — the sections, the models, the local brain", "ic_step_terminal", "⚿"),
+        Category("keys", "Providers API", "Keys are built in — OpenRouter model picks", "ic_step_terminal", "⚿"),
         // BUILD 31 §TABS-OUT (owner's 👍 on the preview,
         // 2026-12-02 20:49 EST): the "voice" category (Voice
         // and Avatar) is REMOVED — its Category entry stood
@@ -900,8 +900,7 @@ object NovaSettings {
      * rider 2026-11-22 05:36 EST, landed at this build's
      * freeze): this section joins the existing Assistant page
      * rather than adding a category (the Settings category
-     * census is pinned). It carries her rooted permission and
-     * her helper, below.
+     * census is pinned). It carries her helper below.
      *
      * LIVE-SWITCHES BUILD (2026-11-26, corrected build v2
      * under the owner's correction of record, 20:01 EST):
@@ -1145,49 +1144,7 @@ object NovaSettings {
             refresh()
         }
         handsGrantCard(act, inner)
-        // HER ROOTED PERMISSION — RESTORED (vc210 amendment,
-        // owner's order 2026-11-30 15:58 EST: "Add it back"):
-        // the section below is the form that last stood in
-        // vc205 (byte-identical there to vc203), inside
-        // handsSection on the Assistant page; vc206 removed
-        // that page and the section with it (the removal note
-        // stands above, where handsSection was). It stands
-        // here, on the Permissions page, beside the hands
-        // grant card — the home the build-116 strings named
-        // (Settings › Permissions › "Her rooted permission").
-        // One power, two doors: this section and the chat
-        // door ("show me the grant") both read the same core
-        // (NovaSecureSettings.held + NovaSecureSettingsCore),
-        // so the surfaces can never disagree. The block that
-        // follows is the vc205 form, verbatim.
-        // THE ROOTED PERMISSION (direct-doors lane, 2026-11-23;
-        // scope narrowed by the owner's word the same morning —
-        // the one piece, nothing else with it): her
-        // WRITE_SECURE_SETTINGS grant, named live on the
-        // Permissions page where her other deep permissions
-        // stand. The state is read at render from the system
-        // itself (NovaSecureSettings.held — a declaration is not
-        // a grant), and the walkthrough below the state sentence
-        // is the core's one text — the same words the chat door
-        // ("show me the grant") presents, so the surfaces can
-        // never disagree.
-        NovaScreens.section(act, inner, "Her rooted permission")
-        val grantCard = NovaScreens.v14Card(act, inner)
-        val grantHeld = try {
-            NovaSecureSettings.held()
-        } catch (t: Throwable) {
-            false
-        }
-        cardHeadWithPill(
-            act, grantCard, "Settings write (rooted)",
-            if (grantHeld) NovaSecureSettingsCore.settingsPill(true) to NovaScreens.PillTone.ON
-            else NovaSecureSettingsCore.settingsPill(false) to NovaScreens.PillTone.WARN
-        )
-        NovaScreens.bodyText(act, grantCard, NovaSecureSettingsCore.settingsSentence(grantHeld))
-        NovaScreens.bodyText(act, grantCard, "How it lands on her", 15f)
-        for (step in NovaSecureSettingsCore.WALKTHROUGH_STEPS) {
-            NovaScreens.mutedText(act, grantCard, step)
-        }
+        val btCard = NovaScreens.v14Card(act, inner)
         // BLUETOOTH'S ADAPTER ROAD (direct-doors supplement,
         // 2026-11-23): the same card names Bluetooth's road
         // state, read live at render — the adapter road stands
@@ -1201,10 +1158,10 @@ object NovaSettings {
         } catch (t: Throwable) {
             NovaBluetoothAdapterCore.Road.GRANT_NEEDED
         }
-        NovaScreens.bodyText(act, grantCard, "Bluetooth's direct road", 15f)
-        NovaScreens.bodyText(act, grantCard, NovaBluetoothAdapterCore.settingsRoadLine(btRoad))
+        NovaScreens.bodyText(act, btCard, "Bluetooth's direct road", 15f)
+        NovaScreens.bodyText(act, btCard, NovaBluetoothAdapterCore.settingsRoadLine(btRoad))
         if (btRoad == NovaBluetoothAdapterCore.Road.GRANT_NEEDED) {
-            NovaScreens.secondaryButton(act, grantCard, NovaBluetoothAdapterCore.SETTINGS_ASK_LABEL) {
+            NovaScreens.secondaryButton(act, btCard, NovaBluetoothAdapterCore.SETTINGS_ASK_LABEL) {
                 NovaBluetoothAdapter.askGrant()
                 refresh()
             }
@@ -1214,8 +1171,7 @@ object NovaSettings {
         // standing grant for her launching and running shell
         // SCRIPT FILES through her Linux — the full-path launch
         // road (the apk-build.sh road she proved on device).
-        // It stands here, immediately after Her rooted
-        // permission, in his hand alone. Default ON — exactly
+        // It stands here after the Bluetooth permission status, in his hand alone. Default ON — exactly
         // how she ships today, so nothing he already has
         // breaks; stood down, a script launch is refused and
         // the refusal is named in the chat/steps (NovaLinux
@@ -1234,12 +1190,6 @@ object NovaSettings {
             NovaGateSwitches.setStanding(NovaGateSwitchesCore.SHELL_SCRIPTS, on)
             refresh()
         }
-        // Blocker narration is fixed to log-only; the dedicated
-        // Blockers page is the home for these records.
-        NovaScreens.section(act, inner, "Blocker narration")
-        val blockerMasterCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, blockerMasterCard, "Log only", 15f)
-        NovaScreens.mutedText(act, blockerMasterCard, "Blocker events are saved in Settings › Blockers. They do not appear in chat.")
         autoReplySection(act, inner, refresh)
         // AGENT PERMISSIONS (the owner's build, 2026-11-25):
         // the Agents section and the Master law book card are

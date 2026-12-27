@@ -37,3 +37,22 @@ FOR opening any archive and naming the engine that did it: 7-Zip first, then zst
 ### read_anything (read any file before speaking about it)
 
 FOR the upload rule's backbone: identify a file with ExifTool first, then route it - office documents to text via the converter shelf, PDFs to text (scans via OCR), pictures to OCR + facts + her own looking, video to video_read, audio to transcription, archives to a listing, source code to its language row. WHENEVER anything is uploaded, pasted, linked or asked about. MUST NOT answer about a file from its name, its extension or a guess. ON FAILURE the tool returns an honest no-reader error naming the repair (usually: re-run the installer) - she reports that instead of summarising a guess. INTAKE: this tool's identification is intake's first two steps - she reports the kind ExifTool found (it outranks the extension) and the file's source before the contents are used; for a cloned repo she reads its licence file and its code through this road before any verdict, and a kind this tool names as having no reader goes to the workaround search, not straight to a report.
+## Nova Linux APK builds
+
+Use the owner's selected Nova Linux source at `~/NovaCLI/repos/nova` and read
+that checkout's `build.sh`; do not transfer requirements from another Nova
+checkout. This script does not require baked Nova-stream or OpenCode pairing
+values. It uses `NOVA_TOOLCHAIN` (default `~/workspace/nova-apk/toolchain`),
+`NOVA_KEYSTORE` (default `~/workspace/nova-apk/debug.keystore`),
+`NOVA_KS_PASS` / `NOVA_KEY_PASS` (default `android`), and `NOVA_KEY_ALIAS`
+(default `androiddebugkey`).
+
+The script also requires `NOVA_BAKED_KEY_OPENROUTER`; it has no default. Pass
+the configured provider key only through the child build environment. Never
+put it in source, a command argument, a log, or a vault note. Do not mint or
+redeem pairing links as part of this build path.
+
+Before building, inspect Git status and preserve existing local modifications.
+The default debug signer differs from the separate release/lineage keystores
+in `~/workshop/keys-2026`; select a signer only according to the owner's
+request and the script's documented identity.

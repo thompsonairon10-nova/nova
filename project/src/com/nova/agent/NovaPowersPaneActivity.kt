@@ -2790,19 +2790,20 @@ class NovaPhoneTermBridge(
                 "linkViewScreen" -> {
                     // View computer screen (the door's leg): the
                     // PC display URL carries only the secret's
-                    // hash, on a tailnet address.
+                    // hash on the paired host. Tailscale-first
+                    // (NovaLink owns the pairing); any paired host
+                    // the PC display service answers on works — a
+                    // VNC/RDP host paired from its own door is not
+                    // rejected for not being Tailscale.
                     ensurePhoneChat()?.let { return err(it) }
                     val host = NovaStore.settings()
                         .optString("linkHost", "").trim()
                     val secret = try { NovaVault.plainKey(NovaLink.VAULT_SLOT) }
                         catch (e: Exception) { "" }
-                    val tailnetHost = host.endsWith(".ts.net", ignoreCase = true) &&
+                    val hostShapeOk = host.isNotEmpty() &&
                         Regex("[A-Za-z0-9.-]+").matches(host)
-                    val tailnetIp = Regex(
-                        "^100\\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.(?:[0-9]{1,3}\\.)[0-9]{1,3}$"
-                    ).matches(host)
-                    if (secret.isEmpty() || !(tailnetHost || tailnetIp)) {
-                        return err("The paired computer does not have a usable Tailscale address.")
+                    if (secret.isEmpty() || !hostShapeOk) {
+                        return err("The paired computer does not have a usable address. Tailscale (.ts.net / 100.x) is the link NovaLink pairs; a VNC/RDP host must be paired from its own door first.")
                     }
                     val url = "http://$host:17659/?k=" +
                         NovaLink.secretHashHex(secret)

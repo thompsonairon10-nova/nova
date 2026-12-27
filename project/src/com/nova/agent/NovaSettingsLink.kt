@@ -81,14 +81,17 @@ object NovaSettingsLink {
     }
 
     private fun openPcDisplay(act: NovaMainActivity) {
+        // Tailscale-first (NovaLink is the pairing owner), but the
+        // display door is usable for any paired host the PC service
+        // answers on — VNC/RDP/LAN hosts included. Host shape, not
+        // family, gates this; failures say which protocol expected
+        // what so a wrong-family host is not a dead end.
         val host = NovaStore.settings().optString("linkHost", "").trim()
         val secret = try { NovaVault.plainKey(NovaLink.VAULT_SLOT) } catch (_: Exception) { "" }
-        val tailnetHost = host.endsWith(".ts.net", ignoreCase = true) &&
-            Regex("[A-Za-z0-9.-]+").matches(host)
-        val tailnetIp = Regex("^100\\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.(?:[0-9]{1,3}\\.)[0-9]{1,3}$").matches(host)
-        if (secret.isEmpty() || !(tailnetHost || tailnetIp)) {
+        val hostShapeOk = Regex("[A-Za-z0-9.-]+").matches(host) && host.isNotEmpty()
+        if (secret.isEmpty() || !hostShapeOk) {
             android.app.AlertDialog.Builder(act)
-                .setMessage("The paired computer does not have a usable Tailscale address.")
+                .setMessage("The paired computer does not have a usable address. Tailscale (.ts.net / 100.x) is the link NovaLink pairs; a VNC/RDP host must be paired from its own door first.")
                 .setPositiveButton("OK", null).show()
             return
         }

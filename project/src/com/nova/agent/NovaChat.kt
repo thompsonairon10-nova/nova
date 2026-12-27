@@ -6690,7 +6690,7 @@ object NovaChat {
             }
             val system = NovaContext.systemPrompt(actx) + REACTION_PROMPT + OPTIONS_PROMPT +
                 SUGGESTION_OUTCOMES_PROMPT +
-                rosterBlock + skillBlock +
+                NovaSuperpowers.prompt(actx, userText) + rosterBlock + skillBlock +
                 skillsBlock + projectBlock + answerBlock + showBlock + inHandBlock
             // Context window (the context-window close note §5.3): the FULL
             // history, trimmed only by the active brain's offered
