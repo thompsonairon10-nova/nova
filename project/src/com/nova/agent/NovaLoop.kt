@@ -219,7 +219,6 @@ object NovaLoop {
         "web_search", "web_fetch", // reading the web, incl. the sent link itself
         "device_files", // read actions only exist
         "contacts", // search / list only exist
-        "email_list", "email_read", "email_search",
         "download_file", // brings information back; it cannot install
         "speak", // a spoken answer is an answer
         // SISTER SET Lane B (2026-11-29): the MCP client's
@@ -611,6 +610,10 @@ object NovaLoop {
      *  send and door refusals all speak that way),
      *  and not the unknown-tool refusal. */
     fun outcomeOk(resultText: String): Boolean {
+        // Structured execution state (JSON command results) decides first: only
+        // the process outcome (status/exit code) says success — output text,
+        // including an individual TAP "ok N" line, never does.
+        NovaToolStatus.read(resultText)?.let { return it.state == NovaToolStatus.State.SUCCESS }
         if (NovaTurnWall.kindFor(resultText) != null) return false
         if (resultText.startsWith("Not run —")) return false
         if (resultText.startsWith("Not done —")) return false

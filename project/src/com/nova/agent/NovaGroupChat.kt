@@ -63,6 +63,7 @@ object NovaGroupChat {
     const val SPEAKER_YOU = "you"
     const val SPEAKER_NOVA = "nova"
     const val SPEAKER_PC = "pc"
+    const val SPEAKER_CODEX = "codex"
 
     /** vc220 (build 29): the OpenCode seat — one member
      *  of the room, fronting the designated coding
@@ -84,6 +85,7 @@ object NovaGroupChat {
     @Volatile
     var threadVersion: Long = 0L
         private set
+    @Synchronized fun changed() { threadVersion++ }
 
     data class Participant(val id: String, val name: String, val color: Int)
 
@@ -152,15 +154,21 @@ object NovaGroupChat {
         0x7A9A3D, 0xB03A5B, 0x3D8A8A, 0x9A7B2D, 0x5B6ABF
     )
 
-    fun colorFor(speaker: String): Int = when (speaker) {
-        SPEAKER_YOU -> 0x9AA5B1
-        SPEAKER_NOVA -> 0x4C8DFF
-        SPEAKER_PC -> 0x3FA7A0
-        SPEAKER_OPENCODE -> 0x7A8699
-        else -> {
+    fun colorFor(speaker: String): Int {
+        val id = speaker.trim().lowercase()
+        return when {
+            id == SPEAKER_YOU -> 0x9AA5B1
+            id == SPEAKER_NOVA -> 0x4C8DFF
+            id == SPEAKER_PC || id == "powers" -> 0x3FA7A0
+            id == SPEAKER_OPENCODE || id == "open-code" -> 0x7A67C7
+            id == "antigravity" || id == "agent-antigravity" -> 0xD58A35
+            id == "hermes" || id == "agent-hermes" -> 0xD05B78
+            id == SPEAKER_CODEX || id == "agent-codex" -> 0x4384B8
+            else -> {
             var h = 0
             for (c in speaker) h = (h * 31 + c.code) and 0x7fffffff
             AGENT_PALETTE[h % AGENT_PALETTE.size]
+            }
         }
     }
 
@@ -179,8 +187,11 @@ object NovaGroupChat {
     fun nameFor(speaker: String, shapes: List<NovaSubAgents.Shape>, botNames: Map<String, String>): String = when (speaker) {
         SPEAKER_YOU -> "You"
         SPEAKER_NOVA -> "Nova"
-        SPEAKER_PC -> "PC"
+        SPEAKER_PC -> "Powers"
         SPEAKER_OPENCODE -> "OpenCode"
+        SPEAKER_CODEX -> "Codex"
+        "hermes" -> "Hermes"
+        "antigravity" -> "Antigravity"
         else -> if (speaker.startsWith("bot-")) {
             val botId = speaker.removePrefix("bot-")
             botNames[botId]
@@ -261,8 +272,8 @@ object NovaGroupChat {
         NovaBus.roadOpen(NovaBus.stateRoot(settings))
 
     fun pcStateLine(settings: JSONObject): String =
-        if (pcConnected(settings)) "PC — connected over the bus"
-        else "PC — not connected (no PC paired, or the bus switch is off) — it posts nothing until then"
+        if (pcConnected(settings)) "Powers — connected over the bus"
+        else "Powers — not connected (no PC paired, or the bus switch is off) — it posts nothing until then"
 
     // ---------- the thread (vault notes, group/ folder) ----------
 
@@ -358,7 +369,9 @@ object NovaGroupChat {
         if (isMuted(SPEAKER_OPENCODE)) return false
         if (text.isBlank()) return false
         val ok = NovaBus.writeVaultNote(storeDir, noteFor(SPEAKER_OPENCODE, ts, text))
-        if (ok) threadVersion++
+        if (ok) {
+            threadVersion++
+        }
         return ok
     }
 
@@ -481,7 +494,9 @@ object NovaGroupChat {
             candidates.add(name to botSpeaker(id))
             candidates.add(id to botSpeaker(id))
         }
+        candidates.add("Powers" to SPEAKER_PC)
         if (opencodeSeat) candidates.add("OpenCode" to SPEAKER_OPENCODE)
+        candidates.add("Codex" to SPEAKER_CODEX)
         candidates.add("Nova" to SPEAKER_NOVA)
         candidates.sortByDescending { it.first.length }
         fun boundaryAfter(hay: String, end: Int): Boolean {
@@ -509,5 +524,12 @@ object NovaGroupChat {
             if (boundaryAfter(t, name.length)) return speaker
         }
         return null
+    }
+
+    /** Main chat group mode uses explicit @mentions only. Unlike
+     *  the room's legacy name-prefix addressing, every named agent
+     *  in one line is returned so a multi-mention reaches each seat. */
+    fun mainChatMentions(text: String, opencodeSeat: Boolean): List<String> {
+        return NovaGroupReplies.recipients(text)
     }
 }

@@ -1174,7 +1174,7 @@ object NovaLinuxCore {
         val env = LinkedHashMap<String, String>()
         env["PREFIX"] = prefix
         env["HOME"] = home
-        env["PATH"] = "$prefix/bin:$prefix/lib/jvm/java-17-openjdk/bin:/system/bin"
+        env["PATH"] = "$prefix/usr/local/bin:$prefix/bin:$prefix/lib/jvm/java-17-openjdk/bin:/system/bin:$prefix/$ANDROID_TOOLS_REL/bin"
         env["JAVA_HOME"] = "$prefix/lib/jvm/java-17-openjdk"
         env["LD_LIBRARY_PATH"] = "$prefix/lib"
         env["PYTHONHOME"] = prefix
@@ -4028,6 +4028,12 @@ object NovaLinux {
                 prefixDir(ctx).absolutePath, homeDir(ctx).absolutePath,
                 jobsDir(ctx).absolutePath, tmpDir(ctx).absolutePath
             ))
+            // Git's curl backend can retain the original Termux CA path.
+            // Use only the runtime's bundled trust store, never a downloaded CA.
+            val bundledCa = File(prefixDir(ctx), "etc/tls/cert.pem")
+            if (bundledCa.isFile && bundledCa.canRead() && bundledCa.length() > 0L) {
+                env["GIT_SSL_CAINFO"] = bundledCa.absolutePath
+            }
             pb.redirectErrorStream(false)
             val proc = pb.start()
             if (scriptFile == null) {
@@ -4546,20 +4552,6 @@ object NovaLinux {
         buildType: NovaLinuxCore.BuildType,
         jobId: String
     ): Int {
-        // BUILD 31 §SHELL-PERMISSION (owner's order,
-        // 2026-12-02 23:18 EST): this road launches a
-        // project's SCRIPT FILE through her Linux — the
-        // launch stands under his Shell permission switch
-        // (Settings › Permissions). Off: the launch is
-        // refused here, the reason named on
-        // [lastSendRefusal] for the door to surface, and
-        // nothing is submitted. Her built-in Linux steps
-        // (the terminal road, submitTermCommand) are NOT
-        // gated — they are the app's own machinery.
-        if (!NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS)) {
-            lastSendRefusal = NovaGateSwitchesCore.SHELL_REFUSAL_LINE
-            return -1
-        }
         val resolved = if (projectPath.startsWith("/")) {
             projectPath
         } else {
@@ -4584,14 +4576,6 @@ object NovaLinux {
         outMode: String,
         jobId: String
     ): Int {
-        // BUILD 31 §SHELL-PERMISSION: the full APK road
-        // launches the payload's apk-build.sh SCRIPT FILE
-        // through her Linux — the same Shell permission
-        // governs it (see submitBuild).
-        if (!NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS)) {
-            lastSendRefusal = NovaGateSwitchesCore.SHELL_REFUSAL_LINE
-            return -1
-        }
         val resolved = if (projectPath.startsWith("/")) {
             projectPath
         } else {

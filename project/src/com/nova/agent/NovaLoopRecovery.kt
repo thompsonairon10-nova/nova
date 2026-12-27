@@ -98,7 +98,7 @@ object NovaLoopRecovery {
     /** THE TURN RECOVERY BUDGET: pivots one turn may spend.
      *  Compile-time; no runtime door. One — the owner's
      *  worked example is the specification (RP-216-L2). */
-    const val MAX_RECOVERY_PIVOTS: Int = 1
+    const val MAX_RECOVERY_PIVOTS: Int = 3 // Allow additional supported approaches before settling.
 
     // ---------- the attempt's object (target) ----------
 
@@ -169,7 +169,7 @@ object NovaLoopRecovery {
         val p = path.trim()
         if (p.startsWith("/")) return p
         val base = cwd.trim().trimEnd('/')
-        return if (base.isEmpty() || base == ".") p else "$base/$p"
+        return if (base.isEmpty() || base == "." || p == base || p.startsWith("$base/")) p else "$base/$p"
     }
 
     /**
@@ -400,10 +400,10 @@ object NovaLoopRecovery {
      *  mould — BUILD 67: the answer names the class, the
      *  records carry the exactness). */
     fun blockedLine(tool: String, targetKey: String, kind: String): String =
-        "Stopped — I changed approach once and the different method hit the wall too: " +
+        "I couldn’t complete this task after trying different approaches: " +
             "$tool" + (if (targetKey.isNotEmpty()) " on $targetKey" else "") +
-            " kept failing ($kind) without progress, and this turn's recovery is spent, " +
-            "so I stopped rather than circle between methods. The exact failure stands " +
+            " kept failing ($kind) without progress, and the recovery limit was reached. " +
+            "The exact failure stands " +
             "in the steps above and in my tool record. What's done is in the steps above."
 
     /** The funnel door: the refusal when this call's
@@ -517,6 +517,7 @@ object NovaLoopRecovery {
         private fun atLimit(
             st: Streak, tool: String, targetKey: String, methodKey: String, kind: String
         ): Decision {
+            runCatching { NovaSelfRepair.recordFailure("$tool:$targetKey:$methodKey", kind) }
             return if (pivotsSpent < MAX_RECOVERY_PIVOTS) {
                 pivotsSpent++
                 st.closedMethods[methodKey] = evidenceSeq
@@ -550,6 +551,9 @@ object NovaLoopRecovery {
             val shellFailure = resolved == "shell" &&
                 (resultText.trimStart().startsWith("Shell command failed") ||
                     resultText.trimStart().startsWith("Shell command was killed"))
+            // A killed shell is a wall in its own right. Do not let
+            // its diagnostic tail count as a failed retry.
+            if (resultText.trimStart().startsWith("Shell command was killed")) return Decision.Continue
             if (!shellFailure && NovaTurnWall.kindFor(resultText) != null) return Decision.Continue
             if (!shellFailure && NovaLoopHarness.isRefusal(resultText)) return Decision.Continue
             val target = targetKeyOf(resolved, argsJson)
@@ -617,19 +621,11 @@ object NovaLoopRecovery {
                 }
                 return Decision.Continue
             }
-            // A failure. Progress within a failure is real:
-            // the footprint moved (the edit partially landed,
-            // the build's world changed), or — the state
-            // unmeasurable — the failure's identity moved
-            // (a different obstacle than the last attempt
-            // met). Either resets the streak: she is
-            // converging, not circling.
+            // A changed diagnostic alone does not prove progress. A
+            // measured state change can establish progress even when the
+            // operation failed. Without a measurement, retain the streak.
             val identity = failureIdentityOf(resultText)
-            val progressed = if (stateMeasured) {
-                postState != preState
-            } else {
-                st.lastFailureIdentity.isNotEmpty() && identity != st.lastFailureIdentity
-            }
+            val progressed = stateMeasured && postState != preState
             if (progressed) {
                 st.count = 0
                 st.lastFailureIdentity = identity

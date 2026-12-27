@@ -1021,7 +1021,7 @@ object NovaScreens {
         val card = LinearLayout(act)
         card.orientation = LinearLayout.VERTICAL
         card.background = NovaUi.premiumCard(act) // owner 2026-12-13: AAA premium card surface
-        val pad = NovaUi.dp(act, NovaTheme.Spacing.LG)
+        val pad = NovaUi.dp(act, 16) // skill grid: card padding 16dp (app-ui-layout-design)
         card.setPadding(pad, pad, pad, pad)
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1313,6 +1313,41 @@ object NovaScreens {
 
         // ---- SIDE CHATS ----
         panelCaption(act, inner, "SIDE CHATS")
+        // Main-chat doors (owner 2026-12-14): the main/active chat
+        // gets the same clear/delete rights as every side chat.
+        val mainChatId = NovaPanelLogic.mainChatId(NovaChat.chats())
+        if (mainChatId.isNotEmpty()) {
+            secondaryButton(act, inner, "Clear main chat") {
+                val d = android.app.AlertDialog.Builder(act)
+                    .setTitle("Clear main chat?")
+                    .setMessage("Every message in the main chat is emptied — the chat stays. Her long-term memories are a separate system and are not touched.")
+                    .setPositiveButton("Clear main chat") { _, _ ->
+                        if (NovaChat.clearMessages(mainChatId)) {
+                            NovaLink.sendPcJob("[ctrl] session-clear $mainChatId", mainChatId) { }
+                            NovaJournal.logAction("Main chat messages cleared from the panel", "done")
+                            act.show("chats")
+                        }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+                paintDialog(act, d, android.app.AlertDialog.BUTTON_POSITIVE)
+            }
+            secondaryButton(act, inner, "Delete main chat") {
+                val d = android.app.AlertDialog.Builder(act)
+                    .setTitle("Delete main chat?")
+                    .setMessage("The main chat and all its messages will be removed. A fresh main chat starts next time you open Chat.")
+                    .setPositiveButton("Delete") { _, _ ->
+                        if (NovaChat.deleteChat(mainChatId)) {
+                            NovaLink.sendPcJob("[ctrl] session-delete $mainChatId", mainChatId) { }
+                            NovaJournal.logAction("Main chat deleted from the panel", "done")
+                            act.show("chats")
+                        }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+                paintDialog(act, d, android.app.AlertDialog.BUTTON_POSITIVE)
+            }
+        }
         val side = NovaPanelLogic.sideChats(NovaChat.chats())
         if (side.isEmpty()) {
             val emptyHint = NovaUi.text(act, "Will appear here if you start one.", 16f, drawerMuted(act))
@@ -1661,6 +1696,13 @@ object NovaScreens {
         if (timeLabel.isNotEmpty()) {
             r.addView(NovaUi.text(act, timeLabel, 12f, drawerMuted(act)))
         }
+        // Visible delete door (owner 2026-12-14): the long-press
+        // menu keeps its Delete item; this row-end button is the
+        // same confirm, one tap away.
+        val delBtn = NovaUi.text(act, "Delete", 13f, drawerInk(act), bold = true)
+        delBtn.setPadding(NovaUi.dp(act, 10), NovaUi.dp(act, 6), NovaUi.dp(act, 2), NovaUi.dp(act, 6))
+        delBtn.contentDescription = "Delete chat"
+        r.addView(delBtn)
         r.setOnClickListener {
             NovaChat.switchChat(id)
             panelTab = "chat"
@@ -1670,6 +1712,22 @@ object NovaScreens {
             act.lastTabScreen = "chat"
             act.show("chat")
         }
+        val confirmDelete: () -> Unit = {
+            val deleteDialog = android.app.AlertDialog.Builder(act)
+                .setTitle("Delete this chat?")
+                .setMessage("“${c.optString("title", "Chat")}” and its messages will be removed from this phone; a removal note is also sent to the PC when linked.")
+                .setPositiveButton("Delete") { _, _ ->
+                    if (NovaChat.deleteChat(id)) {
+                        NovaLink.sendPcJob("[ctrl] session-delete $id", id) { }
+                        NovaJournal.logAction("Chat deleted from the panel: ${c.optString("title", "")}", "done")
+                        act.show("chats")
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+            paintDialog(act, deleteDialog, android.app.AlertDialog.BUTTON_POSITIVE)
+        }
+        delBtn.setOnClickListener { confirmDelete() }
         r.setOnLongClickListener {
             val listDialog = android.app.AlertDialog.Builder(act)
                 .setTitle(c.optString("title", "Chat").ifEmpty { "Chat" })
@@ -1695,6 +1753,7 @@ object NovaScreens {
                                 .setMessage("Every message in “${c.optString("title", "Chat")}” is emptied — the chat itself and its title stay. Her long-term memories are a separate system and are not touched.")
                                 .setPositiveButton("Clear messages") { _, _ ->
                                     if (NovaChat.clearMessages(id)) {
+                                        NovaLink.sendPcJob("[ctrl] session-clear $id", id) { }
                                         NovaJournal.logAction("Chat messages cleared from the panel: ${c.optString("title", "")}", "done")
                                         act.show("chats")
                                     }
@@ -1719,20 +1778,7 @@ object NovaScreens {
                                 .show()
                             paintDialog(act, compactDialog)
                         }
-                        3 -> {
-                            val deleteDialog = android.app.AlertDialog.Builder(act)
-                                .setTitle("Delete this chat?")
-                                .setMessage("“${c.optString("title", "Chat")}” and its messages will be removed from this phone.")
-                                .setPositiveButton("Delete") { _, _ ->
-                                    if (NovaChat.deleteChat(id)) {
-                                        NovaJournal.logAction("Chat deleted from the panel: ${c.optString("title", "")}", "done")
-                                        act.show("chats")
-                                    }
-                                }
-                                .setNegativeButton("Cancel", null)
-                                .show()
-                            paintDialog(act, deleteDialog, android.app.AlertDialog.BUTTON_POSITIVE)
-                        }
+                        3 -> confirmDelete()
                     }
                 }
                 .show()
@@ -2223,26 +2269,12 @@ object NovaScreens {
         // vc93 A3-26: full-width buttons, like every other page's actions.
         inner.addView(consentBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         inner.addView(stopBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        // vc235 (build 143) §LIVE-DISPLAY: the live phone
-        // display's standing on this page — its state in the
-        // machine's exact words, and the door to its card:
-        // the display itself lives in the chat as a card
-        // (the owner's placement direction, 2026-12-06);
-        // this page is its second home, the live-work card
-        // the handoff names as a reachability road.
-        val displayLine = NovaUi.text(act, "", 13.5f, act.theme.text)
-        val displayLineLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        displayLineLp.topMargin = NovaUi.dp(act, 14)
-        inner.addView(displayLine, displayLineLp)
-        val openDisplayBtn = styledButton(act)
-        openDisplayBtn.text = "Open the live display card"
-        openDisplayBtn.setOnClickListener {
-            NovaLiveDisplayCard.postCard()
-            act.show("chat")
-        }
-        inner.addView(openDisplayBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // Phone screen sharing is removed from this page.
+        // Camera preview stays, and it does not share the phone screen.
+        try { NovaPhonePcShare.stop() } catch (_: Exception) { }
+        try { NovaLiveDisplay.stopSharing() } catch (_: Exception) { }
+        inner.addView(NovaLiveDisplayPanel.view(act), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         fun render() {
-            displayLine.text = "Live phone display: ${NovaLiveDisplay.stateLabel()}"
             val lv = NovaAutoRun.liveViewJson()
             if (!lv.optBoolean("active") && lv.optString("note", "").isNotEmpty()) {
                 stateText.text = "No automation run right now. When Nova works on this phone, its live progress shows here."

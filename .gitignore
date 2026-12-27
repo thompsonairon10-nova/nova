@@ -11,3 +11,31 @@ cam/*.pid
 cam/*.png
 cam/*.err
 build/
+
+# Powers CLI runtime installed from the copied package lock.
+node_modules/
+
+# Keep portable Graphify outputs; exclude local caches and machine state.
+/graphify-out/*
+!/graphify-out/graph.json
+!/graphify-out/graph.html
+!/graphify-out/GRAPH_REPORT.md
+!/graphify-out/SKILL-TOOL-REFERENCES.md
+.venv/
+# The batteries' own outputs: compiled fixture classes, shims, per-fixture
+# runtime scratch, battery result logs — machine state, never carried.
+tests/out/
+
+# The pre-restore asset snapshot stays a local file-tree artifact;
+# its exact bytes are commit 44659f0's (hash-verified recovery path).
+tests/snapshots/
+
+# Nova runtime state storage — never carried in source or APK.
+# The active store lives at nova_store/ (accounts, chats, settings,
+# reminders, snapshots). project/src/nova_store/ and project/src/store/
+# must stay empty of non-Kotlin/Java files: build.sh's vc125
+# source-bundle gate rejects any other file type under src/.
+nova_store/
+project/src/nova_store/
+project/src/store/
+project/src/storage/

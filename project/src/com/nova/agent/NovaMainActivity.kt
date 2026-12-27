@@ -39,15 +39,8 @@ object NovaEvents {
 }
 
 /**
- * NovaMainActivity — the native face's host. One activity, native
- * views only: top bar, screen container, composer (chat) and the
- * docked panel row (the chats dock beside
- * the chat column — vc73 Amendment 9 removed the preview/work
- * docks, vc107 the terminal dock). The face
- * itself carries no WebView. (vc90 Change 4: the one WebView
- * that could appear — NovaAppFlow's contained app preview,
- * INV-493 — is REMOVED root-and-branch with NovaAppFlow
- * entire, owner order 2026-11-18 20:46 EST.)
+ * NovaMainActivity owns Nova's account, phone, chat, and feature
+ * lifecycles. The app UI is rendered with native Android views.
  */
 open class NovaMainActivity : Activity() {
     companion object {
@@ -84,6 +77,7 @@ open class NovaMainActivity : Activity() {
         // picks — the result leg hands every picked URI to
         // NovaUpload, which files each piece to its home).
         const val UPLOAD_PICK_REQUEST = 3008
+        const val HTML_ATTACH_PICK_REQUEST = 3009
 
         // vc92 Lane H (App lock): process state — the face was backgrounded.
         @Volatile
@@ -278,15 +272,14 @@ open class NovaMainActivity : Activity() {
      *  (NovaFaceLogic.twoLinesVisible). Its tap opens
      *  NovaChatExport's Share / Download / SOUL.md menu. */
     private var openBtn: LinearLayout? = null
-    /** vc88 Change 21 (owner orders 2026-11-18 15:07–15:11
-     *  EST): the header REVIEW icon — sits beside the Open
-     *  button on the chat page while ANY card waits in
-     *  NovaPendingCards (approval, setup, secure, job); GONE
-     *  when nothing is pending. Its tap lands on the chat
-     *  thread at its live end, where the waiting cards render.
-     *  Chat-screen only, like openBtn (show() stands it down
-     *  off chat; renderChat/refreshReviewBtn derive its
-     *  visibility from NovaPendingCards.count()). */
+    /** The header REVIEW icon — sits beside the Open button on
+     *  the chat page while ANY waiting request stands in
+     *  NovaPendingRequests; GONE when nothing is pending. Its tap
+     *  lands on the chat thread at its live end, where the waiting
+     *  request is written in plain chat. Chat-screen only, like
+     *  openBtn (show() stands it down off chat; renderChat /
+     *  refreshReviewBtn derive its visibility from the registry
+     *  count). */
     private var reviewBtn: LinearLayout? = null
     /** vc60 G7: the chat host — root index 0, behind the
      *  column; renderChat homes the thread's ScrollView here
@@ -566,21 +559,23 @@ open class NovaMainActivity : Activity() {
      *  Activity-instance UI state like the record doors beside
      *  it. */
     private val railExpanded = HashSet<String>()
-    /** vc214 amendment §STEPS: the "Show her work live"
-     *  toggle row underneath the chat bar (the face-column
-     *  row built in buildFace below the composer bar), and
-     *  the value it currently shows — the chrome tick keeps
-     *  the row true when the same setting is flipped at its
-     *  Settings home. The row writes the ONE standing setting
-     *  (NovaPhoneHands.LIVE_KEY) through its standing door;
-     *  the self-drive manner switch is a different key and is
-     *  never merged with it. */
+    /** vc214 amendment §STEPS (restored in vc341 from the vc332
+     *  wiring, at the owner's word): the "Show her work live"
+     *  toggle row underneath the chat bar (the face-column row
+     *  built in buildFace below the composer bar), and the value
+     *  it currently shows — the chrome tick keeps the row true
+     *  when the same setting is flipped at its Settings home.
+     *  The row writes the ONE standing setting
+     *  (NovaPhoneHands.LIVE_KEY) through its standing door; the
+     *  self-drive manner switch is a different key and is never
+     *  merged with it. */
     private var workLiveRow: LinearLayout? = null
+    private var workLiveShown: Boolean? = null
     /** vc215 §STEPS-VSCODE: the seat line's dropdown list
      *  (her router chain), built in the face column directly
      *  above the model bar; GONE unless the seat was tapped. */
     private var seatDrop: LinearLayout? = null
-    private var workLiveShown: Boolean? = null
+    private var modelDropProvider: String = "openrouter"
     /** vc214 amendment §STEPS: the reveal instant a delayed
      *  render is currently scheduled for (0 = none) — the
      *  rail's pace scheduler's stamp, so a burst of renders
@@ -608,6 +603,7 @@ open class NovaMainActivity : Activity() {
     private var groupPanelOpen: Boolean = false
     private var groupInput: android.widget.EditText? = null
     private var groupShownVersion: Long = -1L
+    private var groupShownChat = ""
     // BUILD 31 §GROUP-DM: the group sheet's DM view — the
     // member whose direct thread stands (null = the room
     // floor), its thread-version bookkeeping, the sheet
@@ -645,6 +641,8 @@ open class NovaMainActivity : Activity() {
     private var groupUnread: Int = 0
     private var groupBtn: FrameLayout? = null
     private var groupBtnBadge: TextView? = null
+    private var groupBtnLabel: TextView? = null
+    private var groupChatModeOn = false
     // BUILD 31 (room additions): the job board's shown
     // version, the room asks' shown signature (either
     // door's answer re-reads the same standing record),
@@ -673,9 +671,9 @@ open class NovaMainActivity : Activity() {
      *  key that card was built for — a re-render with the same
      *  key keeps the very same card view, so the masked field
      *  keeps focus, cursor and IME across renders. */
-    private var secureCardHost: LinearLayout? = null
-    private var secureCardView: View? = null
-    private var secureCardKey: String = ""
+    private var secureEntryHost: LinearLayout? = null
+    private var secureEntryView: View? = null
+    private var secureEntryKey: String = ""
     /** vc93 A2-3: the reveal target's body TextView from the
      *  render that created it (messageView registers it while
      *  the message is NovaChat's reveal target), plus the id /
@@ -785,7 +783,8 @@ open class NovaMainActivity : Activity() {
      *  the same landing as the Group tab's tap. */
     fun openGroupPanelDoor() {
         if (screen != "chat") show("chat")
-        openGroupPanel()
+        groupChatModeOn = true
+        refreshGroupBtn()
     }
 
     /** vc213 §ICONS: the share menu's Group row — the
@@ -793,7 +792,9 @@ open class NovaMainActivity : Activity() {
      *  close when open), reached from inside the share
      *  icon's menu. The sheet's machinery is unchanged. */
     fun toggleGroupPanelDoor() {
-        if (groupPanelOpen) closeGroupPanel() else openGroupPanelDoor()
+        if (screen != "chat") show("chat")
+        groupChatModeOn = !groupChatModeOn
+        refreshGroupBtn()
     }
 
     // ---- vc225 §PANEL-PHONE-ICON: the call pill ----
@@ -1098,6 +1099,15 @@ open class NovaMainActivity : Activity() {
         btn.visibility = if (screen == "chat") View.VISIBLE else View.GONE
         badge.visibility = if (groupUnread > 0) View.VISIBLE else View.GONE
         if (groupUnread > 0) badge.text = if (groupUnread > 99) "99+" else groupUnread.toString()
+        val working = if (groupChatModeOn) NovaRoomJobs.liveJobs(System.currentTimeMillis()).count {
+            it.chatId == NovaChat.activeChat().optString("id")
+        } else 0
+        groupBtnLabel?.text = when {
+            working > 0 -> "Group · $working working"
+            groupChatModeOn -> "Group ON"
+            else -> "Group"
+        }
+        btn.contentDescription = if (groupChatModeOn) "Group chat mode on; address participants with at-mentions" else "Turn on group chat mode"
     }
 
     /** BUILD 33 §GROUP-BUBBLE — the pop watch's read:
@@ -1110,7 +1120,7 @@ open class NovaMainActivity : Activity() {
         val dir = NovaStore.storeFile(applicationContext).parentFile
             ?: java.io.File(filesDir, NovaStore.STORE_DIR)
         val room = try {
-            NovaGroupChat.thread(dir)
+            NovaChat.groupRows(dir)
         } catch (e: Exception) {
             emptyList()
         }
@@ -1211,12 +1221,14 @@ open class NovaMainActivity : Activity() {
             refreshDmPanel(body, scroll, dir)
             return
         }
-        groupInput?.hint = "Message the group…"
+        groupInput?.hint = "Mention @Nova, @Powers or an assistant…"
         groupSendBtn?.text = "Send"
         val shapes = try { NovaSubAgents.listShapes(NovaSubAgents.shapesStoreRoot()) } catch (e: Exception) { emptyList() }
         val botNames = NovaChat.groupBotNames()
         val participants = NovaGroupChat.participants(shapes, NovaOpenCodeLink.seatLive(), botNames)
-        val msgs = try { NovaGroupChat.thread(dir) } catch (e: Exception) { emptyList() }
+        val renderingVersion = NovaGroupChat.threadVersion
+        groupShownChat = NovaChat.activeChat().optString("id")
+        val msgs = NovaChat.groupRows(dir)
         body.removeAllViews()
         // BUILD 33 §GROUP-BUBBLE: the tab row stands at
         // the head of the panel body.
@@ -1236,7 +1248,9 @@ open class NovaMainActivity : Activity() {
         // the member and the job, standing until the job
         // settles (its outcome then stands in the thread
         // below). Simultaneous jobs stand side by side.
-        val boardJobs = NovaRoomJobs.liveJobs(System.currentTimeMillis())
+        val boardJobs = NovaRoomJobs.liveJobs(System.currentTimeMillis()).filter {
+            it.chatId.isEmpty() || it.chatId == groupShownChat
+        }
         boardShownVersion = NovaRoomJobs.version
         if (boardJobs.isNotEmpty()) {
             val boardHead = NovaUi.text(this, "On the board", 12f, theme.muted, bold = true)
@@ -1338,7 +1352,7 @@ open class NovaMainActivity : Activity() {
         // same server-side ask and the record clears).
         renderRoomAsks(body, shapes)
         if (msgs.isEmpty()) {
-            body.addView(NovaUi.text(this, "No group conversation yet — say the first word below and Nova and her agents answer here, each under their own name.", 13f, theme.muted))
+            body.addView(NovaUi.text(this, "Mention @Nova, @Powers, @OpenCode, @Codex, @Hermes or @Antigravity to start.", 13f, theme.muted))
         }
         for (m in msgs) {
             val name = NovaGroupChat.nameFor(m.speaker, shapes, botNames)
@@ -1359,7 +1373,7 @@ open class NovaMainActivity : Activity() {
             row.addView(texts, tlp)
             body.addView(row)
         }
-        groupShownVersion = NovaGroupChat.threadVersion
+        groupShownVersion = renderingVersion
         if (scrollToEnd) {
             scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
         }
@@ -1618,6 +1632,8 @@ open class NovaMainActivity : Activity() {
      *  no longer inside the composer. */
     private lateinit var modelBar: LinearLayout
     private lateinit var voiceNoteBtn: TextView
+    private var voiceWave: LinearLayout? = null
+    private val voiceWaveBars = mutableListOf<View>()
     /** The ONE composer mic (vc58, D2): container + its line
      *  icon; voiceNoteBtn above is its state label. */
     private lateinit var micControl: LinearLayout
@@ -1630,12 +1646,119 @@ open class NovaMainActivity : Activity() {
     private var pcTermScroll: android.widget.ScrollView? = null
     private var pcTermInputField: android.widget.EditText? = null
     private var pcTermPill: android.widget.TextView? = null
+    private var pcTermStepBubble: android.widget.TextView? = null
+    private var pcTermBubbleState = NovaTerminalBubble.State()
+    private val pcTermBubbleSwap = Runnable { updatePcTermStepBubble() }
+    // Terminal thoughts cap (owner 2026-12-15): inside the phone
+    // terminal, the view holds only the LATEST 2 thought lines
+    // total (kind-4 entries below); messages and tool/navigation
+    // groups are exempt and unlimited by this cap.
     private var pcTermTabsRow: LinearLayout? = null
+    private var pcTermConfirmBar: LinearLayout? = null
+    private var pcTermConfirmText: android.widget.TextView? = null
+    private var pcTermPendingDelete: String? = null
     private var pcTermSessionId = "powers"
+    @Volatile private var pcTermGen = 0
+    private var leftPanelIcon: android.widget.TextView? = null
     private var pcTermOpen = false
     @Volatile private var pcTermPolling = false
-    private var pcTermSince = 0
+    @Volatile private var pcTermSince = 0
+    // Terminal message model (owner 2026-12-14): her lines render
+    // plain; tool/command lines stand flat (owner 2026-12-15: no tap-to-show).
+    private class PcTermGroup(val id: Int) {
+        val lines = mutableListOf<String>()
+        var open = false
+    }
+    private val pcTermModel = mutableListOf<Any>()
+    // Structured step details are expanded on demand. The pill remains a
+    // one-line headline; the inspector lives in the terminal stream.
+    private val pcTermExpandedSteps = mutableSetOf<String>()
+    // Only public action summaries and conversation messages appear in Powers.
+    private val pcTermProgressIds = mutableMapOf<String, MutableSet<String>>()
+    // Collective/chat frame dedupe across restarts: terminal poll cursor is
+    // in-memory and resets to 0 on fresh launch (last-80 replay), so frame
+    // ids are persisted (bounded, filesDir) and checked before a
+    // [chat:message] row is appended again. Returns true when already seen.
+    private var pcTermSeenChatIds = mutableSetOf<String>()
+    private var pcTermSeenChatIdsLoaded = false
+    private fun pcTermChatIdSeen(id: String): Boolean {
+        if (id.isEmpty()) return false
+        try {
+            if (!pcTermSeenChatIdsLoaded) {
+                pcTermSeenChatIdsLoaded = true
+                val f = java.io.File(filesDir, "pc-term-seen-chat-ids.txt")
+                if (f.exists()) pcTermSeenChatIds = f.readLines().filter { it.isNotBlank() }.toMutableSet()
+            }
+            if (!pcTermSeenChatIds.add(id)) return true
+            while (pcTermSeenChatIds.size > 500) pcTermSeenChatIds.remove(pcTermSeenChatIds.first())
+            try {
+                java.io.File(filesDir, "pc-term-seen-chat-ids.txt")
+                    .writeText(pcTermSeenChatIds.joinToString("\n"))
+            } catch (_: Exception) {}
+        } catch (_: Exception) {}
+        return false
+    }
+    private val pcTermLastFrame = mutableMapOf<String, String>()
+    private val pcTermAssistantEchoes = NovaTerminalAssistantEchoSuppressor()
+    // A phone-sent message is painted locally before the Mac mirror echoes it.
+    // Keep a short, bounded per-session fingerprint window so duplicate mirror
+    // lines stay hidden even when the server replays the same echo more than once.
+    private val pcTermLocalEchoes = NovaTerminalEchoSuppressor()
+    private fun clearPcTermEchoState(session: String) {
+        pcTermLastFrame.remove(session)
+        pcTermLocalEchoes.clear(session)
+        pcTermAssistantEchoes.clear(session)
+    }
+
+    private fun pcTermIsConversation() = pcTermSessionId == "powers" || pcTermSessionId.startsWith("ps-")
+
+
+    private var pcTermGroupSeq = 0
     private var pcTermStatusShown = false
+
+    // Per-tab terminal state (owner 2026-12-15, wipe fix): each
+    // tab's model + poll cursor are stashed when the tab is left
+    // (tab switch or panel close) and restored when it is shown
+    // again — switching away and back no longer wipes the tab.
+    // Stashed models are deep copies (groups copied), so the
+    // inactive tab is never mutated by the active one.
+    private val pcTermStash = mutableMapOf<String, Pair<Int, List<Any>>>()
+
+    private fun pcTermSnapshot(): List<Any> =
+        pcTermModel.map { item ->
+            if (item is PcTermGroup) {
+                val g = PcTermGroup(item.id)
+                g.lines.addAll(item.lines)
+                g.open = item.open
+                g
+            } else item
+        }
+
+    private fun pcTermStashCurrent() {
+        val cur = pcTermSessionId
+        pcTermStash[cur] = Pair(pcTermSince, pcTermSnapshot())
+    }
+
+    private fun pcTermRestore(id: String) {
+        val saved = pcTermStash[id]
+        pcTermSince = saved?.first ?: 0
+        pcTermModel.clear()
+        if (saved != null) {
+            for (item in saved.second) {
+                if (item is PcTermGroup) {
+                    val g = PcTermGroup(item.id)
+                    g.lines.addAll(item.lines)
+                    g.open = item.open
+                    pcTermModel.add(g)
+                } else {
+                    pcTermModel.add(item)
+                }
+            }
+            val maxId = saved.second.filterIsInstance<PcTermGroup>().maxOfOrNull { it.id } ?: 0
+            if (maxId > pcTermGroupSeq) pcTermGroupSeq = maxId
+        }
+        renderPcTerm()
+    }
     private var micIcon: android.widget.ImageView? = null
 
     /** Build the slide-up Powers terminal panel (created once, lazily):
@@ -1653,7 +1776,7 @@ open class NovaMainActivity : Activity() {
         fun orbBg(): android.graphics.drawable.GradientDrawable {
             val d = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(android.graphics.Color.rgb(2, 132, 199), android.graphics.Color.rgb(79, 70, 229)))
+                intArrayOf(android.graphics.Color.rgb(0, 190, 240), android.graphics.Color.rgb(25, 80, 220)))
             d.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
             d.cornerRadius = NovaUi.dp(this, 15).toFloat()
             return d
@@ -1662,15 +1785,6 @@ open class NovaMainActivity : Activity() {
         head.orientation = LinearLayout.HORIZONTAL
         head.gravity = Gravity.CENTER_VERTICAL
         head.setPadding(NovaUi.dp(this, 6), NovaUi.dp(this, 8), NovaUi.dp(this, 6), NovaUi.dp(this, 4))
-        val orb = android.widget.TextView(this)
-        orb.text = ">_"
-        orb.setTextColor(android.graphics.Color.WHITE)
-        orb.textSize = 13f
-        orb.typeface = android.graphics.Typeface.MONOSPACE
-        orb.setTypeface(orb.typeface, android.graphics.Typeface.BOLD)
-        orb.gravity = Gravity.CENTER
-        orb.background = orbBg()
-        head.addView(orb, LinearLayout.LayoutParams(NovaUi.dp(this, 30), NovaUi.dp(this, 30)))
         val titles = LinearLayout(this)
         titles.orientation = LinearLayout.VERTICAL
         val titleLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -1678,13 +1792,39 @@ open class NovaMainActivity : Activity() {
         val title = NovaUi.text(this, "POWERS TERMINAL", 13f, android.graphics.Color.WHITE, bold = true)
         title.letterSpacing = 0.14f
         titles.addView(title)
-        val subtitle = NovaUi.text(this, "Mac session · :17656", 10.5f, android.graphics.Color.rgb(125, 147, 181))
-        titles.addView(subtitle)
         head.addView(titles, titleLp)
-        val pill = NovaUi.text(this, "○ CONNECTING", 10f, android.graphics.Color.rgb(251, 191, 36), bold = true)
-        pill.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 3), NovaUi.dp(this, 8), NovaUi.dp(this, 3))
-        pcTermPill = pill
+        val pill = NovaUi.text(this, "○ NOT CONNECTED", 10.5f, android.graphics.Color.rgb(148, 163, 184), bold = true)
+        pill.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 4), NovaUi.dp(this, 8), NovaUi.dp(this, 4))
         head.addView(pill)
+        pcTermPill = pill
+        val clearBtn = NovaUi.text(this, "Clear", 12f, android.graphics.Color.rgb(148, 163, 184), bold = true)
+        clearBtn.contentDescription = "Clear terminal messages"
+        clearBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 4), NovaUi.dp(this, 6), NovaUi.dp(this, 4))
+        NovaUi.pressClean(clearBtn)
+        clearBtn.setOnClickListener {
+            pcTermModel.clear()
+            pcTermProgressIds.remove(pcTermSessionId)
+            clearPcTermEchoState(pcTermSessionId)
+            pcTermOut?.text = ""
+            pcTermBubbleState = NovaTerminalBubble.finish()
+            updatePcTermStepBubble()
+            Thread {
+                NovaPcTerminal.termClear(this, pcTermSessionId)
+            }.apply { isDaemon = true }.start()
+        }
+        head.addView(clearBtn)
+        val cmdsBtn = NovaUi.text(this, "/ commands", 12f, android.graphics.Color.rgb(148, 163, 184), bold = true)
+        cmdsBtn.contentDescription = "All slash commands"
+        cmdsBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 4), NovaUi.dp(this, 6), NovaUi.dp(this, 4))
+        NovaUi.pressClean(cmdsBtn)
+        cmdsBtn.setOnClickListener { showPcTermCommands() }
+        head.addView(cmdsBtn)
+        val modelBtn = NovaUi.text(this, "Model ▾", 12f, android.graphics.Color.rgb(148, 163, 184), bold = true)
+        modelBtn.contentDescription = "Change model"
+        modelBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 4), NovaUi.dp(this, 6), NovaUi.dp(this, 4))
+        NovaUi.pressClean(modelBtn)
+        modelBtn.setOnClickListener { showPcTermModels() }
+        head.addView(modelBtn)
         val closeBtn = NovaUi.text(this, "×", 20f, android.graphics.Color.rgb(148, 163, 184))
         closeBtn.contentDescription = "Close terminal"
         closeBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 2), NovaUi.dp(this, 6), NovaUi.dp(this, 2))
@@ -1692,6 +1832,58 @@ open class NovaMainActivity : Activity() {
         closeBtn.setOnClickListener { togglePcTermPanel() }
         head.addView(closeBtn)
         panel.addView(head)
+        // Owner banner inside the terminal (2026-12-13): their
+        // picture (Pictures/Nova banner, compressed to
+        // assets/nova-banner.jpg) — static while messages scroll
+        // and fade beneath it.
+        val termBanner = LinearLayout(this)
+        termBanner.orientation = LinearLayout.VERTICAL
+        termBanner.gravity = Gravity.CENTER_HORIZONTAL
+        termBanner.setPadding(0, NovaUi.dp(this, 14), 0, NovaUi.dp(this, 6))
+        val bannerImg = android.widget.ImageView(this)
+        bannerImg.scaleType = android.widget.ImageView.ScaleType.FIT_XY
+        var bannerBmp: android.graphics.Bitmap? = null
+        try { assets.open("nova-banner.jpg").use { bannerBmp = android.graphics.BitmapFactory.decodeStream(it) } } catch (e: Exception) { }
+        if (bannerBmp != null) bannerImg.setImageBitmap(bannerBmp)
+        bannerImg.contentDescription = "Nova banner"
+        // Owner order 2026-12-13: banner fills the whole top
+        // width, aspect-exact height (no stretch, no crop).
+        val bannerH = bannerBmp?.let { bmp ->
+            (resources.displayMetrics.widthPixels.toFloat() * bmp.height.toFloat() / bmp.width.toFloat()).toInt().coerceAtLeast(1)
+        } ?: NovaUi.dp(this, 72)
+        termBanner.addView(bannerImg, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, bannerH))
+        val bannerTitle = NovaUi.text(this, "NOVA POWERS", 15f, android.graphics.Color.WHITE, bold = true)
+        bannerTitle.letterSpacing = 0.18f
+        bannerTitle.gravity = Gravity.CENTER
+        termBanner.addView(bannerTitle)
+        val bannerSub = NovaUi.text(this, "Sister · Mac terminal", 11.5f, android.graphics.Color.rgb(139, 147, 158))
+        bannerSub.gravity = Gravity.CENTER
+        termBanner.addView(bannerSub)
+        // Steps bubble (owner 2026-12-15): the banner above stands
+        // UNTOUCHED — image, NOVA POWERS and Sister · Mac terminal
+        // exactly as shipped. The bubble sits right underneath the
+        // Sister · Mac terminal words, words alone in the pill
+        // (NovaUnderLogo dress: surfaceAlt, radius, pads, silver
+        // ink, single line). It carries the Mac terminal's live
+        // step line while she works; tap expands the latest tools
+        // group below. Built GONE; updatePcTermStepBubble drives it.
+        val stepBubble = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
+        stepBubble.gravity = Gravity.CENTER
+        stepBubble.setSingleLine(true)
+        stepBubble.maxLines = 1
+        stepBubble.ellipsize = android.text.TextUtils.TruncateAt.END
+        stepBubble.background = NovaUi.rounded(NovaTheme.surfaceAlt(), NovaUnderLogo.BUBBLE_RADIUS_DP, this, NovaTheme.hairline())
+        stepBubble.setPadding(NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_H_DP), NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_V_DP),
+            NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_H_DP), NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_V_DP))
+        stepBubble.visibility = View.GONE
+        val stepBubbleLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        stepBubbleLp.gravity = Gravity.CENTER_HORIZONTAL
+        stepBubbleLp.topMargin = NovaUi.dp(this, NovaUnderLogo.ZONE_WORD_GAP_DP)
+        termBanner.addView(stepBubble, stepBubbleLp)
+        pcTermStepBubble = stepBubble
+        // No bubble tap (owner 2026-12-15): tools stand flat
+        // below, nothing to expand.
+        panel.addView(termBanner)
         // Session tabs (owner order 2026-12-13): Powers (the Mac
         // mirror) + zsh shell sessions created on the Mac.
         val tabsScroll = android.widget.HorizontalScrollView(this)
@@ -1701,16 +1893,33 @@ open class NovaMainActivity : Activity() {
         tabsScroll.addView(tabs)
         pcTermTabsRow = tabs
         panel.addView(tabsScroll)
+        // Delete confirm bar (owner order 2026-12-13): × on a tab
+        // arms this; Delete closes that session for good.
+        val confirmBar = LinearLayout(this)
+        confirmBar.orientation = LinearLayout.HORIZONTAL
+        confirmBar.gravity = Gravity.CENTER_VERTICAL
+        confirmBar.visibility = View.GONE
+        confirmBar.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 8))
+        val confirmText = NovaUi.text(this, "", 12.5f, android.graphics.Color.rgb(243, 194, 194))
+        confirmBar.addView(confirmText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val delBtn = NovaUi.text(this, "Delete", 13f, android.graphics.Color.rgb(240, 108, 108), bold = true)
+        delBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 8), NovaUi.dp(this, 10), NovaUi.dp(this, 8))
+        NovaUi.pressClean(delBtn)
+        delBtn.setOnClickListener { confirmPcTermDelete() }
+        confirmBar.addView(delBtn)
+        val cancelBtn = NovaUi.text(this, "Cancel", 13f, android.graphics.Color.WHITE)
+        cancelBtn.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 8), NovaUi.dp(this, 10), NovaUi.dp(this, 8))
+        NovaUi.pressClean(cancelBtn)
+        cancelBtn.setOnClickListener { hidePcTermDeleteConfirm() }
+        confirmBar.addView(cancelBtn)
+        pcTermConfirmBar = confirmBar
+        pcTermConfirmText = confirmText
+        panel.addView(confirmBar)
         renderPcTermChips(listOf(Triple("powers", "Powers", "mirror")))
         refreshPcTermSessions()
         // Premium from-scratch body: deep gradient (rounded
         // top), glass input field, gradient Run button.
-        val panelBg = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(android.graphics.Color.rgb(13, 20, 36), android.graphics.Color.rgb(5, 8, 15)))
-        val r24 = NovaUi.dp(this, 24).toFloat()
-        panelBg.cornerRadii = floatArrayOf(r24, r24, r24, r24, 0f, 0f, 0f, 0f)
-        panel.background = panelBg
+        panel.setBackgroundColor(android.graphics.Color.BLACK) // PC Powers terminal look (owner 2026-12-13)
         val scroll = android.widget.ScrollView(this)
         val out = android.widget.TextView(this)
         out.typeface = android.graphics.Typeface.MONOSPACE
@@ -1721,7 +1930,19 @@ open class NovaMainActivity : Activity() {
         scroll.addView(out)
         pcTermOut = out
         pcTermScroll = scroll
-        panel.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        // Owner order 2026-12-13: messages fade into the banner
+        // as they scroll to the top (gradient scrim, no hard cut).
+        val scrollWrap = android.widget.FrameLayout(this)
+        scrollWrap.addView(scroll, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val fade = View(this)
+        val fadeBg = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT))
+        fade.background = fadeBg
+        fade.isClickable = false
+        val fadeLp = android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 48))
+        fadeLp.gravity = Gravity.TOP
+        scrollWrap.addView(fade, fadeLp)
+        panel.addView(scrollWrap, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         val inputRow = LinearLayout(this)
         inputRow.orientation = LinearLayout.HORIZONTAL
         inputRow.gravity = Gravity.CENTER_VERTICAL
@@ -1732,11 +1953,7 @@ open class NovaMainActivity : Activity() {
         input.textSize = 13f
         input.setHintTextColor(android.graphics.Color.rgb(91, 107, 133))
         input.setTextColor(android.graphics.Color.rgb(217, 251, 232))
-        val fieldBg = android.graphics.drawable.GradientDrawable()
-        fieldBg.cornerRadius = NovaUi.dp(this, 12).toFloat()
-        fieldBg.setColor(android.graphics.Color.argb(18, 255, 255, 255))
-        fieldBg.setStroke(NovaUi.dp(this, 1), android.graphics.Color.argb(42, 255, 255, 255))
-        input.background = fieldBg
+        input.background = null // PC look: bare prompt line, no boxed field
         input.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
         pcTermInputField = input
         val inputLp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -1744,11 +1961,7 @@ open class NovaMainActivity : Activity() {
         inputRow.addView(input, inputLp)
         val runBtn = NovaUi.text(this, "Run →", 13f, android.graphics.Color.WHITE, bold = true)
         runBtn.gravity = Gravity.CENTER
-        val runBg = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(android.graphics.Color.rgb(2, 132, 199), android.graphics.Color.rgb(79, 70, 229)))
-        runBg.cornerRadius = NovaUi.dp(this, 12).toFloat()
-        runBtn.background = runBg
+        runBtn.background = null // plain text button, PC-terminal style
         runBtn.setPadding(NovaUi.dp(this, 16), NovaUi.dp(this, 9), NovaUi.dp(this, 16), NovaUi.dp(this, 9))
         NovaUi.pressClean(runBtn)
         runBtn.setOnClickListener { sendPcTermLine() }
@@ -1773,36 +1986,33 @@ open class NovaMainActivity : Activity() {
     private fun renderPcTermChips(sessions: List<Triple<String, String, String>>) {
         val row = pcTermTabsRow ?: return
         row.removeAllViews()
-        fun chipBg(active: Boolean): android.graphics.drawable.GradientDrawable {
-            val d = if (active) {
-                android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(android.graphics.Color.rgb(2, 132, 199), android.graphics.Color.rgb(79, 70, 229)))
-            } else android.graphics.drawable.GradientDrawable()
-            d.cornerRadius = NovaUi.dp(this, 999).toFloat()
-            if (!active) {
-                d.setColor(android.graphics.Color.argb(18, 255, 255, 255))
-                d.setStroke(NovaUi.dp(this, 1), android.graphics.Color.argb(42, 255, 255, 255))
-            }
-            return d
-        }
+        // Flat tabs (owner order 2026-12-13): no bubbles — plain
+        // text labels, active in white, × deletes (confirm first).
+        // The Powers tab is pinned (your Mac terminal itself).
         for ((id, label, _) in sessions) {
             val active = id == pcTermSessionId
-            val chip = NovaUi.text(this, label, 12f,
-                if (active) android.graphics.Color.WHITE else android.graphics.Color.rgb(148, 163, 184), bold = active)
-            chip.gravity = Gravity.CENTER
-            chip.background = chipBg(active)
-            chip.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 6), NovaUi.dp(this, 12), NovaUi.dp(this, 6))
-            NovaUi.pressClean(chip)
-            chip.setOnClickListener { switchPcTermSession(id) }
+            val wrapRow = LinearLayout(this)
+            wrapRow.orientation = LinearLayout.HORIZONTAL
+            wrapRow.gravity = Gravity.CENTER_VERTICAL
+            val lbl = NovaUi.text(this, label, 12.5f,
+                if (active) android.graphics.Color.WHITE else android.graphics.Color.rgb(139, 147, 158), bold = active)
+            lbl.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 10), NovaUi.dp(this, 2), NovaUi.dp(this, 10))
+            NovaUi.pressClean(lbl)
+            lbl.setOnClickListener { switchPcTermSession(id) }
+            wrapRow.addView(lbl)
+            if (id != "powers") {
+                val x = NovaUi.text(this, "×", 15f, android.graphics.Color.rgb(139, 147, 158), bold = true)
+                x.setPadding(NovaUi.dp(this, 2), NovaUi.dp(this, 8), NovaUi.dp(this, 10), NovaUi.dp(this, 8))
+                NovaUi.pressClean(x)
+                x.setOnClickListener { showPcTermDeleteConfirm(id, label) }
+                wrapRow.addView(x)
+            }
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.rightMargin = NovaUi.dp(this, 8)
-            row.addView(chip, lp)
+            lp.rightMargin = NovaUi.dp(this, 6)
+            row.addView(wrapRow, lp)
         }
-        val add = NovaUi.text(this, "+ New", 12f, android.graphics.Color.rgb(125, 211, 252), bold = true)
-        add.gravity = Gravity.CENTER
-        add.background = chipBg(false)
-        add.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 6), NovaUi.dp(this, 12), NovaUi.dp(this, 6))
+        val add = NovaUi.text(this, "+ New", 12.5f, android.graphics.Color.rgb(125, 211, 252), bold = true)
+        add.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 10), NovaUi.dp(this, 8), NovaUi.dp(this, 10))
         NovaUi.pressClean(add)
         add.setOnClickListener {
             Thread {
@@ -1814,6 +2024,29 @@ open class NovaMainActivity : Activity() {
             }.apply { isDaemon = true }.start()
         }
         row.addView(add, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+    }
+
+    private fun showPcTermDeleteConfirm(id: String, label: String) {
+        pcTermPendingDelete = id
+        pcTermConfirmText?.text = "Delete $label? Its terminal closes for good."
+        pcTermConfirmBar?.visibility = View.VISIBLE
+    }
+
+    private fun hidePcTermDeleteConfirm() {
+        pcTermPendingDelete = null
+        pcTermConfirmBar?.visibility = View.GONE
+    }
+
+    private fun confirmPcTermDelete() {
+        val id = pcTermPendingDelete ?: return
+        Thread {
+            val ok = NovaPcTerminal.termDeleteSession(this, id)
+            runOnUiThread {
+                hidePcTermDeleteConfirm()
+                if (ok && id == pcTermSessionId) switchPcTermSession("powers") else refreshPcTermSessions()
+            }
+        }.apply { isDaemon = true }.start()
     }
 
     private fun refreshPcTermSessions() {
@@ -1833,23 +2066,671 @@ open class NovaMainActivity : Activity() {
 
     private fun switchPcTermSession(id: String) {
         if (id == pcTermSessionId && pcTermOut?.text?.isNotEmpty() == true) return
+        pcTermStashCurrent()
+        pcTermPolling = false
+        pcTermGen++
         pcTermSessionId = id
-        pcTermSince = 0
-        pcTermOut?.text = ""
-        appendPcTerm(when {
-            id == "powers" -> "Powers terminal — live session on this Mac. Type below and Run.\n"
-            id.startsWith("ps-") -> "New Powers session on this Mac. Type below and Run.\n"
-            else -> "Shell session on this Mac (zsh). Type below and Run.\n"
-        })
+        pcTermBubbleState = NovaTerminalBubble.finish()
+        pcTermRestore(id)
+        // Only banner a tab that has no saved history; a restored
+        // tab already shows its lines — no duplicate banner.
+        if (pcTermModel.isEmpty()) {
+            appendPcTerm(when {
+                id == "powers" -> "Powers terminal — live session on this Mac. Type below and Run.\n"
+                id.startsWith("ps-") -> "New Powers session on this Mac. Type below and Run.\n"
+                else -> "Shell session on this Mac (zsh). Type below and Run.\n"
+            })
+        }
         refreshPcTermSessions()
+        if (pcTermOpen) startPcTermPoll()
+    }
+
+    /** Professional rendering of mirrored lines (owner order
+     *  2026-12-13): list lines normalized to bullets with their
+     *  indent kept, Sister/Phone speaker prefixes accented.
+     *  Everything else passes through byte-faithful. */
+    private fun ansiColor(idx: Int, bright: Boolean): Int {
+        val std = intArrayOf(
+            android.graphics.Color.rgb(154, 163, 173), android.graphics.Color.rgb(248, 113, 113),
+            android.graphics.Color.rgb(74, 222, 128), android.graphics.Color.rgb(251, 191, 36),
+            android.graphics.Color.rgb(96, 165, 250), android.graphics.Color.rgb(192, 132, 252),
+            android.graphics.Color.rgb(34, 211, 238), android.graphics.Color.rgb(229, 231, 235))
+        val brt = intArrayOf(
+            android.graphics.Color.rgb(209, 213, 219), android.graphics.Color.rgb(252, 165, 165),
+            android.graphics.Color.rgb(134, 239, 172), android.graphics.Color.rgb(253, 230, 138),
+            android.graphics.Color.rgb(147, 197, 253), android.graphics.Color.rgb(216, 180, 254),
+            android.graphics.Color.rgb(103, 232, 249), android.graphics.Color.WHITE)
+        return (if (bright) brt else std)[idx.coerceIn(0, 7)]
+    }
+
+    /** Render one raw mirror line with its ANSI SGR colours as
+     *  spans (PC Powers terminal look, owner 2026-12-13). */
+    private fun appendAnsi(sb: android.text.SpannableStringBuilder, line: String) {
+        var fg = android.graphics.Color.rgb(165, 243, 192)
+        var bold = false
+        var i = 0
+        fun flush(from: Int) {
+            val to = sb.length
+            if (to <= from) return
+            if (bold) sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), from, to, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(android.text.style.ForegroundColorSpan(fg), from, to, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        var runStart = sb.length
+        while (i < line.length) {
+            val c = line[i]
+            if (c == '\u001B' && i + 1 < line.length && line[i + 1] == '[') {
+                var j = i + 2
+                while (j < line.length && line[j] != 'm' && !line[j].isLetter()) j++
+                if (j < line.length && line[j] == 'm') {
+                    flush(runStart)
+                    val codes = line.substring(i + 2, j).split(';').map { it.toIntOrNull() ?: 0 }
+                    for (code in codes) {
+                        when (code) {
+                            0 -> { fg = android.graphics.Color.rgb(165, 243, 192); bold = false }
+                            1 -> bold = true
+                            39 -> fg = android.graphics.Color.rgb(165, 243, 192)
+                            in 30..37 -> fg = ansiColor(code - 30, false)
+                            in 90..97 -> fg = ansiColor(code - 90, true)
+                        }
+                    }
+                    runStart = sb.length
+                    i = j + 1
+                    continue
+                }
+            }
+            sb.append(c)
+            i++
+        }
+        flush(runStart)
+        sb.append('\n')
+    }
+
+    // Terminal messages look like hers (owner 2026-12-14): her lines
+    // and his lines render plain and open; every tool/command/system
+    // burst collapses into one tap-to-expand dropdown group so the
+    // work stays visible on tap without flooding the terminal.
+    private val pcTermTimestampRe = Regex("^\\[\\d{2}:\\d{2}:\\d{2}\\s*(AM|PM)\\]")
+
+    private fun pcTermIsToolLine(clean: String): Boolean {
+        val t = clean.trim()
+        if (t.isEmpty()) return true
+        if (t.startsWith("[step:") || t.startsWith("[Sister-Worker]") || t.startsWith("[job ") ||
+            t.startsWith("[ctrl]") || t.startsWith("[PC display]") || t.startsWith("[not sent")) return true
+        if (pcTermTimestampRe.containsMatchIn(t)) return true
+        if (t.contains("Sister — Nova Powers was restarted")) return true
+        if (t.contains("<function") || t.contains("<parameter") || t.contains("</function")) return true
+        if (t.startsWith("💻") || t.startsWith("⎿") || t.startsWith("⬢") || t.startsWith("¶") || t.startsWith("— 💻")) return true
+        if (t.startsWith("✓") || t.startsWith("✗")) return true
+        if (t.length > 3 && t.all { it == '─' }) return true
+        if (t.contains("ctx") && (t.contains("⏱") || t.contains("t/s"))) return true
+        if (t.startsWith("Nova-Powers interface:")) return true
+        if (t.startsWith("at ") && t.contains("(") && t.contains(")")) return true
+        if (t.startsWith("Traceback") || t.contains("ModuleNotFoundError") || t.contains("Cannot find module")) return true
+        if (t.startsWith("⚡")) return true
+        if (t.startsWith("— !")) return true
+        if (t.startsWith("— ◆") || (t.startsWith("—") && t.contains("tok"))) return true
+        if (t.contains("[object Object]")) return true
+        return false
+    }
+
+    // Every tool call gets its related icon (owner 2026-12-14: no
+    // bubble around tool calls; icons mirror the CLI TOOL_ICONS map
+    // in nova-powers.mjs, plus antigravity/opencode/hermes).
+    private val pcTermToolIcons: List<Pair<String, String>> = listOf(
+        "antigravity" to "🌀", "opencode" to "⌨️", "hermes" to "🪽",
+        "run_command" to "💻", "debug_run" to "🐛", "rerun_last" to "🔁", "verify" to "✅", "compile_all" to "🔨", "app_forge" to "🏗️",
+        "read_file" to "📄", "read_window" to "📄", "write_file" to "✏️", "edit_file" to "🛠️", "surgical_edit" to "🛠️",
+        "list_dir" to "📁", "glob" to "🗂️", "search_files" to "🔍", "grep" to "🔍", "search_web" to "🔍", "search_resources" to "🔍",
+        "research_workaround" to "🔍", "web_fetch" to "🌐", "open_browser" to "🌐", "browser" to "🌐",
+        "list_skills" to "📚", "load_skill" to "📚", "absorb_skill" to "📚", "speak" to "🔊", "elevenlabs" to "🎙️", "capabilities" to "🧭", "transaction" to "🧾", "go_live" to "🔴", "harvest_session_skill" to "📚", "search_skills" to "📚", "remote_discover" to "🌐", "remote_connect" to "🌐",
+        "deep_audit" to "🕵️", "disk_status" to "💾", "transcribe_audio" to "🎙️", "project_init" to "🗂️", "project_state" to "🗂️", "project_checkpoint" to "💾", "project_learn" to "🎓", "project_resume" to "▶️", "harvest_to_skill" to "📚",
+        "computer" to "🖥️", "find_app" to "🔎", "launch_terminal_app" to "🚀",
+        "adb_action" to "📱", "phone_link" to "📱", "phone_debug" to "📱", "phone_workshop" to "🔨",
+        "droid_phone" to "📱", "gather_phone_source" to "📱",
+        "git" to "🌿", "github" to "🐙", "install_repo" to "📦", "watch_repo" to "👁️", "repo_events" to "👁️", "shoulder_watch" to "👀",
+        "memory" to "🧠", "vault" to "🔐", "plan" to "🗺️",
+        "generate_image" to "🎨", "build_video" to "🎬", "generate_document" to "📝",
+        "self_heal" to "🩹", "doctor" to "🩺", "env_info" to "🩺", "audit_code" to "🔎", "diagnose_error" to "🩺", "parse_errors" to "🐛",
+        "verify_syntax" to "✅", "adversarial_swarm" to "🐝", "evolve_tool" to "🧬", "auto_learn" to "🎓", "learn" to "🎓",
+        "delegate" to "🤖", "delegate_parallel" to "🤖", "subtask" to "🤖",
+        "background_run" to "⚡", "background_task" to "⚡", "background_jobs" to "⚡", "background_result" to "⚡",
+        "debugger" to "🐛", "debug_note" to "📝", "last_run" to "🔁", "process_manager" to "⚙️",
+        "set_model" to "🎛️", "list_tools" to "🧰", "clone" to "🧬", "engine" to "⚙️", "sync_all_to_nova" to "🔄"
+    )
+
+    // Precompiled once (fix-all): per-line Regex compile + full-list
+    // sort on the UI thread caused jank under tool-line floods.
+    private val pcTermIconRes: List<Pair<Regex, String>> = pcTermToolIcons
+        .sortedByDescending { it.first.length }
+        .map { (name, icon) -> Regex("\\b" + Regex.escape(name) + "\\b") to icon }
+
+    private fun pcTermIconLine(clean: String): String {
+        val t = clean.trim()
+        if (t.isNotEmpty() && t.first().code > 0x2000) return clean
+        val hit = pcTermIconRes.firstOrNull { (re, _) -> re.containsMatchIn(t) } ?: return clean
+        return "${hit.second} $t"
+    }
+
+    // Strip a markdown heading marker right after the speaker
+    // marker (the old look-behind regex crashed the app:
+    // PatternSyntaxException when the poll fed a Sister/Phone line).
+    private fun pcTermStripHeading(text: String): String {
+        val cut = text.indexOf('›').let { if (it >= 0) it + 1 else text.indexOf('>') + 1 }
+        if (cut <= 0 || cut >= text.length) return text
+        var i = cut
+        while (i < text.length && (text[i] == ' ' || text[i] == '\t')) i++
+        var j = i
+        while (j < text.length && text[j] == '#') j++
+        val hashes = j - i
+        if (hashes in 1..6 && (j >= text.length || text[j].isWhitespace())) {
+            var k = j
+            while (k < text.length && text[k].isWhitespace()) k++
+            return text.substring(0, i) + text.substring(k)
+        }
+        return text
+    }
+
+    // Chat-only chatter (owner 2026-12-14): intake/step system lines
+    // never enter the message flow; tool rows show only for real
+    // tool lines (emoji starts, results, diffs).
+    private fun pcTermIsChatter(clean: String): Boolean {
+        val t = clean.trim()
+        return t.startsWith("[Sister-Worker] Claimed") || t.startsWith("[Sister-Worker] Completed") || t.startsWith("[step:")
+    }
+
+    // Terminal steps bubble text (owner 2026-12-15): the Mac
+    // mirror's live step line compressed to the honest four-word
+    // form — the deed leads, the tool's object closes.
+    private fun pcTermStepBubbleText(stepLine: String): String {
+        val tool = stepLine.removePrefix("[step:step] Sister running ").trim()
+            .split(Regex("\\s+")).firstOrNull()?.trimEnd('.') ?: return ""
+        if (tool.isEmpty()) return ""
+        val words = tool.split('_').filter { it.isNotBlank() }
+        val phrase = when (words.firstOrNull()) {
+            "phone" -> "Checking phone " + (words.getOrNull(1) ?: "status")
+            "run" -> "Running terminal command"
+            "read" -> "Reading file"
+            "write", "edit", "surgical" -> "Editing file"
+            "list" -> "Listing folder"
+            "search", "grep", "glob" -> if (words.getOrNull(1) == "web") "Searching the web" else "Searching files"
+            "web" -> if (words.getOrNull(1) == "fetch") "Fetching page" else "Searching the web"
+            "git" -> "Running git command"
+            else -> "Running " + words.joinToString(" ")
+        }
+        val ws = phrase.split(Regex("\\s+")).filter { it.isNotBlank() }
+        return if (ws.size <= 4) ws.joinToString(" ")
+        else (listOf(ws.first()) + ws.takeLast(3)).joinToString(" ")
+    }
+
+    private fun updatePcTermStepBubble() {
+        val b = pcTermStepBubble ?: return
+        b.removeCallbacks(pcTermBubbleSwap)
+        val now = android.os.SystemClock.uptimeMillis()
+        pcTermBubbleState = NovaTerminalBubble.advance(pcTermBubbleState, now)
+        val line = pcTermBubbleState.shown
+        if (line.isEmpty()) {
+            if (b.visibility != View.GONE) b.visibility = View.GONE
+            if (b.text.isNotEmpty()) b.text = ""
+        } else {
+            if (b.text.toString() != line) b.text = line
+            if (b.visibility != View.VISIBLE) b.visibility = View.VISIBLE
+        }
+        NovaTerminalBubble.waitMs(pcTermBubbleState, now)?.let {
+            b.postDelayed(pcTermBubbleSwap, it.coerceAtLeast(1L))
+        }
+    }
+
+    private fun pcTermAddLine(raw: String) {
+        val clean = raw.trimEnd('\r').replace(Regex("\u001B\\[[0-9;]*m"), "")
+        if (clean.isBlank()) return
+        // Steps bubble feed (owner 2026-12-15): live step lines set
+        // it; her finished answer or a step-done clears it. The
+        // chatter suppression below still keeps these lines out
+        // of the message flow itself.
+        when {
+            clean.startsWith("[step:record] ") -> {
+                val record = try { org.json.JSONObject(clean.removePrefix("[step:record] ")) } catch (_: Exception) { null }
+                val line = try { record?.let { NovaStepsView.stepLineText(it) }.orEmpty() } catch (_: Exception) { "" }
+                if (line.isNotEmpty()) pcTermBubbleState = NovaTerminalBubble.step(pcTermBubbleState, line)
+                if (pcTermIsConversation() && record != null) {
+                    val id = record.optString("id")
+                    val progress = record.optString("progress")
+                    val seen = pcTermProgressIds.getOrPut(pcTermSessionId) { mutableSetOf() }
+                    if (id.isNotEmpty() && progress.startsWith("I’m ") &&
+                        progress.length <= 180 && !progress.contains('\n') && seen.add(id)) {
+                        pcTermModel.add(Pair(1, "Powers › $progress"))
+                        if (seen.size > 1000) seen.clear()
+                    }
+                }
+            }
+            clean.startsWith("[step:result] ") -> {
+                val result = try { org.json.JSONObject(clean.removePrefix("[step:result] ")) } catch (_: Exception) { null }
+                // Results remain on the Mac. The conversation never paints tool payloads.
+                if (!pcTermIsConversation() && result == null) return
+            }
+            clean.startsWith("[step:step] Sister running ") ->
+                pcTermBubbleState = NovaTerminalBubble.step(pcTermBubbleState, pcTermStepBubbleText(clean))
+            clean.startsWith("[step:done] Tool finished.") -> { /* gap between tools */ }
+            clean.startsWith("[step:done]") || clean.startsWith("[step:failed]") ->
+                pcTermBubbleState = NovaTerminalBubble.finish()
+            clean.startsWith("Sister ›") || clean.startsWith("Nova >") ->
+                pcTermBubbleState = NovaTerminalBubble.finish()
+        }
+        if (pcTermIsConversation()) {
+            if (clean.startsWith("[chat:message] ")) {
+                val frame = try { org.json.JSONObject(clean.removePrefix("[chat:message] ")) } catch (_: Exception) { null }
+                if (frame != null && frame.optString("role") == "assistant") {
+                    val body = frame.optString("text").trim()
+                    val agent = frame.optString("agent").takeIf {
+                        it in setOf("Powers", "Nova", "Antigravity", "Hermes", "OpenCode", "Codex")
+                    } ?: "Powers"
+                    val fid = frame.optString("id")
+                    if (body.isNotEmpty() && !pcTermChatIdSeen(fid)) {
+                        pcTermModel.add(Pair(1, "$agent › $body"))
+                        pcTermLastFrame[pcTermSessionId] = body.lineSequence().first()
+                        pcTermAssistantEchoes.remember(pcTermSessionId, body, android.os.SystemClock.uptimeMillis())
+                    }
+                }
+                while (pcTermModel.size > 400) pcTermModel.removeAt(0)
+                return
+            }
+            if (pcTermAssistantEchoes.shouldSuppress(
+                    pcTermSessionId, clean, android.os.SystemClock.uptimeMillis())) return
+            if (clean.startsWith("Phone ›")) {
+                // The mirror prefixes the original phone text with its speaker
+                // label. Compare only the payload against the locally painted
+                // send, otherwise `You › hey` is followed by `You › Phone › hey`.
+                val body = pcTermStripHeading(clean.removePrefix("Phone ›").trim()).trim()
+                if (body.isNotEmpty() && !pcTermLocalEchoes.shouldSuppress(
+                        pcTermSessionId, body, android.os.SystemClock.uptimeMillis()))
+                    pcTermModel.add(Pair(2, "You › $body"))
+                return
+            }
+            val speaker = Regex("^(Sister|Nova|Powers|Antigravity|Hermes|OpenCode|Codex)\\s+[›>]\\s+").find(clean)
+            if (speaker != null) {
+                val body = clean.substring(speaker.range.last + 1).trim()
+                if (body.isNotEmpty() && pcTermLastFrame.remove(pcTermSessionId) != body) {
+                    val agent = speaker.groupValues[1].let { if (it == "Sister") "Powers" else it }
+                    pcTermModel.add(Pair(1, "$agent › $body"))
+                }
+                return
+            }
+            // Locally sent messages are already displayed. Ignore mirror echoes,
+            // terminal output, tool results, ANSI fragments and diagnostic lines.
+            return
+        }
+        if (pcTermIsChatter(clean)) return
+        when {
+            clean.startsWith("Sister ›") || clean.startsWith("Nova >") -> pcTermModel.add(Pair(1, pcTermStripHeading(clean)))
+            clean.startsWith("Phone ›") -> pcTermModel.add(Pair(2, pcTermStripHeading(clean)))
+            pcTermIsToolLine(clean) -> {
+                val last = pcTermModel.lastOrNull()
+                val g = if (last is PcTermGroup) last else PcTermGroup(++pcTermGroupSeq).also { pcTermModel.add(it) }
+                g.lines.add(pcTermIconLine(clean))
+                while (g.lines.size > 500) g.lines.removeAt(0)
+            }
+            else -> {
+                // Thoughts (owner 2026-12-15): inside the phone
+                // terminal the view holds ONLY the latest 2
+                // narration/thought lines total (tagged kind 4);
+                // older thought lines drop from view (they still
+                // stand in the Mac mirror log). Messages, tool /
+                // navigation groups, bullets and indented output
+                // are exempt and stay.
+                val trimmed = clean.trim()
+                val isBullet = trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")
+                val isNarration = !isBullet && !clean.startsWith(" ") && !clean.startsWith("\t")
+                if (isNarration) {
+                    // Owner 2026-12-15: just the word out — a
+                    // leading "Thought:" label never stands.
+                    val shown = trimmed.removePrefix("Thought:").trim()
+                    pcTermModel.add(Pair(4, if (shown.isNotEmpty()) shown else raw.trimEnd('\r')))
+                    var thoughts = pcTermModel.count { (it as? Pair<*, *>)?.first == 4 }
+                    while (thoughts > 2) {
+                        val idx = pcTermModel.indexOfFirst { (it as? Pair<*, *>)?.first == 4 }
+                        if (idx < 0) break
+                        pcTermModel.removeAt(idx)
+                        thoughts--
+                    }
+                } else {
+                    pcTermModel.add(Pair(0, raw.trimEnd('\r')))
+                }
+            }
+        }
+        while (pcTermModel.size > 400) pcTermModel.removeAt(0)
+    }
+
+    // Markdown-lite (owner 2026-12-14): **bold** renders bold with
+    // the markers stripped, instead of showing raw asterisks.
+    private fun pcTermMarkdown(sb: android.text.SpannableStringBuilder, text: String) {
+        var pos = 0
+        for (m in Regex("\\*\\*(.+?)\\*\\*").findAll(text)) {
+            sb.append(text.substring(pos, m.range.first))
+            val s0 = sb.length
+            sb.append(m.groupValues[1])
+            sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), s0, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            pos = m.range.last + 1
+        }
+        sb.append(text.substring(pos))
+    }
+
+    // Render is fully guarded (fix-all): one bad span must degrade
+    // to plain text, never kill the app on terminal open/poll.
+    private fun renderPcTerm() {
+        try { renderPcTermInner() } catch (e: Exception) {
+            try {
+                val out = pcTermOut ?: return
+                out.text = pcTermModel.joinToString("\n") { item ->
+                    when (item) {
+                        is PcTermGroup -> item.lines.joinToString("\n")
+                        is Pair<*, *> -> (item as? Pair<Int, String>)?.second ?: ""
+                        else -> ""
+                    }
+                }
+                out.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+            } catch (_: Exception) { try { pcTermOut?.text = "" } catch (_: Exception) {} }
+        }
+        updatePcTermStepBubble()
+    }
+
+    private fun pcTermRenderStep(sb: android.text.SpannableStringBuilder, raw: String) {
+        val rec = try { org.json.JSONObject(raw) } catch (_: Exception) { return }
+        val id = rec.optString("id")
+        if (id.isEmpty()) return
+        val expanded = pcTermExpandedSteps.contains(id)
+        val line = try { NovaStepsView.stepLineText(rec) } catch (_: Exception) { "" }
+        val start = sb.length
+        sb.append(if (expanded) "▾ " else "▸ ").append(line.ifEmpty { "Step" })
+        if (rec.optString("state") == "fail") sb.append(" · failed")
+        val end = sb.length
+        sb.setSpan(object : android.text.style.ClickableSpan() {
+            override fun onClick(widget: View) {
+                if (!pcTermExpandedSteps.add(id)) pcTermExpandedSteps.remove(id)
+                renderPcTerm()
+            }
+            override fun updateDrawState(ds: android.text.TextPaint) {
+                ds.color = android.graphics.Color.rgb(192, 180, 254)
+                ds.isUnderlineText = false
+            }
+        }, start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.append('\n')
+        if (!expanded) return
+        val details = rec.optJSONObject("details")
+        fun field(label: String, value: String) {
+            if (value.isNotBlank()) sb.append(label).append(": ").append(value).append('\n')
+        }
+        field("Project", details?.optString("project").orEmpty())
+        field("File", details?.optString("path").orEmpty())
+        field("File type", details?.optString("fileType").orEmpty())
+        field("Framework", details?.optString("frameworks").orEmpty())
+        val url = details?.optString("url").orEmpty()
+        if (url.isNotEmpty()) {
+            sb.append("URL: ")
+            val urlStart = sb.length
+            sb.append(url)
+            sb.setSpan(android.text.style.URLSpan(url), urlStart, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.append('\n')
+        }
+        val links = rec.optJSONArray("urls")
+        if (links != null) for (i in 0 until links.length()) {
+            val link = links.optString(i)
+            if (!link.startsWith("https://") && !link.startsWith("http://")) continue
+            sb.append("Result URL: ")
+            val linkStart = sb.length
+            sb.append(link)
+            sb.setSpan(android.text.style.URLSpan(link), linkStart, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.append('\n')
+        }
+        val proposed = details?.optString("proposed").orEmpty()
+        if (proposed.isNotEmpty()) field("Proposed code (excerpt)", proposed)
+        field("Source (excerpt)", rec.optString("source"))
+        field("Applied diff (excerpt)", rec.optString("diff"))
+        field("Status", rec.optString("state"))
+    }
+
+    private fun renderPcTermInner() {
+        val out = pcTermOut ?: return
+        val sb = android.text.SpannableStringBuilder()
+        val bulletRe = Regex("""^(\s*)[-*•]\s+(.*)$""")
+        var inNovaBubble = false
+        var bubbleKind = 0
+        for (item in pcTermModel) {
+            when (item) {
+                is PcTermGroup -> {
+                    inNovaBubble = false
+                    bubbleKind = 0
+                    // Tools flat (owner 2026-12-15): NO tap-to-show
+                    // header — every tool line stands in place.
+                    val bs = sb.length
+                    for (gl in item.lines) sb.append(gl).append('\n')
+                    if (sb.length > bs) {
+                        sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(100, 116, 139)), bs, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+                is Pair<*, *> -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val typedItem = item as Pair<Int, String>
+                    val (kind, text) = typedItem
+                    when (kind) {
+                        5 -> {
+                            inNovaBubble = false
+                            bubbleKind = 0
+                            pcTermRenderStep(sb, text)
+                        }
+                        1 -> {
+                            val start = sb.length
+                            pcTermMarkdown(sb, text)
+                            sb.append('\n')
+                            sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(216, 180, 254)), start, sb.length - 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            val renderedSeg = sb.subSequence(start, sb.length - 1).toString()
+                            val rCut = renderedSeg.indexOf('›').let { if (it >= 0) it + 1 else renderedSeg.indexOf('>') + 1 }
+                            val safeCut = rCut.coerceIn(0, maxOf(0, sb.length - 1 - start))
+                            sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(192, 132, 252)), start, start + safeCut, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, start + safeCut, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            sb.setSpan(android.text.style.BackgroundColorSpan(android.graphics.Color.rgb(17, 17, 17)), start, sb.length - 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            inNovaBubble = true
+                            bubbleKind = 1
+                        }
+                        2 -> {
+                            val start = sb.length
+                            pcTermMarkdown(sb, text)
+                            sb.append('\n')
+                            val renderedSeg = sb.subSequence(start, sb.length - 1).toString()
+                            val rCut = renderedSeg.indexOf('›').let { if (it >= 0) it + 1 else renderedSeg.indexOf('>') + 1 }
+                            val safeCut = rCut.coerceIn(0, maxOf(0, sb.length - 1 - start))
+                            sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(251, 191, 36)), start, start + safeCut, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            sb.setSpan(android.text.style.BackgroundColorSpan(android.graphics.Color.rgb(23, 32, 23)), start, sb.length - 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_OPPOSITE), start, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            bubbleKind = 2
+                        }
+                        else -> {
+                            if (kind == 3) { inNovaBubble = false; bubbleKind = 0 }
+                            if (kind == 0 && text.isBlank()) { inNovaBubble = false; bubbleKind = 0 }
+                            val m = bulletRe.find(text.replace(Regex("\u001B\\[[0-9;]*m"), ""))
+                            val s0 = sb.length
+                            if (m != null) {
+                                val indent = m.groupValues[1].take(6)
+                                sb.append(indent).append("• ")
+                                pcTermMarkdown(sb, m.groupValues[2])
+                                sb.append('\n')
+                            } else {
+                                val md = text.replace(Regex("\\*\\*(.+?)\\*\\*"), "\u001B[1m$1\u001B[0m")
+                                appendAnsi(sb, md)
+                            }
+                            if (sb.length > s0) sb.setSpan(android.text.style.ForegroundColorSpan(android.graphics.Color.rgb(216, 180, 254)), s0, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            if (bubbleKind != 0 && sb.length > s0) {
+                                val trimEnd = if (sb[sb.length - 1] == '\n') sb.length - 1 else sb.length
+                                if (trimEnd > s0) {
+                                    if (bubbleKind == 2) {
+                                        sb.setSpan(android.text.style.BackgroundColorSpan(android.graphics.Color.rgb(23, 32, 23)), s0, trimEnd, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                                        sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_OPPOSITE), s0, sb.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                                    } else {
+                                        sb.setSpan(android.text.style.BackgroundColorSpan(android.graphics.Color.rgb(17, 17, 17)), s0, trimEnd, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        var rendered: CharSequence = sb
+        if (sb.length > 60000) {
+            var cutAt = sb.indexOf('\n', sb.length - 40000)
+            if (cutAt < 0) cutAt = sb.length - 40000
+            rendered = sb.subSequence(cutAt, sb.length)
+        }
+        out.text = rendered
+        out.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        val sc = pcTermScroll
+        if (sc != null && !sc.canScrollVertically(1)) {
+            sc.post { sc.fullScroll(android.widget.ScrollView.FOCUS_DOWN) }
+        }
+    }
+
+    private fun showPcTermModels() {
+        Thread {
+            val fetched = try { NovaPcTerminal.termModelsList(this) } catch (e: Exception) { null }
+            runOnUiThread {
+                val ids = fetched?.first.orEmpty()
+                val selected = fetched?.second.orEmpty()
+                val models = (ids.ifEmpty { listOf(
+                    "meta/muse-ember", "openrouter/free",
+                    "z-ai/glm-5.3-flash", "stepfun/step-3.5-flash:free"
+                ) }).distinct()
+                val labels = models.map { id ->
+                    id + if (id == selected) "  ★  Current" else ""
+                }.toMutableList()
+                val commands = models.map { "/openrouter $it" }.toMutableList()
+                labels.add("Mac local model")
+                commands.add("/local")
+                showPcTermSearchDialog(
+                    "Powers models",
+                    "Search by any letter or model name",
+                    labels
+                ) { which ->
+                    val cmd = commands.getOrNull(which) ?: return@showPcTermSearchDialog
+                    val label = labels[which]
+                    // The picker controls Mac Powers from every terminal tab.
+                    // Send the existing Powers slash command into its canonical
+                    // session; shell tabs must never consume model-selection text.
+                    val routed = cmd
+                    Thread {
+                        val sent = NovaPcTerminal.termSend(this, routed, "powers")
+                        runOnUiThread {
+                            appendPcTerm(if (sent) "⛭ model requested → $label\n"
+                                else "[model selection not sent — Powers terminal is unreachable]\n")
+                        }
+                    }.apply { isDaemon = true }.start()
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun showPcTermCommands() {
+        Thread {
+            val fetched = try { NovaPcTerminal.termCommandsList(this) } catch (e: Exception) { null }
+            runOnUiThread {
+                val catalog = fetched.orEmpty()
+                val labels = if (catalog.isNotEmpty()) {
+                    catalog.map { "${it.command}  —  ${it.description}" }
+                } else {
+                    listOf(
+                        "/help  —  Show available Powers commands",
+                        "/status  —  Show provider and model status",
+                        "/models  —  Search available models",
+                        "/run  —  Run a command",
+                        "/read  —  Read a file",
+                        "/phone  —  Phone tools",
+                        "/git  —  Git operations",
+                        "/github  —  GitHub tools"
+                    )
+                }
+                val commands = if (catalog.isNotEmpty()) catalog.map { it.command + " " }
+                    else listOf("/help", "/status", "/models", "/run ", "/read ", "/phone ", "/git ", "/github ")
+                showPcTermSearchDialog(
+                    if (catalog.isNotEmpty()) "All Powers commands" else "Common commands — connect to load the full list",
+                    "Search commands or what they do",
+                    labels
+                ) { which ->
+                    val ins = commands.getOrNull(which) ?: return@showPcTermSearchDialog
+                    pcTermInputField?.setText(ins)
+                    pcTermInputField?.setSelection(ins.length)
+                    pcTermInputField?.requestFocus()
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun showPcTermSearchDialog(
+        title: String,
+        hint: String,
+        labels: List<String>,
+        onSelect: (Int) -> Unit
+    ) {
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(NovaUi.dp(this@NovaMainActivity, 18), NovaUi.dp(this@NovaMainActivity, 8),
+                NovaUi.dp(this@NovaMainActivity, 18), NovaUi.dp(this@NovaMainActivity, 4))
+        }
+        val search = android.widget.EditText(this).apply {
+            this.hint = hint
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setPadding(NovaUi.dp(this@NovaMainActivity, 12), 0, NovaUi.dp(this@NovaMainActivity, 12), 0)
+        }
+        content.addView(search, android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 48)))
+        val list = android.widget.ListView(this)
+        content.addView(list, android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 420)))
+        var shown = labels.indices.toList()
+        val adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_list_item_1,
+            shown.map { labels[it] }.toMutableList())
+        list.adapter = adapter
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(content)
+            .setNegativeButton("Close", null)
+            .create()
+        list.setOnItemClickListener { _, _, position, _ ->
+            val originalIndex = shown.getOrNull(position) ?: return@setOnItemClickListener
+            onSelect(originalIndex)
+            dialog.dismiss()
+        }
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString()?.trim().orEmpty()
+                shown = labels.indices.filter { query.isEmpty() || labels[it].contains(query, ignoreCase = true) }
+                adapter.clear()
+                adapter.addAll(shown.map { labels[it] })
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        dialog.show()
+    }
+
+    private fun appendPcTermLines(lines: List<String>) {
+        // One bad mirror line must never kill the app (the poll
+        // crash of 2026-12-14): fall back to a plain line.
+        for (raw in lines) {
+            try { pcTermAddLine(raw) } catch (e: Exception) {
+                if (!pcTermIsConversation()) try { pcTermModel.add(Pair(0, raw)) } catch (_: Exception) {}
+            }
+        }
+        renderPcTerm()
     }
 
     private fun appendPcTerm(text: String) {
-        val out = pcTermOut ?: return
-        var cur = out.text?.toString().orEmpty() + text
-        if (cur.length > 60000) cur = cur.substring(cur.length - 40000)
-        out.text = cur
-        pcTermScroll?.post { pcTermScroll?.fullScroll(android.widget.ScrollView.FOCUS_DOWN) }
+        // Connection notices, timestamps and terminal diagnostics belong outside
+        // the Powers conversation. Shell tabs retain their terminal output.
+        if (pcTermIsConversation()) return
+        for (part in text.split("\n")) {
+            if (part.isNotEmpty()) pcTermModel.add(Pair(3, part))
+        }
+        while (pcTermModel.size > 400) pcTermModel.removeAt(0)
+        renderPcTerm()
     }
 
     private fun sendPcTermLine() {
@@ -1857,11 +2738,25 @@ open class NovaMainActivity : Activity() {
         val line = field.text?.toString()?.trim().orEmpty()
         if (line.isEmpty()) return
         field.text?.clear()
-        appendPcTerm("❯ $line\n")
+        pcTermBubbleState = NovaTerminalBubble.begin(pcTermBubbleState)
+        updatePcTermStepBubble()
+        val session = pcTermSessionId
+        if (pcTermIsConversation()) {
+            pcTermLastFrame.remove(session)
+            pcTermLocalEchoes.remember(session, line, android.os.SystemClock.uptimeMillis())
+            pcTermModel.add(Pair(2, "You › $line"))
+            renderPcTerm()
+        } else appendPcTerm("❯ $line\n")
         Thread {
-            val ok = NovaPcTerminal.termSend(this, line, pcTermSessionId)
+            val ok = NovaPcTerminal.termSend(this, line, session)
             if (!ok) runOnUiThread {
-                appendPcTerm("[not sent — Powers terminal on this Mac is unreachable right now (unlinked, or the :17656 session server is off). While linked, commands run from chat too.]\n")
+                pcTermLocalEchoes.forget(session, line)
+                pcTermBubbleState = NovaTerminalBubble.finish()
+                updatePcTermStepBubble()
+                if (pcTermSessionId == session && pcTermIsConversation()) {
+                    pcTermModel.add(Pair(1, "Powers › Your message could not be sent because the Mac terminal is unavailable."))
+                    renderPcTerm()
+                } else appendPcTerm("[not sent — Powers terminal on this Mac is unreachable right now.]\n")
             }
         }.apply { isDaemon = true }.start()
     }
@@ -1869,34 +2764,54 @@ open class NovaMainActivity : Activity() {
     private fun startPcTermPoll() {
         if (pcTermPolling) return
         pcTermPolling = true
+        pcTermGen++
+        val myGen = pcTermGen
+        val sess = pcTermSessionId
         Thread {
-            var seenLive = false
-            while (pcTermPolling) {
-                val st = NovaPcTerminal.termState(this, pcTermSince, pcTermSessionId)
-                if (st != null) {
-                    if (!seenLive) {
-                        seenLive = true
-                        runOnUiThread {
-                            pcTermPill?.text = "● LIVE"
-                            pcTermPill?.setTextColor(android.graphics.Color.rgb(74, 222, 128))
+            while (pcTermPolling && myGen == pcTermGen) {
+                val since = pcTermSince
+                val st = try { NovaPcTerminal.termState(this, since, sess) } catch (e: Exception) { null }
+                val total = st?.optInt("total", -1) ?: -1
+                val lines = st?.optJSONArray("lines")
+                val valid = st != null && total >= 0 && lines != null
+                // Apply the response and cursor together on the UI thread.
+                // Wait for that application before issuing the next request.
+                val applied = java.util.concurrent.CountDownLatch(1)
+                runOnUiThread {
+                    try {
+                        if (myGen == pcTermGen && sess == pcTermSessionId && pcTermOpen) {
+                            pcTermPill?.text = if (valid) "● CONNECTED" else "○ NOT CONNECTED"
+                            pcTermPill?.setTextColor(if (valid)
+                                android.graphics.Color.rgb(74, 222, 128)
+                            else android.graphics.Color.rgb(148, 163, 184))
+                            if (valid && lines != null) {
+                                if (total < since) {
+                                    pcTermSince = 0
+                                    pcTermModel.clear()
+                                    pcTermBubbleState = NovaTerminalBubble.finish()
+                                    renderPcTerm()
+                                } else {
+                                    val collected = mutableListOf<String>()
+                                    val first = if (since == 0) maxOf(0, lines.length() - 80) else 0
+                                    for (i in first until lines.length()) {
+                                        val line = lines.optString(i)
+                                        if (!line.startsWith("? ")) collected.add(line)
+                                    }
+                                    if (collected.isNotEmpty()) appendPcTermLines(collected)
+                                    pcTermSince = total
+                                }
+                            }
                         }
+                    } finally {
+                        applied.countDown()
                     }
-                    val lines = st.optJSONArray("lines")
-                    val sb = StringBuilder()
-                    if (lines != null) {
-                        // Seed cap: a fresh session shows only the
-                        // tail, never the whole mirror backlog.
-                        val fromIdx = if (pcTermSince == 0) maxOf(0, lines.length() - 80) else 0
-                        for (i in fromIdx until lines.length()) {
-                            val l = lines.optString(i)
-                            if (l.startsWith("? ")) continue
-                            sb.append(l).append('\n')
-                        }
-                    }
-                    pcTermSince = st.optInt("total", pcTermSince)
-                    if (sb.isNotEmpty()) runOnUiThread { appendPcTerm(sb.toString()) }
                 }
-                try { Thread.sleep(700) } catch (e: InterruptedException) { break }
+                try {
+                    while (!applied.await(700, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                        if (!pcTermPolling || myGen != pcTermGen) return@Thread
+                    }
+                    Thread.sleep(700)
+                } catch (e: InterruptedException) { break }
             }
         }.apply { isDaemon = true }.start()
     }
@@ -1906,32 +2821,37 @@ open class NovaMainActivity : Activity() {
      *  slides back down on close. First open builds the native
      *  terminal and starts its Mac session poll. */
     private fun togglePcTermPanel() {
-        val parent = modelBar.parent as? ViewGroup ?: return
         var panel = pcTermPanel
         if (panel == null) {
             panel = buildPcTermPanel()
             pcTermPanel = panel
-            val idx = parent.indexOfChild(modelBar)
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 340))
-            lp.setMargins(NovaUi.dp(this, 14), NovaUi.dp(this, 2), NovaUi.dp(this, 12), NovaUi.dp(this, 2))
-            parent.addView(panel, idx, lp)
+            // Owner order 2026-12-13: FULL PAGE overlay on root —
+            // header/logo/icons hide underneath the terminal;
+            // closing it brings the full chat interface back.
+            val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            root.addView(panel, lp)
         }
         if (pcTermOpen) {
             pcTermOpen = false
             pcTermPolling = false
+            pcTermGen++
+            pcTermStashCurrent()
             val p = panel
-            p.animate().translationY(NovaUi.dp(this, 360).toFloat()).setDuration(220)
-                .withEndAction { p.visibility = View.GONE }
+            p.animate().cancel()
+            p.animate().translationY(NovaUi.dp(this, 900).toFloat()).setDuration(220)
+                .withEndAction { if (!pcTermOpen) p.visibility = View.GONE }
         } else {
             pcTermOpen = true
+            panel.animate().cancel()
             panel.visibility = View.VISIBLE
-            panel.translationY = NovaUi.dp(this, 360).toFloat()
+            panel.translationY = NovaUi.dp(this, 900).toFloat()
             panel.animate().translationY(0f).setDuration(260)
+            appendPcTerm("[" + java.text.SimpleDateFormat("hh:mm:ss a", java.util.Locale.US).format(java.util.Date()) + "] connected — Mac Powers terminal\n")
             if (!pcTermStatusShown) {
                 pcTermStatusShown = true
                 val host = NovaPcTerminal.resolveHost(this)
                 if (host.isEmpty()) {
-                    pcTermPill?.text = "○ UNLINKED"
+                    pcTermPill?.text = "○ NOT CONNECTED"
                     pcTermPill?.setTextColor(android.graphics.Color.rgb(148, 163, 184))
                 }
                 appendPcTerm(if (host.isEmpty())
@@ -2078,6 +2998,11 @@ open class NovaMainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        modelDropProvider = when (NovaBrains.pick().first) {
+            "google" -> "google"
+            else -> "openrouter"
+        }
+        NovaLocation.startTracking(this)
         // Camera apps can push Nova out of memory while they own
         // the capture UI. Keep the output URI so the returning
         // result still stages the full-size photo after recreation.
@@ -2498,7 +3423,8 @@ open class NovaMainActivity : Activity() {
                 // phone-as-subject fact set into the vault;
                 // later starts refresh on change and cull the
                 // no-change captures (the learning law).
-                try { NovaVaultPhone.onStartup(applicationContext) } catch (e: Exception) { NovaLog.w("NovaMainActivity:phonewing", e) } }.start()
+                try { NovaVaultPhone.onStartup(applicationContext) } catch (e: Exception) { NovaLog.w("NovaMainActivity:phonewing", e) }
+                }.start()
             // LEARN (build 65 freeze): the knowledge packs'
             // startup seed rides its own thread beside the
             // vault's — the four named packs stand and the
@@ -2542,7 +3468,7 @@ open class NovaMainActivity : Activity() {
         if (key.isNotEmpty() && key != "index") show("setpage", key)
     }
 
-    fun returnToAccountGate() {
+    fun returnToAccountGate(freshReset: Boolean = false) {
         // THE RE-SEAL (W-SEAL), leaving leg: suspend + drop the
         // link stream (it was authenticated as the outgoing
         // account), deny outstanding gate asks, settle open
@@ -2553,6 +3479,16 @@ open class NovaMainActivity : Activity() {
         // whole and the cleared in-memory state is persisted
         // nowhere. The reminder pointer is deleted here: while
         // signed out, no account's reminders fire.
+        if (freshReset) {
+            // Fresh account (owner 2026-12-14): explicit logout wipes
+            // this account's chats/drafts/exports on the phone and
+            // tells the PC to archive its session state — a new
+            // account starts clean on both sides. App-lock gating
+            // calls this door with freshReset=false, wiping nothing.
+            try { NovaLink.sendPcJob("[ctrl] account-reset", "") { } } catch (e: Exception) { }
+            try { NovaChat.freshResetChats() } catch (e: Exception) { }
+            try { java.io.File(filesDir, "exports").deleteRecursively() } catch (e: Exception) { }
+        }
         NovaReseal.onAccountChanged("", filesDir)
         NovaStore.saveNow()
         NovaAccounts.signOut()
@@ -2817,6 +3753,15 @@ open class NovaMainActivity : Activity() {
         backHit.setOnClickListener { goBack() }
         backBtn = backHit
         leftZone.addView(backHit, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
+        // Owner order 2026-12-13: plain 3-line icon, top-left,
+        // slides the LEFT chats panel out (swipe also opens it).
+        val leftIcon = NovaUi.text(this, "☰", 20f, android.graphics.Color.rgb(201, 209, 218), bold = true)
+        leftIcon.contentDescription = "Chats panel"
+        leftIcon.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 12), NovaUi.dp(this, 10), NovaUi.dp(this, 12))
+        NovaUi.pressClean(leftIcon)
+        leftIcon.setOnClickListener { openPanel() }
+        leftZone.addView(leftIcon)
+        leftPanelIcon = leftIcon
         top.addView(leftZone, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         // Centre: the bar's title — plain, centred; hidden on
         // the chat where the logo header carries the status.
@@ -2871,6 +3816,7 @@ open class NovaMainActivity : Activity() {
         // applyWindowInsetsToChrome: inset + 84 + the gap)
         // and the chat menu card's under-header seat.
         val headerMark = android.widget.ImageView(this)
+        headerMark.setPadding(0, 0, 0, NovaUi.dp(this, 14))
         headerMark.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         headerMarkBitmap()?.let { headerMark.setImageBitmap(it) }
         headerMark.contentDescription = "Nova — her cabinet"
@@ -2913,73 +3859,16 @@ open class NovaMainActivity : Activity() {
         // Its tap opens NovaChatExport's dropdown menu
         // (Share / Download / SOUL.md — the Branch row was
         // removed by the owner rider of 2026-11-21).
-        val openButton = LinearLayout(this)
-        openButton.orientation = LinearLayout.HORIZONTAL
-        openButton.gravity = Gravity.CENTER
-        val openIcon = NovaUi.lineIcon(this, "ic_line_open", 15, hdrInk)
-        if (openIcon != null) openButton.addView(openIcon) else openButton.addView(NovaUi.text(this, "⤴", 14f, hdrInk))
-        openButton.contentDescription = "Open"
-        NovaUi.pressClean(openButton)
-        openButton.setOnClickListener { NovaChatExport.showOpenMenu(this) }
-        openBtn = openButton
-        // vc93 A2-6: 48dp hit box, 15dp glyph centred (no
-        // background on this button — the look is unchanged).
-        rightZone.addView(openButton, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
-        // BUILD 33 §GROUP-ICON: the Group room's own
-        // top-bar button, immediately after Open — a 48dp
-        // hit box, the chat line icon at 15dp (the "👥"
-        // glyph only when the artwork is absent), NO
-        // background; its tap toggles the room bubble.
-        // The badge — a 16dp primary circle count at the
-        // glyph's top-right — is GONE at zero and reads
-        // the pop watch's unread count (refreshGroupBtn).
-        val groupButton = FrameLayout(this)
-        val groupIcon = NovaUi.lineIcon(this, "ic_tab_chat", 15, hdrInk)
-        if (groupIcon != null) {
-            val groupIconLp = FrameLayout.LayoutParams(NovaUi.dp(this, 15), NovaUi.dp(this, 15))
-            groupIconLp.gravity = Gravity.CENTER
-            groupButton.addView(groupIcon, groupIconLp)
-        } else {
-            val groupFallback = NovaUi.text(this, "👥", 14f, hdrInk)
-            groupFallback.gravity = Gravity.CENTER
-            groupButton.addView(
-                groupFallback,
-                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            )
-        }
-        val groupBadge = NovaUi.text(this, "", 8f, NovaTheme.onPrimary(), bold = true)
-        groupBadge.gravity = Gravity.CENTER
-        groupBadge.background = NovaUi.flatCircle(this, NovaTheme.primary())
-        groupBadge.visibility = View.GONE
-        val groupBadgeLp = FrameLayout.LayoutParams(NovaUi.dp(this, 16), NovaUi.dp(this, 16))
-        groupBadgeLp.gravity = Gravity.TOP or Gravity.END
-        groupButton.addView(groupBadge, groupBadgeLp)
-        groupButton.contentDescription = "Group room"
-        NovaUi.pressClean(groupButton)
-        groupButton.setOnClickListener { toggleGroupPanelDoor() }
-        groupBtn = groupButton
-        groupBtnBadge = groupBadge
-        rightZone.addView(groupButton, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
-        // vc213 §ICONS (owner orders 2026-12-01 10:01-10:02
-        // EST: "The icons group and message needs to go
-        // inside the shared icon" + "With the speaker."):
-        // the GROUP tab that stood here — a labelled "Group"
-        // tab beside the share (Open) button, whose tap
-        // toggled the group sheet — is REMOVED from the
-        // header. It stands now as the Group row inside the
-        // share icon's menu (NovaChatExport.buildOpenMenuRows),
-        // reaching the same toggle through
-        // toggleGroupPanelDoor(). Its function is unchanged;
-        // only its placement moved.
+        // Group room entry sits beside Review so the shared room
+        // remains one tap away from the chat face.
         // vc88 Change 21: the REVIEW icon, beside Open in the
         // header-right. Line-family shield glyph (ic_step_shield
         // — the gate/consent family mark). It starts GONE:
         // refreshReviewBtn() shows it exactly while
-        // NovaPendingCards.count() > 0 on the chat screen.
+        // NovaPendingRequests.count() > 0 on the chat screen.
         // Tap: land on the chat (if not there) at the thread's
-        // live end, where renderChat renders the waiting cards
-        // — the existing follow machinery (chatWasAtBottom +
-        // renderChat), no new scroll code.
+        // live end — the existing follow machinery
+        // (chatWasAtBottom + renderChat), no new scroll code.
         val reviewButton = LinearLayout(this)
         reviewButton.orientation = LinearLayout.HORIZONTAL
         reviewButton.gravity = Gravity.CENTER
@@ -2988,7 +3877,7 @@ open class NovaMainActivity : Activity() {
         // checkmark — the LAW bans checkmarks from the thread's
         // furniture, and this button rides the chat header.
         if (reviewIcon != null) reviewButton.addView(reviewIcon) else reviewButton.addView(NovaUi.text(this, "!", 14f, hdrInk))
-        reviewButton.contentDescription = "Review waiting cards"
+        reviewButton.contentDescription = "Review waiting requests"
         NovaUi.pressClean(reviewButton)
         reviewButton.visibility = View.GONE
         reviewButton.setOnClickListener {
@@ -2999,6 +3888,30 @@ open class NovaMainActivity : Activity() {
         reviewBtn = reviewButton
         // vc93 A2-6: 48dp hit box, glyph centred, look unchanged.
         rightZone.addView(reviewButton, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
+        val groupButton = FrameLayout(this)
+        val groupLabel = NovaUi.text(this, "Group", 11.5f, hdrInk, bold = true)
+        groupLabel.gravity = Gravity.CENTER
+        groupButton.addView(groupLabel, FrameLayout.LayoutParams(-1, -1))
+        val groupBadge = NovaUi.text(this, "", 9f, NovaTheme.onPrimary(), bold = true)
+        groupBadge.gravity = Gravity.CENTER
+        groupBadge.background = NovaUi.flatPrimary(this, 999)
+        groupBadge.visibility = View.GONE
+        groupButton.addView(groupBadge, FrameLayout.LayoutParams(NovaUi.dp(this, 16), NovaUi.dp(this, 16), Gravity.TOP or Gravity.END))
+        groupButton.contentDescription = "Open group chat"
+        NovaUi.pressClean(groupButton)
+        groupBtnLabel = groupLabel
+        groupButton.setOnClickListener {
+            groupChatModeOn = !groupChatModeOn
+            refreshGroupBtn()
+            android.widget.Toast.makeText(
+                this,
+                if (groupChatModeOn) "Group mode on — @mention who should answer" else "Group mode off",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+        groupBtn = groupButton
+        groupBtnBadge = groupBadge
+        rightZone.addView(groupButton, LinearLayout.LayoutParams(NovaUi.dp(this, 48), NovaUi.dp(this, 48)))
         // vc213 §ICONS (owner, 2026-12-01): the SISTER PANEL
         // ICON that stood here was removed from the header
         // in that build and stood for a time as the Message
@@ -3110,10 +4023,9 @@ open class NovaMainActivity : Activity() {
         // that stands on the opening face, till the first
         // message (NovaOpeningFace). The name and the
         // greeting below stand as they are.
-        val obName = NovaUi.text(this, "Nova AI", 22f, theme.text, bold = true)
-        obName.gravity = Gravity.CENTER
-        obName.setPadding(0, NovaUi.dp(this, 12), 0, 0)
-        ob.addView(obName)
+        // Owner order 2026-12-13: the "Nova AI" name is removed
+        // from the opening face (logo kept — top-bar mark + his
+        // icon row below the greeting). Nothing left to overlap.
         // The greeting by name — the name on his account,
         // read at stand time (NovaUserIconLogic.greetingFor);
         // it lives and dies with the opening.
@@ -3135,8 +4047,44 @@ open class NovaMainActivity : Activity() {
         // re-derives its text from his account record and
         // retires the whole banner at the first message).
         val obMid = android.widget.FrameLayout(this)
+        val obCenter = LinearLayout(this)
+        obCenter.orientation = LinearLayout.VERTICAL
+        obCenter.gravity = Gravity.CENTER_HORIZONTAL
+        obCenter.addView(obGreeting)
+        val obSub = NovaUi.text(this, "Ask me anything — or say “Sister …” and Powers takes it from there.", 13.5f, theme.muted)
+        obSub.gravity = Gravity.CENTER
+        val obSubLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        obSubLp.topMargin = NovaUi.dp(this, 10)
+        obCenter.addView(obSub, obSubLp)
+        val obChips = LinearLayout(this)
+        obChips.orientation = LinearLayout.HORIZONTAL
+        obChips.gravity = Gravity.CENTER
+        for (chipLabel in listOf("Build something", "Check my phone", "Ask Powers")) {
+            val chip = NovaUi.text(this, chipLabel, 12.5f, theme.text, bold = true)
+            chip.background = NovaUi.flatPanel(this, 999)
+            chip.setPadding(NovaUi.dp(this, 14), NovaUi.dp(this, 8), NovaUi.dp(this, 14), NovaUi.dp(this, 8))
+            NovaUi.pressClean(chip)
+            chip.setOnClickListener {
+                if (chipLabel == "Ask Powers") {
+                    if (::composerInput.isInitialized) {
+                        composerInput.setText("Sister ")
+                        composerInput.setSelection(7)
+                        composerInput.requestFocus()
+                    }
+                } else {
+                    NovaChat.sendUserQueued(chipLabel, false)
+                }
+            }
+            val clp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            clp.leftMargin = NovaUi.dp(this, 4)
+            clp.rightMargin = NovaUi.dp(this, 4)
+            obChips.addView(chip, clp)
+        }
+        val obChipsLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        obChipsLp.topMargin = NovaUi.dp(this, 18)
+        obCenter.addView(obChips, obChipsLp)
         obMid.addView(
-            obGreeting,
+            obCenter,
             android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -3203,14 +4151,14 @@ open class NovaMainActivity : Activity() {
         // built once, outside every rebuilt surface). The card
         // used to be rebuilt inside the thread by every
         // renderChat, which destroyed the masked field's focus,
-        // cursor and IME mid-entry; refreshSecureCardHost()
+        // cursor and IME mid-entry; refreshSecureEntryHost()
         // now builds it once per capture here and removes it
         // when the capture closes.
         val secureHost = LinearLayout(this)
         secureHost.orientation = LinearLayout.VERTICAL
         secureHost.setPadding(NovaUi.dp(this, 16), 0, NovaUi.dp(this, 16), NovaUi.dp(this, 8))
         secureHost.visibility = View.GONE
-        secureCardHost = secureHost
+        secureEntryHost = secureHost
         cc.addView(secureHost, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // vc206 (Section E): the GROUP SHEET — slides up from
         // the bottom over the chat, docked at the foot of the
@@ -3279,7 +4227,7 @@ open class NovaMainActivity : Activity() {
         gComposer.gravity = Gravity.CENTER_VERTICAL
         gComposer.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 6), NovaUi.dp(this, 12), NovaUi.dp(this, 8))
         val gInput = android.widget.EditText(this)
-        gInput.hint = "Message the group…"
+        gInput.hint = "Mention @Nova, @Powers or an assistant…"
         gInput.setTextColor(theme.text)
         gInput.setHintTextColor(theme.muted)
         gInput.textSize = 14f
@@ -3328,7 +4276,7 @@ open class NovaMainActivity : Activity() {
             }
             val text = gInput.text?.toString()?.trim().orEmpty()
             if (text.isNotEmpty()) {
-                NovaChat.postGroupMessage(text)
+                NovaChat.postGroupMessageToChat(text, NovaChat.activeChat().optString("id"))
                 gInput.setText("")
                 refreshGroupPanel(scrollToEnd = true)
             }
@@ -3709,7 +4657,6 @@ open class NovaMainActivity : Activity() {
         termBtn.setOnClickListener {
             togglePcTermPanel()
         }
-        modelBar.addView(termBtn)
         // The Cabinet build (Episode 14 correction): the
         // context TOKEN count, flat at the bar's right end —
         // the picker on one side, the count on the other,
@@ -3722,6 +4669,7 @@ open class NovaMainActivity : Activity() {
         modelBar.addView(ctxSpacer, LinearLayout.LayoutParams(0, 1, 1f))
         contextTokenView = NovaUi.text(this, "0 tokens", 12.5f, theme.muted)
         modelBar.addView(contextTokenView)
+        modelBar.addView(termBtn) // owner 2026-12-13: terminal icon at the far right end
         // vc107 (owner amendment 2026-11-19 20:01 EST): the
         // terminal toggle that stood here (vc81: the
         // ic_panel_terminal glyph beside the model picker,
@@ -3752,6 +4700,23 @@ open class NovaMainActivity : Activity() {
         voiceNoteBtn = NovaUi.text(this, "", 13.5f, theme.text)
         voiceNoteBtn.setPadding(NovaUi.dp(this, 2), 0, NovaUi.dp(this, 4), 0)
         voiceNoteBtn.visibility = View.GONE
+        voiceWave = LinearLayout(this)
+        voiceWave?.orientation = LinearLayout.HORIZONTAL
+        voiceWave?.gravity = Gravity.CENTER_VERTICAL
+        voiceWave?.visibility = View.GONE
+        for (wi in 0 until 5) {
+            val bar = View(this)
+            val barBg = android.graphics.drawable.GradientDrawable()
+            barBg.cornerRadius = NovaUi.dp(this, 2).toFloat()
+            barBg.setColor(android.graphics.Color.rgb(125, 211, 252))
+            bar.background = barBg
+            val blp = LinearLayout.LayoutParams(NovaUi.dp(this, 3), NovaUi.dp(this, 10))
+            blp.rightMargin = NovaUi.dp(this, 2)
+            bar.layoutParams = blp
+            voiceWave?.addView(bar)
+            voiceWaveBars.add(bar)
+        }
+        micControl.addView(voiceWave)
         micControl.addView(voiceNoteBtn)
         NovaUi.pressClean(micControl)
         micControl.setOnClickListener { onMicTap() }
@@ -3878,22 +4843,20 @@ open class NovaMainActivity : Activity() {
         composerLp.setMargins(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 10))
         column.addView(composerBar, composerLp)
 
-        // vc214 amendment §STEPS (owner's settled form,
-        // 2026-12-01): THE TOGGLE UNDERNEATH THE CHAT BAR —
-        // the standing "Show her work live" switch takes its
-        // place in the face column directly under the composer
-        // bar, in the strip's own ground. It is the SAME
-        // switch as its Settings home (NovaScreens.switchRow
-        // over NovaPhoneHands.savedLive / setSavedLive — the
-        // one setting, a fourth surface for it beside the
-        // Settings switch, the manner card and the per-ask
-        // override); the "Drive her app live" switch is a
-        // different key on a different road and is never
-        // merged with it. OFF folds the chat's steps rail away
-        // to just the doing-line (the job still runs); ON
-        // stands the rail in the chat while she works.
-        // refreshWorkLiveRow builds its switch; the chrome
-        // tick re-reads it when the setting moves elsewhere.
+        // vc214 amendment §STEPS (restored in vc341 from the
+        // vc332 wiring, at the owner's word): THE TOGGLE
+        // UNDERNEATH THE CHAT BAR — the standing "Show her work
+        // live" switch takes its place in the face column
+        // directly under the composer bar, in the strip's own
+        // ground. It is the SAME switch as its Settings home
+        // (NovaScreens.switchRow over NovaPhoneHands.savedLive
+        // / setSavedLive — the one setting); the "Drive her app
+        // live" switch is a different key on a different road
+        // and is never merged with it. OFF folds the chat's
+        // steps rail away to just the doing-line (the job still
+        // runs); ON stands the rail in the chat while she works.
+        // refreshWorkLiveRow builds its switch; the chrome tick
+        // re-reads it when the setting moves elsewhere.
         val wlRow = LinearLayout(this)
         wlRow.orientation = LinearLayout.VERTICAL
         wlRow.setBackgroundColor(NovaTheme.chatStripGround())
@@ -4153,7 +5116,7 @@ open class NovaMainActivity : Activity() {
         // light field, not a piece of the joinery. THERE
         // IS NO NECK: the bubble itself is pulled up to
         // NovaUnderLogo's seat (zoneSeatDp — the word's
-        // baseline less the tuck), so the bubble's own top
+        // baseline plus the 6dp gap, vc237 §STEPS-DROP), so the bubble's own top
         // edge meets the WORD's baseline directly: one
         // continuous surface, emblem → word → bubble.
         // Built GONE; tickChrome stands it with the zone
@@ -4291,11 +5254,9 @@ open class NovaMainActivity : Activity() {
         // the first frames instead of after a later relayout.
         root.requestApplyInsets()
         NovaChat.onTranscriptChanged = { runOnUiThread { if (screen == "chat") renderChat() } }
-        // vc129: a book mutation re-renders the Book screen
-        // when it is showing, and always fires the transcript
-        // signal so a book card already sitting in the thread
-        // re-renders from the live record in the same moment
-        // (design §1.3 — one store, every surface).
+        // A book mutation re-renders the Book screen when it is
+        // showing and fires the transcript signal (one store,
+        // every surface).
         NovaBook.onBookChanged = {
             runOnUiThread {
                 if (screen == "book" || screen == "bookCustomer") show(screen, screenArg)
@@ -4323,16 +5284,6 @@ open class NovaMainActivity : Activity() {
         // phase change is still a render trigger for the
         // block around it.
         NovaSteps.onThinkingTextChanged = null
-        NovaGate.onPendingChanged = {
-            runOnUiThread { if (screen == "chat") renderChat() }
-        }
-        // gate build: a device-proof case summary waiting on
-        // his decision re-renders the chat the same way — the
-        // decision card is a live view over
-        // NovaDeviceProofs.pending, never a stored message.
-        NovaDeviceProofs.onPendingChanged = {
-            runOnUiThread { if (screen == "chat") renderChat() }
-        }
         // vc88 Change 21: the ONE pending-card consumer. Every
         // registry change (any family) re-derives both signals:
         // the shade entry — posted only through the
@@ -4341,19 +5292,19 @@ open class NovaMainActivity : Activity() {
         // cancelled when the registry empties — and the header
         // REVIEW icon via a chat re-render. In the app there is
         // never a notification: the icon is the signal.
-        NovaPendingCards.onChanged = {
+        NovaPendingRequests.onChanged = {
             val appCtx = applicationContext
-            if (NovaPendingCards.isEmpty()) {
-                NovaNotify.cancelCardWaiting(appCtx)
-            } else if (NovaPendingCards.shouldNotify(
-                    NovaPendingCards.count(),
-                    NovaPendingCards.markerFresh(appCtx),
+            if (NovaPendingRequests.isEmpty()) {
+                NovaNotify.cancelPendingRequest(appCtx)
+            } else if (NovaPendingRequests.shouldNotify(
+                    NovaPendingRequests.count(),
+                    NovaPendingRequests.markerFresh(appCtx),
                     NovaNotify.notificationsOn()
                 )
             ) {
-                NovaNotify.postCardWaiting(
+                NovaNotify.postPendingRequest(
                     appCtx,
-                    NovaPendingCards.snapshot().firstOrNull()?.label ?: "A card"
+                    NovaPendingRequests.snapshot().firstOrNull()?.label ?: "Something for you"
                 )
             }
             runOnUiThread {
@@ -4807,13 +5758,6 @@ open class NovaMainActivity : Activity() {
         if (::filesPillBar.isInitialized && filesPillBar.visibility == View.VISIBLE) {
             h += filesPillBar.height
         }
-        // vc214 amendment §STEPS: the work-live toggle row
-        // stands in the same stack, underneath the composer —
-        // the pill clears it too, measured the same way.
-        val wlr = workLiveRow
-        if (wlr != null && wlr.visibility == View.VISIBLE) {
-            h += wlr.height
-        }
         // vc215 §STEPS-VSCODE: the seat dropdown, while it
         // stands open above the model bar, is in the stack
         // too — measured the same way.
@@ -4838,10 +5782,11 @@ open class NovaMainActivity : Activity() {
      * applyWindowInsetsToChrome).
      */
     private fun tickChrome() {
-        // vc214 amendment §STEPS: the under-composer toggle
-        // shows the ONE standing setting — when the same
-        // setting is flipped at its Settings home, this tick
-        // re-reads it and the row is rebuilt true.
+        // vc214 amendment §STEPS (restored in vc341 from vc332):
+        // the under-composer toggle shows the ONE standing
+        // setting — when the same setting is flipped at its
+        // Settings home, this tick re-reads it and the row is
+        // rebuilt true.
         if (workLiveShown != null && workLiveShown != NovaPhoneHands.savedLive()) {
             refreshWorkLiveRow()
         }
@@ -4875,7 +5820,8 @@ open class NovaMainActivity : Activity() {
         // last message.
         try {
             if (screen != "chat" && groupPanelOpen) closeGroupPanel()
-            if (groupPanelOpen && NovaGroupChat.threadVersion != groupShownVersion) {
+            if (screen == "chat" && groupChatModeOn) refreshGroupBtn()
+            if (groupPanelOpen && groupPanelDm == null && (NovaGroupChat.threadVersion != groupShownVersion || groupShownChat != NovaChat.activeChat().optString("id"))) {
                 refreshGroupPanel(scrollToEnd = true)
             }
             // BUILD 31 §GROUP-DM: an open DM view rides
@@ -4941,10 +5887,7 @@ open class NovaMainActivity : Activity() {
                     if (newest != null && newest.ts > groupSeenWatermark) {
                         if (NovaGroupChat.memberArrivalPops(newest.speaker)) {
                             groupSeenWatermark = newest.ts
-                            groupUnread = 0
-                            openGroupPanel()
-                            val dm = newest.dmMember
-                            if (dm != null) openDmView(dm)
+                            groupUnread++
                             refreshGroupBtn()
                         } else {
                             groupSeenWatermark = newest.ts
@@ -5520,23 +6463,6 @@ open class NovaMainActivity : Activity() {
         }
     }
 
-    /**
-     * vc102 Scope C: the pending card's action door — the
-     * card fires the SAME door the chat flow fires, never a
-     * second path.
-     * vc107: its only action kind (the Termux permission
-     * kind — the Scope B diagnosis re-run) is REMOVED with the Termux
-     * bridge — no action kinds remain on this door. The
-     * pending-card machinery itself stays, so the door
-     * stands as an honest no-op for any kind it is handed.
-     * (vc206: the vc103 direct pairing, named here as a
-     * remaining tenant in vc107's note, is REMOVED with the
-     * helper whole — no tenants remain.)
-     */
-    fun runPendingAction(kind: String) {
-        // vc107: no pending-action kinds remain — see above.
-    }
-
     /** vc83 item 1: true between onResume and onPause —
      *  the face's own resumed truth, driving the marker
      *  heartbeat and the show()-time marker refresh. */
@@ -5568,6 +6494,8 @@ open class NovaMainActivity : Activity() {
      */
     override fun onResume() {
         super.onResume()
+        try { NovaStore.currentFile()?.parentFile?.let { NovaMemoryVault.requestIndexRefresh(it) } } catch (e: Exception) { }
+        NovaBus.requestAutoSync()
         // BUILD 69 (mic road — the permission door checked by
         // the app herself): if the microphone grant is missing
         // and she has not already asked from her own face, she
@@ -5659,13 +6587,9 @@ open class NovaMainActivity : Activity() {
         // start is always allowed; starting an already-running
         // service is a no-op re-label, which is desired).
         try { NovaWorkService.startPresence(this) } catch (e: Exception) { NovaLog.w("NovaMainActivity:2339", e) }
-        // vc102: the app-open reconcile seat — the link's
-        // own open check (Scope A: a stored pairing re-tests
-        // its target) and the Scope C pending card's refresh
-        // (a stored ask must be sitting above the chat bar on
-        // arrival, without him re-asking anything).
+        // The app-open reconcile seat — the link's own open
+        // check (a stored pairing re-tests its target).
         try { NovaLink.onAppOpen(this) } catch (e: Exception) { }
-        try { NovaPendingCard.refresh(this) } catch (e: Exception) { }
         // vc93 A3-33 (staleness half, resume leg), re-pointed
         // vc118-A: returning to the face while Settings ›
         // Providers API (setpage/keys) is showing re-renders
@@ -6444,6 +7368,9 @@ open class NovaMainActivity : Activity() {
         // tickChrome restores both together when the
         // drawer closes).
         underLogoGlow?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
+        drawer.addView(NovaConnectionHeader(this, theme.text), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 36)
+        ))
         NovaScreens.chatsList(this, drawer)
         // BUILD 33 §MOTIONSITES (leg D): the drawer's rows
         // stagger in behind its glide — the back circle, the
@@ -6753,6 +7680,7 @@ open class NovaMainActivity : Activity() {
                 // weight-1 spacer child — GONE would collapse
                 // the bar and drag the call pill left (panel).
                 topTitle.visibility = if (name == "chat") View.INVISIBLE else View.VISIBLE
+                leftPanelIcon?.visibility = if (name == "chat") View.VISIBLE else View.GONE
                 // vc131: the mark stands on chat exactly where
                 // the title stands down; the readout refreshes
                 // with the screen. BUILD 29 LEG 3: on the chat
@@ -6777,7 +7705,6 @@ open class NovaMainActivity : Activity() {
         // vc214 amendment §STEPS: the work-live toggle row
         // underneath the chat bar lives and dies with the
         // chat screen, exactly like the composer above it.
-        workLiveRow?.visibility = if (name == "chat") View.VISIBLE else View.GONE
         // vc59 F10: the picker bar lives and dies with the chat
         // screen, exactly like the composer it sits above.
         if (::modelBar.isInitialized) modelBar.visibility = if (name == "chat") View.VISIBLE else View.GONE
@@ -6795,7 +7722,7 @@ open class NovaMainActivity : Activity() {
         if (!(name == "setpage" && arg == "credentials")) NovaSettingsWallet.clearCredShown()
         // vc93 A2-4: the secure-entry card's host stands down
         // off the chat screen (and re-derives on chat renders).
-        if (name != "chat") refreshSecureCardHost()
+        if (name != "chat") refreshSecureEntryHost()
         // vc93 A3-8: capture the outgoing page's scroll position
         // for a self-refresh, before the clear below destroys
         // the outgoing ScrollView.
@@ -6818,8 +7745,7 @@ open class NovaMainActivity : Activity() {
                 // vc102 Scope C: arriving in the chat face
                 // re-renders the pending-ask card above the
                 // chat bar from the stored ask, if one waits.
-                try { NovaPendingCard.refresh(this) } catch (e: Exception) { }
-            }
+                    }
             "chats" -> {
                 topTitle.text = "Chats"
                 NovaScreens.chatsList(this, screenBox)
@@ -7052,6 +7978,9 @@ open class NovaMainActivity : Activity() {
     private var chatItems: List<NovaChatListModel.Item> = emptyList()
     private var chatItemsChatId: String = ""
     private var chatMsgById: Map<Long, JSONObject> = emptyMap()
+    private data class HistoryCardState(val count: Int, val summary: String, val expanded: Boolean)
+    private var historyCardState = HistoryCardState(0, "", false)
+    private val expandedHistoryChats = mutableSetOf<String>()
     private var chatContentRangeSeen = -1
     // vc93 A2-13: the dead MESSAGE_BLOCK_GAP_DP constant is
     // DELETED — it claimed a 24dp inter-block gap (12 + 12)
@@ -7252,15 +8181,24 @@ open class NovaMainActivity : Activity() {
                 voiceNoteBtn.visibility = View.VISIBLE
                 micIcon?.visibility = View.GONE
                 micGlyph?.visibility = View.GONE
+                voiceWave?.visibility = View.VISIBLE
+                val el = st.optLong("elapsedMs")
+                voiceWaveBars.forEachIndexed { idx, bar ->
+                    val lvl = 0.5 + 0.5 * kotlin.math.sin(el / 280.0 + idx * 1.35)
+                    val hgt = NovaUi.dp(this, (7 + (lvl * 11)).toInt())
+                    bar.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(this, 3), hgt).apply { rightMargin = NovaUi.dp(this@NovaMainActivity, 2) }
+                }
             }
             "READY" -> {
                 voiceNoteBtn.text = "Send note"
                 voiceNoteBtn.visibility = View.VISIBLE
                 micIcon?.visibility = View.GONE
                 micGlyph?.visibility = View.GONE
+                voiceWave?.visibility = View.GONE
             }
             else -> {
                 voiceNoteBtn.visibility = View.GONE
+                voiceWave?.visibility = View.GONE
                 micIcon?.visibility = View.VISIBLE
                 micGlyph?.visibility = View.VISIBLE
             }
@@ -7348,16 +8286,15 @@ open class NovaMainActivity : Activity() {
         )
     }
 
-    /** vc88 Change 21: the REVIEW icon's one visibility rule —
-     *  visible iff the chat screen is showing AND at least one
-     *  card waits in NovaPendingCards; GONE otherwise (the
-     *  same chat-only stand-down openBtn gets in show(), here
-     *  derived from the registry count). Called from show(),
-     *  renderChat() and the registry's onChanged consumer. */
+    /** The REVIEW icon's one visibility rule — visible iff the
+     *  chat screen is showing AND at least one waiting request
+     *  stands in NovaPendingRequests; GONE otherwise (the same
+     *  chat-only stand-down openBtn gets in show(), here derived
+     *  from the registry count). */
     private fun refreshReviewBtn() {
         val b = reviewBtn ?: return
         b.visibility =
-            if (screen == "chat" && NovaPendingCards.count() > 0) View.VISIBLE else View.GONE
+            if (screen == "chat" && NovaPendingRequests.count() > 0) View.VISIBLE else View.GONE
     }
 
     /** Self-drive build: the self-drive executor's tab door —
@@ -7519,25 +8456,25 @@ open class NovaMainActivity : Activity() {
     }
 
     /**
-     * vc93 A2-4: the secure-entry card's ONE host door. The card
-     * lives in [secureCardHost] (buildFace, chat column, above
-     * the composer strip) — built ONCE per capture through
-     * NovaCards.secureTabCard and removed when the capture
-     * closes. A capture's identity here is its rendered state
-     * (slot / label / burn shape / saved-key shape): while that
-     * key is unchanged the hosted view is kept exactly as it
-     * is, so a thread re-render never touches the masked
-     * field's focus, cursor or IME. Off the chat screen, or
-     * with no capture open, the host is emptied and GONE.
+     * The secure-entry surface's ONE host door. It lives in
+     * [secureEntryHost] (buildFace, chat column, above the
+     * composer strip) — built ONCE per capture through
+     * NovaSecureEntry.view and removed when the capture closes.
+     * A capture's identity here is its rendered state (slot /
+     * label / burn shape / saved-key shape): while that key is
+     * unchanged the hosted view is kept exactly as it is, so a
+     * thread re-render never touches the masked field's focus,
+     * cursor or IME. Off the chat screen, or with no capture
+     * open, the host is emptied and GONE.
      */
-    private fun refreshSecureCardHost() {
-        val host = secureCardHost ?: return
+    private fun refreshSecureEntryHost() {
+        val host = secureEntryHost ?: return
         val tab = if (screen == "chat") NovaChatDoors.secureTab() else null
         if (tab == null) {
-            if (secureCardView != null) {
+            if (secureEntryView != null) {
                 host.removeAllViews()
-                secureCardView = null
-                secureCardKey = ""
+                secureEntryView = null
+                secureEntryKey = ""
             }
             host.visibility = View.GONE
             return
@@ -7546,34 +8483,14 @@ open class NovaMainActivity : Activity() {
             tab.slot, tab.label, tab.fromBurn, tab.burnKind,
             tab.savedKeyPresent, tab.savedKeyLast4
         ).joinToString("|")
-        if (secureCardView == null || secureCardKey != key) {
+        if (secureEntryView == null || secureEntryKey != key) {
             host.removeAllViews()
-            val card = styledCard("secure", NovaCards.secureTabCard(this, tab))
-            host.addView(card)
-            secureCardView = card
-            secureCardKey = key
+            val entry = NovaSecureEntry.view(this, tab)
+            host.addView(entry)
+            secureEntryView = entry
+            secureEntryKey = key
         }
         host.visibility = View.VISIBLE
-    }
-
-    /**
-     * gate build: the device-proof card's answer door. The
-     * tap IS his decision: it is recorded in the promotion
-     * ledger by NovaDeviceProofs.answerPending (actor
-     * "owner" is written nowhere else), and the record line
-     * lands in the thread. "Correct the record" writes no
-     * decision — it asks him what is wrong.
-     */
-    fun onDeviceProofDecision(decision: String) {
-        val storeDir = NovaStore.currentFile()?.parentFile
-        val note = if (storeDir != null) {
-            NovaDeviceProofs.answerPending(storeDir, decision)
-        } else {
-            NovaDeviceProofs.clearPending()
-            "No store is open — nothing was recorded."
-        }
-        if (note != null) NovaChat.appendMessage("nova", note)
-        renderChat()
     }
 
     private fun renderChat() {
@@ -7674,7 +8591,7 @@ open class NovaMainActivity : Activity() {
         // ensureChatRecycler, reading the same live flag and
         // the same pure seams; nothing per-render remains to
         // register, remove or leak.)
-        val msgs = NovaChat.messages()
+        val msgs = NovaChat.visibleThreadMessages()
         // vc75 WORK DISPLAY (owner orders 2026-11-18 07:44–07:53
         // EST): the DP-10 retirement of in-thread episodes is
         // SUPERSEDED — the live episode feed renders in the
@@ -7720,34 +8637,8 @@ open class NovaMainActivity : Activity() {
         // below — the working dots that stood here are out
         // with the step blocks; while she works the chat shows
         // that one line and nothing else of her working.
-        // Approval cards live in the thread whenever a question
-        // is waiting — including PC-originated phone jobs, whose
-        // stream may not have produced a step yet (panel finding).
-        // (Stage B: the pending asks are ASK items in the
-        // model below — NovaCards.askCard builds them at
-        // bind time in buildChatItemView.)
-        // MANNER CARD (owner rider 2026-11-22 05:36 EST,
-        // landed at the phone-hands freeze): the first-drive
-        // manner ask waits in the thread the same way — one
-        // card, two answers (Live / Quiet), buttons only; a
-        // typed message is never taken as its answer.
-        // (Stage B: the pending manner asks are MANNER items
-        // in the model below — NovaCards.mannerCard builds
-        // them at bind time in buildChatItemView.)
-        // THE SIZE CARD (owner, 2026-11-22 04:55 EST; the
-        // chat half landed at this freeze on his fidelity
-        // word, 05:26 EST — the confirmed form has the card
-        // popping in the chat): when the model serving her
-        // chat HAS sizes (Low / Medium / High, as the
-        // catalogue reports) and he hasn't set one for it,
-        // the card pops here by itself. His tap is
-        // remembered per model and the card never re-pops
-        // for that model. Buttons only — a typed chat
-        // message is never taken as the card's answer.
-        // (Stage B: the size card is the SIZE item in the
-        // model below — sizeCardModel() is read by
-        // chatModelInput and buildSizeCard fills the item's
-        // container at bind time in buildChatItemView.)
+        // Waiting approvals and requests are written in plain chat;
+        // no card items stand in the model below.
         // OWNER RIDER 2 (2026-11-22 04:20–04:24 EST, at the
         // tab build's freeze, pointing at the 2026-11-21 18:41
         // preview — "This what I want"): the detailed step
@@ -7757,7 +8648,7 @@ open class NovaMainActivity : Activity() {
         // live or settled. While she works, the chat shows
         // ONLY the "Nova is working" line (grey/faded, slow
         // blink as in the preview), at this live position —
-        // after the stored messages and the ask cards, before
+        // after the stored messages, before
         // the streaming-text view, so her forming words sit
         // under it — and the line disappears the moment she
         // stops (this block builds only while turnLive; a
@@ -7785,7 +8676,7 @@ open class NovaMainActivity : Activity() {
         // masked field's focus, cursor and IME with it). It
         // lives in the stable host in the chat column now;
         // this render only re-derives that host.
-        refreshSecureCardHost()
+        refreshSecureEntryHost()
         // OWNER REVERSAL (2026-11-22 17:49 EST): the running
         // turn's thinking so far stands at the live position —
         // cumulative, so a completed round's narration stays
@@ -7979,10 +8870,10 @@ open class NovaMainActivity : Activity() {
         // ensureChatRecycler, following the follow STATE,
         // not a pass count (vc94 Order 7's capped-pin lesson
         // stands: a plateau-reading pin dies mid-reveal).
-        if (appliedAction == "bottom") {
-            pendingBottom = false
-            pinChatToBottom()
-        }
+        // Enforced bottom follow: every render lands on the newest message.
+        pendingBottom = false
+        chatWasAtBottom = true
+        pinChatToBottom()
         // D10 (owner, 2026-11-16): the jump button's condition
         // is Muse's — it shows ONLY when content actually grew
         // while he was scrolled up, floats clear of the composer
@@ -8063,30 +8954,14 @@ open class NovaMainActivity : Activity() {
 
     // ---------- Stage B chat surface (scrollfix lane) ----------
 
-    /* Bind-time snapshots for the non-message items, rebuilt by
-     * every chatModelInput alongside chatMsgById (which is keyed
-     * by the same stable ids): an ASK/MANNER item resolves its
-     * card's ask object here; the SIZE item reads its
-     * (modelId, entry) pair from chatSizeCard. */
-    private var chatAskById: Map<Long, NovaGate.PendingAsk> = emptyMap()
-    private var chatMannerById: Map<Long, NovaPhoneHands.MannerAsk> = emptyMap()
-    private var chatSizeCard: Pair<String, NovaBrains.ModelEntry>? = null
-
     /** The message-version stamp's rider key sets — every
      *  rider messageView reads (arrays by length + last
      *  element, card objects whole, scalars by value). A rider
      *  that lands or changes moves the stamp, so the reconcile
      *  Changes exactly that row — no stale cards, no spurious
      *  rebinds of untouched rows. */
-    private val MESSAGE_ARRAY_RIDERS = arrayOf("episodes", "liveDiffs", "options")
-    private val MESSAGE_OBJECT_RIDERS = arrayOf(
-        "agentMailCard", "attachment", "bookCard", "calendarCard",
-        "connectorCard", "deliver", "htmlCard", "installCard", "jobCard", "linksCard",
-        // Build 33 leg C §EVERY-CARD: the unified card rider
-        // {kind, payload} — the registry renders it, so it
-        // joins the stamp like every other card object.
-        "card"
-    )
+    private val MESSAGE_ARRAY_RIDERS = arrayOf("episodes", "liveDiffs")
+    private val MESSAGE_OBJECT_RIDERS = arrayOf("attachment", "deliver")
     private val MESSAGE_SCALAR_RIDERS = arrayOf("reaction", "replyTo", "voiceNoteId", "voiceDurationMs")
 
     private var bottomPinPosted = false
@@ -8132,6 +9007,7 @@ open class NovaMainActivity : Activity() {
     }
 
     private fun pinChatToBottom() {
+        if (screen != "chat") return
         val rv = chatRecycler ?: return
         val n = chatItems.size
         if (n == 0) return
@@ -8173,7 +9049,7 @@ open class NovaMainActivity : Activity() {
         // clears for the floating logo — and the root-level
         // logo drew over them. Clipped, no thread text can
         // enter the cleared band at any scroll position.
-        recycler.clipToPadding = true
+        recycler.clipToPadding = false // owner 2026-12-13: messages roll under the logo with fade, no hard cut
         // vc62 J5: the thread's side padding is the spec's
         // 16dp; top = chatTopInset(), bottom = the J1 8dp
         // settle gap. applyWindowInsetsToChrome keeps the
@@ -8191,6 +9067,20 @@ open class NovaMainActivity : Activity() {
         })
         chatAdapter = adapter
         recycler.adapter = adapter
+        // Owner order: tap the chat interface to slide the terminal down.
+        val tapDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapUp(e: android.view.MotionEvent): Boolean {
+                if (pcTermOpen) { togglePcTermPanel(); return true }
+                return false
+            }
+        })
+        recycler.addOnItemTouchListener(object : androidx.recyclerview.widget.RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(rv: androidx.recyclerview.widget.RecyclerView, e: android.view.MotionEvent): Boolean {
+                tapDetector.onTouchEvent(e)
+                return false
+            }
+            override fun onTouchEvent(rv: androidx.recyclerview.widget.RecyclerView, e: android.view.MotionEvent) { }
+        })
         // D10 + UI SCROLL-1: the follow flag is LIVE — every
         // scroll dispatch re-derives it through the model's
         // follow seam, so the NEXT render's follow decision
@@ -8248,7 +9138,7 @@ open class NovaMainActivity : Activity() {
         // dock's animation frames, a host resize) — the
         // ScrollView half of the old pair.
         recycler.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-            if (chatPinOnLayout(chatWasAtBottom && screen == "chat", bottom - top != oldBottom - oldTop)) {
+            if (screen == "chat" && bottom - top != oldBottom - oldTop) {
                 pinChatToBottom()
             }
         }
@@ -8267,7 +9157,7 @@ open class NovaMainActivity : Activity() {
             val range = recycler.computeVerticalScrollRange()
             val changed = range != chatContentRangeSeen
             chatContentRangeSeen = range
-            if (chatPinOnLayout(chatWasAtBottom && screen == "chat", changed)) {
+            if (screen == "chat" && changed) {
                 pinChatToBottom()
             }
         }
@@ -8321,6 +9211,16 @@ open class NovaMainActivity : Activity() {
             // aurora wash under it (struck with the flat face);
             // the flat root ground shows through the host.
             chatHost.addView(recycler, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Owner order 2026-12-13: chat messages fade under the
+        // logo as they scroll to the top (gradient scrim).
+        val chatFade = View(this)
+        val chatFadeBg = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(NovaTheme.bg(), android.graphics.Color.TRANSPARENT))
+        chatFade.background = chatFadeBg
+        chatFade.isClickable = false
+        val chatFadeLp = android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NovaUi.dp(this, 84))
+        chatFadeLp.gravity = Gravity.TOP
+        chatHost.addView(chatFade, chatFadeLp)
         }
         chatRecycler = recycler
         return recycler
@@ -8335,10 +9235,9 @@ open class NovaMainActivity : Activity() {
      * (updateLiveTailInPlace, the diff ticker, the reveal's
      * in-place updater) keeps its targets.
      */
-    private fun styledCard(kind: String, view: View): View = NovaCardMotion.applySkin(this, kind, view)
-
     private fun buildChatItemView(item: NovaChatListModel.Item): View {
-        return when (item.kind) {
+        val built = when (item.kind) {
+            NovaChatListModel.Kind.HISTORY -> buildHistorySummaryCard()
             NovaChatListModel.Kind.HELLO -> {
                 // Appearance build: buildItems no longer emits
                 // HELLO (the empty-chat greeting line is removed
@@ -8350,33 +9249,6 @@ open class NovaMainActivity : Activity() {
             NovaChatListModel.Kind.MESSAGE -> {
                 val m = chatMsgById[item.id]
                 if (m != null) messageView(m) else View(this)
-            }
-            NovaChatListModel.Kind.ASK -> {
-                val ask = chatAskById[item.id]
-                if (ask != null) styledCard("approval", NovaCards.askCard(this, ask)) else View(this)
-            }
-            NovaChatListModel.Kind.MANNER -> {
-                val ask = chatMannerById[item.id]
-                if (ask != null) styledCard("preference", NovaCards.mannerCard(this, ask)) else View(this)
-            }
-            NovaChatListModel.Kind.SIZE -> {
-                val size = chatSizeCard
-                if (size != null) {
-                    val box = LinearLayout(this)
-                    box.orientation = LinearLayout.VERTICAL
-                    buildSizeCard(box, size.first, size.second)
-                    styledCard("size", box)
-                } else View(this)
-            }
-            NovaChatListModel.Kind.DEVICEPROOF -> {
-                // gate build: the device-proof decision card —
-                // the ONE decision surface for the promotion
-                // family, a live view over NovaDeviceProofs
-                // .pending (Settings is read-and-export only).
-                val dp = NovaDeviceProofs.pending
-                if (dp != null && NovaChatListModel.stableIdFor(NovaChatListModel.Kind.DEVICEPROOF, dp.caseId) == item.id) {
-                    styledCard("device-proof", NovaCards.deviceProofCard(this, dp))
-                } else View(this)
             }
             NovaChatListModel.Kind.WORKING -> buildWorkingLine()
             NovaChatListModel.Kind.STEPS -> {
@@ -8416,16 +9288,18 @@ open class NovaMainActivity : Activity() {
                 // renders through NovaMark too, so mid-stream
                 // ** markers and [label](url) syntax never
                 // show as literal text while she is writing.
-                val streamTv = NovaUi.text(this, "", 16f, NovaTheme.chatInk())
+                val streamTv = NovaUi.text(this, "", 16f, novaMessageInk())
                 // Defect-fix lane (defect 3, Stage A):
                 // registered as the live tail — stream ticks
                 // update this view in place
                 // (updateLiveTailInPlace) instead of
                 // re-rendering the thread.
                 streamingTailView = streamTv
-                val streamSpanned = NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))
+                val visibleStream = NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText)
+                val streamSpanned = NovaMark.apply(visibleStream)
+                val streamHasLinks = activateChatLinks(streamSpanned, visibleStream)
                 streamTv.text = streamSpanned
-                if (streamSpanned.getSpans(0, streamSpanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
+                if (streamHasLinks) {
                     streamTv.setLinkTextColor(NovaTheme.linkInk())
                     streamTv.movementMethod = android.text.method.LinkMovementMethod.getInstance()
                 }
@@ -8453,6 +9327,7 @@ open class NovaMainActivity : Activity() {
                 diffBox
             }
         }
+        return built
     }
 
     /**
@@ -8476,18 +9351,11 @@ open class NovaMainActivity : Activity() {
             snaps.add(NovaChatListModel.MsgSnap(sid, messageVersion(m, now, revealLen)))
         }
         chatMsgById = byId
-        val asks = HashMap<Long, NovaGate.PendingAsk>()
-        for (ask in NovaGate.pending) {
-            asks[NovaChatListModel.stableIdFor(NovaChatListModel.Kind.ASK, ask.id)] = ask
-        }
-        chatAskById = asks
-        val manners = HashMap<Long, NovaPhoneHands.MannerAsk>()
-        for (ask in NovaPhoneHands.pendingManner) {
-            manners[NovaChatListModel.stableIdFor(NovaChatListModel.Kind.MANNER, ask.id)] = ask
-        }
-        chatMannerById = manners
-        val size = sizeCardModel()
-        chatSizeCard = size
+        val activeChatId = NovaChat.activeChat().optString("id")
+        val historyCount = minOf(50, maxOf(0, msgs.length() - 20))
+        val historySummary = if (historyCount > 0) summarizeOlderMessages(msgs, historyCount) else ""
+        val historyExpanded = activeChatId in expandedHistoryChats
+        historyCardState = HistoryCardState(historyCount, historySummary, historyExpanded)
         val thinkingVersion = if (turnLive) {
             val texts = NovaStepsView.thinkingTexts(NovaChat.liveThinkingEpisodes)
             if (texts.isEmpty()) {
@@ -8580,37 +9448,72 @@ open class NovaMainActivity : Activity() {
             }
         } else 0L
         return NovaChatListModel.Input(
-            chatId = NovaChat.activeChat().optString("id"),
+            chatId = activeChatId,
             messages = snaps,
-            askIds = NovaGate.pending.map { it.id },
-            mannerIds = NovaPhoneHands.pendingManner.map { it.id },
-            sizeCardKey = size?.first,
-            deviceProofKey = NovaDeviceProofs.pending?.caseId,
-            deviceProofVersion = NovaDeviceProofs.pending?.let {
-                it.summary.hashCode().toLong() * 31 + it.scope.hashCode()
-            } ?: 0L,
-            // vc216 amendment §HOME-GATE (owner ruling
-            // 2026-12-01 21:49 EST, his phone screenshot): the
-            // model's turnLive leg drives ONLY the WORKING
-            // item's emission (the STEPS leg reads stepsVersion,
-            // already gated on this switch just above) — so the
-            // live working line (the §ICON braille spinner +
-            // "Nova is working") is gated HERE, at the same
-            // input door, on the same live read: it stands in
-            // the chat only while 'Show her work live' is ON.
-            // OFF, no working line and no spinner stand in the
-            // chat while she works; the up-top doing-line (its
-            // drive already gated !savedLive) runs alone. One
-            // home, from one read — the two can never stand
-            // together, and a mid-job flip re-runs this input
-            // on the standing flip path and moves the line.
+            // vc216 §HOME-GATE (restored in vc341 from vc332):
+            // the live working line stands in the chat only
+            // while 'Show her work live' is ON; OFF, the up-top
+            // doing-line (gated !savedLive above) runs alone.
             turnLive = turnLive && NovaPhoneHands.savedLive(),
             thinkingVersion = thinkingVersion,
             streamVersion = streamVersion,
             diffsVersion = diffsVersion,
             stepsVersion = stepsVersion,
-            showDiffs = NovaCodeDisplayPolicy.latestUserAskedForDiff(NovaChat.messages())
+            showDiffs = false,
+            historySummaryCount = historyCount,
+            historySummary = historySummary,
+            historyExpanded = historyExpanded
         )
+    }
+
+    /** A local, extractive digest for the hidden batch; it never
+     * rewrites or removes the stored messages. */
+    private fun summarizeOlderMessages(messages: JSONArray, count: Int): String {
+        val userLines = mutableListOf<String>()
+        val novaLines = mutableListOf<String>()
+        for (i in 0 until minOf(count, messages.length(), 50)) {
+            val m = messages.optJSONObject(i) ?: continue
+            val kind = m.optString("kind")
+            if (kind != "user" && kind != "nova") continue
+            val text = NovaCodeDisplayPolicy.stripThoughtTags(m.optString("text")).replace(Regex("\\s+"), " ").trim()
+            if (text.isEmpty()) continue
+            val sentence = text.split(Regex("(?<=[.!?])\\s+")).firstOrNull().orEmpty().take(130)
+            val target = if (kind == "user") userLines else novaLines
+            if (sentence.isNotEmpty() && sentence !in target) target.add(sentence)
+        }
+        fun highlights(source: List<String>): List<String> {
+            if (source.size <= 3) return source
+            return listOf(source.first(), source[source.size / 2], source.last()).distinct()
+        }
+        val lines = mutableListOf<String>()
+        if (userLines.isNotEmpty()) lines.add("You: " + highlights(userLines).joinToString(" · "))
+        if (novaLines.isNotEmpty()) lines.add("Nova: " + highlights(novaLines).joinToString(" · "))
+        return lines.joinToString("\n").take(560).ifEmpty { "Earlier conversation messages are available below." }
+    }
+
+    private fun buildHistorySummaryCard(): View {
+        val state = historyCardState
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.background = NovaUi.flatPanel(this, 16)
+        card.setPadding(NovaUi.dp(this, 13), NovaUi.dp(this, 11), NovaUi.dp(this, 13), NovaUi.dp(this, 10))
+        val title = if (state.expanded) "Earlier conversation · ${state.count} messages" else "Earlier conversation · ${state.count} messages summarized"
+        card.addView(NovaUi.text(this, title, 13f, theme.text, bold = true))
+        if (state.summary.isNotEmpty()) {
+            val summary = NovaUi.text(this, state.summary, 12f, theme.muted)
+            summary.setPadding(0, NovaUi.dp(this, 4), 0, NovaUi.dp(this, 7))
+            card.addView(summary)
+        }
+        val action = NovaUi.text(this, if (state.expanded) "Hide older messages  ↑" else "Show older messages  ↓", 12f, theme.accent, bold = true)
+        action.setPadding(0, NovaUi.dp(this, 5), 0, NovaUi.dp(this, 3))
+        action.contentDescription = if (state.expanded) "Hide older messages" else "Show older messages"
+        action.setOnClickListener {
+            val id = NovaChat.activeChat().optString("id")
+            if (historyCardState.expanded) expandedHistoryChats.remove(id) else expandedHistoryChats.add(id)
+            scheduleChatRender()
+        }
+        card.addView(action)
+        return card
     }
 
     /** A stored message's version stamp for the reconcile:
@@ -8683,24 +9586,13 @@ open class NovaMainActivity : Activity() {
 
     // ---------- message actions + message rows (V14) ----------
 
-    /** A v14 bordered pill outline (1px rgba(127,134,152,.45),
-     *  r999) — the tools-row / chip stroke of DP-22.
-     *  vc71 (GLASS): the outline-only pill (a TRANSPARENT fill
-     *  with a hairline stroke) is a see-through surface under
-     *  the opacity law — it becomes panel glass at r999. */
+    /** Message actions are quiet, unboxed icons directly under
+     * either speaker's message. */
     private fun borderedPillDrawable(): android.graphics.drawable.Drawable =
         NovaUi.flatPanel(this, 999)
-
-    /**
-     * Message actions, V14 form (DP-22): the tools row is a row
-     * of SMALL BORDERED PILL buttons (1px rgba(127,134,152,.45),
-     * muted ink, r999, 11sp) — Copy / Share / Reply, the F-AB
-     * actions unchanged, present on her completed messages only
-     * (NovaChat.showsMessageActions is the gate, as before).
-     */
     /** Defect-fix lane (defect 1; IMPL-1 §D2): the reply-chip
      *  refresh, shared by the message actions row and
-     *  NovaHtmlCard's Reply pill — one road, one behaviour. */
+     *  the message actions row's Reply — one road, one behaviour. */
     fun showReplyChip(quote: String) {
         replyChip?.text = "↩ $quote  (tap to clear)"
         replyChip?.visibility = View.VISIBLE
@@ -8718,27 +9610,33 @@ open class NovaMainActivity : Activity() {
         // the vc93 A2-6 40dp row band is OUT and the row hugs
         // the pills; each pill stays individually tappable at
         // its own size.
-        fun action(label: String, act: () -> Unit) {
-            val v = NovaUi.text(this, label, 11f, theme.muted)
-            v.background = borderedPillDrawable()
-            v.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 1), NovaUi.dp(this, 8), NovaUi.dp(this, 2))
-            v.setOnClickListener { act() }
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.rightMargin = NovaUi.dp(this, 5)
-            row.addView(v, lp)
+        fun action(label: String, iconName: String, glyph: String, act: () -> Unit) {
+            val hit = FrameLayout(this)
+            hit.contentDescription = label
+            hit.isClickable = true
+            hit.isFocusable = true
+            val icon = NovaUi.lineIcon(this, iconName, 12, theme.muted)
+            val visual: View = icon ?: NovaUi.text(this, glyph, 12f, theme.muted)
+            if (visual is TextView) visual.gravity = Gravity.CENTER
+            hit.addView(visual, FrameLayout.LayoutParams(NovaUi.dp(this, 14), NovaUi.dp(this, 14), Gravity.CENTER))
+            hit.setOnClickListener { act() }
+            NovaUi.pressClean(hit)
+            val lp = LinearLayout.LayoutParams(NovaUi.dp(this, 24), NovaUi.dp(this, 24))
+            lp.rightMargin = NovaUi.dp(this, 4)
+            row.addView(hit, lp)
         }
-        action("Copy") {
+        action("Copy", "ic_step_copy", "▢") {
             val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
             cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", text))
             NovaChat.surfaceNote("Copied.")
         }
-        action("Share") {
+        action("Share", "ic_line_share", "↗") {
             val send = Intent(Intent.ACTION_SEND)
             send.type = "text/plain"
             send.putExtra(Intent.EXTRA_TEXT, text)
             startActivity(Intent.createChooser(send, "Share message"))
         }
-        action("Reply") {
+        action("Reply", "ic_line_chevron_left", "↩") {
             val quote = NovaChat.anchorReply(id)
             if (quote != null) showReplyChip(quote)
         }
@@ -8748,7 +9646,7 @@ open class NovaMainActivity : Activity() {
         // between the tap and the removal; NovaChat.deleteMessage
         // owns the refusals (busy / reveal target / missing) and
         // never deletes a published file from his storage.
-        action("Delete") {
+        action("Delete", "ic_step_delete", "⌫") {
             val dlg = android.app.Dialog(this)
             val col = LinearLayout(this)
             col.orientation = LinearLayout.VERTICAL
@@ -8792,6 +9690,75 @@ open class NovaMainActivity : Activity() {
      *  unchanged: website URLs and bare domains open the
      *  browser, phone numbers the dialer, emails the mail
      *  client, on BOTH sides' bodies. */
+    private fun chatLinkSpan(target: String): android.text.style.ClickableSpan = object : android.text.style.ClickableSpan() {
+        override fun onClick(widget: View) {
+            if (target.startsWith("copy-command:")) {
+                val command = target.removePrefix("copy-command:")
+                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                val executable = command.trim().removePrefix("\$ ").removePrefix("❯ ")
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Terminal command", executable))
+                android.widget.Toast.makeText(this@NovaMainActivity, "Command copied — paste it into your terminal to run.", android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
+            val action = when {
+                target.startsWith("tel:") -> Intent.ACTION_DIAL
+                target.startsWith("mailto:") -> Intent.ACTION_SENDTO
+                else -> Intent.ACTION_VIEW
+            }
+            try {
+                startActivity(Intent(action, android.net.Uri.parse(target)))
+            } catch (_: android.content.ActivityNotFoundException) {
+                android.widget.Toast.makeText(this@NovaMainActivity, "No app is available to open that link.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        override fun updateDrawState(ds: android.text.TextPaint) {
+            ds.color = NovaTheme.linkInk()
+            ds.isUnderlineText = false
+        }
+    }
+
+    private fun activateChatLinks(spanned: android.text.SpannableStringBuilder, source: String): Boolean {
+        for (urlSpan in spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java)) {
+            val start = spanned.getSpanStart(urlSpan)
+            val end = spanned.getSpanEnd(urlSpan)
+            val target = urlSpan.url
+            spanned.removeSpan(urlSpan)
+            if (start >= 0 && end > start) spanned.setSpan(chatLinkSpan(target), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        for (plan in NovaMark.spanPlan(source)) {
+            if (plan.kind != "code" || plan.block || plan.start < 0 || plan.end > spanned.length || plan.end <= plan.start) continue
+            val command = spanned.subSequence(plan.start, plan.end).toString()
+            if (spanned.getSpans(plan.start, plan.end, android.text.style.ClickableSpan::class.java).isEmpty() &&
+                NovaLinkify.isTerminalCommand(command)
+            ) {
+                spanned.setSpan(chatLinkSpan("copy-command:" + command), plan.start, plan.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        return spanned.getSpans(0, spanned.length, android.text.style.ClickableSpan::class.java).isNotEmpty()
+    }
+
+    private fun novaMessageFill(account: JSONObject? = NovaAccounts.sessionAccount()): Int {
+        val defaultFill = if (NovaTheme.dark) {
+            android.graphics.Color.rgb(46, 32, 84)
+        } else {
+            android.graphics.Color.rgb(237, 233, 254)
+        }
+        return NovaBubbleColourLogic.herFill(account, defaultFill)
+    }
+
+    private fun novaMessageInk(
+        account: JSONObject? = NovaAccounts.sessionAccount(),
+        fill: Int = novaMessageFill(account)
+    ): Int {
+        val defaultInk = if (NovaTheme.dark) {
+            android.graphics.Color.rgb(196, 181, 253)
+        } else {
+            android.graphics.Color.rgb(76, 29, 149)
+        }
+        return NovaBubbleColourLogic.herInk(account, fill, defaultInk)
+    }
+
     private fun selectableBody(s: String, sizeSp: Float, color: Int, lineHeightMult: Float = 1.5f, markedUp: Boolean = false): TextView {
         // vc206 (Section D): every chat body size rides his font
         // scale through this seam (NovaSettingsLook.fontScale;
@@ -8820,8 +9787,11 @@ open class NovaMainActivity : Activity() {
             val spanned = markedBodyCache[s.length * 31 + s.hashCode()] ?: NovaMark.apply(s).also {
                 markedBodyCache[s.length * 31 + s.hashCode()] = it
             }
+            // Links open their matching app; recognized inline terminal commands
+            // copy for safe pasting and never execute from a chat tap.
+            val hasLinks = activateChatLinks(spanned, s)
             tv.text = spanned
-            if (spanned.getSpans(0, spanned.length, android.text.style.URLSpan::class.java).isNotEmpty()) {
+            if (hasLinks) {
                 tv.setLinkTextColor(NovaTheme.linkInk())
                 tv.movementMethod = android.text.method.LinkMovementMethod.getInstance()
             }
@@ -8832,7 +9802,7 @@ open class NovaMainActivity : Activity() {
             val spanned = android.text.SpannableString(s)
             for (span in links) {
                 spanned.setSpan(
-                    android.text.style.URLSpan(span.target),
+                    chatLinkSpan(span.target),
                     span.start, span.end,
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
@@ -8922,8 +9892,16 @@ open class NovaMainActivity : Activity() {
             sb.setSpan(android.text.style.ForegroundColorSpan(NovaTheme.syntaxColor(run.kind)),
                 run.start, run.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
+        val terminalBlock = !seg.text.contains('\n') && NovaLinkify.isTerminalCommand(seg.text)
+        if (terminalBlock) {
+            sb.setSpan(chatLinkSpan("copy-command:" + seg.text.trim()), 0, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
         body.text = sb
         body.setTextIsSelectable(true)
+        if (terminalBlock) {
+            body.setLinkTextColor(NovaTheme.linkInk())
+            body.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        }
         val scroll = android.widget.ScrollView(this)
         scroll.addView(body)
         box.addView(scroll, LinearLayout.LayoutParams(
@@ -9034,84 +10012,6 @@ open class NovaMainActivity : Activity() {
         b.background = if (mine) NovaUi.flatPrimary(this, 999) else NovaUi.flatPanel(this, 999)
         b.setPadding(NovaUi.dp(this, 9), NovaUi.dp(this, 2), NovaUi.dp(this, 9), NovaUi.dp(this, 3))
         return b
-    }
-
-    /** [[options:]] tap cards (INV-049), opt-chip form
-     *  (DP-22): NovaTheme.optChipBg/optChipBorder/optChipInk,
-     *  r999; the chosen chip is optChipOn bg with white text.
-     *  (vc66 THEME R4: the v14 hex literals re-pointed at the
-     *  mode tokens — values live in NovaTheme now.) */
-    private fun addOptionsRow(wrap: LinearLayout, m: JSONObject) {
-        // vc216 §STEPS-INFORMATION (§3.3.3): the render gate's
-        // fallback — a stored record with NO options array
-        // whose text still carries a well-formed block (an
-        // import, an old record, a future road) renders its
-        // chips from the gate's parse of the text itself.
-        val opts = m.optJSONArray("options") ?: run {
-            val labels = NovaChat.displayTextFor(m.optString("text", "")).second
-            if (labels.isEmpty()) return
-            JSONArray(labels)
-        }
-        if (m.has("chosenOption")) {
-            // vc71 (GLASS): the chosen chip is primary glass
-            // with onPrimary ink (white on the Midnight
-            // optChipOn blue was the same 2.90:1 family).
-            // vc93 A2-12: no checkmark glyph — the LAW bans
-            // checkmarks from the thread's furniture; the chip's
-            // primary fill already says "chosen", so the chip
-            // carries the option text alone.
-            val chip = NovaUi.text(this, m.optString("chosenOption"), 14f, NovaTheme.onPrimary())
-            chip.background = NovaUi.flatPrimary(this, 999)
-            chip.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 8))
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.topMargin = NovaUi.dp(this, 8)
-            wrap.addView(chip, lp)
-            return
-        }
-        // vc93 A2-7: the chips WRAP. The single non-wrapping row
-        // this replaces ran long or numerous options off the
-        // thread's edge, where they could not be tapped — and
-        // the tap IS the answer. Chips are now laid into
-        // horizontal rows inside a vertical container, breaking
-        // to a new row whenever the next chip's measured width
-        // would exceed the thread's width (display width minus
-        // the thread list's 16dp side padding, both sides). A
-        // single chip wider than the thread keeps its own row.
-        // Chip look, padding and the chosen-chip form above are
-        // unchanged.
-        val container = LinearLayout(this)
-        container.orientation = LinearLayout.VERTICAL
-        val containerLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        containerLp.topMargin = NovaUi.dp(this, 8)
-        val availW = resources.displayMetrics.widthPixels - NovaUi.dp(this, 32)
-        var curRow: LinearLayout? = null
-        var curW = 0
-        for (i in 0 until opts.length()) {
-            val label = opts.optString(i)
-            val b = NovaUi.text(this, label, 14f, NovaTheme.optChipInk())
-            b.background = NovaUi.flatChip(this, 999)
-            b.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 8))
-            b.setOnClickListener { NovaChat.chooseOption(m.optString("id"), label) }
-            b.measure(
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-            )
-            val chipW = b.measuredWidth + NovaUi.dp(this, 8)
-            if (curRow == null || (curW > 0 && curW + chipW > availW)) {
-                val r = LinearLayout(this)
-                r.orientation = LinearLayout.HORIZONTAL
-                val rLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                if (container.childCount > 0) rLp.topMargin = NovaUi.dp(this, 8)
-                container.addView(r, rLp)
-                curRow = r
-                curW = 0
-            }
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.rightMargin = NovaUi.dp(this, 8)
-            curRow!!.addView(b, lp)
-            curW += chipW
-        }
-        wrap.addView(container, containerLp)
     }
 
     /** An artifact chip: an inline card in the panelCard
@@ -9234,6 +10134,7 @@ open class NovaMainActivity : Activity() {
         override fun sizeOf(key: String, value: android.graphics.Bitmap): Int = value.byteCount
     }
     private val threadImageWarming = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    private val expandedUserMessages = mutableSetOf<String>()
 
     /** Attach-fix lane (2026-11-26): pictures whose decode has
      *  been tried and has FAILED, by threadImageKey. The render
@@ -9663,7 +10564,6 @@ open class NovaMainActivity : Activity() {
         // last value), so his row and her row can stand in
         // different forms in the same thread.
         val hisBubblesShown = NovaSettingsLook.hisBubblesShown()
-        val herBubblesShown = NovaSettingsLook.herBubblesShown()
         val bubbleCap = NovaChatListModel.bubbleMaxWidthPx(chatThreadWidthPx())
         when {
             kind == "user" -> {
@@ -9716,6 +10616,14 @@ open class NovaMainActivity : Activity() {
                     NovaBubbleColourLogic.hisInk(hisAcct, if (hisFill != null) NovaUserIconLogic.inkOn(hisFill) else NovaTheme.hisInk()),
                     1.5f
                 )
+                val fullUserText = m.optString("text")
+                val messageFoldKey = m.optString("id").ifEmpty { "user-${fullUserText.hashCode()}" }
+                val longUserMessage = fullUserText.length > 1200 || fullUserText.count { it == '\n' } >= 12
+                val userMessageExpanded = expandedUserMessages.contains(messageFoldKey)
+                if (longUserMessage && !userMessageExpanded) {
+                    hisBody.maxLines = 10
+                    hisBody.ellipsize = android.text.TextUtils.TruncateAt.END
+                }
                 // vc217 §FACE-PACKAGE (items 1 + 4): the
                 // width cap rides in both forms; bubbles OFF
                 // (his Appearance pick) takes the background
@@ -9772,11 +10680,39 @@ open class NovaMainActivity : Activity() {
                     iconLp.leftMargin = NovaUi.dp(this, NovaHisRow.CIRCLE_MARGIN_DP)
                     hisRow.addView(hisMessageCircle(hisAcct, att, NovaHisRow.CIRCLE_DP), iconLp)
                     val rowLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    val hisNameTxt = hisAcct.optString("name").trim()
+                    if (hisNameTxt.isNotEmpty()) {
+                        val nameRow = LinearLayout(this)
+                        nameRow.gravity = Gravity.END
+                        val nm = NovaUi.text(this, hisNameTxt, 12f, theme.muted, bold = true)
+                        nm.setPadding(0, 0, NovaUi.dp(this, 4), NovaUi.dp(this, 3))
+                        nameRow.addView(nm)
+                        wrap.addView(nameRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                    }
                     wrap.addView(hisRow, rowLp)
                 } else {
                     val hisLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     hisLp.gravity = Gravity.END
+                    val youRow = LinearLayout(this)
+                    youRow.gravity = Gravity.END
+                    val youNm = NovaUi.text(this, "You", 12f, theme.muted, bold = true)
+                    youNm.setPadding(0, 0, NovaUi.dp(this, 4), NovaUi.dp(this, 3))
+                    youRow.addView(youNm)
+                    wrap.addView(youRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                     wrap.addView(hisBody, hisLp)
+                }
+                if (longUserMessage) {
+                    val fold = NovaUi.text(this, if (userMessageExpanded) "Show less" else "Show more",
+                        12.5f, NovaTheme.logoLabel(), bold = true)
+                    fold.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 5), NovaUi.dp(this, 8), NovaUi.dp(this, 4))
+                    val foldLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    foldLp.gravity = Gravity.END
+                    wrap.addView(fold, foldLp)
+                    fold.setOnClickListener {
+                        if (userMessageExpanded) expandedUserMessages.remove(messageFoldKey)
+                        else expandedUserMessages.add(messageFoldKey)
+                        renderChatNow()
+                    }
                 }
                 addStampRow(wrap, m, endAligned = true)
                 addEditedRow(wrap, m, endAligned = true)
@@ -9893,7 +10829,16 @@ open class NovaMainActivity : Activity() {
                 // vc216 §STEPS-INFORMATION: the render gate —
                 // the body forms from displayTextFor's first
                 // element, so unsplit markup never prints.
-                val noteText = NovaChat.displayTextFor(m.optString("text")).first
+                val noteText = NovaChat.displayTextFor(m.optString("text"))
+                // Owner order 2026-12-13 (build 206): the automatic
+                // "MCP / phone link live again" line no longer posts
+                // under messages — link state reads CONNECTED /
+                // NOT CONNECTED on the terminal pill instead.
+                val autoLiveLine = noteText.lowercase().let {
+                    it.contains("again") && it.contains("live") &&
+                        (it.contains("mcp") || it.contains("phone link"))
+                }
+                if (!autoLiveLine) {
                 // CHAT RENDER (2026-11-22): a note's text goes
                 // through the linkified body path — before
                 // this, a URL in a note (one-off work notes
@@ -9932,60 +10877,7 @@ open class NovaMainActivity : Activity() {
                 // record as her internal record — it no longer
                 // RENDERS under the note; the chat holds his
                 // words and her answers, nothing else.
-                if (!NovaCardRegistry.ownsDecisionRider(m)) addOptionsRow(wrap, m)
-                // vc83 item 2: a calendar card rides a note
-                // message (NovaCalendarDoor.postCard) — the
-                // card renders under the note's words.
-                val noteCal = m.optJSONObject("calendarCard")
-                if (noteCal != null) wrap.addView(styledCard("calendar", NovaCalendarCard.calendarCard(this, noteCal)))
-                // vc87 piece 12: a job card rides a note message
-                // (NovaJobCardDoor via NovaChat.localRoute) — the
-                // card renders under the note's words.
-                val noteJob = m.optJSONObject("jobCard")
-                if (noteJob != null) wrap.addView(styledCard("job", NovaJobCardView.jobCard(this, noteJob)))
-                // vc235 (build 143) §LIVE-DISPLAY: the live
-                // phone display card rides a note the same way
-                // (NovaLiveDisplayCard.postCard) — the card is
-                // the display's control surface in the thread.
-                val noteLiveDisplay = m.optJSONObject(NovaLiveDisplayCard.RIDER_KEY)
-                if (noteLiveDisplay != null) wrap.addView(styledCard("livedisplay", NovaLiveDisplayCard.view(this, noteLiveDisplay)))
-                // vc88: the AgentMail connect card rides a note
-                // the same way (NovaAgentMailDoor.postCard — she
-                // drives setup in chat, owner 2026-11-18 13:35 EST).
-                val noteMail = m.optJSONObject("agentMailCard")
-                if (noteMail != null) wrap.addView(styledCard("mail", NovaAgentMailCard.cardView(this, noteMail)))
-                // vc129: a book card rides a note the same
-                // way — a reference rider, rendered live
-                // from the store at view time (design §3.2).
-                val noteBook = m.optJSONObject("bookCard")
-                if (noteBook != null) wrap.addView(styledCard("book", NovaBookCard.cardView(this, noteBook)))
-                // vc129: a book FLOW card rides a note the
-                // same way (NovaBookFlow.postFlowCard and the
-                // door's batched suggestion card both post as
-                // notes carrying the bookFlowCard rider) —
-                // rendered live by the flow's own renderer.
-                val noteBookFlow = m.optJSONObject(NovaBookFlow.RIDER_KEY)
-                if (noteBookFlow != null) wrap.addView(styledCard("book-flow", NovaBookFlow.cardView(this, noteBookFlow)))
-                // vc118-B (Track C0): the generic connector
-                // setup card rides a note the same way
-                // (NovaConnectorCard.postCard).
-                val noteConnector = m.optJSONObject("connectorCard")
-                if (noteConnector != null) wrap.addView(styledCard("connector", NovaConnectorCard.cardView(this, noteConnector)))
-                // Defect-fix lane (defect 1, 2026-11-22): the
-                // delivery riders ride NOTES (the settle seam
-                // posts them there) — the HTML preview card and
-                // the install card render under the note.
-                val noteHtml = m.optJSONObject("htmlCard")
-                if (noteHtml != null) wrap.addView(styledCard("preview", NovaHtmlCard.htmlCardView(this, m)))
-                val noteInstall = m.optJSONObject("installCard")
-                if (noteInstall != null) wrap.addView(styledCard("install", NovaCards.installCard(this, noteInstall, m.optJSONObject("deliver"))))
-                // Build 33 leg C §EVERY-CARD: the unified card
-                // rider {kind, payload} — one call into the
-                // registry, which renders it or returns null.
-                val noteUni = m.optJSONObject("card")
-                if (noteUni != null) {
-                    val cv = NovaCardRegistry.render(this, noteUni.optString("kind", ""), noteUni.optJSONObject("payload") ?: JSONObject(), m)
-                    if (cv != null) wrap.addView(cv)
+                addPreviewAction(wrap, m, endAligned = false)
                 }
             }
             kind == "sister" -> {
@@ -10005,11 +10897,17 @@ open class NovaMainActivity : Activity() {
                 // render records already in his chats under
                 // their own name; nothing new can arrive
                 // under this kind.
-                val sisTag = NovaUi.text(this, "Sister", 12f, theme.muted, bold = true)
+                val sisTag = NovaUi.text(this, "Sister", 12f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237), bold = true)
                 sisTag.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                 wrap.addView(sisTag)
-                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")).first, 16f, NovaTheme.chatInk(), 1.5f, markedUp = true)
-                sisBody.background = NovaUi.bubbleNova(this)
+                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")), 16f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149), 1.5f, markedUp = true)
+                sisBody.setOnLongClickListener {
+                    val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", NovaChat.displayTextFor(m.optString("text"))))
+                    android.widget.Toast.makeText(this, "Copied her message", android.widget.Toast.LENGTH_SHORT).show()
+                    true
+                }
+                sisBody.background = NovaUi.bubbleNova(this, if (NovaTheme.dark) android.graphics.Color.rgb(46, 32, 84) else android.graphics.Color.rgb(237, 233, 254))
                 sisBody.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
                 val sisLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 sisLp.gravity = Gravity.START
@@ -10018,11 +10916,10 @@ open class NovaMainActivity : Activity() {
                 // options parser as Nova's messages. Render each card
                 // once beneath the bubble; the render gate has already
                 // removed its markup from the displayed words.
-                addOptionsRow(wrap, m)
                 // HTML delivery/preview cards also belong to this
                 // assistant-message branch when a sister reply carries
                 // a page or diagram.
-                NovaHtmlCard.riderFor(m)?.let { wrap.addView(NovaHtmlCard.htmlCardView(this, m)) }
+                addPreviewAction(wrap, m, endAligned = false)
                 addStampRow(wrap, m, endAligned = false)
             }
             else -> {
@@ -10064,19 +10961,18 @@ open class NovaMainActivity : Activity() {
                 // the gate-cleaned body too, since the split
                 // already ran at the append door for live
                 // turns; the gate is what cleans OLD records).
-                val herFullText = NovaChat.displayTextFor(m.optString("text")).first
+                val herFullText = NovaChat.displayTextFor(m.optString("text"))
                 val isRevealMsg = NovaChat.isRevealTarget(m.optString("id"))
-                val sourceRequested = m.optBoolean("sourceRequested", false)
-                val diffsRequested = m.optBoolean("diffsRequested", false)
-                val allSourceBlocks = if (isRevealMsg) emptyList() else NovaCodeDisplayPolicy.sourceSegments(herFullText)
-                val herBlocks = if (sourceRequested) allSourceBlocks else emptyList()
-                val herHtmlRider = m.optJSONObject("htmlCard")
-                val herText = when {
+                val rawHerText = when {
                     isRevealMsg -> NovaCodeDisplayPolicy.streamingText(
                         NovaChat.revealDisplayText(m.optString("id"), herFullText)
                     )
                     else -> NovaCodeDisplayPolicy.visibleText(herFullText)
                 }
+                val herText = if (!isRevealMsg && rawHerText.isBlank() && herFullText.isNotBlank()) {
+                    if (NovaHtmlEngine.hasPage(herFullText)) "Page ready — tap Open preview to see it."
+                    else "Content delivered as a file — hidden from chat."
+                } else rawHerText
                 // Message colours (owner orders 2026-11-26
                 // 06:43–06:44 EST): her bubble wears HIS pick
                 // for her side when one stands on his account
@@ -10090,9 +10986,21 @@ open class NovaMainActivity : Activity() {
                 // resolutions return the shipped values and
                 // her face is byte-identical to before.
                 val herAcct = NovaAccounts.sessionAccount()
-                val herFill = NovaBubbleColourLogic.herFill(herAcct, NovaTheme.herBubble())
-                val herInk = NovaBubbleColourLogic.herInk(herAcct, herFill, NovaTheme.chatInk())
+                // Keep the settled bubble on the same appearance-resolved
+                // ink as the live stream, so its text does not recolor at
+                // the moment the turn settles.
+                val herFill = novaMessageFill(herAcct)
+                val herInk = novaMessageInk(herAcct, herFill)
                 val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
+                // Owner order 2026-12-13: long-press her message
+                // copies it whole (gate-cleaned plain text) — the
+                // tap-and-hold way, with a visible "Copied" toast.
+                herBody.setOnLongClickListener {
+                    val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", herFullText))
+                    android.widget.Toast.makeText(this, "Copied her message", android.widget.Toast.LENGTH_SHORT).show()
+                    true
+                }
                 // vc93 A2-3: while this message is the reveal
                 // target, register its body view (with its id and
                 // full text) as the reveal ticker's in-place
@@ -10102,7 +11010,7 @@ open class NovaMainActivity : Activity() {
                 if (NovaChat.isRevealTarget(m.optString("id"))) {
                     revealTargetView = herBody
                     revealTargetId = m.optString("id")
-                    revealTargetText = m.optString("text")
+                    revealTargetText = NovaChat.displayTextFor(m.optString("text"))
                 }
                 // vc90 CHANGE 10 (owner order 2026-11-18 21:40
                 // EST) rendered her messages with NO bubble.
@@ -10177,24 +11085,7 @@ open class NovaMainActivity : Activity() {
                 // the end of time: the pace governed the
                 // lines' landing while the job ran, not their
                 // standing as its record.
-                val railEps = m.optJSONArray("episodes") ?: m.optJSONArray("steps")
-                if (railEps != null && railEps.length() > 0 &&
-                    NovaStepsView.railLines(railEps).isNotEmpty()
-                ) {
-                    val railLp = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                    railLp.bottomMargin = NovaUi.dp(this, 6)
-                    wrap.addView(
-                        NovaStepsView.railView(
-                            this, railEps, railExpanded,
-                            { id -> toggleRailLine(id) },
-                            Long.MAX_VALUE
-                        ),
-                        railLp
-                    )
-                }
+                // Owner order 2026-12-13 (build 206): no step lines beside her messages — just her name + her words. (Record stays on the message; rendering removed.)
                 // vc230 §ONE-LINE-SETTLE-CLEAR (owner's settled
                 // words, 2026-12-05 — build 138, device proof
                 // against 137): the vc224 settled form above is
@@ -10209,9 +11100,7 @@ open class NovaMainActivity : Activity() {
                 // RAIL_RECORD_KEY). The record itself — the
                 // persisted episodes on her message — is
                 // untouched, exactly as vc224 kept it.
-                if (herText.isNotBlank() ||
-                    (allSourceBlocks.isEmpty() && !NovaHtmlEngine.hasPage(herFullText))
-                ) {
+                if (herText.isNotBlank() || NovaHtmlEngine.hasPage(herFullText)) {
                     // vc217 §FACE-PACKAGE (items 1 + 4): the
                     // width cap rides in both forms; bubbles
                     // OFF takes the background and the padding
@@ -10219,16 +11108,24 @@ open class NovaMainActivity : Activity() {
                     // on the chat ground, START-aligned as
                     // before.
                     if (bubbleCap > 0) herBody.maxWidth = bubbleCap
-                    if (herBubblesShown) {
-                        herBody.background = NovaUi.bubbleNova(this, herFill)
-                        herBody.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 9), NovaUi.dp(this, 12), NovaUi.dp(this, 9))
-                    } else {
-                        herBody.setPadding(0, 0, 0, 0)
-                    }
+                    herBody.background = null
+                    herBody.setPadding(0, 0, 0, 0)
+                    val groupSpeaker = m.optString("groupSpeaker", "").trim()
+                    val herName = NovaUi.text(
+                        this,
+                        if (groupSpeaker.isEmpty()) "Nova" else "$groupSpeaker · " + m.optString("groupState", "completed"),
+                        12f,
+                        if (groupSpeaker.isNotEmpty()) NovaTheme.fromRgb24(NovaGroupChat.colorFor(m.optString("groupSpeakerId", groupSpeaker)))
+                        else if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237),
+                        bold = true
+                    )
+                    herName.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
+                    wrap.addView(herName)
                     wrap.addView(herBody, herLp)
                 }
                 addStampRow(wrap, m, endAligned = false)
                 addEditedRow(wrap, m, endAligned = false)
+                addPreviewAction(wrap, m, endAligned = false)
                 // Defect-fix lane (defect 1; IMPL-1 §D3): the
                 // elided blocks render under the bubble as their
                 // own code cards, and the delivery riders (the
@@ -10239,24 +11136,6 @@ open class NovaMainActivity : Activity() {
                 // her answer raises the card itself) — either
                 // way the html block never renders as a code
                 // card under the bubble.
-                val showCard = if (isRevealMsg) herHtmlRider else NovaHtmlCard.riderFor(m)
-                if (!isRevealMsg) {
-                    for (seg in herBlocks) {
-                        if (showCard != null && NovaDeliver.isHtmlBlock(seg) && !sourceRequested) continue
-                        wrap.addView(codeBlockView(seg, m))
-                    }
-                }
-                if (showCard != null) wrap.addView(styledCard("preview", NovaHtmlCard.htmlCardView(this, m)))
-                if (diffsRequested) {
-                    val savedDiffs = m.optJSONArray("liveDiffs")
-                    if (savedDiffs != null) for (i in 0 until savedDiffs.length()) {
-                        val record = savedDiffs.optJSONObject(i) ?: continue
-                        val diff = NovaLiveDiff.fromJson(record)
-                        wrap.addView(diffBlockView(diff, diff.lines))
-                    }
-                }
-                val herInstall = m.optJSONObject("installCard")
-                if (herInstall != null) wrap.addView(styledCard("install", NovaCards.installCard(this, herInstall, m.optJSONObject("deliver"))))
                 // vc73 Amendment 9: the finished turn's work
                 // strip and the thinking-only fold that stood
                 // here — both were doors into the work panel
@@ -10329,49 +11208,6 @@ open class NovaMainActivity : Activity() {
                         }
                     }
                 }
-                if (!NovaCardRegistry.ownsDecisionRider(m)) addOptionsRow(wrap, m)
-                // vc83 item 2: a calendar card can also ride
-                // one of her own messages (the nova_calendar
-                // tool's "show" action) — same rider, same
-                // renderer.
-                val herCal = m.optJSONObject("calendarCard")
-                if (herCal != null) wrap.addView(styledCard("calendar", NovaCalendarCard.calendarCard(this, herCal)))
-                // vc87 piece 12: a job card can also ride one of
-                // her own messages — same rider, same renderer.
-                val herJob = m.optJSONObject("jobCard")
-                if (herJob != null) wrap.addView(styledCard("job", NovaJobCardView.jobCard(this, herJob)))
-                // vc88: the AgentMail connect card can also ride
-                // one of her own messages — same rider, same renderer.
-                val herMail = m.optJSONObject("agentMailCard")
-                if (herMail != null) wrap.addView(styledCard("mail", NovaAgentMailCard.cardView(this, herMail)))
-                // vc129: a book card can also ride one of
-                // her own messages — same rider, same
-                // renderer.
-                val herBook = m.optJSONObject("bookCard")
-                if (herBook != null) wrap.addView(styledCard("book", NovaBookCard.cardView(this, herBook)))
-                // vc118-B (Track C0): the generic connector
-                // setup card can also ride one of her own
-                // messages — same rider, same renderer.
-                val herConnector = m.optJSONObject("connectorCard")
-                if (herConnector != null) wrap.addView(styledCard("connector", NovaConnectorCard.cardView(this, herConnector)))
-                // vc216 §STEPS-INFORMATION (§2.4): the links
-                // card rides under her words — the turn's
-                // found pages/repos as picture+link rows.
-                val herLinks = m.optJSONObject("linksCard")
-                if (herLinks != null) wrap.addView(styledCard("research", NovaCards.linksCard(this, herLinks)))
-                // Build 33 leg C §EVERY-CARD: the unified card
-                // rider {kind, payload} — one call into the
-                // registry, which renders it or returns null.
-                val herUni = m.optJSONObject("card")
-                if (herUni != null) {
-                    val cv = NovaCardRegistry.render(this, herUni.optString("kind", ""), herUni.optJSONObject("payload") ?: JSONObject(), m)
-                    if (cv != null) wrap.addView(cv)
-                }
-                // vc235 (build 143) §LIVE-DISPLAY: the live
-                // phone display card under her words too — same
-                // rider, same renderer as the note seat above.
-                val herLiveDisplay = m.optJSONObject(NovaLiveDisplayCard.RIDER_KEY)
-                if (herLiveDisplay != null) wrap.addView(styledCard("livedisplay", NovaLiveDisplayCard.view(this, herLiveDisplay)))
                 if (NovaChat.showsMessageActions(kind)) addMessageActionsRow(wrap, m)
             }
         }
@@ -10384,6 +11220,19 @@ open class NovaMainActivity : Activity() {
      *  a non-empty edits array only); the tap opens the history
      *  sheet. His row end-aligns under his bubble; hers starts
      *  under her bare text. */
+    /** Plain "Open preview" action under a message carrying a page
+     *  NovaHtmlEngine can render (full-screen preview, no card). */
+    private fun addPreviewAction(wrap: LinearLayout, m: JSONObject, endAligned: Boolean) {
+        if (!NovaHtmlPreview.hasPreview(m)) return
+        val v = NovaUi.text(this, NovaHtmlPreview.ACTION_LABEL, 12.5f, NovaTheme.linkInk(), bold = true)
+        v.setPadding(NovaUi.dp(this, 4), NovaUi.dp(this, 6), NovaUi.dp(this, 4), NovaUi.dp(this, 2))
+        v.contentDescription = "Open preview"
+        v.setOnClickListener { NovaHtmlPreview.open(this, m) }
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.gravity = if (endAligned) Gravity.END else Gravity.START
+        wrap.addView(v, lp)
+    }
+
     /**
      * BUILD 69 (message timestamps, owner order 2026-11-24
      * 06:11 EST): the small quiet stamp line under a message
@@ -10680,14 +11529,11 @@ open class NovaMainActivity : Activity() {
      *  shipped. Read fresh at every label site, so a pick
      *  change and a chat switch both land at once. */
     private fun seatBarLabels(): Pair<String, String> {
-        if (NovaChat.chatProviderOpenCode(NovaChat.activeChat().optString("id"))) {
-            return "Nova · OpenCode (provider)" to "OpenCode"
-        }
         val labels = NovaBrains.barLabels(this)
         // vc238 §PICKER-LEVELS (owner's order, 2026-12-07):
         // the named model's stored level rides the seat line
         // ("Ember · Medium") — the entry resolved by the same
-        // candidate walk the standing size card uses (the
+        // candidate walk the standing model seat uses (the
         // serving pick, then the main head). The suffix is ""
         // when the model carries no sizes or none stands
         // stored, so the line reads the model name alone,
@@ -10712,19 +11558,8 @@ open class NovaMainActivity : Activity() {
      *  the seat line folds it unbuilt. The busy guard lives
      *  at the tap site (a pick never changes mid-turn).
      *
-     *  vc222 §OPENCODE-PROVIDER: the list also carries the
-     *  OpenCode PROVIDER row — standing only while a
-     *  pairing stands AND a live GET /api/info answers at
-     *  this opening (NovaOpenCodeProvider.probeLiveAsync;
-     *  the row lands when the answer lands, and never
-     *  lands at all when it doesn't — no fake pick). The
-     *  row is the ACTIVE CHAT's pick: tapping it picks
-     *  this chat to the provider (NovaChat.setChatProvider)
-     *  and the bar re-labels to the provider's name;
-     *  tapping any model seat clears the chat's provider
-     *  pick whole, so the chain serves the chat again.
-     *  While the provider pick stands, no chain row wears
-     *  " · ON" — the chain is not serving this chat. */
+     *  The list is the model catalog only: OpenRouter and
+     *  Google. OpenCode is not a model provider here. */
     private fun toggleSeatDrop() {
         val drop = seatDrop ?: return
         if (drop.visibility == View.VISIBLE) {
@@ -10732,11 +11567,27 @@ open class NovaMainActivity : Activity() {
             return
         }
         drop.removeAllViews()
-        val activeId = NovaChat.activeChat().optString("id")
-        val providerPicked = NovaChat.chatProviderOpenCode(activeId)
+        val providerTabs = LinearLayout(this)
+        providerTabs.orientation = LinearLayout.HORIZONTAL
+        for ((provider, title) in listOf("openrouter" to "OpenRouter", "google" to "Google")) {
+            val tab = NovaUi.text(this, title, 12f,
+                if (provider == modelDropProvider) NovaTheme.logoLabel() else theme.muted,
+                bold = provider == modelDropProvider)
+            tab.setPadding(NovaUi.dp(this, 10), NovaUi.dp(this, 7), NovaUi.dp(this, 10), NovaUi.dp(this, 7))
+            NovaUi.pressClean(tab)
+            tab.setOnClickListener {
+                if (modelDropProvider != provider) {
+                    modelDropProvider = provider
+                    drop.visibility = View.GONE
+                    toggleSeatDrop()
+                }
+            }
+            providerTabs.addView(tab)
+        }
+        drop.addView(providerTabs)
         val chain = NovaBrains.pickChain(NovaBrains.Pick.MAIN)
-        for ((idx, id) in chain.withIndex()) {
-            val head = idx == 0 && !providerPicked
+        if (modelDropProvider == "openrouter") for ((idx, id) in chain.withIndex()) {
+            val head = idx == 0
             val rowTv = NovaUi.text(
                 this,
                 NovaBrains.pickSlotFriendly(id) + if (head) " · ON" else "",
@@ -10745,7 +11596,7 @@ open class NovaMainActivity : Activity() {
             rowTv.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 9), NovaUi.dp(this, 8), NovaUi.dp(this, 9))
             NovaUi.pressClean(rowTv)
             rowTv.setOnClickListener {
-                NovaChat.setChatProvider(activeId, false)
+                NovaBrains.setPick("nova-router", "nova-router")
                 NovaBrains.setPickChain(
                     NovaBrains.Pick.MAIN,
                     NovaBrains.promotedChain(NovaBrains.pickChain(NovaBrains.Pick.MAIN), id)
@@ -10759,7 +11610,7 @@ open class NovaMainActivity : Activity() {
             // around any level (owner's word, 2026-12-07
             // 05:28 EST); the picked level is marked by colour
             // alone. The strip reads and writes the same stored
-            // size the standing size card does (NovaBrains
+            // size the standing model seat does (NovaBrains
             // .setModelSize / modelSize). A tap stores the pick
             // for THIS model, re-marks the strip, and re-labels
             // the seat line; the drop stays open. An entry with
@@ -10807,54 +11658,44 @@ open class NovaMainActivity : Activity() {
                 }
             }
         }
-        drop.visibility = View.VISIBLE
-        // vc222: the provider row's liveness half — probed
-        // at this list-build; the row is added only on a
-        // live answer, while the list still stands.
-        if (NovaOpenCodeLink.paired()) {
-            NovaOpenCodeProvider.probeLiveAsync { live ->
-                if (!live) return@probeLiveAsync
-                runOnUiThread {
-                    if (drop.visibility != View.VISIBLE) return@runOnUiThread
-                    if (drop.findViewWithTag<View>("opencode-provider-row") != null) return@runOnUiThread
-                    val on = NovaChat.chatProviderOpenCode(activeId)
-                    val rowTv = NovaUi.text(
-                        this,
-                        "OpenCode" + if (on) " · ON" else "",
-                        14.5f, if (on) NovaTheme.logoLabel() else theme.text, bold = on
-                    )
-                    rowTv.tag = "opencode-provider-row"
-                    rowTv.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 9), NovaUi.dp(this, 8), NovaUi.dp(this, 9))
-                    NovaUi.pressClean(rowTv)
-                    rowTv.setOnClickListener {
-                        NovaChat.setChatProvider(activeId, true)
-                        drop.visibility = View.GONE
-                        if (::modelBtn.isInitialized) {
-                            val labels = seatBarLabels()
-                            modelBtn.text = labels.second
-                            modelBtn.contentDescription = labels.first
-                        }
-                    }
-                    drop.addView(rowTv)
+        if (modelDropProvider == "google") {
+            val (pickedProvider, pickedModel) = NovaBrains.pick()
+            val entries = NovaBrains.googleEntries(this).filter { it.category == "chat_text" && it.status != "shutdown" }
+            val googleKeyPresent = NovaVault.plainKey("google").isNotBlank()
+            if (!googleKeyPresent) {
+                drop.addView(NovaUi.text(this, "Google's API key isn't baked into this build; its models can't answer yet.", 12.5f, theme.muted))
+            } else if (!NovaVault.keyUsable("google")) {
+                drop.addView(NovaUi.text(this, "Google's key recently failed. You can choose a model; requests resume after the retry window.", 12.5f, theme.muted))
+            }
+            if (entries.isEmpty()) {
+                drop.addView(NovaUi.text(this, "No Google chat models are available in the current catalog.", 13f, theme.muted))
+            }
+            for (entry in entries) {
+                val chosen = pickedProvider == "google" && pickedModel == entry.id
+                val keyReady = googleKeyPresent
+                val row = NovaUi.text(this, entry.name + if (chosen) " · ON" else "", 14f,
+                    if (!keyReady) theme.muted else if (chosen) NovaTheme.logoLabel() else theme.text, bold = chosen)
+                row.setPadding(NovaUi.dp(this, 8), NovaUi.dp(this, 8), NovaUi.dp(this, 8), NovaUi.dp(this, 8))
+                NovaUi.pressClean(row)
+                if (keyReady) row.setOnClickListener {
+                    NovaBrains.setPick("google", entry.id)
+                    drop.visibility = View.GONE
                 }
+                drop.addView(row)
             }
         }
+        drop.visibility = View.VISIBLE
     }
 
-    /** Fold the seat dropdown (screen changes, above). */
-    private fun closeSeatDrop() {
-        seatDrop?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
-    }
-
-    /** vc214 amendment §STEPS: (re)build the under-composer
-     *  toggle's switch from the standing setting — the
-     *  Settings switch's own builder (NovaScreens.switchRow)
-     *  over the same read/write doors (NovaPhoneHands
-     *  .savedLive / setSavedLive), so the chat toggle and the
-     *  Settings switch can never disagree about the one
-     *  setting. A flip here re-renders the chat at once: ON
-     *  stands the rail (the STEPS item takes the working
-     *  slot), OFF folds it back to the working line. */
+    /** vc214 amendment §STEPS (restored in vc341 from vc332):
+     *  (re)build the under-composer toggle's switch from the
+     *  standing setting — the Settings switch's own builder
+     *  (NovaScreens.switchRow) over the same read/write doors
+     *  (NovaPhoneHands.savedLive / setSavedLive), so the chat
+     *  toggle and the Settings switch can never disagree about
+     *  the one setting. A flip here re-renders the chat at
+     *  once: ON stands the rail (the STEPS item takes the
+     *  working slot), OFF folds it back to the working line. */
     private fun refreshWorkLiveRow() {
         val row = workLiveRow ?: return
         row.removeAllViews()
@@ -10865,6 +11706,11 @@ open class NovaMainActivity : Activity() {
             refreshWorkLiveRow()
             renderChatNow()
         }
+    }
+
+    /** Fold the seat dropdown (screen changes, above). */
+    private fun closeSeatDrop() {
+        seatDrop?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
     }
 
     /**
@@ -11115,13 +11961,6 @@ open class NovaMainActivity : Activity() {
         // above it with their panels) — applyLayoutState now
         // sizes only the left dock.
         persistLayoutState()
-        // applyLayoutState runs on every dock open/close, so
-        // the pending card re-evaluates here through its
-        // existing refresh entry point (vc102 Scope C
-        // behaviour; vc107: the card's vc104 stand-down
-        // while the bottom dock was open retires with that
-        // dock — there is no dock band left for it to cover).
-        try { NovaPendingCard.refresh(this) } catch (e: Exception) { }
     }
 
     /** One door for every dock toggle (header icons,
@@ -11197,53 +12036,6 @@ open class NovaMainActivity : Activity() {
     /** OWNER RIDER 2 (2026-11-22, the tab build's freeze):
      *  the chat's one working signal — the "Nova is working"
      *  line at the live position (see renderChat). */
-    /** The model the size card is owed for, if any: the
-     *  model serving her chat (the last noted serving
-     *  model, else the Main section's primary — the model
-     *  she talks on) when the catalogue says it has sizes
-     *  and no size is stored for it yet. The first candidate
-     *  the catalogue names decides: a recognised model that
-     *  owes nothing means no card. */
-    private fun sizeCardModel(): Pair<String, NovaBrains.ModelEntry>? {
-        for (value in listOf(NovaBrains.servingModel, NovaBrains.pickSlot(NovaBrains.Pick.MAIN, 0))) {
-            if (value.isEmpty()) continue
-            val entry = NovaSettingsPicker.slotEntry(this, value) ?: continue
-            return if (NovaBrains.modelSizeOwed(entry)) NovaBrains.slotModelOf(value) to entry else null
-        }
-        return null
-    }
-
-    /** The size card itself: the model's name, the three
-     *  sizes as tappable options, and — where the model's
-     *  door carries no size control — the plain-words line
-     *  saying so instead of pretending. A tap sets the size
-     *  for that model (NovaBrains.setModelSize) and the
-     *  transcript re-renders without the card. */
-    private fun buildSizeCard(list: LinearLayout, modelId: String, entry: NovaBrains.ModelEntry) {
-        val card = NovaScreens.v14Card(this, list)
-        card.addView(NovaUi.text(this, "${entry.name} has sizes", 15f, theme.text, bold = true))
-        NovaScreens.mutedText(this, card, "Which size should she use for this model? Your pick is remembered for this model.")
-        if (!NovaBrains.sizeEffortCarried(entry.provider)) {
-            NovaScreens.mutedText(this, card, "This model's door doesn't carry a size setting, so the size can't ride its calls — your pick is still remembered, and it applies wherever this model serves through OpenRouter.")
-        }
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.setPadding(0, NovaUi.dp(this, 8), 0, NovaUi.dp(this, 2))
-        for (size in NovaBrains.MODEL_SIZES) {
-            val b = NovaUi.text(this, NovaBrains.modelSizeName(size), 14f, theme.text, bold = true)
-            b.background = NovaUi.flatPanel(this, 999)
-            b.setPadding(NovaUi.dp(this, 14), NovaUi.dp(this, 8), NovaUi.dp(this, 14), NovaUi.dp(this, 8))
-            b.setOnClickListener {
-                NovaBrains.setModelSize(modelId, size)
-                renderChat()
-            }
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.rightMargin = NovaUi.dp(this, 8)
-            row.addView(b, lp)
-        }
-        card.addView(row)
-    }
-
     /** vc215 §ICON: the chat's working line wears the ONE
      *  working icon at its left — the braille spinner turning
      *  through her logo colours — beside the standing
@@ -11290,6 +12082,13 @@ open class NovaMainActivity : Activity() {
      *  drawable (the old gear drawable is deleted and is not
      *  restored); menuRow falls back to the text glyph when
      *  a named drawable is absent. */
+    private fun openWorkBoard() {
+        NovaWorkBoard.open(this, { prompt ->
+            composerInput.append(if (composerInput.length() == 0) prompt else "\n" + prompt)
+            focusComposer()
+        }, { startDictationRouted() })
+    }
+
     private fun showChatMenu() {
         if (chatMenuCard != null) {
             closeChatMenu()
@@ -11328,6 +12127,7 @@ open class NovaMainActivity : Activity() {
             }
             card.addView(r)
         }
+        menuRow("ic_step_wrench", "▶", "Live work") { openWorkBoard() }
         menuRow("ic_line_share", "⤴", "Share chat") { NovaScreens.shareCurrentChat(this) }
         menuRow("ic_step_search", "🔍", "Search") { show("search") }
         menuRow("ic_step_wrench", "⚙", "Settings") { show("settings") }
@@ -11466,327 +12266,6 @@ open class NovaMainActivity : Activity() {
         dlg.show()
     }
 
-    // ---------- vc87 piece 12: job-card edit sheets ----------
-
-    /**
-     * A job-card field's edit sheet — showStepDetail's
-     * furniture (bottom Dialog, panelGround, MATCH_PARENT
-     * width). Text fields get a NovaUi.input pre-filled
-     * (multi-line for does / message / important); the missed
-     * field gets its explainer and no input (§1.4: display of
-     * policy, one real value). Save writes through
-     * NovaJobCards.setField, then repaints the thread
-     * wholesale (renderChatNow, the toggleThinkingEpisode
-     * precedent); a refusal keeps the sheet open with the
-     * reason in danger ink under the input — never a
-     * dismiss-and-toast, never a coerced value.
-     */
-    fun showJobCardEdit(cardId: String, fieldKey: String) {
-        val draft = NovaJobCards.draft(cardId) ?: return
-        val type = draft.optString("type")
-        var label = fieldKey
-        val fs = NovaJobCardParse.fieldSet(type)
-        for (i in 0 until fs.length()) {
-            val f = fs.optJSONObject(i) ?: continue
-            if (f.optString("key") == fieldKey) label = f.optString("label")
-        }
-        val dlg = android.app.Dialog(this)
-        val t = theme
-        val col = LinearLayout(this)
-        col.orientation = LinearLayout.VERTICAL
-        col.setPadding(NovaUi.dp(this, 18), NovaUi.dp(this, 16), NovaUi.dp(this, 18), NovaUi.dp(this, 22))
-        col.background = NovaUi.panelGround(this)
-        col.addView(NovaUi.text(this, label, 17f, t.text, bold = true))
-        if (fieldKey == "missed") {
-            val body = NovaUi.text(
-                this,
-                "If a run's time passes and I can't run it — the phone was off, or Android stopped Nova — the miss is counted and I report it here when you're back. There's a 10-minute grace for a late start. A missed run is never re-run late in secret, and there's no silent-skip option: missed runs are always reported. That's the one behaviour the scheduler has, so it's the one value this field has.",
-                13.5f, t.text
-            )
-            val blp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            blp.topMargin = NovaUi.dp(this, 8)
-            col.addView(body, blp)
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.setPadding(0, NovaUi.dp(this, 12), 0, 0)
-            row.addView(NovaUi.button(this, "Got it", primary = true) { dlg.dismiss() })
-            col.addView(row)
-            val scroll = ScrollView(this)
-            scroll.addView(col)
-            dlg.setContentView(scroll)
-            dlg.window?.setGravity(Gravity.BOTTOM)
-            dlg.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            dlg.window?.attributes?.windowAnimations = android.R.style.Animation_InputMethod
-            dlg.show()
-            return
-        }
-        val current = if (fieldKey == "name") draft.optString("name")
-            else draft.optJSONObject("fields")?.optJSONObject(fieldKey)?.optString("value") ?: ""
-        val multi = fieldKey == "does" || fieldKey == "message" || fieldKey == "important"
-        val input = NovaUi.input(this, label, singleLine = !multi)
-        input.setText(current)
-        input.setSelection(input.text.length)
-        val ilp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        ilp.topMargin = NovaUi.dp(this, 10)
-        col.addView(input, ilp)
-        val err = NovaUi.text(this, "", 12.5f, t.danger)
-        val elp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        elp.topMargin = NovaUi.dp(this, 6)
-        col.addView(err, elp)
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.setPadding(0, NovaUi.dp(this, 10), 0, 0)
-        row.addView(NovaUi.button(this, "Save", primary = true) {
-            val v = input.text.toString().trim()
-            if (v.isEmpty()) {
-                err.text = "That line can't be empty — give it a few words."
-            } else if (!NovaJobCards.setField(cardId, fieldKey, v)) {
-                err.text = "That change didn't take — the card may have been set already."
-            } else {
-                dlg.dismiss()
-                renderChatNow()
-            }
-        })
-        val gapLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        gapLp.leftMargin = NovaUi.dp(this, 8)
-        row.addView(NovaUi.button(this, "Cancel", primary = false) { dlg.dismiss() }, gapLp)
-        col.addView(row)
-        val scroll = ScrollView(this)
-        scroll.addView(col)
-        dlg.setContentView(scroll)
-        dlg.window?.setGravity(Gravity.BOTTOM)
-        dlg.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        dlg.window?.attributes?.windowAnimations = android.R.style.Animation_InputMethod
-        dlg.show()
-    }
-
-    /** A 13f chip for the WHEN editor's radio rows. */
-    private fun jobCardSheetChip(label: String, chosen: Boolean, onTap: () -> Unit): TextView {
-        val c = NovaUi.text(this, label, 13f, if (chosen) NovaTheme.onPrimary() else NovaTheme.optChipInk())
-        c.background = if (chosen) NovaUi.flatPrimary(this, 999) else NovaUi.flatChip(this, 999)
-        c.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 8), NovaUi.dp(this, 12), NovaUi.dp(this, 8))
-        c.setOnClickListener { onTap() }
-        return c
-    }
-
-    private fun paintJobCardChip(c: TextView, chosen: Boolean) {
-        c.background = if (chosen) NovaUi.flatPrimary(this, 999) else NovaUi.flatChip(this, 999)
-        c.setTextColor(if (chosen) NovaTheme.onPrimary() else NovaTheme.optChipInk())
-    }
-
-    private fun clockLabel(hh: Int, mm: Int): String {
-        val h12 = if (hh % 12 == 0) 12 else hh % 12
-        val ap = if (hh < 12) "am" else "pm"
-        return h12.toString() + ":" + (if (mm < 10) "0" else "") + mm + ap
-    }
-
-    /**
-     * The WHEN editor (§4.2): one sheet over
-     * NovaJobCardParse.composeSchedule, so the editor, the
-     * REPEAT chips and validation can never drift. Cron jobs
-     * edit their raw line (validated by NovaCronMath through
-     * composeSchedule); interval jobs edit minutes (stepper
-     * chips + a custom text — there is no clock to pick, and
-     * the editor does not pretend one); once/recur jobs edit a
-     * time text (read by NovaCronParse.findClock through
-     * NovaJobCardParse.parseClockText — an unreadable time is
-     * refused in the sheet, never guessed) plus kind/day
-     * chips. A past one-shot is refused with the validation
-     * reason, in the sheet.
-     */
-    fun showJobCardWhen(cardId: String) {
-        val draft = NovaJobCards.draft(cardId) ?: return
-        val sched = draft.optJSONObject("schedule") ?: return
-        val kind0 = sched.optString("kind")
-        val now = System.currentTimeMillis()
-        val dlg = android.app.Dialog(this)
-        val t = theme
-        val col = LinearLayout(this)
-        col.orientation = LinearLayout.VERTICAL
-        col.setPadding(NovaUi.dp(this, 18), NovaUi.dp(this, 16), NovaUi.dp(this, 18), NovaUi.dp(this, 22))
-        col.background = NovaUi.panelGround(this)
-        col.addView(NovaUi.text(this, "WHEN", 17f, t.text, bold = true))
-        val err = NovaUi.text(this, "", 12.5f, t.danger)
-        fun addErr() {
-            val elp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            elp.topMargin = NovaUi.dp(this, 6)
-            col.addView(err, elp)
-        }
-        fun sheetButtons(onSave: () -> Unit) {
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.setPadding(0, NovaUi.dp(this, 10), 0, 0)
-            row.addView(NovaUi.button(this, "Save", primary = true) { onSave() })
-            val gapLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            gapLp.leftMargin = NovaUi.dp(this, 8)
-            row.addView(NovaUi.button(this, "Cancel", primary = false) { dlg.dismiss() }, gapLp)
-            col.addView(row)
-            val scroll = ScrollView(this)
-            scroll.addView(col)
-            dlg.setContentView(scroll)
-            dlg.window?.setGravity(Gravity.BOTTOM)
-            dlg.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            dlg.window?.attributes?.windowAnimations = android.R.style.Animation_InputMethod
-            dlg.show()
-        }
-        fun applyComposed(composed: JSONObject) {
-            if (!composed.optBoolean("ok")) {
-                err.text = composed.optString("reason", "That time does not read.")
-                return
-            }
-            val s = composed.getJSONObject("schedule")
-            if (s.optString("kind") == "once" && s.optLong("fireAt", 0) <= System.currentTimeMillis()) {
-                err.text = "That time is already past — pick a later one."
-                return
-            }
-            if (NovaJobCards.applyWhen(cardId, s)) {
-                dlg.dismiss()
-                renderChatNow()
-            } else {
-                err.text = "That change didn't take — the card may have been set already."
-            }
-        }
-        when (kind0) {
-            "cron" -> {
-                val input = NovaUi.input(this, "0 7 * * *")
-                input.setText(sched.optString("expr", ""))
-                input.setSelection(input.text.length)
-                val ilp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                ilp.topMargin = NovaUi.dp(this, 10)
-                col.addView(input, ilp)
-                addErr()
-                sheetButtons {
-                    applyComposed(
-                        NovaJobCardParse.composeSchedule(
-                            JSONObject().put("kind", "cron")
-                                .put("expr", input.text.toString().trim()).put("nowMs", now)
-                        )
-                    )
-                }
-            }
-            "interval" -> {
-                var selMins = sched.optInt("everyMinutes", 30)
-                val chips = mutableListOf<Pair<Int, TextView>>()
-                fun refresh() { for ((m, tv) in chips) paintJobCardChip(tv, m == selMins) }
-                val row = LinearLayout(this)
-                row.orientation = LinearLayout.HORIZONTAL
-                row.setPadding(0, NovaUi.dp(this, 10), 0, 0)
-                for ((mins, lab) in listOf(15 to "15m", 30 to "30m", 60 to "1h", 120 to "2h")) {
-                    val chip = jobCardSheetChip(lab, mins == selMins) { selMins = mins; refresh() }
-                    chips.add(mins to chip)
-                    val lp2 = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    lp2.rightMargin = NovaUi.dp(this, 8)
-                    row.addView(chip, lp2)
-                }
-                col.addView(row)
-                val input = NovaUi.input(this, "minutes")
-                input.setText(selMins.toString())
-                input.setSelection(input.text.length)
-                val ilp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                ilp.topMargin = NovaUi.dp(this, 10)
-                col.addView(input, ilp)
-                addErr()
-                sheetButtons {
-                    val mins = input.text.toString().trim().toIntOrNull() ?: selMins
-                    applyComposed(
-                        NovaJobCardParse.composeSchedule(
-                            JSONObject().put("kind", "interval")
-                                .put("everyMinutes", mins).put("nowMs", System.currentTimeMillis())
-                        )
-                    )
-                }
-            }
-            else -> {
-                // Current time of day + recurrence kind + weekday.
-                var hh = 9; var mm = 0; var weekday = -1
-                var selKind = "daily"
-                var dayOffset = 0
-                if (kind0 == "once") {
-                    val c = java.util.Calendar.getInstance()
-                    c.timeInMillis = sched.optLong("fireAt", now)
-                    hh = c.get(java.util.Calendar.HOUR_OF_DAY); mm = c.get(java.util.Calendar.MINUTE)
-                    weekday = c.get(java.util.Calendar.DAY_OF_WEEK)
-                    selKind = "once"
-                    val today = java.util.Calendar.getInstance()
-                    dayOffset = if (c.get(java.util.Calendar.DAY_OF_YEAR) == today.get(java.util.Calendar.DAY_OF_YEAR)
-                        && c.get(java.util.Calendar.YEAR) == today.get(java.util.Calendar.YEAR)) 0 else 1
-                } else {
-                    hh = sched.optInt("hh", 9); mm = sched.optInt("mm", 0)
-                    val rec = sched.optJSONObject("recurrence")
-                    val byDay = rec?.optJSONArray("byDay")
-                    selKind = when {
-                        rec != null && rec.optString("freq") == "DAILY" -> "daily"
-                        byDay != null && byDay.length() == 5 -> "weekdays"
-                        else -> "weekly"
-                    }
-                    weekday = when (byDay?.optString(0)) {
-                        "MO" -> java.util.Calendar.MONDAY
-                        "TU" -> java.util.Calendar.TUESDAY
-                        "WE" -> java.util.Calendar.WEDNESDAY
-                        "TH" -> java.util.Calendar.THURSDAY
-                        "FR" -> java.util.Calendar.FRIDAY
-                        "SA" -> java.util.Calendar.SATURDAY
-                        "SU" -> java.util.Calendar.SUNDAY
-                        else -> {
-                            val c = java.util.Calendar.getInstance()
-                            c.timeInMillis = sched.optLong("anchorDay", now)
-                            c.get(java.util.Calendar.DAY_OF_WEEK)
-                        }
-                    }
-                }
-                val kindChips = mutableListOf<Pair<String, TextView>>()
-                fun refreshKinds() { for ((k, tv) in kindChips) paintJobCardChip(tv, k == selKind) }
-                val krow = LinearLayout(this)
-                krow.orientation = LinearLayout.HORIZONTAL
-                krow.setPadding(0, NovaUi.dp(this, 10), 0, 0)
-                for ((kind, lab) in listOf("once" to "Once", "daily" to "Every day", "weekdays" to "Weekdays", "weekly" to "Every week")) {
-                    val chip = jobCardSheetChip(lab, kind == selKind) { selKind = kind; refreshKinds() }
-                    kindChips.add(kind to chip)
-                    val lp2 = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    lp2.rightMargin = NovaUi.dp(this, 8)
-                    krow.addView(chip, lp2)
-                }
-                col.addView(krow)
-                val dayChips = mutableListOf<Pair<Int, TextView>>()
-                fun refreshDays() { for ((d, tv) in dayChips) paintJobCardChip(tv, d == dayOffset) }
-                val drow = LinearLayout(this)
-                drow.orientation = LinearLayout.HORIZONTAL
-                drow.setPadding(0, NovaUi.dp(this, 8), 0, 0)
-                for ((off, lab) in listOf(0 to "Today", 1 to "Tomorrow")) {
-                    val chip = jobCardSheetChip(lab, off == dayOffset) { dayOffset = off; refreshDays() }
-                    dayChips.add(off to chip)
-                    val lp2 = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    lp2.rightMargin = NovaUi.dp(this, 8)
-                    drow.addView(chip, lp2)
-                }
-                col.addView(drow)
-                val input = NovaUi.input(this, "7:30am")
-                input.setText(clockLabel(hh, mm))
-                input.setSelection(input.text.length)
-                val ilp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                ilp.topMargin = NovaUi.dp(this, 10)
-                col.addView(input, ilp)
-                addErr()
-                sheetButtons {
-                    val clock = NovaJobCardParse.parseClockText(input.text.toString())
-                    if (!clock.optBoolean("ok")) {
-                        err.text = "I can't read that time — try 7:30am."
-                    } else {
-                        val state = JSONObject()
-                            .put("kind", selKind)
-                            .put("hh", clock.optInt("hh")).put("mm", clock.optInt("mm"))
-                            .put("nowMs", System.currentTimeMillis())
-                        if (selKind == "once") state.put("dayOffset", dayOffset)
-                        if (selKind == "weekly" && weekday > 0) state.put("weekday", weekday)
-                        applyComposed(NovaJobCardParse.composeSchedule(state))
-                    }
-                }
-            }
-        }
-    }
-
-    // ---------- composer ----------
-
     private fun sendCurrent() {
         if (attachLoading) {
             // The picked file is still being read — say so and
@@ -11794,8 +12273,18 @@ open class NovaMainActivity : Activity() {
             NovaChat.surfaceNote("That file is still loading — give me a second, then hit Send.")
             return
         }
+        if (pendingAttachment == null && composerInput.text.toString().trim() == "/work") {
+            NovaChat.clearComposerDraft(NovaChat.activeChat().optString("id"))
+            composerInput.setText("")
+            openWorkBoard()
+            return
+        }
         val text = composerInput.text.toString().trim()
         if (text.isEmpty() && pendingAttachment == null) return
+        if (groupChatModeOn && pendingAttachment != null) {
+            NovaChat.surfaceNote("Group chat mode sends text only. Turn Group mode off to send an attachment to Nova.")
+            return
+        }
         // Defect-fix lane (defect 4): the send CLEARS the stored
         // draft first — a sent text can never resurrect into
         // the field on the next restore.
@@ -11820,7 +12309,12 @@ open class NovaMainActivity : Activity() {
         // of view below him.
         chatWasAtBottom = true
         pendingBottom = true
-        NovaChat.sendUser(if (text.isEmpty()) "See the attached file." else text, att)
+        val outgoing = if (text.isEmpty()) "See the attached file." else text
+        if (groupChatModeOn && att == null) {
+            NovaChat.postGroupMessageToChat(outgoing, NovaChat.activeChat().optString("id"))
+        } else {
+            NovaChat.sendUser(outgoing, att)
+        }
         // Refused files are named honestly, never silently dropped
         // (attach workstream hook H3).
         if (refused != null && refused.length() > 0) {
@@ -11899,6 +12393,32 @@ open class NovaMainActivity : Activity() {
         startActivityForResult(attachIntent(NovaFaceLogic.photosSpec()), FILE_PICK_REQUEST)
     }
 
+    /** Paste from clipboard (owner order 2026-12-13): an image/file
+     *  URI on the clipboard stages like a pick; plain text lands in
+     *  the composer. */
+    private fun pasteFromClipboard() {
+        try {
+            val cm = getSystemService(android.content.ClipboardManager::class.java) ?: return
+            val clip = cm.primaryClip ?: return
+            if (clip.itemCount == 0) return
+            val item = clip.getItemAt(0)
+            val uri = item.uri
+            if (uri != null) {
+                loadAttachments(listOf(uri))
+                return
+            }
+            val text = item.coerceToText(this)?.toString().orEmpty()
+            if (text.isNotEmpty() && ::composerInput.isInitialized) {
+                val cur = composerInput.text?.toString().orEmpty()
+                composerInput.setText(cur + text)
+                composerInput.setSelection(composerInput.text?.length ?: 0)
+                composerInput.requestFocus()
+            }
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "Clipboard read failed: ${e.message ?: "unavailable"}", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     /** Appearance build: the "Your icon" photo door —
      *  Settings › Appearance calls this; the system photo
      *  picker is his hand and his choice (the photos spec,
@@ -11953,8 +12473,8 @@ open class NovaMainActivity : Activity() {
         }
         menuRow("ic_line_camera", "📷", "Camera") { startCameraCapture() }
         menuRow("ic_step_image", "🖼", "Photos") { pickPhotos() }
-        menuRow("ic_line_play_circle", "🎬", "Videos") { pickVideos() }
         menuRow("ic_line_paperclip", "📄", "Files") { pickFile() }
+        menuRow("ic_step_copy", "📋", "Paste from clipboard") { pasteFromClipboard() }
         // Attach-fix lane (2026-11-26): the limit, named on the
         // menu itself — built from NovaAttach's constants so
         // the words can never drift from the numbers enforced
@@ -12014,7 +12534,7 @@ open class NovaMainActivity : Activity() {
 
     /**
      * vc235 (build 143) §LIVE-DISPLAY: the consent door.
-     * Called ONLY from the live display card's Start
+     * Called ONLY from the live display panel's Start
      * sharing tap (the owner's visible action — the
      * machine's ownerStart is the one road in, and it
      * refuses while a session stands). Android's own
@@ -12149,6 +12669,11 @@ open class NovaMainActivity : Activity() {
         }
     }
 
+    /** Stage a frame only after the owner explicitly selects Use frame. */
+    fun stageLiveCameraFrame(bitmap: android.graphics.Bitmap) {
+        stageCameraBitmap(bitmap, "camera-frame.jpg")
+    }
+
     /** A camera result (CAMERA_REQUEST): the MediaStore capture
      *  lands in the ordinary receipt; a cancelled capture deletes
      *  its pending entry and says nothing (he just backed out);
@@ -12217,6 +12742,10 @@ open class NovaMainActivity : Activity() {
             NovaChat.surfaceNote("The camera didn't hand back a photo.")
             return
         }
+        stageCameraBitmap(bmp, name)
+    }
+
+    private fun stageCameraBitmap(bmp: android.graphics.Bitmap, name: String) {
         attachLoading = true
         attachChip.text = "Loading photo…"
         attachRow.visibility = View.VISIBLE
@@ -12569,6 +13098,27 @@ open class NovaMainActivity : Activity() {
             }
             val distinct = uris.distinct()
             if (distinct.isNotEmpty()) loadAttachments(distinct)
+        }
+        if (requestCode == HTML_ATTACH_PICK_REQUEST && resultCode == RESULT_OK && data != null) {
+            val uris = mutableListOf<Uri>()
+            data.clipData?.let { cd -> for (i in 0 until cd.itemCount) uris.add(cd.getItemAt(i).uri) }
+            if (uris.isEmpty()) data.data?.let { uris.add(it) }
+            if (uris.isNotEmpty()) Thread {
+                val result = try { NovaAttach.loadPicked(contentResolver, uris) } catch (e: Exception) { null }
+                runOnUiThread {
+                    when {
+                        result == null -> NovaChat.surfaceNote("That pick could not be read — nothing was sent.")
+                        result.combined != null -> {
+                            NovaChat.sendUser("See the attached file.", result.combined)
+                            if (result.refused.length() > 0) {
+                                val names = (0 until result.refused.length()).mapNotNull { result.refused.optJSONObject(it)?.optString("name") }
+                                NovaChat.surfaceNote("Not attached: " + names.joinToString(", ") + " — refused by name, the rest went to her.")
+                            }
+                        }
+                        else -> NovaChat.surfaceNote("Nothing in that pick could be attached — " + result.summary)
+                    }
+                }
+            }.start()
         }
         // vc73 Amendment 13: the IMPORT_PICK recovery-restore
         // result leg is removed with its only door (the

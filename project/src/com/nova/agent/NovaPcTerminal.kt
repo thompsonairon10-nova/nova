@@ -15,6 +15,8 @@ import java.net.URL
  * null here, and the caller runs the existing on-device
  * executor unchanged. No fake runtime, ever.
  */
+data class PcTermCommand(val command: String, val description: String)
+
 object NovaPcTerminal {
 
     private fun prefs(ctx: Context) =
@@ -80,12 +82,7 @@ object NovaPcTerminal {
         // pc_host writes, so a future baked code takes effect.
         if (saved.isNotEmpty() && saved != LEGACY_BAKED_HOST) return saved
         if (!prefs.getBoolean("auto_link", true)) return ""
-        return try {
-            val payload = NovaPowersPaneActivity.BAKED_PAIR_CODE.removePrefix("NOVA1-")
-            val json = String(android.util.Base64.decode(payload,
-                android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP))
-            JSONObject(json).optString("h").trim()
-        } catch (e: Exception) { "" }
+        return NovaBakedKeys.keyFor("pair-host")
     }
 
     /** Authed term-sync call with one token refresh on 403 (a
@@ -113,6 +110,21 @@ object NovaPcTerminal {
         } catch (e: Exception) { null }
     }
 
+    /** Read the build-time catalog generated from Powers' actual CLI tools. */
+    fun termCommandsList(ctx: Context): List<PcTermCommand>? {
+        return try {
+            val text = ctx.assets.open("powers-terminal-commands.json").bufferedReader().use { it.readText() }
+            val arr = org.json.JSONArray(text)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    val command = item.optString("command", "").trim()
+                    if (command.startsWith("/")) add(PcTermCommand(command, item.optString("description", "").trim()))
+                }
+            }.takeIf { it.isNotEmpty() }
+        } catch (e: Exception) { null }
+    }
+
     /** Send one line into the PC term-sync session. */
     fun termSend(ctx: Context, line: String, session: String = "powers"): Boolean {
         val host = resolveHost(ctx)
@@ -134,14 +146,64 @@ object NovaPcTerminal {
         } catch (e: Exception) { null }
     }
 
-    /** Create a zsh shell session on the PC; returns its id. */
-    fun termNewSession(ctx: Context, label: String = ""): String? {
+    /** Create a PC session tab; [kind] "shell" = zsh tab,
+     *  anything else = Powers tab (server default). */
+    fun termNewSession(ctx: Context, label: String = "", kind: String = ""): String? {
         val host = resolveHost(ctx)
         if (host.isEmpty()) return null
         return try {
-            val (code, text) = callTerm(ctx, host, "POST", "http://$host:17656/term/sessions",
-                JSONObject().put("label", label)) ?: return null
+            val body = JSONObject().put("label", label)
+            if (kind.isNotEmpty()) body.put("kind", kind)
+            val (code, text) = callTerm(ctx, host, "POST", "http://$host:17656/term/sessions", body) ?: return null
             if (code !in 200..299) null else JSONObject(text).optString("id").trim().ifEmpty { null }
+        } catch (e: Exception) { null }
+    }
+
+    /** Delete a term-sync session tab on the PC (owner order
+     *  2026-12-13): kills that Powers/shell session there. */
+    fun termDeleteSession(ctx: Context, id: String): Boolean {
+        val host = resolveHost(ctx)
+        if (host.isEmpty() || id.isEmpty() || id == "powers") return false
+        return try {
+            val enc = java.net.URLEncoder.encode(id, "UTF-8")
+            val (code, _) = callTerm(ctx, host, "DELETE", "http://$host:17656/term/sessions/$enc", null) ?: return false
+            code in 200..299
+        } catch (e: Exception) { false }
+    }
+
+    /** Clear one term-sync session's messages on the PC (owner
+     *  2026-12-14): empties that session's mirror/buffer there. */
+    fun termClear(ctx: Context, session: String = "powers"): Boolean {
+        val host = resolveHost(ctx)
+        if (host.isEmpty()) return false
+        return try {
+            val (code, _) = callTerm(ctx, host, "POST", "http://$host:17656/term/clear",
+                JSONObject().put("session", session)) ?: return false
+            code in 200..299
+        } catch (e: Exception) { false }
+    }
+
+    /** Full OpenRouter model catalog for the terminal Model dropdown
+     *  (owner 2026-12-14): GET fancy :17660/api/models — the API key
+     *  stays server-side with the fancy server; the phone only gets
+     *  ids. Returns (ids, selected) or null on any failure. */
+    fun termModelsList(ctx: Context): Pair<List<String>, String>? {
+        val host = resolveHost(ctx)
+        if (host.isEmpty()) return null
+        return try {
+            val tok = termToken(ctx, host)
+            val (code, text) = http("http://$host:17660/api/models", "GET", tok, null, 15000)
+            if (code !in 200..299) return null
+            val root = JSONObject(text)
+            val arr = root.optJSONArray("models") ?: return null
+            val ids = mutableListOf<String>()
+            for (i in 0 until arr.length()) {
+                val id = arr.optJSONObject(i)?.optString("id", "")?.trim()
+                    ?: arr.optString(i, "").trim()
+                if (id.isNotEmpty()) ids.add(id)
+            }
+            val selected = root.optString("selected", "").ifEmpty { root.optString("current", "") }
+            if (ids.isEmpty()) null else Pair(ids, selected)
         } catch (e: Exception) { null }
     }
 

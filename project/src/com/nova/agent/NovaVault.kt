@@ -20,8 +20,8 @@ import org.json.JSONObject
  *
  * vc80 (Settings & Setup): six slots added by the Settings
  * restore — openai + anthropic (provider keys and provider
- * choice), agentmail (the Email connect door), stripe +
- * link + shoppay (the Wallet doors). Same fail-closed
+ * choice) and PayPal
+ * (the sole Wallet credential). Same fail-closed
  * semantics throughout.
  *
  * vc118-A (Track A §6.1): the brain-provider slots (google,
@@ -73,7 +73,6 @@ object NovaVault {
         // googleandroid, gmailapp, googlemail, googlepass,
         // plaidclient, plaidsecret) stands unchanged in
         // effect: those names too fail closed.)
-        "agentmail" to "agentMailKey",
         // vc118-B (Track C0): the five connector slots — new
         // slots, new backing fields; the vc94-era values under
         // the dead fields stay unread (see the header note).
@@ -82,16 +81,14 @@ object NovaVault {
         "spotify" to "spotifyKey",
         "dropbox" to "dropboxKey",
         "zoom" to "zoomKey",
-        "stripe" to "stripeKey",
-        "link" to "linkKey",
-        "shoppay" to "shopPayKey",
-        // vc92 Lane H (P-18, 2026-11-19): the PayPal wallet door's slot, same fail-closed semantics.
+        // Wallet retains only the PayPal credential slot. Legacy
+        // Stripe / Link / Shop Pay fields are left in saved stores
+        // but are no longer seeded, mapped, or readable.
         "paypal" to "payPalKey",
         // vc102: the PC link's pairing secret (NovaLink) — the
         // raw secret from the NOVA1- pairing code, stored only
         // as an enc1: token here; only its SHA-256 ever leaves
-        // the phone. Deliberately NOT the "link" slot above:
-        // that one is Stripe Link's.
+        // the phone. Deliberately NOT a payment-provider slot.
         "pc-link" to "pcLinkSecret",
         // vc220 (build 29, OpenCode): the OpenCode session
         // token (NovaOpenCodeLink) — minted by HIS PC's
@@ -355,12 +352,16 @@ object NovaVault {
         return code to at
     }
 
-    /** True when [slot]'s baked key stands recorded dead. */
-    fun keyDead(slot: String): Boolean = deadRecord(slot) != null
+    private fun deadActive(slot: String): Boolean {
+        val dead = deadRecord(slot) ?: return false
+        return System.currentTimeMillis() - dead.second < 5 * 60 * 1000L
+    }
 
-    /** The HTTP status [slot]'s dead record carries, or 0
-     *  when there is no record. */
-    fun keyDeadCode(slot: String): Int = deadRecord(slot)?.first ?: 0
+    /** True when [slot]'s baked key stands recorded dead within the retry window. */
+    fun keyDead(slot: String): Boolean = deadActive(slot)
+
+    /** The HTTP status [slot]'s active dead record carries, or 0. */
+    fun keyDeadCode(slot: String): Int = if (deadActive(slot)) deadRecord(slot)?.first ?: 0 else 0
 
     /**
      * THE availability predicate for a baked-backed slot
@@ -383,10 +384,9 @@ object NovaVault {
         // googleandroid, gmailapp, googlemail, googlepass,
         // plaidclient, plaidsecret) before them. Only the
         // kept service-credential slots carry labels now.
-        "agentmail" to "AgentMail",
         // vc118-B (Track C0): the connector slots' labels.
         "github" to "GitHub", "plaid" to "Plaid", "spotify" to "Spotify", "dropbox" to "Dropbox", "zoom" to "Zoom",
-        "stripe" to "Stripe", "link" to "Link", "shoppay" to "Shop Pay", "paypal" to "PayPal",
+        "paypal" to "PayPal",
         // vc102: the PC link's pairing secret.
         "pc-link" to "PC link",
         // vc220 (build 29): the OpenCode session token.

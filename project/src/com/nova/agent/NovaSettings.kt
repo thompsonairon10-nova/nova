@@ -43,7 +43,6 @@ import java.io.File
  *  - NovaSettingsLook.appearancePage      (Appearance)
  *  - NovaSettingsWallet.walletPage        (Wallet)
  *  - NovaSettingsWallet.credentialsPage   (Secure credentials)
- *  - NovaSettingsEmail.emailPage          (Email)
  *  - NovaSettingsPicker.pickerPage        (Providers API —
  *    vc118-A: the baked-keys picker page replacing the removed
  *    API-keys page in the same "keys" real estate)
@@ -81,11 +80,11 @@ object NovaSettings {
         Category("permissions", "Permissions", "What she asks before she acts", "ic_step_shield", "🛡"),
         // (owner, 2026-12-13: the Blockers tab is removed from
         // the Settings index; blocker logging itself stands.)
-        Category("wallet", "Wallet", "Stripe, Link and Shop Pay", "ic_step_package", "▦"),
+        Category("wallet", "Wallet", "PayPal", "ic_step_package", "▦"),
         Category("credentials", "Secure credentials", "Website usernames and passwords, stored encrypted", "ic_step_file", "🔑"),
         Category("notifications", "Notifications", "When she may post a notification", "ic_step_spark", "🔔"),
         Category("appearance", "Appearance", "Your icon and colour, theme, her picture size", "ic_step_eye", "◐"),
-        Category("keys", "Providers API", "Keys are built in — OpenRouter model picks", "ic_step_terminal", "⚿"),
+        Category("keys", "Providers API", "Choose models from Google, OpenRouter, or OpenCode", "ic_step_terminal", "⚿"),
         // BUILD 31 §TABS-OUT (owner's 👍 on the preview,
         // 2026-12-02 20:49 EST): the "voice" category (Voice
         // and Avatar) is REMOVED — its Category entry stood
@@ -103,12 +102,12 @@ object NovaSettings {
         // shelf leaves Voice and Avatar entire
         // (NovaSettingsVoices carries the page).
         Category("voices", "Voices", "Her ElevenLabs voices — hear one, pick one", "ic_line_mic", "🎙"),
+        Category("jarvis", "JARVIS", "God's Eye View live globe, engine and JARVIS voice", "ic_step_eye", "🛰"),
         // (owner, 2026-12-13: the Logs tab is removed from the
         // Settings index, BUILD 94 order superseded.)
         // vc92 Lane H (P-17, 2026-11-19, owner "fix everything"): the remaining
         // categories of the owner's 2026-11-16 Settings spec join the index,
         // each with a REAL page in NovaSettingsMore (no dead category).
-        Category("connectors", "Connectors", "Her connector catalogue and its doors", "ic_step_package", "⚭"),
         Category("devices", "Devices", "This phone, read live", "ic_step_terminal", "▣"),
         // vc102: the Connection page (NovaSettingsLink) — her
         // connection to the owner's computer over Tailscale.
@@ -159,8 +158,8 @@ object NovaSettings {
         "notifications" -> "Notifications"
         "appearance" -> "Appearance"
         "keys" -> "Providers API"
-        "email" -> "Email"
         "voices" -> "Voices"
+        "jarvis" -> "JARVIS"
         "memory" -> "Memory"
         "rollback" -> "Rollback"
         // THE CABINET BUILD: titles for the cabinet home (the
@@ -407,7 +406,7 @@ object NovaSettings {
         }
         "wallet" -> {
             val n = NovaSettingsWallet.keySavedCount()
-            "$n OF 4 KEYS SAVED" to if (n > 0) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
+            "$n OF 1 KEY SAVED" to if (n > 0) NovaScreens.PillTone.INFO else NovaScreens.PillTone.OFF
         }
         "credentials" -> {
             // A NON-mutating length read — the page's own
@@ -436,11 +435,6 @@ object NovaSettings {
         }
         "keys" -> {
             NovaBrains.barLabels(act).second.uppercase() to NovaScreens.PillTone.ON
-        }
-        "email" -> when (NovaSettingsEmail.doorState()) {
-            "CONNECTED" -> "CONNECTED" to NovaScreens.PillTone.ON
-            "KEY_SAVED" -> "KEY SAVED" to NovaScreens.PillTone.INFO
-            else -> "NOT CONNECTED" to NovaScreens.PillTone.OFF
         }
         // vc208 (audit fix 4): the "assistant" pill arm stood
         // here — indexPill is only ever called for CATEGORIES
@@ -517,12 +511,9 @@ object NovaSettings {
             "appearance" -> NovaSettingsLook.appearancePage(act, inner, refresh)
             "wallet" -> NovaSettingsWallet.walletPage(act, inner, refresh)
             "credentials" -> NovaSettingsWallet.credentialsPage(act, inner, refresh)
-            // BUILD 94: AgentMail's section moved to the
-            // Connectors page — the old Email route lands on
-            // its new home, never on a dead page.
-            "email" -> NovaSettingsMore.connectorsPage(act, inner, refresh)
             "keys" -> NovaSettingsPicker.pickerPage(act, inner, refresh)
             "voices" -> NovaSettingsVoices.voicesPage(act, inner, refresh)
+            "jarvis" -> NovaJarvisSettings.page(act, inner, refresh)
             // THE CABINET BUILD (owner, 2026-11-24: everything
             // in one place): the cabinet home is the ONE records
             // surface, behind her logo. The "memory" and
@@ -847,60 +838,14 @@ object NovaSettings {
      * until this build; a grant lives with the permissions,
      * so it stands here only, now.
      */
-    private fun handsGrantCard(act: NovaMainActivity, inner: LinearLayout) {
-        // THE STATE READ (direct-doors supplement, 2026-11-23 —
-        // defect (a) of the loud road): this card used to read
-        // the service's instance-only isEnabled flag — this
-        // process's static instance alone — so with the owner's
-        // switch ON but the service unbound after an update,
-        // the card reported OFF (the 49/50 misread). The card
-        // reads NovaPhoneHands.handsState() — the live system
-        // state in three honest positions: connected,
-        // switched-on-but-not-connected, and off.
-        val handsState = try {
-            NovaPhoneHands.handsState()
-        } catch (e: Exception) {
-            NovaPhoneHands.HandsState.OFF
-        }
-        val card = NovaScreens.v14Card(act, inner)
-        cardHeadWithPill(
-            act, card, "Her hands (accessibility)",
-            when (handsState) {
-                NovaPhoneHands.HandsState.CONNECTED -> "ON" to NovaScreens.PillTone.ON
-                NovaPhoneHands.HandsState.ENABLED_UNBOUND -> "ON — NOT CONNECTED" to NovaScreens.PillTone.WARN
-                NovaPhoneHands.HandsState.OFF -> "OFF" to NovaScreens.PillTone.OFF
-            }
-        )
-        NovaScreens.bodyText(
-            act, card,
-            "Lets Nova tap, type, swipe and read screens on this phone through Android's accessibility service. Android's own page opens from here; the grant is your tap."
-        )
-        NovaScreens.bodyText(
-            act, card,
-            when (handsState) {
-                NovaPhoneHands.HandsState.CONNECTED ->
-                    "Nova hands and eyes is on — she can tap, type, swipe and read this phone's screens, and flip its settings, when you ask her to."
-                NovaPhoneHands.HandsState.ENABLED_UNBOUND ->
-                    "Nova hands and eyes is switched ON but not connected — the service itself isn't running right now (it may have stopped, or Android hasn't reconnected it since an update), so she can't tap yet. The button below opens Android's Accessibility Settings; one off-and-on of the switch reconnects her, and that tap is yours."
-                NovaPhoneHands.HandsState.OFF ->
-                    "Nova hands and eyes is off — she can't touch this phone's screens or flip its settings yet. The button opens Android's Accessibility Settings; the switch there is yours to tap, because Android keeps that grant for you. She will never turn it on for herself."
-            }
-        )
-        NovaScreens.secondaryButton(act, card, "Open accessibility settings") {
-            try {
-                act.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            } catch (e: Exception) {
-                NovaChat.surfaceNote("Could not open Accessibility Settings: ${e.message}")
-            }
-        }
-    }
 
     /**
      * PHONE HANDS (2026-11-21; manner form per the owner's
      * rider 2026-11-22 05:36 EST, landed at this build's
      * freeze): this section joins the existing Assistant page
      * rather than adding a category (the Settings category
-     * census is pinned). It carries her helper below.
+     * census is pinned). It carries her rooted permission and
+     * her helper, below.
      *
      * LIVE-SWITCHES BUILD (2026-11-26, corrected build v2
      * under the owner's correction of record, 20:01 EST):
@@ -1096,31 +1041,16 @@ object NovaSettings {
         // the QUIET / LIVE drive manner stands HERE, on the
         // Permissions page with her other permissions, as a
         // switch he can flip any time.
-        // LIVE-SWITCHES BUILD (2026-11-26, corrected build
-        // v2 under the owner's correction of record, 20:01
-        // EST): this section now carries the whole
-        // live/headless + grant story in one place, THREE
-        // cards, each its own thing (his two-switch design
-        // of record — "It should be two different things"):
-        //  1. the phone-hands manner switch ("Show her work
-        //     live", NovaPhoneHands.savedLive — the same key
-        //     the first-drive card writes and the Assistant
-        //     page's switch mirrors, so a flip anywhere is
-        //     the value every hands surface shows and the
-        //     very next hands job follows; it rules THIS
-        //     road only — the old text's claim on the whole
-        //     manner is dead);
-        //  2. the self-drive manner switch ("Drive her app
-        //     live", NovaSelfDrive.savedLive on its OWN key)
-        //     — moved here off the Voice page at this build;
-        //     it rules her driving her own app and nothing
-        //     else, and no flip of either manner switch ever
-        //     writes the other's key (guardrail G2);
-        //  3. the grant door ("Her hands (accessibility)",
-        //     see handsGrantCard) — a grant, not a manner:
-        //     it reads the live system state and writes
-        //     nothing at all (guardrail G1).
+        // Phone-work visibility and the accessibility grant
+        // are independent. ADB phone control does not depend
+        // on either this visibility switch or Nova's own-app
+        // driving mode.
         NovaScreens.section(act, inner, "On your phone")
+        NovaScreens.bodyText(act, inner, if (NovaAdbUi.connected(act)) "ADB phone control: Connected." else "ADB phone control: Disconnected — reconnect through Wireless debugging.")
+        // The two manner switches (vc332 form, restored Phase 2 final —
+        // owner-reported missing from the Permissions page; deleted by the
+        // HTML-face build): phone-hands road and self-drive road, each on
+        // its OWN saved key, neither writing the other's setting.
         val mannerCard = NovaScreens.v14Card(act, inner)
         NovaScreens.bodyText(act, mannerCard, "How she works on your phone", 15f)
         NovaScreens.switchRow(
@@ -1137,14 +1067,55 @@ object NovaSettings {
         NovaScreens.switchRow(
             act, driveCard,
             "Drive her app live",
-            "On — Live: when she drives her own app, you watch every tap on screen. Off — Headless: she drives without showing it and reports what she did. This switch rules this road only. Saying \u201cshow me\u201d or \u201cjust do it\u201d in an ask changes that drive only — this switch stays where you left it.",
+            "On — Live: when she drives her own app, you watch every tap on screen. Off — Headless: she drives without showing it and reports what she did. This switch rules this road only. Saying “show me” or “just do it” in an ask changes that drive only — this switch stays where you left it.",
             NovaSelfDrive.savedLive()
         ) { on ->
             NovaSelfDrive.setSavedLive(on)
             refresh()
         }
-        handsGrantCard(act, inner)
-        val btCard = NovaScreens.v14Card(act, inner)
+        // HER ROOTED PERMISSION — RESTORED (vc210 amendment,
+        // owner's order 2026-11-30 15:58 EST: "Add it back"):
+        // the section below is the form that last stood in
+        // vc205 (byte-identical there to vc203), inside
+        // handsSection on the Assistant page; vc206 removed
+        // that page and the section with it (the removal note
+        // stands above, where handsSection was). It stands
+        // here, on the Permissions page, beside the hands
+        // grant card — the home the build-116 strings named
+        // (Settings › Permissions › "Her rooted permission").
+        // One power, two doors: this section and the chat
+        // door ("show me the grant") both read the same core
+        // (NovaSecureSettings.held + NovaSecureSettingsCore),
+        // so the surfaces can never disagree. The block that
+        // follows is the vc205 form, verbatim.
+        // THE ROOTED PERMISSION (direct-doors lane, 2026-11-23;
+        // scope narrowed by the owner's word the same morning —
+        // the one piece, nothing else with it): her
+        // WRITE_SECURE_SETTINGS grant, named live on the
+        // Permissions page where her other deep permissions
+        // stand. The state is read at render from the system
+        // itself (NovaSecureSettings.held — a declaration is not
+        // a grant), and the walkthrough below the state sentence
+        // is the core's one text — the same words the chat door
+        // ("show me the grant") presents, so the surfaces can
+        // never disagree.
+        NovaScreens.section(act, inner, "Her rooted permission")
+        val grantCard = NovaScreens.v14Card(act, inner)
+        val grantHeld = try {
+            NovaSecureSettings.held()
+        } catch (t: Throwable) {
+            false
+        }
+        cardHeadWithPill(
+            act, grantCard, "Settings write (rooted)",
+            if (grantHeld) NovaSecureSettingsCore.settingsPill(true) to NovaScreens.PillTone.ON
+            else NovaSecureSettingsCore.settingsPill(false) to NovaScreens.PillTone.WARN
+        )
+        NovaScreens.bodyText(act, grantCard, NovaSecureSettingsCore.settingsSentence(grantHeld))
+        NovaScreens.bodyText(act, grantCard, "How it lands on her", 15f)
+        for (step in NovaSecureSettingsCore.WALKTHROUGH_STEPS) {
+            NovaScreens.mutedText(act, grantCard, step)
+        }
         // BLUETOOTH'S ADAPTER ROAD (direct-doors supplement,
         // 2026-11-23): the same card names Bluetooth's road
         // state, read live at render — the adapter road stands
@@ -1158,37 +1129,13 @@ object NovaSettings {
         } catch (t: Throwable) {
             NovaBluetoothAdapterCore.Road.GRANT_NEEDED
         }
-        NovaScreens.bodyText(act, btCard, "Bluetooth's direct road", 15f)
-        NovaScreens.bodyText(act, btCard, NovaBluetoothAdapterCore.settingsRoadLine(btRoad))
+        NovaScreens.bodyText(act, grantCard, "Bluetooth's direct road", 15f)
+        NovaScreens.bodyText(act, grantCard, NovaBluetoothAdapterCore.settingsRoadLine(btRoad))
         if (btRoad == NovaBluetoothAdapterCore.Road.GRANT_NEEDED) {
-            NovaScreens.secondaryButton(act, btCard, NovaBluetoothAdapterCore.SETTINGS_ASK_LABEL) {
+            NovaScreens.secondaryButton(act, grantCard, NovaBluetoothAdapterCore.SETTINGS_ASK_LABEL) {
                 NovaBluetoothAdapter.askGrant()
                 refresh()
             }
-        }
-        // §SHELL-PERMISSION (BUILD 31; owner's tap, 2026-12-02
-        // 23:18 EST: "Yes — Shell permission door in 31"): the
-        // standing grant for her launching and running shell
-        // SCRIPT FILES through her Linux — the full-path launch
-        // road (the apk-build.sh road she proved on device).
-        // It stands here after the Bluetooth permission status, in his hand alone. Default ON — exactly
-        // how she ships today, so nothing he already has
-        // breaks; stood down, a script launch is refused and
-        // the refusal is named in the chat/steps (NovaLinux
-        // surfaces NovaGateSwitchesCore.SHELL_REFUSAL_LINE),
-        // never silent, never a fake run. Her built-in Linux
-        // steps (the terminal road) are NOT under this switch.
-        NovaScreens.section(act, inner, "Shell permission")
-        val shellCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, shellCard, "Running shell scripts", 15f)
-        NovaScreens.switchRow(
-            act, shellCard,
-            "Shell permission",
-            "On — she may launch and run shell script files through her Linux (the build roads). Off — a script launch is refused, the refusal is named where it lands, and nothing runs. Her own built-in Linux steps are not under this switch.",
-            NovaGateSwitches.standing(NovaGateSwitchesCore.SHELL_SCRIPTS)
-        ) { on ->
-            NovaGateSwitches.setStanding(NovaGateSwitchesCore.SHELL_SCRIPTS, on)
-            refresh()
         }
         autoReplySection(act, inner, refresh)
         // AGENT PERMISSIONS (the owner's build, 2026-11-25):
@@ -1240,17 +1187,6 @@ object NovaSettings {
             NovaGateSwitches.standing(NovaGateSwitchesCore.MONEY_LOCK)
         ) { on ->
             NovaGateSwitches.setStanding(NovaGateSwitchesCore.MONEY_LOCK, on)
-            refresh()
-        }
-        val swarmCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, swarmCard, "Her workers", 15f)
-        NovaScreens.switchRow(
-            act, swarmCard,
-            "Swarm gate",
-            NovaSwarmGate.statusText(),
-            NovaSwarmGate.gateEnabled()
-        ) { on ->
-            NovaSwarmGate.setGateEnabled(on)
             refresh()
         }
         // THE RECORDS CARD — census-only entries: named,
@@ -1459,38 +1395,6 @@ object NovaSettings {
             }
             refresh()
         }
-        }
-        // His writing-pattern corrections + the voice bound.
-        val styleCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, styleCard, "Your writing pattern", 15f)
-        NovaScreens.mutedText(act, styleCard, "She learns how you write from your messages and from what you tell her, and mirrors that pattern in these replies. Your corrections below win over anything she infers; the living profile is a note in your memory vault (autoreply-writing-pattern) that you can read and correct there too.")
-        for (noteLine in rules.styleNotes) {
-            NovaScreens.bodyText(act, styleCard, noteLine, 14.5f)
-            NovaScreens.secondaryButton(act, styleCard, "Remove “$noteLine”") {
-                val cur = NovaAutoReply.loadRules()
-                NovaAutoReply.saveRules(cur.copy(styleNotes = cur.styleNotes - noteLine))
-                refresh()
-            }
-        }
-        val styleInput = NovaScreens.styledInput(act)
-        styleInput.hint = "A correction, in your words (e.g. keep replies under 10 words)"
-        styleCard.addView(styleInput)
-        NovaScreens.actionButton(act, styleCard, "Add correction") {
-            val p = styleInput.text.toString().trim()
-            if (p.isNotEmpty()) {
-                val cur = NovaAutoReply.loadRules()
-                NovaAutoReply.saveRules(NovaAutoReplyCore.applyCommand(cur, NovaAutoReplyCore.ChatCommand.AddStyleNote(p)))
-            }
-            refresh()
-        }
-        NovaScreens.switchRow(
-            act, styleCard,
-            "Speak sent replies in her voice",
-            "On — a reply she sent may also be spoken aloud, in HER voice. A copy of your voice is not part of this — never built, never recorded.",
-            rules.speakSent
-        ) { on ->
-            NovaAutoReply.saveRules(NovaAutoReply.loadRules().copy(speakSent = on))
-            refresh()
         }
         // vc206 (owner order 2026-11-30 06:32 EST): the
         // "Journal — what she has sent" card stood here at the

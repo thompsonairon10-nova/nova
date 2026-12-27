@@ -42,10 +42,8 @@ import org.json.JSONObject
 object NovaEngines {
 
     enum class EngineId {
-        CREATIVE, REASONING, PLANNING, CODEGEN, TOOL_FACTORY,
-        DEBUGGER, EXECUTION, BROWSER, SCREEN, API, MEMORY,
-        LEARNING, MULTI_AGENT, SCHEDULER, DEPLOYMENT, RECOVERY,
-        ROUTER, PLUGIN
+        REASONING, PLANNING, DEBUGGER, EXECUTION, SCREEN,
+        API, MEMORY, RECOVERY, ROUTER, PLUGIN, UI_HARNESS
     }
 
     /** One engine's identity of record: what it is, what real
@@ -62,45 +60,24 @@ object NovaEngines {
     )
 
     val DESCRIPTORS: List<EngineDescriptor> = listOf(
-        EngineDescriptor(EngineId.CREATIVE, "Creative engine",
-            "NovaEngineBrains.designBot creates and enables manually invoked, read-only bot workers", true),
         EngineDescriptor(EngineId.REASONING, "Reasoning engine",
             "NovaEngineBrains.reasonAbout over the NovaBrains router port", true),
         EngineDescriptor(EngineId.PLANNING, "Planning engine",
             "NovaEngineBrains.planFor over the NovaBrains router port", true),
-        EngineDescriptor(EngineId.CODEGEN, "Code generator",
-            "NovaSelfMaintainDoor + NovaSourceWork (gated source editing and compile-check road)", false),
-        EngineDescriptor(EngineId.TOOL_FACTORY, "Tool factory",
-            "NovaSnaga + the Snaga registry in her Linux", false,
-            "TOOL — snaga_bridge"),
         EngineDescriptor(EngineId.DEBUGGER, "Debugger",
             "NovaDebugEvidence (named Linux logs + carried source) + NovaDiagnose sessions + NovaLoopRecovery", false),
         EngineDescriptor(EngineId.EXECUTION, "Execution engine",
-            "NovaLinux / NovaLinuxCore job machinery + NovaStepEngine", false,
+            "NovaLinux / NovaLinuxCore job machinery + NovaStepEngine; Linux is the fallback when the Powers server is down", false,
             "TOOLS — shell and build_project"),
-        EngineDescriptor(EngineId.BROWSER, "Browser engine",
-            "NovaBrowserJob + NovaAgentBrowser + NovaWeb", false,
-            "TOOL — browser_job; requires accessibility service and a supported foreground browser"),
         EngineDescriptor(EngineId.SCREEN, "Screen engine",
-            "NovaAccessibilityService + NovaPhoneHands + NovaSelfDrive", false,
+            "NovaAdbUi + NovaPhoneHands + NovaSelfDrive", false,
             "TOOLS — phone_hands and self_drive"),
         EngineDescriptor(EngineId.API, "API engine",
-            "NovaConnectorTools + NovaMcp + NovaDirectApi", false,
+            "Nova-Powers PC is the server; NovaMcp calls it first and falls back to Linux when that server is down", false,
             "TOOLS — connector actions and call_mcp_tool/read_resource/list_resources"),
         EngineDescriptor(EngineId.MEMORY, "Memory engine",
             "NovaMemoryVault + NovaCabinet + NovaRetrieval", false,
             "TOOLS — book, nova_tabs, and memory-backed app doors"),
-        EngineDescriptor(EngineId.LEARNING, "Learning engine",
-            "NovaLearning (checkpoint / closeJob cull / Verified: codec)", false,
-            "MODULE — no dedicated engine action in this registry"),
-        EngineDescriptor(EngineId.MULTI_AGENT, "Multi-agent engine",
-            "NovaSubAgents + RosterExecutor + NovaSwarmGate + NovaGroupChat", false,
-            "TOOLS — invoke_subagent, define_subagent, manage_subagents, swarm, run_workflow"),
-        EngineDescriptor(EngineId.SCHEDULER, "Scheduler",
-            "NovaCron + NovaCronMath + NovaDaemon / NovaWorkService", false,
-            "MODULES — scheduled work is reached through its owning app/tool doors"),
-        EngineDescriptor(EngineId.DEPLOYMENT, "Deployment engine",
-            "NovaChatDoors build_project/build_app + NovaApkRoad + verified NovaDeliver publish", false),
         EngineDescriptor(EngineId.RECOVERY, "Recovery engine",
             "NovaRecovery + NovaLoopRecovery + NovaPivot", false,
             "TOOLS/MODULES — nova_update and self-maintenance recovery roads"),
@@ -109,7 +86,10 @@ object NovaEngines {
             "AUTOMATIC — model dispatch for chat and engine brain calls"),
         EngineDescriptor(EngineId.PLUGIN, "Plugin engine",
             "NovaSkills shelf + NovaMcp servers", false,
-            "TOOLS — skill_shelf, MCP tools, and search_marketplace")
+            "TOOLS — skill_shelf, MCP tools, and search_marketplace"),
+        EngineDescriptor(EngineId.UI_HARNESS, "Native UI harness",
+            "NovaUiHarness screen parse, diagnosis, and compatibility; Powers ui-status for the PC harness", false,
+            "CORE — NovaUiHarness; MCP — nova_powers_interaction ui-status")
     )
 
     fun descriptor(id: EngineId): EngineDescriptor =
@@ -121,13 +101,8 @@ object NovaEngines {
 
     fun budgetFor(id: EngineId): EngineBudget = when (id) {
         EngineId.EXECUTION -> EngineBudget(600_000L, 2)
-        EngineId.CODEGEN -> EngineBudget(600_000L, 1)
         EngineId.DEBUGGER -> EngineBudget(600_000L, 1)
-        EngineId.MULTI_AGENT -> EngineBudget(600_000L, 4)
-        EngineId.DEPLOYMENT -> EngineBudget(300_000L, 1)
-        EngineId.BROWSER -> EngineBudget(300_000L, 2)
         EngineId.SCREEN -> EngineBudget(600_000L, 1)
-        EngineId.SCHEDULER -> EngineBudget(120_000L, 4)
         else -> EngineBudget(180_000L, 2)
     }
 
@@ -256,9 +231,10 @@ object NovaEngines {
                 val arr = root.optJSONArray("jobs") ?: JSONArray()
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
+                    val engine = EngineId.values().firstOrNull { it.name == o.optString("engine") } ?: continue
                     val job = EngineJob(
                         jobId = o.getString("jobId"),
-                        engine = EngineId.valueOf(o.getString("engine")),
+                        engine = engine,
                         state = JobState.valueOf(o.getString("state")),
                         admittedAtMs = o.optLong("admittedAtMs", 0L),
                         settledAtMs = o.optLong("settledAtMs", -1L),

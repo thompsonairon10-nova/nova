@@ -9,7 +9,7 @@ import java.net.URLEncoder
 
 /**
  * NovaSettingsDropbox — vc118-B Track C4: the Dropbox door.
- * Set up like the AgentMail door (NovaSettingsEmail): a named
+ * Set up like the connect doors: a named
  * door object owning the vault slot, the settings keys, the
  * one state seam, a pure verify parser, the live verify, the
  * connect driver and disconnect — with the truth bespoke to
@@ -93,22 +93,6 @@ object NovaSettingsDropbox {
         extraAuthorizeParams = mapOf("token_access_type" to "offline")
     )
 
-    /** The generic setup card's spec for this door — the
-     *  step copy names the Full-Dropbox truth on the card
-     *  too, before the browser ever opens. */
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = SLOT,
-        title = "Dropbox",
-        subtitle = "Connect your Dropbox so Nova can list, read, download, upload and organise your files.",
-        steps = listOf(
-            "Open Dropbox sign-in in your browser",
-            "Sign in and allow Nova — this grants access to your whole Dropbox, not one folder",
-            "Nova verifies the connection with Dropbox itself"
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { act, _ -> connect(act) }
-    )
 
     // ---------- pure verification layer (Android-free, fixture-driven) ----------
 
@@ -412,7 +396,7 @@ object NovaSettingsDropbox {
         }
     }
 
-    // ---------- the page (T1 dispatch shape, as emailPage) ----------
+    // ---------- the page (T1 dispatch shape, as the former mail page) ----------
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
@@ -452,7 +436,7 @@ object NovaSettingsDropbox {
         }
 
         NovaScreens.section(act, inner, "Connect")
-        NovaScreens.mutedText(act, inner, "Tap Connect and sign in on Dropbox's own page in your browser. Connecting grants Nova access to your whole Dropbox, not one folder. Setup can also be driven from chat, on the Dropbox connect card — the state above is the one state the card, this page and the Connectors door all read.")
+        NovaScreens.mutedText(act, inner, "Tap Connect and sign in on Dropbox's own page in your browser. Connecting grants Nova access to your whole Dropbox, not one folder. The state above is the one state this page and the Connectors door both read.")
         NovaScreens.actionButton(act, inner, "Connect Dropbox") {
             connect(act)
         }

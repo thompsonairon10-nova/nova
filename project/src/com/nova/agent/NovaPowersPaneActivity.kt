@@ -6,433 +6,33 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.JavascriptInterface
-import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Powers pane (combine README step 2): a thin client beside the
- * unchanged Nova chat. The face is today's final form
- * (assets/nova-powers.html — full-head banner, matching corner
- * icons, model picker no bubble, left tabs, everything stepped
- * in the right panel, no checks/spinners/bubbles) wired to real
- * Powers: chat API + SSE steps on the PC origin, terminal sheet
- * to term-sync :17656. Chat behaviour itself is untouched; this
- * activity is an addition, reached from the chat screen door.
- *
- * PC host: pass extra "pcHost" (LAN IP from pairing); the page
- * derives term-sync as http://<host>:17656 and chat API calls
- * are rewritten to http://<host>:17660 by the bridge below.
- * Offline, the page says bridge offline plain — no fake runtime.
- *
- * Terminal road order (owner, 2026-12-10): PAIRED = PC terminal
- * first (term-sync session); NOT PAIRED = her Linux phone
- * terminal real (NovaLinux.submitTermCommand — the same
- * terminal Nova herself uses inside her Linux on this phone).
- * The page picks the road by pairing state and labels which
- * road is live. [NovaPhoneTermBridge] is that phone road: real
- * commands, real output from her term log, real exit state —
- * nothing faked, and a refusal names its real reason.
- *
- * Combine 182: the WHOLE settings surface is wired through
- * [NovaPhoneTermBridge.settingsGet] / settingsSet /
- * settingsAction — every subtab's rows read live state from
- * the same native doors her settings pages use, and every
- * verb runs the real door (no unwired rows, no fake runtime).
- * Secrets never ride the payload, logs or errors: key / PIN /
- * token values cross only as the arg of the verb that spends
- * them. Async completions push window.__novaWtLoad() through
- * the WebView reference handed to the bridge.
+ * Legacy Powers URI adapter. It returns to Nova's native Build 330
+ * style screen. The Kotlin phone bridge below is retained for its
+ * data, permissions, and device-action logic; this Activity no
+ * longer hosts a bundled HTML interface.
  */
 class NovaPowersPaneActivity : Activity() {
-    private var web: WebView? = null
-    private var bridge: NovaPhoneTermBridge? = null
-    // 183: opened from the old layout's >_ door — terminal
-    // full page on load, Exit/close finishes back to native.
-    private var terminalDoor = false
-    private var gateShowing = false
-    private var backgrounded = false
-
     companion object {
-        // Terminal attach pick (the sheet's ▣ door).
         const val ATTACH_PICK_REQUEST = 9107
-        // Public funnel default for the PC Powers web UI.
-        // Empty until Harlem names the funnel address — the
-        // shell then loads the bundled exact layout and a
-        // saved LAN host takes over once paired/changed.
         const val PUBLIC_FUNNEL_URL = ""
-        // 167 (owner): pair code baked in source so she links
-        // up automatically on launch; auto-link toggle in the
-        // Pair card turns it off (manual Connect only). The PC
-        // server accepts this same baked code on LAN only.
-        const val BAKED_PAIR_CODE =
-            "NOVA1-eyJ2IjoxLCJoIj" +
-            "oiYWlyb25zLW1hY2Jvb2" +
-            "stcHJvLnRhaWw5MGE5MT" +
-            "YudHMubmV0IiwicCI6MT" +
-            "c2NTUsInMiOiJkNnVMUm" +
-            "NOSkZFVjd1RkQ2YTlsM2" +
-            "ozYlM3eXV6bDBLTVQ4QW" +
-            "tyekYzQnFvIn0"
+        val BAKED_PAIR_CODE: String
+            get() = NovaBakedKeys.bakedPairCode()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Combine 165 crash fix: initialize accounts/store/bridge
-        // host ONCE on the UI thread before the page loads. In 164
-        // the page poll called ensurePhoneChat on WebView's
-        // JavaBridge thread, which built a WebView inside
-        // NovaBridgeHost.init off the UI thread — the crash road.
-        try {
-            NovaChat.appCtx = applicationContext
-            NovaAccounts.init(applicationContext)
-            if (NovaAccounts.gate() == NovaLoginLogic.Gate.UNLOCKED) {
-                val sid = NovaAccounts.sessionId()
-                if (sid.isNotEmpty()) NovaStore.initForAccount(filesDir, sid)
-            }
-            NovaBridgeHost.init(this)
-            if (NovaBridgeHost.eventsListener == null) {
-                NovaBridgeHost.eventsListener = { e, a -> NovaEvents.dispatch(e, a) }
-            }
-        } catch (e: Exception) { }
-        // THE ACCOUNT GATE + APP LOCK (the NovaMainActivity
-        // onCreate order, carried to this face): signed out, or
-        // signed in with app lock ON for the account, lands on
-        // the account gate first — NovaLoginUi, the account
-        // system's own PIN/biometric gate, reused whole. The
-        // face builds only through its onSignedIn leg, so a
-        // locked phone never builds chat/settings behind it.
-        val locked = try {
-            NovaAccounts.gate() != NovaLoginLogic.Gate.UNLOCKED
-        } catch (e: Exception) { false }
-        val appLocked = try {
-            !locked && NovaAppLock.enabled(filesDir, NovaAccounts.sessionId())
-        } catch (e: Exception) { false }
-        if (locked || appLocked) {
-            if (locked) try { NovaReseal.onAccountChanged("", filesDir) } catch (e: Exception) { }
-            showGate()
-            return
-        }
-        buildFace()
-    }
-
-    /** The gate surface; signing in builds the face direct
-     *  (never recreate — app lock would gate the recreation
-     *  again and loop). */
-    private fun showGate() {
-        gateShowing = true
-        try { NovaTheme.applyFromStore() } catch (e: Exception) { }
-        NovaLoginUi.show(this) {
-            gateShowing = false
-            try {
-                NovaChat.appCtx = applicationContext
-                NovaAccounts.init(applicationContext)
-                val sid = NovaAccounts.sessionId()
-                if (sid.isNotEmpty()) NovaStore.initForAccount(filesDir, sid)
-                NovaBridgeHost.init(this)
-            } catch (e: Exception) { }
-            buildFace()
-        }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        // 183: repeat >_ taps while this pane is alive in the
-        // back stack land here (singleTask) — open the
-        // terminal on the live page instead of ignoring it.
-        if (intent.getBooleanExtra("openTerminal", false)) {
-            terminalDoor = true
-            val v = web
-            if (v != null && !gateShowing) openTerminalInPage(v)
-            else if (!gateShowing) buildFace()
-        }
-    }
-
-    /** 183: open the Hermes terminal full page in the face;
-     *  when the sheet closes (Exit button, exit command, ESC,
-     *  Home) the observer hands back to native, which
-     *  finishes to the old layout. Armed once per page. */
-    private fun openTerminalInPage(v: WebView) {
-        v.evaluateJavascript(
-            "(function(){if(window.__novaTermDoor)return;" +
-            "window.__novaTermDoor=true;" +
-            "var was=document.body.classList.contains('term-open');" +
-            "new MutationObserver(function(){" +
-            "var now=document.body.classList.contains('term-open');" +
-            "if(was&&!now&&window.NovaPhoneTerm&&NovaPhoneTerm.closeTerminal)" +
-            "NovaPhoneTerm.closeTerminal();was=now;})" +
-            ".observe(document.body,{attributes:true,attributeFilter:['class']});" +
-            "if(window.openTerm)window.openTerm();})()",
-            null)
-    }
-
-    private fun buildFace() {
-        terminalDoor = intent.getBooleanExtra("openTerminal", false)
-        val prefs = getSharedPreferences("nova_powers", MODE_PRIVATE)
-        val autoLink = prefs.getBoolean("auto_link", true)
-        var pcHost = intent.getStringExtra("pcHost")?.trim()?.ifEmpty { null }
-            ?: prefs.getString("pc_host", "")?.trim().orEmpty()
-        // Baked pair code carries the PC host: stays paired
-        // with no manual host entry while Droid paired is on.
-        if (pcHost.isEmpty() && autoLink) {
-            try {
-                val payload = BAKED_PAIR_CODE.removePrefix("NOVA1-")
-                val json = String(android.util.Base64.decode(payload,
-                    android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP))
-                pcHost = JSONObject(json).optString("h").trim()
-            } catch (e: Exception) { }
-        }
-        if (pcHost.isNotEmpty()) prefs.edit().putString("pc_host", pcHost).apply()
-        val view = WebView(this)
-        web?.destroy()
-        web = view
-        view.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            cacheMode = WebSettings.LOAD_DEFAULT
-            mediaPlaybackRequiresUserGesture = false
-        }
-        // Her real phone terminal, first road when not paired.
-        // The web reference rides in so async completions can
-        // push window.__novaWtLoad() into the live page.
-        val b = NovaPhoneTermBridge(this) { web }
-        bridge = b
-        view.addJavascriptInterface(b, "NovaPhoneTerm")
-        view.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(v: WebView, url: String) {
-                // 167: auto-link state always; baked pair code
-                // enters the page only while the toggle is on.
-                v.evaluateJavascript(
-                    "window.__NOVA_AUTO_LINK__=" + autoLink + ";" +
-                    "try{localStorage.setItem('novaAutoLink','" + (if (autoLink) "1" else "0") + "');}catch(e){}" +
-                    if (autoLink) "window.__NOVA_BAKED_PAIR__=" + JSONObject.quote(BAKED_PAIR_CODE) + ";" else "",
-                    null)
-                if (pcHost.isNotEmpty()) {
-                    // Point the page's relative /api calls at the PC
-                    // Powers web UI origin (:17660, protocol.json).
-                    val js = """
-                        (function(){
-                          var host = ${JSONObject.quote(pcHost)};
-                          window.__NOVA_PC_HOST__ = host;
-                          try { localStorage.setItem('novaPcHost', host); } catch(e) {}
-                          var origFetch = window.fetch;
-                          window.fetch = function(u, o){
-                            if (typeof u === 'string' && u.indexOf('/api/') === 0)
-                              u = 'http://' + host + ':17660' + u;
-                            return origFetch(u, o);
-                          };
-                          var OrigES = window.EventSource;
-                          window.EventSource = function(u){
-                            if (typeof u === 'string' && u.indexOf('/api/') === 0)
-                              u = 'http://' + host + ':17660' + u;
-                            return new OrigES(u);
-                          };
-                        })();
-                    """.trimIndent()
-                    v.evaluateJavascript(js, null)
-                }
-                // 183: >_ door from the old layout — terminal
-                // full page as soon as the face stands.
-                if (terminalDoor) openTerminalInPage(v)
-            }
-        }
-        setContentView(view)
-        // 172 (Harlem screenshot): bundled Harlem face IS the
-        // face. Loading http://<pcHost>:17660/ let an old PC
-        // seat override it (invented Chats/Phone/Settings panel).
-        // PC still serves same exact face and /api rewrites to
-        // PC above; page itself always loads bundled asset.
-        val startUrl = "file:///android_asset/nova-powers.html"
-        view.loadUrl(startUrl)
-    }
-
-    override fun onPause() {
-        super.onPause()
-        if (!gateShowing) backgrounded = true
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // App lock: returning from the background with app
-        // lock ON gates through the account gate again (the
-        // NovaMainActivity resume leg, this face's form).
-        if (backgrounded) {
-            backgrounded = false
-            try {
-                if (!gateShowing &&
-                    NovaAccounts.gate() == NovaLoginLogic.Gate.UNLOCKED &&
-                    NovaAppLock.enabled(filesDir, NovaAccounts.sessionId())
-                ) {
-                    showGate()
-                    return
-                }
-            } catch (e: Exception) { }
-        }
-        bridge?.pushLoad()
-    }
-
-    /** The result legs the settings doors ride: avatar pick,
-     *  restore pick, upload pick, link photo pick, assistant
-     *  role. Each hands its pick to the same native door the
-     *  old face's legs used, then pushes a reload so the face
-     *  re-reads live state. */
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        when (requestCode) {
-            NovaLinkScan.PHOTO_REQUEST -> {
-                try { NovaLinkScan.handlePhotoResult(this, data) } catch (e: Exception) { }
-                bridge?.pushLoadDelayed(1200)
-            }
-            NovaMainActivity.RESTORE_PICK_REQUEST -> {
-                if (resultCode == RESULT_OK && data?.data != null) {
-                    try { NovaRestoreAll.onPicked(this, data.data!!) } catch (e: Exception) { }
-                }
-                bridge?.pushLoadDelayed(1500)
-            }
-            NovaMainActivity.UPLOAD_PICK_REQUEST -> {
-                if (resultCode == RESULT_OK && data != null) {
-                    val uris = mutableListOf<Uri>()
-                    data.clipData?.let { cd ->
-                        for (i in 0 until cd.itemCount) uris.add(cd.getItemAt(i).uri)
-                    }
-                    if (uris.isEmpty()) data.data?.let { uris.add(it) }
-                    if (uris.isNotEmpty()) try { NovaUpload.onPicked(this, uris) } catch (e: Exception) { }
-                }
-                bridge?.pushLoadDelayed(2000)
-            }
-            NovaMainActivity.AVATAR_PICK_REQUEST -> {
-                if (resultCode == RESULT_OK && data != null) {
-                    val uri = data.data
-                        ?: data.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
-                    if (uri != null) {
-                        Thread {
-                            val bmp = try {
-                                contentResolver.openInputStream(uri)?.use {
-                                    android.graphics.BitmapFactory.decodeStream(it)
-                                }
-                            } catch (e: Exception) { null }
-                            runOnUiThread {
-                                when {
-                                    bmp == null ->
-                                        NovaChat.surfaceNote("That photo could not be read — your icon is unchanged.")
-                                    NovaAccounts.sessionAccount() != null -> {
-                                        if (NovaAccounts.setIconPhoto(bmp)) {
-                                            NovaChat.surfaceNote("Your photo is now your icon — it stands beside your messages and on your account. It was copied into Nova, so it stays even if the original photo moves.")
-                                        } else {
-                                            NovaChat.surfaceNote("That photo could not be saved — your icon is unchanged.")
-                                        }
-                                        bridge?.pushLoad()
-                                    }
-                                    else -> {
-                                        // Create-screen pick: the
-                                        // pending icon + gate re-render.
-                                        NovaLoginUi.setPendingIcon(bmp)
-                                        if (gateShowing) showGate()
-                                    }
-                                }
-                            }
-                        }.start()
-                    }
-                }
-            }
-            ATTACH_PICK_REQUEST -> {
-                // The terminal sheet's attach door: the pick
-                // loads through NovaAttach (caps, refusals by
-                // name) and sends to her in chat with the
-                // attachment — the Powers face carries no
-                // staging chip, so the send IS the attach.
-                if (resultCode == RESULT_OK && data != null) {
-                    val uris = mutableListOf<Uri>()
-                    data.clipData?.let { cd ->
-                        for (i in 0 until cd.itemCount) uris.add(cd.getItemAt(i).uri)
-                    }
-                    if (uris.isEmpty()) data.data?.let { uris.add(it) }
-                    if (uris.isNotEmpty()) Thread {
-                        val result = try {
-                            NovaAttach.loadPicked(contentResolver, uris)
-                        } catch (e: Exception) { null }
-                        runOnUiThread {
-                            when {
-                                result == null ->
-                                    NovaChat.surfaceNote("That pick could not be read — nothing was sent.")
-                                result.combined != null -> {
-                                    NovaChat.sendUser(
-                                        "See the attached file.", result.combined)
-                                    if (result.refused.length() > 0) {
-                                        val names = (0 until result.refused.length())
-                                            .mapNotNull {
-                                                result.refused.optJSONObject(it)
-                                                    ?.optString("name")
-                                            }
-                                        NovaChat.surfaceNote(
-                                            "Not attached: " +
-                                                names.joinToString(", ") +
-                                                " — refused by name, the rest went to her.")
-                                    }
-                                }
-                                else -> NovaChat.surfaceNote(
-                                    "Nothing in that pick could be attached — " +
-                                        result.summary)
-                            }
-                            bridge?.pushLoad()
-                        }
-                    }.start()
-                }
-            }
-            NovaMainActivity.ASSISTANT_ROLE_REQUEST -> bridge?.pushLoad()
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        val granted = grantResults.isNotEmpty() &&
-            grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
-        when (requestCode) {
-            NovaLinkScan.CAMERA_REQUEST ->
-                try { NovaLinkScan.onPermissionResult(this, granted) } catch (e: Exception) { }
-            9102 -> {
-                // The call pill's mic ask: granted starts the
-                // live session; refused is named, never faked.
-                if (granted) bridge?.startLiveChecked()
-                else NovaChat.surfaceNote("Live voice did not start: the microphone permission was refused, so Nova cannot hear you on a call.")
-            }
-        }
-        bridge?.pushLoad()
-    }
-
-    override fun onBackPressed() {
-        val v = web
-        if (v != null && !gateShowing && v.canGoBack()) v.goBack() else super.onBackPressed()
-    }
-
-    override fun onDestroy() {
-        web?.destroy()
-        web = null
-        super.onDestroy()
+        startActivity(Intent(this, NovaMainActivity::class.java))
+        finish()
     }
 }
 
-/**
- * The phone terminal road for the Powers sheet: NovaPhone's
- * real terminal inside her Linux, the one she uses herself —
- * NovaLinux.submitTermCommand / pollTerm / readTermLogTail /
- * readTermCwd, reused, never forked. One command at a time,
- * like her own /term door; a held slot refuses plain, never
- * queues. Every answer is JSON words actually observed.
- *
- * The same bridge carries the whole settings surface
- * (settingsGet / settingsSet / settingsAction) and the panel
- * doors (switchChat / sideChatAction / search /
- * toggleCallPill). [webRef] is the live page, for the async
- * completion push (window.__novaWtLoad).
- */
 class NovaPhoneTermBridge(
     private val ctx: Context,
     private val webRef: () -> WebView? = { null }
@@ -444,14 +44,14 @@ class NovaPhoneTermBridge(
         val SETTABLE = setOf(
             "userName", "novaName", "voice", "notifications", "bubbleRoundnessPct",
             "theme", "chatAccent", "avatarSize", "avatarColor", "chatFontScalePct",
-            "swarmGate.v1", "selfDriveLive", "gateSwitches.v1", "voiceURI", "voiceName", "voiceSpeed",
+            "swarmGate.v1", "gateSwitches.v1", "voiceURI", "voiceName", "voiceSpeed",
             "messageSpacing", "connectorDefault", "apiDefault", "fadeLevelPct",
             "provider",
             // Combine 182: the remaining settings fields the
             // subtabs write — speaking voice id, live loopback
             // self-test, the two bubbles switches, panel tab
             // order + labels.
-            "speakVoiceId", "liveLoopbackTest", "yourBubbles", "novaBubbles",
+            "speakVoiceId", "liveLoopbackTest", "yourBubbles",
             "tabOrder", "panelLabeled"
         )
 
@@ -680,7 +280,8 @@ class NovaPhoneTermBridge(
                         type = "*/*"
                         putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     },
-                    NovaPowersPaneActivity.ATTACH_PICK_REQUEST)
+                    if (act is NovaMainActivity) NovaMainActivity.HTML_ATTACH_PICK_REQUEST
+                    else NovaPowersPaneActivity.ATTACH_PICK_REQUEST)
                 opened = true
             } catch (e: Exception) { }
             latch.countDown()
@@ -699,6 +300,60 @@ class NovaPhoneTermBridge(
         val act = ctx as Activity
         act.runOnUiThread { NovaChat.sendUser(t) }
         return JSONObject().put("ok", true).put("road", "novaphone").toString()
+    }
+
+    @JavascriptInterface
+    fun featureState(kind: String): String {
+        ensurePhoneChat()?.let { return err(it) }
+        val k = kind.trim().lowercase()
+        if (k == "feeds") {
+            val cache = NovaFeedsDevice.loadCache()
+            val served = NovaFeeds.serve(cache, System.currentTimeMillis())
+            val root = JSONObject().put("ok", true).put("state", served.state.name)
+            if (cache != null) root.put("cache", NovaFeeds.cacheToJson(cache))
+            return root.toString()
+        }
+        if (k !in setOf("ideas", "goals")) return err("unknown feature")
+        val source = NovaStore.store().optJSONArray(k) ?: JSONArray()
+        val copy = JSONArray()
+        for (i in 0 until source.length()) source.optJSONObject(i)?.let { copy.put(JSONObject(it.toString())) }
+        return JSONObject().put("ok", true).put("items", copy).toString()
+    }
+
+    @JavascriptInterface
+    fun featureAction(kind: String, action: String, id: String, text: String): String {
+        ensurePhoneChat()?.let { return err(it) }
+        val k = kind.trim().lowercase()
+        if (k == "feeds" && action == "refresh") {
+            val act = ctx as? Activity ?: return err("phone face is unavailable")
+            NovaFeedsDevice.requestRefresh(act)
+            pushLoadDelayed(1200)
+            return JSONObject().put("ok", true).put("did", "Feed refresh requested").toString()
+        }
+        if (k !in setOf("ideas", "goals")) return err("action is not available for this feature")
+        val store = NovaStore.store()
+        val items = store.optJSONArray(k) ?: JSONArray().also { store.put(k, it) }
+        when (action.trim().lowercase()) {
+            "add" -> {
+                val value = text.trim()
+                if (value.isEmpty()) return err("enter some text first")
+                val entry = JSONObject().put("id", novaNewId()).put("text", value)
+                    .put("ts", System.currentTimeMillis()).put("done", false)
+                if (k == "ideas") entry.put("links", JSONArray().put(NovaGrowthNotes.searchLinkFor(value)))
+                items.put(entry)
+            }
+            "toggle", "delete" -> {
+                var found = -1
+                for (i in 0 until items.length()) if (items.optJSONObject(i)?.optString("id") == id) { found = i; break }
+                if (found < 0) return err("that item is no longer here")
+                if (action.trim().lowercase() == "delete") items.remove(found)
+                else items.optJSONObject(found)?.put("done", !(items.optJSONObject(found)?.optBoolean("done") ?: false))
+            }
+            else -> return err("unknown feature action")
+        }
+        NovaStore.saveNow()
+        pushLoad()
+        return JSONObject().put("ok", true).toString()
     }
 
     @JavascriptInterface
@@ -721,7 +376,7 @@ class NovaPhoneTermBridge(
             val mo = JSONObject()
                 .put("id", m.optString("id"))
                 .put("kind", m.optString("kind"))
-                .put("text", m.optString("text"))
+                .put("text", NovaCodeDisplayPolicy.stripThoughtTags(m.optString("text")))
                 .put("ts", m.optLong("ts"))
             // Settled step record on the last message, so the
             // right panel keeps her real finished steps.
@@ -1210,10 +865,6 @@ class NovaPhoneTermBridge(
      *  secure tab, credentials, notifications. */
     private fun groupAPayload(act: Activity): JSONObject {
         val out = JSONObject()
-        out.put("showWorkLive", try { NovaPhoneHands.savedLive() }
-            catch (e: Exception) { false })
-        out.put("selfDriveLive", try { NovaSelfDrive.savedLive() }
-            catch (e: Exception) { false })
         out.put("hands", try { NovaPhoneHands.handsState().name }
             catch (e: Exception) { "OFF" })
         val held = try { NovaSecureSettings.held() } catch (t: Throwable) { false }
@@ -1306,15 +957,9 @@ class NovaPhoneTermBridge(
         } catch (e: Exception) { }
         out.put("blockers", blockers)
 
-        // Wallet slots: saved/not + masked tail only.
+        // PayPal wallet slot: saved/not + masked tail only.
         val wallet = JSONArray()
         for ((slot, name, captureArg, note) in listOf(
-            arrayOf("stripe", "Stripe", "stripe",
-                "A Stripe key can be saved encrypted, but no Nova payment operation uses it in this build."),
-            arrayOf("link", "Link", "link",
-                "Link credentials are not usable by a Nova action in this build."),
-            arrayOf("shoppay", "Shop Pay", "shop pay",
-                "Shop Pay credentials are not usable by a Nova action in this build."),
             arrayOf("paypal", "PayPal", "paypal",
                 "PayPal credentials are not usable by a Nova action in this build.")
         )) {
@@ -1398,8 +1043,8 @@ class NovaPhoneTermBridge(
         return NovaSettings.assistantState(sdk, roleAvailable, roleHeld)
     }
 
-    /** Group B: Appearance, Providers API, Logs, Connectors,
-     *  AgentMail — each read through its page's own seams. */
+    /** Group B: Appearance, Providers API, Logs, Connectors —
+     *  each read through its page's own seams. */
     private fun groupBPayload(act: Activity, acct: JSONObject?): JSONObject {
         val out = JSONObject()
 
@@ -1431,21 +1076,11 @@ class NovaPhoneTermBridge(
             .put("novaFontColorHex", pickHex(novaFont))
             .put("yourBubbles", try { NovaSettingsLook.hisBubblesShown() }
                 catch (e: Exception) { true })
-            .put("novaBubbles", try { NovaSettingsLook.herBubblesShown() }
-                catch (e: Exception) { true }))
+            .put("novaBubbles", false))
 
         out.put("providers", providersPayload(act))
         out.put("logs", logsPayload(act))
         out.put("connectors", connectorsPayload())
-        out.put("agentmail", JSONObject()
-            .put("state", try { NovaSettingsEmail.doorState() }
-                catch (e: Exception) { "NOT_CONNECTED" })
-            .put("address", try { NovaSettingsEmail.verifiedAddress() }
-                catch (e: Exception) { "" })
-            .put("statusText", try { NovaSettingsEmail.statusText() }
-                catch (e: Exception) { "" })
-            .put("keySaved", try { NovaSettingsEmail.keySaved() }
-                catch (e: Exception) { false }))
         return out
     }
 
@@ -1828,7 +1463,6 @@ class NovaPhoneTermBridge(
 
     private fun connectorDoorState(id: String): String = try {
         when (id) {
-            "agentmail" -> NovaSettingsEmail.doorState()
             "github" -> NovaSettingsGithub.doorState()
             "plaid" -> NovaSettingsPlaid.doorState()
             "spotify" -> NovaSettingsSpotify.doorState()
@@ -1850,7 +1484,6 @@ class NovaPhoneTermBridge(
 
     private fun connectorStatus(id: String): String = try {
         when (id) {
-            "agentmail" -> NovaSettingsEmail.statusText()
             "github" -> NovaSettingsGithub.statusText()
             "plaid" -> NovaSettingsPlaid.statusText()
             "spotify" -> NovaSettingsSpotify.statusText()
@@ -1870,23 +1503,24 @@ class NovaPhoneTermBridge(
         }
     } catch (e: Exception) { "" }
 
-    private fun connectorDisconnect(id: String): Boolean = try {
-        when (id) {
-            "agentmail" -> NovaSettingsEmail.disconnect()
-            "github" -> NovaSettingsGithub.disconnect()
-            "plaid" -> NovaSettingsPlaid.disconnect()
-            "spotify" -> NovaSettingsSpotify.disconnect()
-            "dropbox" -> NovaSettingsDropbox.disconnect()
-            "zoom" -> NovaSettingsZoom.disconnect()
-            "youtube" -> NovaSettingsYouTube.disconnect()
-            "x" -> NovaSettingsX.disconnect()
-            "linkedin" -> NovaSettingsLinkedIn.disconnect()
-            "slack" -> NovaSettingsSlack.disconnect()
-            "notion" -> NovaSettingsNotion.disconnect()
-            else -> return false
-        }
-        true
-    } catch (e: Exception) { false }
+    private fun connectorDisconnect(id: String): Boolean {
+        return try {
+            when (id) {
+                "github" -> NovaSettingsGithub.disconnect()
+                "plaid" -> NovaSettingsPlaid.disconnect()
+                "spotify" -> NovaSettingsSpotify.disconnect()
+                "dropbox" -> NovaSettingsDropbox.disconnect()
+                "zoom" -> NovaSettingsZoom.disconnect()
+                "youtube" -> NovaSettingsYouTube.disconnect()
+                "x" -> NovaSettingsX.disconnect()
+                "linkedin" -> NovaSettingsLinkedIn.disconnect()
+                "slack" -> NovaSettingsSlack.disconnect()
+                "notion" -> NovaSettingsNotion.disconnect()
+                else -> return false
+            }
+            true
+        } catch (e: Exception) { false }
+    }
 
     @JavascriptInterface
     fun settingsSet(field: String, valueJson: String): String {
@@ -1907,12 +1541,12 @@ class NovaPhoneTermBridge(
                 f in SETTABLE -> {
                     // Normalise the split-bubbles / panel fields
                     // to the shapes their native readers hold:
-                    // yourBubbles/novaBubbles are "on"/"off"
+                    // yourBubbles is an "on"/"off" string
                     // strings, tabOrder an array of tab ids
                     // (NovaPanelLogic's persisted shape),
                     // panelLabeled a boolean.
                     val value: Any? = when (f) {
-                        "yourBubbles", "novaBubbles" -> when (v) {
+                        "yourBubbles" -> when (v) {
                             is Boolean -> if (v) "on" else "off"
                             else -> if (v.toString().lowercase() in
                                 listOf("off", "false", "0")) "off" else "on"
@@ -2430,7 +2064,7 @@ class NovaPhoneTermBridge(
                     else err("no watchdog entry at that index")
                 }
 
-                // ---------- connectors / AgentMail ----------
+                // ---------- connectors ----------
                 "connectorOpen" -> {
                     // A disconnected connector's Connect door:
                     // its native detail page is where connecting
@@ -2454,40 +2088,6 @@ class NovaPhoneTermBridge(
                         ok(tile.name + " disconnected — the saved credential was removed")
                     else err(tile.name + " could not be disconnected")
                 }
-                "agentmailConnect" -> {
-                    // With a key in arg: connectWithKey (verifies
-                    // live; the key transits only into the vault
-                    // door). Without: the chat connect card, as
-                    // the Email page's Connect tap fires it.
-                    ensurePhoneChat()?.let { return err(it) }
-                    val key = argStr(arg, "key")
-                    if (key.isEmpty()) {
-                        NovaAgentMailDoor.postCard()
-                        ok("AgentMail setup card is in chat — enter the key on its masked field")
-                    } else {
-                        NovaSettingsEmail.connectWithKey(key) { result ->
-                            if (!result.ok) NovaChat.surfaceNote(
-                                "AgentMail did not connect: " + result.reason)
-                            pushLoad()
-                        }
-                        ok("checking the key with AgentMail…")
-                    }
-                }
-                "agentmailVerify" -> {
-                    ensurePhoneChat()?.let { return err(it) }
-                    NovaSettingsEmail.verify { result ->
-                        if (!result.ok) NovaChat.surfaceNote(
-                            "AgentMail verification failed: " + result.reason)
-                        pushLoad()
-                    }
-                    ok("Checking with AgentMail…")
-                }
-                "agentmailDisconnect" -> {
-                    ensurePhoneChat()?.let { return err(it) }
-                    NovaSettingsEmail.disconnect()
-                    ok("AgentMail disconnected — the saved key was removed from the vault.")
-                }
-
                 // ---------- MCP servers ----------
                 "mcpAdd" -> {
                     // JSON {name, url, token} — the editor's Add
@@ -2945,27 +2545,6 @@ class NovaPhoneTermBridge(
                 }
 
                 // ---------- permissions family ----------
-                "showWorkLive" -> {
-                    ensurePhoneChat()?.let { return err(it) }
-                    val on = argBool(arg)
-                    NovaPhoneHands.setSavedLive(on)
-                    ok("Show her work live " + if (on) "on" else "off")
-                }
-                "openAccessibility" -> {
-                    var opened = false
-                    val latch = java.util.concurrent.CountDownLatch(1)
-                    act.runOnUiThread {
-                        try {
-                            act.startActivity(Intent(
-                                android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                            opened = true
-                        } catch (e: Exception) { }
-                        latch.countDown()
-                    }
-                    latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
-                    if (opened) ok("Accessibility Settings open — the switch there is yours to tap")
-                    else err("Could not open Accessibility Settings")
-                }
                 "bluetoothAsk" -> {
                     ensurePhoneChat()?.let { return err(it) }
                     var fired = try { NovaBluetoothAdapter.askGrant() }
@@ -3250,6 +2829,8 @@ class NovaPhoneTermBridge(
                     val captureArg = argStr(arg, "captureArg", "slot", "arg")
                     if (captureArg.isEmpty())
                         return err("which key? name the slot — nothing opened")
+                    if (captureArg.lowercase() !in setOf("paypal", "pay pal", "paypal key"))
+                        return err("Wallet key entry is available for PayPal only")
                     NovaChatDoors.beginKeyCapture(captureArg)
                     ok("Secure entry is open — enter the key on the secure tab in chat; it goes straight to the encrypted vault")
                 }
@@ -3272,11 +2853,7 @@ class NovaPhoneTermBridge(
                 "walletRemove" -> {
                     ensurePhoneChat()?.let { return err(it) }
                     val slot = argStr(arg, "slot")
-                    val name = when (slot) {
-                        "stripe" -> "Stripe"; "link" -> "Link"
-                        "shoppay" -> "Shop Pay"; "paypal" -> "PayPal"
-                        else -> return err("unknown wallet slot: $slot")
-                    }
+                    val name = if (slot == "paypal") "PayPal" else return err("unknown wallet slot: $slot")
                     NovaVault.removeKey(slot)
                     NovaJournal.logAction(
                         "Wallet key removed ($name) — the saved credential was removed",

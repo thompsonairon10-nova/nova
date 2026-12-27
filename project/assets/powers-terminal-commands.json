@@ -1,0 +1,1132 @@
+[
+  {
+    "command": "/absorb",
+    "description": "Absorb a skill into Powers",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/absorb_skill",
+    "description": "Absorb a Hermes-style SKILL.md (url|owner/repo|path)",
+    "kind": "tool"
+  },
+  {
+    "command": "/adb",
+    "description": "Use Android Debug Bridge",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/adb_action",
+    "description": "ADB subcommand (subcmd)",
+    "kind": "tool"
+  },
+  {
+    "command": "/adbshell",
+    "description": "Android shell via ADB (interactive or one command)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/adversarial_swarm",
+    "description": "Model-assisted builder/verifier/red-team review (task)",
+    "kind": "tool"
+  },
+  {
+    "command": "/agent",
+    "description": "Nova Agent tier (action: status|route|breakdown|task-create|task-list|task-checkpoint|task-resume|task-complete|task-escalate|task-fail|task-recover|task-cancel|task-state|handoff|lock-status|lock-acquire|lock-release). Model routing, task decomposition with checkpoints, verified handoffs, exclusive workload lock.",
+    "kind": "tool"
+  },
+  {
+    "command": "/agentsmd",
+    "description": "Load merged AGENTS.md guidance",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/antigravity",
+    "description": "Google Antigravity agent via agy CLI (action: status|ask|new|send|metadata; prompt, conversation/session, model, mode plan|accept-edits|auto, sandbox default true, timeoutMs). ask/send/new need approval.",
+    "kind": "tool"
+  },
+  {
+    "command": "/app",
+    "description": "App tools",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/app_forge",
+    "description": "Build full-stack apps (action: templates/create/install/build/dev/logs/test/git/files...)",
+    "kind": "tool"
+  },
+  {
+    "command": "/approve",
+    "description": "Alias for /mode auto (full access)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/apps",
+    "description": "List installed apps",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/audit",
+    "description": "Audit code",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/audit_code",
+    "description": "Audit a source file/module (path)",
+    "kind": "tool"
+  },
+  {
+    "command": "/auto",
+    "description": "Auto-approval FULL ACCESS on (same as /mode auto)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/auto_learn",
+    "description": "Learn a topic once: search, synthesize, write+verify a skill (topic)",
+    "kind": "tool"
+  },
+  {
+    "command": "/background_jobs",
+    "description": "List background jobs and their status",
+    "kind": "tool"
+  },
+  {
+    "command": "/background_result",
+    "description": "Fetch a finished background job result by id",
+    "kind": "tool"
+  },
+  {
+    "command": "/background_run",
+    "description": "Start a detached background sub-agent job that runs WITHOUT blocking the chat; returns immediately with a job id. Use for long/parallel work while continuing to talk (task)",
+    "kind": "tool"
+  },
+  {
+    "command": "/banner",
+    "description": "Show terminal banner",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/browser",
+    "description": "Playwright browser automation (action: open/click/fill/text/shot/evaluate/run flow...)",
+    "kind": "tool"
+  },
+  {
+    "command": "/build",
+    "description": "Build a project",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/build_video",
+    "description": "Build a video (audio, image, filename)",
+    "kind": "tool"
+  },
+  {
+    "command": "/buildnova",
+    "description": "Build NovaPhone APK with vault credentials",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/busy",
+    "description": "Choose interrupt, queue, or steer while Powers works",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/cancel",
+    "description": "Cancel the current request",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/capabilities",
+    "description": "Capability discovery/registry + external assistants + model routing (action: discover|registry|read|route|forge_protocol|run_assistant; assistant/name/task)",
+    "kind": "tool"
+  },
+  {
+    "command": "/chat",
+    "description": "Send a conversation message",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/choose",
+    "description": "Select a model by number (same as /pick)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/clear",
+    "description": "Clear terminal output",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/clone",
+    "description": "Clone a site/repo/self/dir/file (action + target)",
+    "kind": "tool"
+  },
+  {
+    "command": "/cloud",
+    "description": "Use the OpenRouter model provider",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/cls",
+    "description": "Clear terminal output",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/collective",
+    "description": "Collective task ledger (action: create|claim|observe|submit|verify|stop|handoff|history|reconcile|list|status; conversation/taskId/agent/method/evidence)",
+    "kind": "tool"
+  },
+  {
+    "command": "/command",
+    "description": "Search the slash-command catalog",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/commands",
+    "description": "Search the complete slash-command catalog",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/compile",
+    "description": "Compile or build a project",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/compile_all",
+    "description": "Detect project type and build with the right toolchain, auto-installing missing toolchains once (path/project)",
+    "kind": "tool"
+  },
+  {
+    "command": "/computer",
+    "description": "Full PC control (action: exec/ps/kill/services/registry/net/disk/screenshot/windows/keys/click/audio/env/power/apps...)",
+    "kind": "tool"
+  },
+  {
+    "command": "/debug",
+    "description": "Debugging tools",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/debug_note",
+    "description": "Record a debugging note (text)",
+    "kind": "tool"
+  },
+  {
+    "command": "/debug_run",
+    "description": "Run a command capturing log + exit code + parsed error locations (cmd)",
+    "kind": "tool"
+  },
+  {
+    "command": "/debugger",
+    "description": "Node/Python debugger session control (action + args)",
+    "kind": "tool"
+  },
+  {
+    "command": "/debugnote",
+    "description": "Write a debugging note",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/deep_audit",
+    "description": "Deep audit: folders/gaps/security/API/config (path)",
+    "kind": "tool"
+  },
+  {
+    "command": "/deepaudit",
+    "description": "Run a deeper code audit",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/delegate",
+    "description": "Delegate a sub-task to a child agent run (task)",
+    "kind": "tool"
+  },
+  {
+    "command": "/delegate_parallel",
+    "description": "Run sub-tasks in parallel (tasks)",
+    "kind": "tool"
+  },
+  {
+    "command": "/diagnose",
+    "description": "Diagnose an error",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/diagnose_error",
+    "description": "Diagnose an error/log (path/text)",
+    "kind": "tool"
+  },
+  {
+    "command": "/disk",
+    "description": "Check disk space",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/disk_status",
+    "description": "Disk free space + big consumers in her store",
+    "kind": "tool"
+  },
+  {
+    "command": "/doc",
+    "description": "Create or inspect a document",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/doctor",
+    "description": "Environment/tooling diagnostics",
+    "kind": "tool"
+  },
+  {
+    "command": "/document",
+    "description": "Create a document",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/download",
+    "description": "Download a file",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/droid",
+    "description": "Droid phone tools",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/droid_phone",
+    "description": "Droid phone MCP control (action: status/tools/call; name + arguments for call)",
+    "kind": "tool"
+  },
+  {
+    "command": "/edit",
+    "description": "Edit a file",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/edit_file",
+    "description": "Exact surgical replacement in a file (path, target=exact old text, replacement=new text; preview:true for diff only)",
+    "kind": "tool"
+  },
+  {
+    "command": "/engine",
+    "description": "Learning/building/debugging/coding/cloning engines (action + target)",
+    "kind": "tool"
+  },
+  {
+    "command": "/events",
+    "description": "Show watched events",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/evolve",
+    "description": "Create a local tool",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/evolve_tool",
+    "description": "Create and syntax-check a local tool (name, code, description)",
+    "kind": "tool"
+  },
+  {
+    "command": "/exec",
+    "description": "Run a command (same as /run)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/fetch",
+    "description": "Fetch a webpage",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/find",
+    "description": "Find an installed app",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/find_app",
+    "description": "Find an installed app executable by name (name)",
+    "kind": "tool"
+  },
+  {
+    "command": "/findskills",
+    "description": "Search the available skills",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/forge",
+    "description": "Build or manage an app",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/forget",
+    "description": "Forget a memory",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/full",
+    "description": "Alias for /mode auto (full access)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/gather_phone_source",
+    "description": "Sync+map the NovaPhone source repo before phone-source work",
+    "kind": "tool"
+  },
+  {
+    "command": "/gemini",
+    "description": "Start, stop, or inspect Gemini Live",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/generate_document",
+    "description": "Generate a document (title, content, format, style)",
+    "kind": "tool"
+  },
+  {
+    "command": "/generate_image",
+    "description": "Generate an image (prompt, filename, style)",
+    "kind": "tool"
+  },
+  {
+    "command": "/git",
+    "description": "Git operations in a repo (action + repo/cwd + args)",
+    "kind": "tool"
+  },
+  {
+    "command": "/github",
+    "description": "GitHub account work (action: auth/repos/clone/status/diff/commit/push/issues/prs; repo)",
+    "kind": "tool"
+  },
+  {
+    "command": "/glob",
+    "description": "Find files by glob pattern (pattern/path)",
+    "kind": "tool"
+  },
+  {
+    "command": "/go_live",
+    "description": "Pull up the live voice loop (Gemini-Live style: ElevenLabs+Muse brain) in its own Terminal window; no args. Call immediately when the owner says live / go live.",
+    "kind": "tool"
+  },
+  {
+    "command": "/grep",
+    "description": "Grep file contents (pattern, path/root)",
+    "kind": "tool"
+  },
+  {
+    "command": "/harvest",
+    "description": "Save knowledge as a skill",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/harvest_to_skill",
+    "description": "Save researched knowledge as a local skill (name, content)",
+    "kind": "tool"
+  },
+  {
+    "command": "/help",
+    "description": "Show the complete command and tool list",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/hermes",
+    "description": "Hermes Agent CLI (action: status|ask|new|send|metadata; prompt, session, model, timeoutMs). ask/send/new need approval.",
+    "kind": "tool"
+  },
+  {
+    "command": "/image",
+    "description": "Generate an image",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/install",
+    "description": "Install a project or package",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/install_repo",
+    "description": "Clone+install a GitHub repo into ~/NovaCLI/repos (repo)",
+    "kind": "tool"
+  },
+  {
+    "command": "/interrupt",
+    "description": "Interrupt the current task",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/jarvis",
+    "description": "JARVIS live public intelligence + managed God's Eye View globe engine (action: status|sources|quakes|storms|flights|weather|news|satellites|brief|command|commands|engine_status|engine_install|engine_start|engine_stop|engine_restart|engine_recover|mcp_discover|mcp_call|clear_cache; text/context/after/server/tool/arguments/lat/lon/radiusNm)",
+    "kind": "tool"
+  },
+  {
+    "command": "/jobs",
+    "description": "List active and recent jobs",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/kill",
+    "description": "Stop a process",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/knowledge",
+    "description": "Search Powers knowledge",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/last",
+    "description": "Show the last run",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/last_run",
+    "description": "Show last debug_run result",
+    "kind": "tool"
+  },
+  {
+    "command": "/launch",
+    "description": "Launch an app",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/launch_terminal_app",
+    "description": "Launch an interactive app in its own terminal window (path/name)",
+    "kind": "tool"
+  },
+  {
+    "command": "/learn",
+    "description": "Learn/save knowledge as a skill (topic)",
+    "kind": "tool"
+  },
+  {
+    "command": "/level",
+    "description": "Set reasoning level",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/list_dir",
+    "description": "List a folder: names, types, sizes (path)",
+    "kind": "tool"
+  },
+  {
+    "command": "/list_skills",
+    "description": "List local skill files",
+    "kind": "tool"
+  },
+  {
+    "command": "/list_tools",
+    "description": "List available tools",
+    "kind": "tool"
+  },
+  {
+    "command": "/load_skill",
+    "description": "Load a skill by name (name)",
+    "kind": "tool"
+  },
+  {
+    "command": "/local",
+    "description": "Use the Mac local model",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/logo",
+    "description": "Show Nova logo",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/ls",
+    "description": "List files",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/m",
+    "description": "Select a model",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/mediasearch",
+    "description": "Search local media files",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/memory",
+    "description": "SisterMind memory (action: remember/recall/search/note/notes/stats/sync/governing/journal...; key/value/text)",
+    "kind": "tool"
+  },
+  {
+    "command": "/mode",
+    "description": "Show/set approval mode: auto (full access) | review",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/model",
+    "description": "Choose a model by id or number",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/models",
+    "description": "Search and select a model",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/note",
+    "description": "Write a note",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/notes",
+    "description": "List notes",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/open",
+    "description": "Open a URL or resource",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/open_browser",
+    "description": "Open a URL in a real browser (url, browser)",
+    "kind": "tool"
+  },
+  {
+    "command": "/opencode",
+    "description": "OpenCode agent CLI (action: status|ask|new|send|metadata; prompt, session, title, model, archived, timeoutMs). ask/send/new need approval.",
+    "kind": "tool"
+  },
+  {
+    "command": "/openrouter",
+    "description": "Use OpenRouter and optionally select a model",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/or",
+    "description": "Switch to an OpenRouter model",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/p",
+    "description": "Manage model provider",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/parallel",
+    "description": "Run independent tasks in parallel",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/parse",
+    "description": "Parse errors",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/parse_errors",
+    "description": "Parse compiler/test output into file:line locations (text)",
+    "kind": "tool"
+  },
+  {
+    "command": "/pc",
+    "description": "PC tools",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/phone",
+    "description": "Phone tools",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/phone_debug",
+    "description": "Real ADB phone debugging (action + args: devices/state/logcat/crash/launch/install/shot/tap/shell/diagnose...)",
+    "kind": "tool"
+  },
+  {
+    "command": "/phone_link",
+    "description": "Task/action to phone Nova over live link (action: status/pairing/task/tap/swipe/type/shot/shell; text)",
+    "kind": "tool"
+  },
+  {
+    "command": "/phone_workshop",
+    "description": "PC phone workshop (action: status/build/verify/install)",
+    "kind": "tool"
+  },
+  {
+    "command": "/phone-source",
+    "description": "Inspect phone source",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/phonesource",
+    "description": "Inspect phone source",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/pick",
+    "description": "Select a model by number",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/plan",
+    "description": "Session plan steps (action: add/done/clear/set; step/text)",
+    "kind": "tool"
+  },
+  {
+    "command": "/process",
+    "description": "Manage processes",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/process_manager",
+    "description": "Manage background processes (action: list/stop/start...)",
+    "kind": "tool"
+  },
+  {
+    "command": "/provider",
+    "description": "Manage the model provider",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/ps",
+    "description": "List processes",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/queue",
+    "description": "Show, clear, or add queued messages",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/rag",
+    "description": "Search local knowledge",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/reach",
+    "description": "Manage verified assistant handoffs",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/read",
+    "description": "Read a file",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/read_file",
+    "description": "Read a file (path, optional startLine/endLine)",
+    "kind": "tool"
+  },
+  {
+    "command": "/read_window",
+    "description": "Read a window/section of a large file (path + lines)",
+    "kind": "tool"
+  },
+  {
+    "command": "/recall",
+    "description": "Recall a memory",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/recap",
+    "description": "Summarize the current task",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/remember",
+    "description": "Save a memory",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/remote",
+    "description": "Remote discover/connect (discover | host|serial|url)",
+    "kind": "tool"
+  },
+  {
+    "command": "/repo_events",
+    "description": "Get watched repo events (repo)",
+    "kind": "tool"
+  },
+  {
+    "command": "/rerun",
+    "description": "Run the last command again",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/rerun_last",
+    "description": "Re-run the last command",
+    "kind": "tool"
+  },
+  {
+    "command": "/research",
+    "description": "Research a question",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/research_workaround",
+    "description": "Focused public research: source official|github|youtube|web + short generic query",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse",
+    "description": "Reverse engineering analysis (action: identify|inspect|strings|decompile|apk|compare|debug|firmware|audit|report|status|cancel|repair; file|path|old|new|approvalCode)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_apk",
+    "description": "Analyze Android APK (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_audit",
+    "description": "Defensive security audit (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_cancel",
+    "description": "Cancel running reverse task (taskId)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_compare",
+    "description": "Compare two binaries/APKs (old, new)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_debug",
+    "description": "Authorized runtime debugging (file, approvalCode)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_decompile",
+    "description": "Decompile binary (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_firmware",
+    "description": "Analyze firmware image (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_identify",
+    "description": "Identify file format/architecture (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_inspect",
+    "description": "Static binary inspection (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_repair",
+    "description": "Repair source from finding (finding, sourceFile, targetText, replacementText, approvalCode)",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_report",
+    "description": "Generate structured evidence report",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_status",
+    "description": "List reverse analysis tasks",
+    "kind": "tool"
+  },
+  {
+    "command": "/reverse_strings",
+    "description": "Extract strings from binary (file)",
+    "kind": "tool"
+  },
+  {
+    "command": "/review",
+    "description": "Request review before consequential actions (/mode review)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/route",
+    "description": "Route a task to a selected lane",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/run",
+    "description": "Run a one-shot command",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/run_command",
+    "description": "Run a PowerShell/CMD command on this PC (cmd, optional cwd/timeout). One-shot commands only, not interactive TUIs.",
+    "kind": "tool"
+  },
+  {
+    "command": "/runtime",
+    "description": "Show loaded runtime revision, staleness, processes and duplicates (/runtime [freshness|processes|duplicates|repair_lookup|restart_safety|verify_restart])",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/runtime_version",
+    "description": "Runtime version awareness (action: status|freshness|processes|duplicates|repair_lookup|restart_safety|verify_restart). Identifies loaded revision vs disk, stale processes, duplicate implementations, already-fixed defects, restart safety.",
+    "kind": "tool"
+  },
+  {
+    "command": "/sandbox",
+    "description": "Run a command in the sandbox",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/sandbox_test",
+    "description": "Test standalone JavaScript in a temporary workspace (code, optional testSource importing ./candidate.mjs). Functional tests require the macOS OS sandbox; no live files are changed.",
+    "kind": "tool"
+  },
+  {
+    "command": "/save",
+    "description": "Save the selected model",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/screenshot",
+    "description": "Capture the screen",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/search",
+    "description": "Search the web or local resources",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/search_files",
+    "description": "Grep file contents by regex, bounded (pattern, root)",
+    "kind": "tool"
+  },
+  {
+    "command": "/search_resources",
+    "description": "Search web+YouTube+GitHub+X (query)",
+    "kind": "tool"
+  },
+  {
+    "command": "/search_skills",
+    "description": "Search local+GitHub+web skills/tools (query)",
+    "kind": "tool"
+  },
+  {
+    "command": "/search_web",
+    "description": "Web search (query)",
+    "kind": "tool"
+  },
+  {
+    "command": "/select",
+    "description": "Select a model by number (same as /pick)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/self_heal",
+    "description": "Inspect/preview/repair/rollback own Nova-Powers source (action: inspect/repair/rollback/runtime/status; file, target, replacement). Runtime freshness is checked before repair — stale runtimes must restart, not re-repair.",
+    "kind": "tool"
+  },
+  {
+    "command": "/self-heal",
+    "description": "Inspect, repair, or roll back Powers source",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/selfheal",
+    "description": "Inspect, repair, or roll back Powers source",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/set_model",
+    "description": "Set session model/provider (model)",
+    "kind": "tool"
+  },
+  {
+    "command": "/sharestate",
+    "description": "Shared session state (list|get|set)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/shoulder_watch",
+    "description": "See/help/kill/control any other app or terminal on this PC: OpenCode transcripts + apps + history snapshot, live watch loop, guarded kill by pid (action + pid/confirm/text)",
+    "kind": "tool"
+  },
+  {
+    "command": "/skill",
+    "description": "Find or use a skill",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/skills",
+    "description": "List available skills",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/speak",
+    "description": "Speak text aloud",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/status",
+    "description": "Show provider and model status",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/steer",
+    "description": "Steer the current task",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/stop",
+    "description": "Stop the current task",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/surgical",
+    "description": "Make a verified surgical edit",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/surgical_edit",
+    "description": "Surgical edit with verification (path + target/replacement)",
+    "kind": "tool"
+  },
+  {
+    "command": "/swarm",
+    "description": "Run a multi-agent review",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/sync_all_to_nova",
+    "description": "Sync all local state/skills to phone Nova",
+    "kind": "tool"
+  },
+  {
+    "command": "/syntax",
+    "description": "Check source syntax",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/task",
+    "description": "Run a task in agent mode (/task <request>)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/test",
+    "description": "Run and check a command",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/theme",
+    "description": "Change terminal theme",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/todo",
+    "description": "Manage task steps",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/tools",
+    "description": "Show the full capability map",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/transaction",
+    "description": "Snapshot/audit/restore changed files (action: snapshot|list|audit|restore; files/path/id)",
+    "kind": "tool"
+  },
+  {
+    "command": "/transcribe",
+    "description": "Transcribe audio",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/transcribe_audio",
+    "description": "Transcribe audio with local Whisper (path)",
+    "kind": "tool"
+  },
+  {
+    "command": "/use",
+    "description": "Choose a model by id or number (same as /model)",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/vault",
+    "description": "Encrypted secret store (action: set/get; name) — confirm by name only, never echo values",
+    "kind": "tool"
+  },
+  {
+    "command": "/verify",
+    "description": "Re-run verification command (cmd)",
+    "kind": "tool"
+  },
+  {
+    "command": "/verify_syntax",
+    "description": "Syntax-check a source file (path)",
+    "kind": "tool"
+  },
+  {
+    "command": "/version",
+    "description": "Alias for /runtime",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/video",
+    "description": "Build a video",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/watch",
+    "description": "Watch a process or repository",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/watch_repo",
+    "description": "Watch a repo for changes (action: start/stop/events; repo)",
+    "kind": "tool"
+  },
+  {
+    "command": "/web",
+    "description": "Fetch a webpage",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/web_fetch",
+    "description": "Fetch a URL page text (url)",
+    "kind": "tool"
+  },
+  {
+    "command": "/whisper",
+    "description": "Transcribe audio with Whisper",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/window",
+    "description": "Read a section of a large file",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/work",
+    "description": "Show local code checks and developer tools",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/work-check",
+    "description": "List or run developer checks",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/work-pause",
+    "description": "Pause before the next foreground tool",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/work-resume",
+    "description": "Resume paused foreground tools",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/workshop",
+    "description": "Use the phone source workshop",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/write",
+    "description": "Write a file",
+    "kind": "shortcut"
+  },
+  {
+    "command": "/write_file",
+    "description": "Create/overwrite a file (path, content; preview:true for diff only)",
+    "kind": "tool"
+  }
+]

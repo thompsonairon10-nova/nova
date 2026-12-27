@@ -21,12 +21,12 @@ typealias ShellIndex = Map<String, NovaDeliver.FileStamp>
  * 2026-11-22 14:36–14:54 EST; design of record:
  * the defect-fix lane's tracks/TRACK-1-DELIVERY.md §3.0 + §3.3).
  *
- * The last mile that never existed: a thing she builds ends as
- * bytes in HER private storage (her Linux tree, files/exports)
- * plus words in chat — the calculator-3d.html defect. This file
- * owns delivery: detect a produced artifact, publish a VERIFIED
- * copy to the owner's shared storage, and hand back a receipt
- * the claim path can be checked against.
+ * The last mile that never existed: a built APK ends as bytes in
+ * her private exports plus words in chat. This file owns actual
+ * artifact delivery: publish build outputs to the owner's shared
+ * storage and return receipts the claim path can check. HTML
+ * replies are previewed directly from the message and are not
+ * published as downloads during ordinary reply settlement.
  *
  * Discipline (the NovaAttach.fileRecord discipline, extended):
  * a VERIFIED [Receipt] is minted ONLY by a [VerifiedPublisher]
@@ -666,20 +666,16 @@ object NovaDeliver {
         val shellBefore: ShellIndex? = null,
         val shellAfter: ShellIndex? = null,
         val settlingText: String = "",
-        val settlingMessageId: String = "",
         val namedStore: String? = null,
         val postNotes: Boolean = true
     )
 
-    /** One candidate's delivery outcome: the receipt, the
-     *  rider data for its card (installCard / htmlCard JSON,
-     *  when its kind carries one), and the code-authored note
-     *  line. [sourcePath] is the retry entry point's handle. */
+    /** One candidate's delivery outcome: the receipt and the
+     *  code-authored note line. [sourcePath] is the retry entry
+     *  point's handle. */
     data class Outcome(
         val candidateName: String,
         val receipt: Receipt,
-        val installCard: JSONObject? = null,
-        val htmlCard: JSONObject? = null,
         val noteText: String,
         val sourcePath: String = ""
     )
@@ -785,9 +781,8 @@ object NovaDeliver {
     }
 
     /** Failed deliveries remembered (name → source path) so
-     *  "try saving it again" and the htmlCard's retry tap have
-     *  a road. In-memory only — a restart loses the handle,
-     *  never the file. */
+     *  "try saving it again" has a road. In-memory only — a
+     *  restart loses the handle, never the file. */
     private val retrySources = LinkedHashMap<String, String>()
 
     /** The retry entry point (§3.3 failure leg): re-run the
@@ -802,7 +797,7 @@ object NovaDeliver {
         return outcomeFor(name, receipt, src)
     }
 
-    /** The htmlCard retry tap's road, by file name. */
+    /** The retry road, by file name. */
     fun retryPublishByName(act: Context, name: String): String {
         val outcome = retryDelivery(act, name)
             ?: return "I don't have $name in my workspace to retry the save."
@@ -816,75 +811,28 @@ object NovaDeliver {
         }
         retrySources.remove(name)
         val lower = name.lowercase()
-        return when {
-            lower.endsWith(".apk") -> Outcome(
-                name, receipt,
-                installCard = installCardJson(name, receipt, src),
-                noteText = deliveryLine(receipt),
-                sourcePath = src?.absolutePath ?: ""
-            )
-            lower.endsWith(".html") || lower.endsWith(".htm") -> Outcome(
-                name, receipt,
-                htmlCard = htmlCardJson(name, receipt, ""),
-                noteText = deliveryLine(receipt),
-                sourcePath = src?.absolutePath ?: ""
-            )
-            else -> Outcome(name, receipt, noteText = deliveryLine(receipt), sourcePath = src?.absolutePath ?: "")
-        }
+        return if (lower.endsWith(".apk")) Outcome(
+            name, receipt,
+            noteText = deliveryLine(receipt) + " Say \u201Cinstall it\u201D to install it.",
+            sourcePath = src?.absolutePath ?: ""
+        ) else Outcome(name, receipt, noteText = deliveryLine(receipt), sourcePath = src?.absolutePath ?: "")
     }
-
-    /** The installCard rider (§3.3): {apkName, packageName,
-     *  versionName, bytes, sha256, uri}. Package facts are read
-     *  from the built file itself; unreadable facts ride empty,
-     *  never invented. */
-    fun installCardJson(apkName: String, receipt: Receipt, src: File?): JSONObject {
-        var pkg = ""
-        var ver = ""
-        if (src != null) {
-            try {
-                val ctx = NovaChat.appCtx
-                val pi = ctx.packageManager.getPackageArchiveInfo(src.absolutePath, 0)
-                if (pi != null) {
-                    pkg = pi.packageName ?: ""
-                    ver = pi.versionName ?: ""
-                }
-            } catch (e: Exception) { }
-        }
-        return JSONObject()
-            .put("apkName", apkName)
-            .put("packageName", pkg)
-            .put("versionName", ver)
-            .put("bytes", receipt.bytes)
-            .put("sha256", receipt.sha256)
-            .put("uri", receipt.locator)
-    }
-
-    /** The htmlCard rider (§3.1): {name, uri, bytes, sha256,
-     *  sourceMsgId}. */
-    fun htmlCardJson(name: String, receipt: Receipt, sourceMsgId: String): JSONObject =
-        JSONObject()
-            .put("name", name)
-            .put("uri", receipt.locator)
-            .put("bytes", receipt.bytes)
-            .put("sha256", receipt.sha256)
-            .put("sourceMsgId", sourceMsgId)
 
     /**
      * THE DELIVERY HOOK (§3.3) — one settle-time pass over the
      * turn's produced artifacts, in source order:
-     *  1. build outputs ([TurnRecord.apkName], already in
-     *     files/exports);
-     *  2. shell-produced files (the before/after delta);
-     *  3. the message-embedded single-html-fence case
-     *     (materialised to a file, then published, so the card
-     *     always fronts a real verified file).
-     * Every candidate is published through the verified
-     * publisher and gets its default action (§3.3): apk →
-     * installCard rider data; html → htmlCard rider data;
-     * anything else → the receipt for the attachment record.
+     *  1. an explicit build output ([TurnRecord.apkName],
+     *     already in files/exports);
+     *  2. APK/AAB files from the shell before/after delta.
+     * HTML in the settled assistant message is previewed from
+     * that message (NovaHtmlPreview). It is not a delivery
+     * candidate here, so previewing a page creates no download
+     * and no second preview note. Only actual build outputs are
+     * published through the verified publisher; an APK's note
+     * says how to install it.
      * Code-authored delivery notes are posted here (a following
-     * note carrying the card riders, via appendMessage's
-     * verbatim merge) when [TurnRecord.postNotes] is set; the
+     * note carrying the receipt, via appendMessage's verbatim
+     * merge) when [TurnRecord.postNotes] is set; the
      * returned [DeliveryReport] carries the same riders +
      * receipts + claimGuard findings for a coordinator seam
      * that would rather attach them to the settling message
@@ -920,50 +868,21 @@ object NovaDeliver {
         if (turn.linuxRoot != null && turn.shellBefore != null && turn.shellAfter != null) {
             val d = delta(turn.shellBefore, turn.shellAfter)
             for (c in d.candidates) {
-                deliverFile(File(turn.linuxRoot, c.path), c.path.substringAfterLast('/'))
-            }
-        }
-
-        // 3. Message-embedded single html fence.
-        if (turn.settlingText.isNotEmpty()) {
-            val block = singleHtmlBlock(turn.settlingText)
-            if (block != null) {
-                val name = htmlFileName(block.text, System.currentTimeMillis())
-                if (seen.add(name.lowercase())) {
-                    val mime = mimeFor(name)
-                    val store = storeFor(name, mime, turn.namedStore)
-                    val bytes = block.text.toByteArray(Charsets.UTF_8)
-                    val receipt = publisher.publishBytes(bytes, name, mime, store)
-                    val outcome = if (receipt.state == State.VERIFIED) {
-                        Outcome(name, receipt,
-                            htmlCard = htmlCardJson(name, receipt, turn.settlingMessageId),
-                            noteText = deliveryLine(receipt))
-                    } else {
-                        // Materialise the source into her exports
-                        // so the retry road has a file to re-run.
-                        var srcPath = ""
-                        try {
-                            val dir = turn.exportsDir ?: File(ctx.filesDir, "exports")
-                            dir.mkdirs()
-                            val f = File(dir, name)
-                            f.writeBytes(bytes)
-                            srcPath = f.absolutePath
-                            retrySources[name] = srcPath
-                        } catch (e: Exception) { }
-                        Outcome(name, receipt, noteText = deliveryLine(receipt), sourcePath = srcPath)
-                    }
-                    outcomes.add(outcome)
+                // Owner routing law (2026-12-14): built apps stay on
+                // the phone; every other shell-produced file stays
+                // off phone storage (it lives on the Mac / Obsidian).
+                val nm = c.path.substringAfterLast('/').lowercase()
+                if (nm.endsWith(".apk") || nm.endsWith(".aab")) {
+                    deliverFile(File(turn.linuxRoot, c.path), c.path.substringAfterLast('/'))
                 }
             }
         }
 
-        // Code-authored notes + riders (never the model's words).
+        // Code-authored notes (never the model's words).
         if (turn.postNotes) {
             for (o in outcomes) {
                 try {
                     val extra = JSONObject().put("deliver", receiptJson(o.receipt))
-                    if (o.installCard != null) extra.put("installCard", o.installCard)
-                    if (o.htmlCard != null) extra.put("htmlCard", o.htmlCard)
                     NovaChat.appendMessage("note", o.noteText, extra)
                 } catch (e: Exception) { }
             }

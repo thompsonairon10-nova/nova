@@ -345,6 +345,51 @@ object McpMarketplaceFixture {
             "4.4 no failure line is ever an empty string",
             noAnswerOut.isNotEmpty() && httpOut.isNotEmpty() && rpcErrOut.isNotEmpty()
         )
+        NovaMcp.linuxShellOverride = { cmd -> "linux-ran:$cmd" }
+        NovaMcp.transportOverride = FakeServer(noAnswer = true)
+        val powersDown = NovaMcp.runCallMcpToolTool(
+            JSONObject().put("server", NovaMcp.SISTER_SERVER).put("tool", "echo")
+        )
+        check(
+            "4.5 Powers down with no command falls back to Linux and does not claim the tool ran",
+            powersDown.startsWith("Powers fallback:") &&
+                powersDown.contains("The Powers tool did not run") &&
+                powersDown.contains("shell tool") &&
+                !powersDown.contains("linux-ran:")
+        )
+        val powersDownCmd = NovaMcp.runCallMcpToolTool(
+            JSONObject().put("server", NovaMcp.SISTER_SERVER).put("tool", "run_command")
+                .put("arguments", JSONObject().put("command", "adb devices"))
+        )
+        check(
+            "4.6 Powers down with a command runs that command in Linux",
+            powersDownCmd.contains("Linux fallback ran the supplied command") &&
+                powersDownCmd.contains("linux-ran:adb devices") &&
+                powersDownCmd.contains("The Powers tool did not run")
+        )
+        val sisterDown = NovaMcp.runSisterTask("list the Mac files")
+        check(
+            "4.7 a Sister sentence is not executed as shell when Powers is down",
+            sisterDown.startsWith("Powers fallback:") &&
+                !sisterDown.contains("linux-ran:list the Mac files")
+        )
+        NovaMcp.transportOverride = FakeServer()
+        val liveRefuse = NovaMcp.runCallMcpToolTool(
+            JSONObject().put("server", NovaMcp.SISTER_SERVER).put("tool", "moody")
+        )
+        check(
+            "4.8 a live Powers refusal is not a Linux fallback",
+            liveRefuse == "The MCP tool \"moody\" on \"${NovaMcp.SISTER_SERVER}\" refused: not today"
+        )
+        NovaMcp.transportOverride = FakeServer(callError = errBody)
+        val sisterRpc = NovaMcp.runCallMcpToolTool(
+            JSONObject().put("server", NovaMcp.SISTER_SERVER).put("tool", "nope")
+        )
+        check(
+            "4.9 a live Powers JSON-RPC error stays a Powers failure",
+            sisterRpc.startsWith("MCP call failed") && sisterRpc.contains("unknown tool")
+        )
+        NovaMcp.linuxShellOverride = null
 
         // ---------- 5. TOOL HEADS ----------
         NovaMcp.saveServers(emptyList())

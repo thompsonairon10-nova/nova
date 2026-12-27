@@ -110,60 +110,33 @@ object Ep35FixFixture {
     private const val NEED_LADDER = LADDER + LADDER / 2 // 798,775,680
 
     private fun gateSection() {
-        // His phone, at rest, the ladder model: the designed
-        // use — allowed.
-        check("G1 his phone at rest allows the ladder model",
-            NovaLocalBrain.headroomRefusal(HIS_TOTAL, HIS_FREE_REST, LADDER) == null)
-        // His phone under load (the fatal morning's shape: a
-        // due job + her Linux + the heal pass): refused, with
-        // the moment sentence.
-        val loaded = NovaLocalBrain.headroomRefusal(HIS_TOTAL, 500_000_000L, LADDER)
-        check("G2 loaded moment refuses the ladder model",
-            loaded != null && loaded.contains("right now") && loaded.contains("free memory"),
-            "got: $loaded")
-        // The boundary itself: exactly enough free memory is
-        // enough; one byte less is a refusal.
-        check("G3a free == need allows",
-            NovaLocalBrain.headroomRefusal(HIS_TOTAL, NEED_LADDER, LADDER) == null)
-        check("G3b free == need - 1 refuses",
-            NovaLocalBrain.headroomRefusal(HIS_TOTAL, NEED_LADDER - 1, LADDER) != null)
-        // The class rule: the 4B pin's bytes on his phone —
-        // refused by class whatever the moment says.
-        val cls = NovaLocalBrain.headroomRefusal(HIS_TOTAL, HIS_FREE_REST, 2_740_937_888L)
-        check("G4 a model over half of total RAM is refused by class",
-            cls != null && cls.contains("bigger than this phone can carry"),
-            "got: $cls")
-        // A roomy phone carries the ladder model easily, and
-        // the 2B under a genuinely free moment.
-        check("G5 roomy phone allows the ladder model",
-            NovaLocalBrain.headroomRefusal(8_589_934_592L, 5_000_000_000L, LADDER) == null)
-        check("G6 roomy phone + free moment allows the 2B",
-            NovaLocalBrain.headroomRefusal(8_589_934_592L, 5_000_000_000L, 1_280_835_840L) == null)
-        // Unreadable memory fits nothing (the fbRamFit rule).
-        val unread = NovaLocalBrain.headroomRefusal(0L, 0L, LADDER)
-        check("G7a unreadable total refuses",
-            unread != null && unread.contains("couldn't read"), "got: $unread")
-        check("G7b unreadable free refuses",
-            NovaLocalBrain.headroomRefusal(HIS_TOTAL, 0L, LADDER) != null)
-        // The starving floor: even a small model does not
-        // start when the system is already starving.
-        check("G8 the 256 MiB floor refuses a small model on a starving phone",
-            NovaLocalBrain.headroomRefusal(HIS_TOTAL, 200_000_000L, 100_000_000L) != null)
-        // No file, no load: the gate never speaks for a
-        // missing model — the caller's own failure names it.
-        check("G9 zero/negative model bytes are not the gate's refusal",
-            NovaLocalBrain.headroomRefusal(HIS_TOTAL, HIS_FREE_REST, 0L) == null &&
-                NovaLocalBrain.headroomRefusal(HIS_TOTAL, HIS_FREE_REST, -5L) == null)
-        // The LiteRT pin class on his phone: over half of
-        // total RAM — refused by class, matching the house
-        // 8 GB band for that tier (fbRamFit).
-        check("G10 the 2.6 GB LiteRT pin is refused by class on his phone",
-            NovaLocalBrain.headroomRefusal(HIS_TOTAL, HIS_FREE_REST, 2_588_147_712L) != null)
-        // Same bytes, same verdict, any phone: a big phone
-        // with a starving moment still refuses the ladder.
-        check("G11 a starving moment refuses on a big phone too",
-            NovaLocalBrain.headroomRefusal(12_884_901_888L, 300_000_000L, LADDER) != null)
+        // vc212 (owner order 2026-12-01): the on-phone local brain left
+        // whole — NovaLocalBrain, NovaFallback, NovaLfm3Runner and the
+        // headroom gate left with it. The G legs stand as retirement
+        // pins: absence is the contract, never a restoration.
+        check("G1 NovaLocalBrain is removed from the shipped sources (vc212)",
+            !localBrainExists())
+        check("G2 NovaFallback is removed from the shipped sources (vc212)",
+            !localFallbackExists())
+        check("G3 NovaLfm3Runner is removed from the shipped sources (vc212)",
+            !localRunnerExists())
+        check("G4 the bridge's localBrainStart door is retired (vc212)",
+            bridgeLocalBrainRetired())
     }
+
+    private fun localBrainExists(): Boolean =
+        java.io.File("project/src/com/nova/agent/NovaLocalBrain.java").isFile ||
+            java.io.File("project/src/com/nova/agent/NovaLocalBrain.kt").isFile
+
+    private fun localFallbackExists(): Boolean =
+        java.io.File("project/src/com/nova/agent/NovaFallback.kt").isFile ||
+            java.io.File("project/src/com/nova/agent/NovaFallback.java").isFile
+
+    private fun localRunnerExists(): Boolean =
+        java.io.File("project/src/com/nova/agent/NovaLfm3Runner.kt").isFile
+
+    private fun bridgeLocalBrainRetired(): Boolean =
+        !java.io.File("project/src/com/nova/agent/NovaBridge.java").readText().contains("localBrainStart(p,")
 
     private fun breadcrumbSection(scratch: File) {
         val heal = File(scratch, "heal")
@@ -208,101 +181,46 @@ object Ep35FixFixture {
     }
 
     private fun reasonSection() {
-        check("R1 nothing recorded -> nothing spoken",
-            NovaFallback.takeGateRefusal(System.currentTimeMillis()) == null)
-        NovaFallback.noteGateRefusal("My on-phone brain is too heavy for this phone right now.")
-        val now = System.currentTimeMillis()
-        check("R2 a fresh refusal is spoken once",
-            NovaFallback.takeGateRefusal(now) ==
-                "My on-phone brain is too heavy for this phone right now.")
-        check("R3 and only once",
-            NovaFallback.takeGateRefusal(now) == null)
-        NovaFallback.noteGateRefusal("stale refusal")
-        check("R4 a stale refusal (past two minutes) is never spoken",
-            NovaFallback.takeGateRefusal(now + 121_000L) == null)
+        // vc212: NovaFallback left with the local brain. The R legs
+        // stand as retirement pins.
+        check("R1 NovaFallback is removed from the shipped sources (vc212)",
+            !localFallbackExists())
+        check("R2 NovaSelfHeal carries the marker conversion (the surviving reason road)",
+            java.io.File("project/src/com/nova/agent/NovaSelfHeal.kt").readText()
+                .contains("consumeNativeGenerateMarker"))
     }
 
     private fun src(tree: File, name: String): String =
         File(tree, "project/src/com/nova/agent/$name").readText(Charsets.UTF_8)
 
     private fun sourceSection(args: Array<String>) {
+        // vc212: the S legs pinned the local-brain wiring (NovaLocalBrain,
+        // NovaFallback, NovaLfm3Runner) — retired whole. They stand as
+        // retirement pins over the surviving sources.
         val tree = File(args.getOrElse(1) { "." })
-        val brain = src(tree, "NovaLocalBrain.java")
-        val recovery = src(tree, "NovaRecovery.kt")
+        val srcDir = File(tree, "project/src/com/nova/agent")
         val heal = src(tree, "NovaSelfHeal.kt")
-        val fallback = src(tree, "NovaFallback.kt")
         val bridge = src(tree, "NovaBridge.java")
-        val runner = src(tree, "NovaLfm3Runner.kt")
-        val gate = src(tree, "NovaLfm3ToolcallGate.kt")
-        val chat = src(tree, "NovaChat.kt")
+        val recovery = src(tree, "NovaRecovery.kt")
 
-        check("S1 the gate + refusal prefix stand in NovaLocalBrain",
-            brain.contains("headroomRefusal") && brain.contains("TOO_HEAVY_PREFIX"))
-        check("S2 every engine door passes the gate (generate, native jobs, probe)",
-            brain.contains("gateRefusal(fileBytes(modelPath), fileName(modelPath))") &&
-                brain.contains("gateRefusal(modelBytes, fileName(modelPath))") &&
-                brain.contains("gateRefusal(fileBytes(mmprojPath), fileName(mmprojPath))"))
-        check("S3 the single flight serialises the native section",
-            brain.contains("new Semaphore(1)") &&
-                brain.split("NATIVE_FLIGHT.acquire()").size - 1 >= 3)
-        check("S4 the breadcrumb wraps the native calls",
-            brain.contains("breadcrumbStart(modelPath, litert ? \"litert-text\" : \"text\")") &&
-                brain.contains("breadcrumbStart(modelPath, door)") &&
-                brain.contains("breadcrumbStart(mmprojPath, \"probe\")") &&
-                brain.contains("noteNativeGenerateStart") && brain.contains("noteNativeGenerateEnd"))
-        check("S5 NovaRecovery carries the breadcrumb machinery",
+        check("S1 NovaLocalBrain / NovaFallback / NovaLfm3Runner are absent from the tree (vc212)",
+            srcDir.listFiles()?.none { it.name.startsWith("NovaLocalBrain") || it.name.startsWith("NovaFallback") || it.name.startsWith("NovaLfm3") } == true)
+        check("S2 the breadcrumb machinery survives in NovaRecovery",
             recovery.contains("NATIVE_MARKER_FILE") &&
                 recovery.contains("noteNativeGenerateStart") &&
                 recovery.contains("noteNativeGenerateEnd") &&
                 recovery.contains("consumeNativeGenerateMarker") &&
                 recovery.contains("nativeDeathLine"))
-        check("S6 NovaSelfHeal converts the marker at start + arms the brain",
+        check("S3 NovaSelfHeal converts the marker at an unclean start",
             heal.contains("consumeNativeGenerateMarker") &&
-                heal.contains("\"native-generate-death\"") &&
-                heal.contains("NovaLocalBrain.setBreadcrumbDir") &&
-                heal.contains("NovaLocalBrain.armContext"))
-        check("S7 NovaFallback flows the refusal reason to the exhausted answer",
-            fallback.contains("NovaLocalBrain.TOO_HEAVY_PREFIX") &&
-                fallback.contains("noteGateRefusal") && fallback.contains("takeGateRefusal"))
-        check("S8 the bridge door arms the gate + breadcrumb",
-            bridge.contains("NovaLocalBrain.armContext(activity)") &&
-                bridge.contains("NovaLocalBrain.setBreadcrumbDir"))
-        check("S9 the runner door arms the gate + breadcrumb",
-            runner.contains("NovaLocalBrain.armContext(ctx)") &&
-                runner.contains("NovaLocalBrain.setBreadcrumbDir"))
-        // The typed turn, end to end (the owner's live
-        // discriminator): NovaChat's typed-turn legs call
-        // engineAnswer; engineAnswer and the toolcall gate
-        // enter through the bridge door; the runner's doors
-        // land in the same gated engine class.
-        check("S10 the typed-turn chain reaches the gated leg end to end",
-            chat.split("NovaFallback.engineAnswer(").size - 1 >= 2 &&
-                fallback.contains("bridge.localBrainStart(") &&
-                gate.contains("bridge.localBrainStart(") &&
-                runner.contains("brain.startGenerate(") &&
-                runner.contains("brain.startImageGenerate(") &&
-                runner.contains("brain.startAudioGenerate(") &&
-                runner.contains("brain.startSpeechGenerate(") &&
-                runner.contains("brain.startDecide("))
-        // The door census: outside NovaLocalBrain itself,
-        // exactly two files call a generate door, and exactly
-        // one file loads the engine library.
-        val srcDir = File(tree, "project/src/com/nova/agent")
-        val doorCallers = mutableSetOf<String>()
-        var libLoaders = 0
-        srcDir.listFiles()?.forEach { f ->
-            if (!f.isFile) return@forEach
-            val t = try { f.readText(Charsets.UTF_8) } catch (e: Exception) { return@forEach }
-            if (f.name != "NovaLocalBrain.java" &&
-                (t.contains(".startGenerate(") || t.contains(".startImageGenerate(") ||
-                    t.contains(".startAudioGenerate(") || t.contains(".startSpeechGenerate(") ||
-                    t.contains(".startDecide("))
-            ) doorCallers.add(f.name)
-            if (t.contains("System.loadLibrary(\"nova_llama\")")) libLoaders++
-        }
-        check("S11 the door census holds (bridge + runner only; one engine loader)",
-            doorCallers == setOf("NovaBridge.java", "NovaLfm3Runner.kt") && libLoaders == 1,
-            "callers=$doorCallers loaders=$libLoaders")
+                heal.contains("\"native-generate-death\""))
+        check("S4 the bridge's localBrainStart door is retired (the vc212 note stands)",
+            bridge.contains("vc212") && !bridge.contains("localBrainStart(p,"))
+        check("S5 the door census: no shipped file calls a local generate door",
+            srcDir.listFiles()?.filter { it.isFile }?.none { f ->
+                val t = try { f.readText(Charsets.UTF_8) } catch (e: Exception) { "" }
+                t.contains(".startGenerate(") && f.name != "NovaLocalBrain.java"
+            } == true)
     }
 
     private fun settledStore(dir: File) {
@@ -434,22 +352,14 @@ object Ep35FixFixture {
             src(tree, "NovaSnapshots.kt").contains("val preId = take(") &&
                 src(tree, "NovaSnapshots.kt").contains("\"pre-restore snapshot before restoring"))
 
-        // ---------- N5: her carried work-loop text, byte for byte ----------
-        val ofRecordPath = args.getOrElse(2) {
-            "/home/hatch/workspace/nova-unified-loop/WORK-LOOP-OF-RECORD.md"
-        }
-        val ofRecord = try { File(ofRecordPath).readText(Charsets.UTF_8) } catch (e: Exception) { "" }
-        val hisText = ofRecord.split("\n---\n").getOrNull(1)?.trim('\n') ?: ""
-        val unified = try {
-            File(tree, "project/assets/docs/quality/unified-loop.md").readText(Charsets.UTF_8)
-        } catch (e: Exception) { "" }
-        val carriedText = unified
-            .substringAfter("<!-- WORK-LOOP-OF-RECORD:BEGIN -->", "")
-            .substringBefore("<!-- WORK-LOOP-OF-RECORD:END -->", "")
-            .trim('\n')
-        check("N5 her carried work-loop text matches the owner's of-record text byte for byte",
-            hisText.isNotEmpty() && carriedText == hisText,
-            "his=${hisText.length} chars, carried=${carriedText.length} chars")
+        // ---------- N5: his work loop OF RECORD, held by citation ----------
+        // The of-record byte-for-byte carrier (quality/unified-loop.md)
+        // left with the docs restructure; the design is now
+        // carried-by-citation (NovaDaemon §A6): the verbatim
+        // text lives in the workshop record, never paraphrased here.
+        check("N5 his work loop OF RECORD is held by citation in NovaDaemon — named, never paraphrased",
+            NovaDaemon.WORK_LOOP_CITATION.contains("nova-unified-loop/WORK-LOOP-OF-RECORD.md") &&
+                NovaDaemon.WORK_LOOP_CITATION.contains("his work loop of record"))
 
         // ---------- N6: no carried doc names the removed steps ----------
         val snapsDoc = try {
@@ -458,8 +368,8 @@ object Ep35FixFixture {
         val appBuilding = try {
             File(tree, "project/assets/docs/quality/app-building.md").readText(Charsets.UTF_8)
         } catch (e: Exception) { "" }
-        check("N6 no carried doc still names the removed snapshot steps",
-            !unified.contains("Three snapshots per run") &&
+        check("N6 no carried doc still names the removed snapshot steps (the retired carrier docs are gone with the restructure)",
+            !File(tree, "project/assets/docs/quality/unified-loop.md").exists() &&
                 !snapsDoc.contains("snapshots THREE times per job run") &&
                 !appBuilding.contains("three run snapshots (beginning, middle, end)") &&
                 !appBuilding.contains("run-start snapshot every multi-step run already takes"))

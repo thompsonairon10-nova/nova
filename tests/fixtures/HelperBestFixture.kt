@@ -47,71 +47,57 @@ object HelperBestFixture {
             !NovaDirectApi.isDirectKind("location"))
         check("A4 dnd is NOT a direct kind", !NovaDirectApi.isDirectKind("dnd"))
 
-        // ---- B. the hands routing carries hotspot ----
-        check("B1 hands directCarried matches the api's direct kinds",
-            kinds.all { NovaPhoneHands.directCarried(it) } &&
+        // ---- B. the hands routing, the vc206 truth ----
+        // vc206 (B1): the privileged helper's direct road is removed
+        // whole — directCarried answers false for every kind, the
+        // quiet plan travels the screen roads, and the manner ask
+        // never lifts on a direct-up witness (no direct road can be up).
+        check("B1 hands directCarried answers false for every kind (vc206: no direct road stands)",
+            kinds.all { !NovaPhoneHands.directCarried(it) } &&
                 !NovaPhoneHands.directCarried("location") &&
                 !NovaPhoneHands.directCarried("dnd"),
             "api=$kinds")
-        check("B2 sameRoadNote(hotspot) is gone (it has a real road now)",
+        check("B2 sameRoadNote(hotspot) stays gone (its special note left with the direct road)",
             NovaPhoneHands.sameRoadNote("hotspot") == null)
         check("B3 sameRoadNote(location) stands", NovaPhoneHands.sameRoadNote("location") != null)
         check("B4 sameRoadNote(dnd) stands", NovaPhoneHands.sameRoadNote("dnd") != null)
         val quietPlan = NovaPhoneHands.routePlan("hotspot", NovaPhoneHands.Manner.QUIET)
-        check("B5 quiet hotspot plan starts on the direct road",
-            quietPlan.firstOrNull() == "direct", "plan=$quietPlan")
+        check("B5 quiet hotspot plan travels the screen roads (vc206)",
+            quietPlan == listOf("quick settings tile", "settings screen"), "plan=$quietPlan")
         val livePlan = NovaPhoneHands.routePlan("hotspot", NovaPhoneHands.Manner.LIVE)
         check("B6 live hotspot plan carries no direct road",
             !livePlan.contains("direct"), "plan=$livePlan")
-        check("B7 the manner ask stands for hotspot when direct is down and unchosen",
+        check("B7 the manner ask stands for hotspot when the road is down and unchosen",
             NovaPhoneHands.mannerAskNeeded("hotspot", false, false, false))
-        check("B8 the manner ask lifts for hotspot when direct is up",
-            !NovaPhoneHands.mannerAskNeeded("hotspot", true, false, false))
+        check("B8 the manner ask still stands with a direct-up witness (no direct road can be up, vc206)",
+            NovaPhoneHands.mannerAskNeeded("hotspot", true, false, false))
+        check("B9 the manner ask lifts for a chosen manner",
+            !NovaPhoneHands.mannerAskNeeded("hotspot", false, true, false) &&
+                !NovaPhoneHands.mannerAskNeeded("hotspot", false, false, true))
 
-        // ---- C. the helper's down-state, named (host: disarmed) ----
-        check("C1 downLine names the disarmed state on host",
-            NovaDirectLink.downLine() ==
-                "The helper is off — the direct route is not armed, so no direct road ran.",
-            "got '${NovaDirectLink.downLine()}'")
-        check("C2 the Settings pill reads OFF on host",
-            NovaDirectLink.settingsPill() == "OFF", "got '${NovaDirectLink.settingsPill()}'")
-        check("C3 the Settings sentence names the off state on host",
-            NovaDirectLink.settingsSentence().startsWith("Her helper is off"),
-            "got '${NovaDirectLink.settingsSentence()}'")
+        // ---- C. the helper is removed (vc206/vc208 retirement pins) ----
+        check("C1 NovaDirectLink is absent from the shipped sources (vc206/vc208)",
+            !File(tree, "project/src/com/nova/agent/NovaDirectLink.java").isFile())
+        check("C2 the helper pill/sentence/downLine seams are absent from Settings and PhoneTools",
+            !src(tree, "project/src/com/nova/agent/NovaSettings.kt").contains("NovaDirectLink.") &&
+                !src(tree, "project/src/com/nova/agent/NovaPhoneTools.kt").contains("NovaDirectLink."))
 
-        // ---- D. source legs: the server's hotspot road ----
-        val server = src(tree, "project/src/com/nova/agent/NovaDirectServer.java")
-        check("D1 the server carries toggleHotspot", server.contains("toggleHotspot"))
-        check("D2 the tethering request is built by reflection",
-            server.contains("TetheringManager\$TetheringRequest\$Builder"))
-        check("D3 the entitlement UI is suppressed", server.contains("setShouldShowEntitlementUi"))
-        check("D4 the entitlement check is exempted", server.contains("setExemptFromEntitlementCheck"))
-        check("D5 off travels stopTethering", server.contains("stopTethering"))
-        check("D6 state is read via isSoftApEnabled", server.contains("isSoftApEnabled"))
-        check("D7 the context is rebased to the shell package",
-            server.contains("createPackageContext(\"com.android.shell\""))
-        check("D8 the start callback is awaited on a bounded latch",
-            server.contains("CountDownLatch") &&
-                server.contains("await(TETHER_CALLBACK_WAIT_SEC, TimeUnit.SECONDS)") &&
-                server.contains("TETHER_CALLBACK_WAIT_SEC = 10L"))
+        // ---- D. the server is removed (vc206/vc208 retirement pins) ----
+        check("D1 NovaDirectServer is absent from the shipped sources (vc206/vc208)",
+            !File(tree, "project/src/com/nova/agent/NovaDirectServer.java").isFile())
 
-        // ---- E. source legs: the link and the surfaces ----
-        val link = src(tree, "project/src/com/nova/agent/NovaDirectLink.java")
-        check("E1 the link carries downLine", link.contains("public static String downLine()"))
-        check("E2 the link carries settingsSentence", link.contains("public static String settingsSentence()"))
-        check("E3 the link carries settingsPill", link.contains("public static String settingsPill()"))
-        val settings = src(tree, "project/src/com/nova/agent/NovaSettings.kt")
-        check("E4 Settings carries the Her helper section", settings.contains("\"Her helper\""))
-        check("E5 Settings reads the helper pill live", settings.contains("NovaDirectLink.settingsPill()"))
-        check("E6 Settings reads the helper sentence live", settings.contains("NovaDirectLink.settingsSentence()"))
-        val tools = src(tree, "project/src/com/nova/agent/NovaPhoneTools.kt")
-        check("E7 phoneSettingsSet names the helper down-line",
-            tools.contains("NovaDirectLink.downLine()"))
+        // ---- E. the surfaces carry no helper seam (vc206/vc208) ----
+        check("E1 no shipped source calls into NovaDirectLink (the helper seam is gone)",
+            !src(tree, "project/src/com/nova/agent/NovaSettings.kt").contains("NovaDirectLink.settingsPill()") &&
+                !src(tree, "project/src/com/nova/agent/NovaSettings.kt").contains("NovaDirectLink.settingsSentence()") &&
+                !src(tree, "project/src/com/nova/agent/NovaPhoneTools.kt").contains("NovaDirectLink.downLine()"))
         val bridge = src(tree, "project/src/com/nova/agent/NovaBridge.java")
-        check("E8 the bridge's stale hotspot note is corrected",
+        check("E2 the bridge's stale hotspot note is corrected",
             !bridge.contains("whose direct leg cannot"))
-        check("E9 the bridge names the TetheringManager leg",
-            bridge.contains("TetheringManager leg"))
+        // vc206: the direct leg left with the helper — the bridge
+        // carries no TetheringManager note and no stale direct note.
+        check("E3 the bridge carries no direct-leg note (the leg left with the helper, vc206)",
+            !bridge.contains("TetheringManager leg") && !bridge.contains("whose direct leg cannot"))
 
         // ---- F. Appium knowledge: the facts + the filing ----
         val factsJson = JSONObject(

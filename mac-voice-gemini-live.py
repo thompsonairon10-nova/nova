@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Nova Gemini-Live style full-duplex voice (ElevenLabs Conversational AI).
 
-Unlike mac-voice-live.sh (5s record -> transcribe -> TTS turns, half-duplex),
+Unlike mac-voice-live.sh (5s record -> transcribe -> reply turns, back-and-forth one turn at a time),
 this keeps ONE websocket open: continuous mic audio out, continuous agent
 audio in, with server-side turn-taking + interruption (talk over Nova and
 she stops, like Gemini Live).
@@ -19,7 +19,7 @@ import websockets
 ROOT = os.path.expanduser("~/nova")
 SR = 16000
 OUT_SR = 24000  # agent output PCM (patched via agent config below)
-BLOCK = 2048  # ~128ms at 16kHz
+BLOCK = 1024  # ~64ms at 16kHz for lower capture latency
 
 def load_key():
     if os.environ.get("ELEVENLABS_API_KEY"):
@@ -39,7 +39,7 @@ def signed_url():
         return u + ("&" if "?" in u else "?") + "source=js_sdk&version=1.42.0"
 
 # Outgoing mic -> ws / incoming ws audio -> speaker
-to_ws: "queue.Queue[bytes]" = queue.Queue(maxsize=400)
+to_ws: "queue.Queue[bytes]" = queue.Queue(maxsize=8)  # at most ~512ms of microphone backlog
 to_spk: "queue.Queue[bytes]" = queue.Queue(maxsize=400)
 stop = threading.Event()
 

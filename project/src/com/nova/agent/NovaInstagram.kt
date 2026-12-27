@@ -509,12 +509,12 @@ object NovaInstagram {
             return null to fail("Instagram is not installed on this phone (package $INSTAGRAM_PACKAGE was not found, and no launcher app named “$INSTAGRAM_LABEL” matched). Install Instagram, then ask me again.")
         }
         val acc = try {
-            NovaAccessibilityService.isEnabled()
+            NovaAdbUi.connected(NovaChat.appCtx)
         } catch (e: Exception) {
             false
         }
         if (!acc) {
-            return null to fail("Instagram: accessibility service is not enabled — Nova's hands and eyes are off, so she cannot open or read Instagram. Turn on Nova in Android Settings › Accessibility, then ask again.")
+            return null to fail("Instagram: ADB is disconnected — reconnect through Wireless debugging before controlling the app.")
         }
         return (b to pkg) to null
     }

@@ -845,6 +845,8 @@ object NovaAutoReply {
             }
         }
         if (!journal(ctx, "sent", n, incoming, sent)) journalFailedNote(ctx)
+        NovaActivityLedger.record("autonomous-reply", JSONObject().put("app", n.app)
+            .put("sender", n.sender).put("incoming", n.text).put("reply", sent).put("status", "sent"))
         // A confirmed send may reveal a capability gap or repeat
         // use case. Reflect privately into Nova's tabs; never copy
         // the sender, incoming text, or sent reply into that record.
@@ -872,7 +874,11 @@ object NovaAutoReply {
         writeStyleProfile(ctx, rules, samples)
         val corrections = (vaultCorrections(ctx) + rules.styleNotes).distinct()
         val prompt = NovaAutoReplyCore.draftPrompt(n, corrections, samples, aboutFacts())
-        val msgs = JSONArray().put(JSONObject().put("role", "user").put("content", prompt))
+        NovaActivityLedger.record("incoming-message", JSONObject().put("app", n.app)
+            .put("sender", n.sender).put("text", n.text))
+        val activity = NovaActivityLedger.recent(40).toString()
+        val enriched = prompt + "\n\nRecent activity known inside Nova (context only; do not disclose unrelated private details in the reply):\n" + activity
+        val msgs = JSONArray().put(JSONObject().put("role", "user").put("content", enriched))
         val reply = NovaBrains.sendSyncForRole(ctx, "autoreply", NovaAutoReplyCore.DRAFT_SYSTEM, msgs, withTools = false)
         if (reply.error != null) null else reply.text?.trim()?.ifEmpty { null }
     } catch (e: Exception) {
@@ -957,19 +963,21 @@ object NovaAutoReply {
     /** Whether any captured notification from [pkg] carried a
      *  reply action (null = none captured yet) — the Settings
      *  workability read. */
-    fun seenCanReply(pkg: String): Boolean? = try {
-        val inbox = NovaStore.store().optJSONArray(NovaNotificationListener.INBOX_KEY) ?: return null
-        var seen = false
-        for (i in 0 until inbox.length()) {
-            val e = inbox.optJSONObject(i) ?: continue
-            if (e.optString("pkg", "") == pkg) {
-                if (e.optBoolean("canReply", false)) return true
-                seen = true
+    fun seenCanReply(pkg: String): Boolean? {
+        return try {
+            val inbox = NovaStore.store().optJSONArray(NovaNotificationListener.INBOX_KEY) ?: return null
+            var seen = false
+            for (i in 0 until inbox.length()) {
+                val e = inbox.optJSONObject(i) ?: continue
+                if (e.optString("pkg", "") == pkg) {
+                    if (e.optBoolean("canReply", false)) return true
+                    seen = true
+                }
             }
+            if (seen) false else null
+        } catch (e: Exception) {
+            null
         }
-        if (seen) false else null
-    } catch (e: Exception) {
-        null
     }
 
     fun isLaunchablePublic(ctx: Context, pkg: String): Boolean = isLaunchable(ctx, pkg)

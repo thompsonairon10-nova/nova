@@ -253,9 +253,9 @@ object Vc118StartFixture {
 
         // ================= F8 — first run, three doors =================
         check(
-            "vc118 F8: DOORS == [agentmail, notifications, appearance] (Track A §9.3)",
-            NovaFirstRun.DOORS == listOf("agentmail", "notifications", "appearance") &&
-                NovaFirstRun.DOORS == listOf(NovaFirstRun.DOOR_AGENTMAIL, NovaFirstRun.DOOR_NOTIFICATIONS, NovaFirstRun.DOOR_APPEARANCE)
+            "vc118 F8: DOORS == [notifications, appearance] (868a776 removed agentmail door; provider door removed earlier)",
+            NovaFirstRun.DOORS == listOf("notifications", "appearance") &&
+                NovaFirstRun.DOORS == listOf(NovaFirstRun.DOOR_NOTIFICATIONS, NovaFirstRun.DOOR_APPEARANCE)
         )
         // Legacy state: a pre-vc118 store whose firstRunState
         // still carries the removed provider door.

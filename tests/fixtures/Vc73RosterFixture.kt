@@ -4,32 +4,48 @@ import org.json.JSONArray
 import java.io.File
 
 /**
- * Vc73RosterFixture — host proof for vc73 Track 3 (the Top-100
- * worker roster), following Vc68DueDateFixture's patterns (same
- * check/tally discipline, project root as args[0]).
+ * Vc73RosterFixture — host proof for the agent library
+ * (vc73 Track 3's roster, replaced whole by build 144),
+ * following Vc68DueDateFixture's patterns (same check/tally
+ * discipline, project root as args[0]).
+ *
+ * BUILD 144 RE-PINS (owner order 2026-12-06 — the old adapted
+ * Top-100 is deleted; the agency-agents library ships whole,
+ * its documents UNADAPTED):
+ *  - Pin 1's census is now the full library: 283 agent
+ *    documents (NovaRoster.ROSTER_SIZE), ranks 1..283. The
+ *    repo's 16 NEXUS framework documents are not agents and
+ *    stay out (AgentRoadFixture carries that census).
+ *  - Pin 2's header form is the repo's own: frontmatter name +
+ *    description. The adapted form's frontmatter slug/rank/
+ *    division lines and its "Call on me when:" line left with
+ *    the adaptation; the index carries slug/rank/division now.
+ *  - Pin 3 (the name-swap census over adapted files) is
+ *    REMOVED: there is no adaptation left to census. In its
+ *    place, a form pin asserts the documents are the repo's
+ *    own — none carries the adaptation's signature text.
+ *  - Pin 4's security surface names the successor the repo
+ *    carries: Application Security Engineer (the old adapted
+ *    roster's "AppSec Engineer" has no file in the new
+ *    library) or the AI-Generated Code Security Auditor.
  *
  * Pins:
- *  1. Census — exactly 100 adapted persona files ship under
+ *  1. Census — exactly 283 agent documents ship under
  *     assets/roster/ and the index parses as strict JSON with
- *     exactly 100 entries, ranks 1..100 complete and unique,
- *     slugs unique. (The other 190 agency-agents stay out —
- *     this census is the proof.)
+ *     exactly 283 entries, ranks 1..283 complete and unique,
+ *     slugs unique.
  *  2. Resolution — every index slug resolves to a shipped file
- *     and every shipped persona file is named by the index (no
- *     orphan files, no dangling slugs); every file carries its
- *     roster header (rank, name, division, "Call on me when:").
- *  3. Name-swap census — no adapted file contains the host
- *     phrases the adaptation removed ("Claude Code",
- *     "~/.claude", "install.sh", "convert.sh"). Legitimate
- *     external mentions (e.g. Claude Opus named as a model
- *     beside GPT/Gemini) are NOT asserted away — they are
- *     functional external names and stay.
+ *     and every shipped file is named by the index (no orphan
+ *     files, no dangling slugs); every file carries the repo's
+ *     frontmatter header (name, description).
+ *  3. Form — no shipped file carries the old adaptation's
+ *     signature text; the documents are the repo's own.
  *  4. Selection floor — the deterministic candidates() puts
  *     Mobile App Builder in the top candidates for "build me
  *     an Android app", surfaces Content Creator / Social Media
  *     Strategist for "write a launch tweet thread", and
- *     surfaces AppSec Engineer or the AI-Generated Code
- *     Security Auditor for "check this build's security".
+ *     surfaces Application Security Engineer or the AI-Generated
+ *     Code Security Auditor for "check this build's security".
  *  5. Instructions + spawn prep — instructionsFor returns
  *     non-empty text containing the specialist's name, an
  *     unknown slug resolves to null (never a substitution),
@@ -67,7 +83,7 @@ object Vc73RosterFixture {
         // ---------- 1. census ----------
         check("census: roster dir + index.json ship", rosterDir.isDirectory && indexFile.isFile)
         val mdFiles = rosterDir.listFiles { f -> f.extension == "md" }?.toList() ?: emptyList()
-        check("census: exactly 100 adapted persona files", mdFiles.size == NovaRoster.ROSTER_SIZE)
+        check("census: exactly 283 agent documents (the full library)", mdFiles.size == NovaRoster.ROSTER_SIZE)
 
         val indexText = indexFile.readText(Charsets.UTF_8)
         val raw = try {
@@ -77,9 +93,9 @@ object Vc73RosterFixture {
         }
         check("census: index.json parses as strict JSON (bare array)", raw != null)
         val entries = if (raw != null) NovaRoster.parseIndex(indexText) else emptyList()
-        check("census: exactly 100 index entries", entries.size == NovaRoster.ROSTER_SIZE)
+        check("census: exactly 283 index entries", entries.size == NovaRoster.ROSTER_SIZE)
         check(
-            "census: ranks 1..100 complete, in order",
+            "census: ranks 1..283 complete, in order",
             entries.map { it.rank } == (1..NovaRoster.ROSTER_SIZE).toList()
         )
         check("census: slugs unique", entries.map { it.slug }.distinct().size == entries.size)
@@ -98,33 +114,36 @@ object Vc73RosterFixture {
             "resolution: every shipped persona file is in the index (no orphans, no extra agents)",
             mdFiles.map { it.name }.toSet() == indexedFiles
         )
-        // GATE CORRECTION (pre-freeze, vc92 Lane I, 2026-11-19 —
-        // owner order 2026-11-19 00:30 EST: all 100 roster
-        // documents rewritten complete against the shipped
-        // Nova): the header pin below asserted the OLD in-body
-        // header lines (**Rank:** / **Name:** / **Division:**),
-        // which the ordered rewrite replaced with frontmatter
-        // (name, slug, role, rank, division). The pin now
-        // asserts the same facts in their new home; the
-        // 'Call on me when:' line is kept in the Role section
-        // and still pinned. No fact checked is dropped.
+        // GATE CORRECTION (build 144, owner order 2026-12-06):
+        // the header pin asserted the ADAPTED documents'
+        // frontmatter (name, slug, role, rank, division) and
+        // their 'Call on me when:' line. The adaptation is
+        // deleted; the shipped documents are the repo's own,
+        // whose frontmatter carries name + description, and
+        // slug/rank/division live in the index alone. The pin
+        // now asserts the same identity facts in their new
+        // homes: the index entry (checked in the census above)
+        // and the document's own frontmatter name + description.
         check(
-            "headers: every file carries frontmatter name, slug, rank, division and 'Call on me when:'",
+            "headers: every file carries the repo's frontmatter (name + description) matching its index entry",
             entries.all { e ->
                 val t = File(rosterDir, e.slug + ".md").readText(Charsets.UTF_8)
-                t.startsWith("---") && t.contains("name: ${e.name}") &&
-                    t.contains("slug: ${e.slug}") && t.contains("rank: ${e.rank}") &&
-                    t.contains("division: ${e.division}") && t.contains("**Call on me when:**")
+                val fm = if (t.startsWith("---")) t.split("---", limit = 3)[1] else ""
+                fm.lines().any { it.startsWith("name:") && it.substringAfter("name:").trim().trim('"', '\'') == e.name } &&
+                    fm.lines().any { it.startsWith("description:") && it.substringAfter("description:").trim().isNotEmpty() }
             }
         )
 
-        // ---------- 3. name-swap census ----------
-        val banned = listOf("Claude Code", "~/.claude", "install.sh", "convert.sh")
+        // ---------- 3. form: the documents are the repo's own ----------
+        // (Build 144: the vc73 name-swap census stood over the
+        // ADAPTED files and left with them. What replaces it is
+        // the inverse pin — no shipped document carries the
+        // adaptation's signature text, because no adaptation
+        // ships.)
         check(
-            "name-swap: no adapted file contains a removed host phrase (${banned.joinToString()})",
+            "form: no shipped file carries the old adaptation's signature text",
             mdFiles.all { f ->
-                val t = f.readText(Charsets.UTF_8)
-                banned.none { t.contains(it) }
+                !f.readText(Charsets.UTF_8).contains("a roster specialist she spawns")
             }
         )
 
@@ -148,8 +167,11 @@ object Vc73RosterFixture {
 
         val secTop = topSlugs("check this build's security")
         println("selection: 'check this build's security' -> $secTop")
-        check("selection: security-check job surfaces AppSec Engineer or the security auditor",
-            "appsec-engineer" in secTop || "ai-generated-code-security-auditor" in secTop)
+        // Build 144 re-pin: the adapted roster's AppSec Engineer
+        // has no file in the new library; the repo's own
+        // Application Security Engineer is its successor.
+        check("selection: security-check job surfaces Application Security Engineer or the security auditor",
+            "application-security-engineer" in secTop || "ai-generated-code-security-auditor" in secTop)
 
         check("selection: empty job text yields no candidates (no invented match)",
             NovaRoster.candidates("", entries).isEmpty())

@@ -365,24 +365,12 @@ object NovaLocation {
      *  refuses (SecurityException) is skipped, never fatal. */
     private fun lastKnownFix(ctx: Context): Fix? {
         val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
-        // vc284 (2026-12-13, owner order: fix Nova's own location):
-        // Android 17 / Samsung One UI populates the cached fix under
-        // the FUSED provider (gps=<last>, network=empty in dumpsys),
-        // so checking gps/network/passive alone reports NO_FIX while
-        // a fresh fused fix exists. Consult fused FIRST, then the
-        // classic providers.
-        val providers = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= 31) {
-            // FUSED_PROVIDER ("fused") constant exists since API 31.
-            // NOTE: LocationManager.getFusedProvider() (API 36+) is NOT
-            // in the API-35 compile jar, so it cannot be called here —
-            // getLastKnownLocation("fused") resolves the system fused
-            // provider by name on Android 16/17 at runtime.
-            providers.add(LocationManager.FUSED_PROVIDER)
-        }
-        providers.add(LocationManager.GPS_PROVIDER)
-        providers.add(LocationManager.NETWORK_PROVIDER)
-        providers.add(LocationManager.PASSIVE_PROVIDER)
+        val providers = mutableListOf(
+            LocationManager.GPS_PROVIDER,
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.PASSIVE_PROVIDER
+        )
+        if (Build.VERSION.SDK_INT >= 31) providers.add(LocationManager.FUSED_PROVIDER)
         var best: Location? = null
         for (p in providers) {
             try {
@@ -401,8 +389,18 @@ object NovaLocation {
      * never asks. Safe on any thread, including the device
      * profile's provisioning-path callers.
      */
-    fun readLastKnown(ctx: Context, nowMs: Long = System.currentTimeMillis()): Reading =
-        classify(hasPermission(ctx), if (hasPermission(ctx)) lastKnownFix(ctx) else null, nowMs)
+    fun readLastKnown(ctx: Context, nowMs: Long = System.currentTimeMillis()): Reading {
+        if (!hasPermission(ctx)) return classify(false, null, nowMs)
+        val system = lastKnownFix(ctx)
+        val stored = storedFix(ctx)
+        val best = when {
+            system == null -> stored
+            stored == null -> system
+            stored.fixTimeMs > system.fixTimeMs -> stored
+            else -> system
+        }
+        return classify(true, best, nowMs)
+    }
 
     /** The profile object for NovaDeviceProfile (Java interop). */
     @JvmStatic
@@ -432,44 +430,47 @@ object NovaLocation {
         return classify(true, fresh, System.currentTimeMillis())
     }
 
-    /** One bounded current fix, or null. Fused is preferred, but a
-     *  missing/disabled fused provider must not disable the older GPS
-     *  and network roads. All candidates share one timeout budget. */
+    /** One bounded current fix, or null. Fused first on API 31+
+     *  (the provider used by newer Samsung builds), then the
+     *  permission-appropriate classic provider within the same timeout. */
     private fun currentFix(ctx: Context): Fix? {
         val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
-        val providers = if (Build.VERSION.SDK_INT >= 31) {
-            listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-        } else if (hasFinePermission(ctx)) {
-            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-        } else {
-            listOf(LocationManager.NETWORK_PROVIDER)
-        }
+        val providers = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= 31) providers.add(LocationManager.FUSED_PROVIDER)
+        providers.add(if (hasFinePermission(ctx)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER)
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(CURRENT_FIX_TIMEOUT_MS)
-        val ref = AtomicReference<Location?>(null)
-        val latch = CountDownLatch(1)
+        val fusedBudgetMs = (CURRENT_FIX_TIMEOUT_MS / 2).coerceAtLeast(1L)
         if (Build.VERSION.SDK_INT >= 30) {
             for (provider in providers) {
-                if (System.nanoTime() >= deadline) break
+                val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
+                if (remainingMs <= 0) break
+                val ref = AtomicReference<Location?>(null)
+                val latch = CountDownLatch(1)
                 val signal = CancellationSignal()
-                val resultLatch = CountDownLatch(1)
                 try {
                     lm.getCurrentLocation(
                         provider, signal,
                         { r -> r.run() },
-                        { loc: Location? -> if (loc != null) ref.set(loc); resultLatch.countDown() }
+                        { loc: Location? -> ref.set(loc); latch.countDown() }
                     )
                 } catch (_: Exception) {
                     continue
                 }
-                val remainingMs = ((deadline - System.nanoTime()) / 1_000_000L).coerceAtLeast(1L)
-                val done = try { resultLatch.await(remainingMs, TimeUnit.MILLISECONDS) } catch (_: Exception) { false }
+                val providerBudgetMs = if (provider == LocationManager.FUSED_PROVIDER) {
+                    minOf(remainingMs, fusedBudgetMs)
+                } else {
+                    remainingMs
+                }
+                val done = try { latch.await(providerBudgetMs, TimeUnit.MILLISECONDS) } catch (_: Exception) { false }
                 if (!done) try { signal.cancel() } catch (_: Exception) { }
-                if (ref.get() != null) return ref.get()?.let { toFix(it) }
+                ref.get()?.let { return toFix(it) }
             }
-            return ref.get()?.let { toFix(it) }
+            return null
         }
+        val provider = providers.last()
+        val ref = AtomicReference<Location?>(null)
+        val latch = CountDownLatch(1)
         // Pre-30: single update on a dedicated looper thread.
-        val provider = providers.first()
         val listener = object : LocationListener {
             override fun onLocationChanged(loc: Location) {
                 ref.set(loc)
@@ -505,5 +506,56 @@ object NovaLocation {
         try { lm.removeUpdates(listener) } catch (e: Exception) { }
         try { looperRef.get()?.quitSafely() } catch (e: Exception) { }
         return ref.get()?.let { toFix(it) }
+    }
+
+    // --- Always-track (owner order 2026-12-13): continuous updates
+    // so her ambient fix never goes stale while she is alive;
+    // every fix persists (prefs) and readLastKnown prefers the
+    // freshest of system last-known vs stored. Idempotent. ---
+    private val trackingStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun storedFix(ctx: Context): Fix? {
+        return try {
+            val p = ctx.getSharedPreferences("nova_location", Context.MODE_PRIVATE)
+            val lat = p.getString("lat", null)?.toDoubleOrNull() ?: return null
+            val lng = p.getString("lng", null)?.toDoubleOrNull() ?: return null
+            Fix(lat, lng, p.getString("acc", null)?.toFloatOrNull(),
+                p.getLong("ts", 0L), p.getString("provider", "") ?: "")
+        } catch (e: Exception) { null }
+    }
+
+    private fun storeFix(ctx: Context, fix: Fix) {
+        try {
+            ctx.getSharedPreferences("nova_location", Context.MODE_PRIVATE).edit()
+                .putString("lat", fix.lat.toString())
+                .putString("lng", fix.lng.toString())
+                .putString("acc", fix.accuracyM?.toString())
+                .putLong("ts", fix.fixTimeMs)
+                .putString("provider", fix.provider)
+                .apply()
+        } catch (e: Exception) { }
+    }
+
+    /** Start continuous ambient tracking (idempotent). Safe to
+     *  call from service/activity starts; no-ops without the grant. */
+    @JvmStatic
+    fun startTracking(ctx: Context) {
+        if (!hasPermission(ctx)) return
+        if (!trackingStarted.compareAndSet(false, true)) return
+        try {
+            val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
+            val listener = object : LocationListener {
+                override fun onLocationChanged(loc: Location) { storeFix(ctx, toFix(loc)) }
+                override fun onProviderDisabled(p: String) { }
+                override fun onProviderEnabled(p: String) { }
+                override fun onStatusChanged(p: String?, status: Int, extras: Bundle?) { }
+            }
+            val providers = mutableListOf(LocationManager.NETWORK_PROVIDER)
+            if (hasFinePermission(ctx)) providers.add(LocationManager.GPS_PROVIDER)
+            for (p in providers) {
+                try { lm.requestLocationUpdates(p, 60_000L, 25f, listener, Looper.getMainLooper()) } catch (e: Exception) { }
+            }
+            lastKnownFix(ctx)?.let { storeFix(ctx, it) }
+        } catch (e: Exception) { }
     }
 }

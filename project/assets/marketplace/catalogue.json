@@ -9,11 +9,11 @@
    "source": "skills/finance/3-statement-model"
   },
   {
-   "name": "accounts-and-mail",
-   "family": "Nova",
+   "name": "adaptive-runtime-memory",
+   "family": "nova",
    "tier": "bundled",
-   "blurb": "Work her connected accounts and mail, carefully.",
-   "source": "skills/nova/accounts-and-mail"
+   "blurb": "Recover Nova tasks using relevant memory, bounded retries and verified checkpoints.",
+   "source": "skills/nova/adaptive-runtime-memory"
   },
   {
    "name": "adversarial-ux-test",
@@ -30,18 +30,18 @@
    "source": "skills/autonomous-ai-agents/agent-merge-conflict-arbiter"
   },
   {
-   "name": "agentmail",
-   "family": "Email",
-   "tier": "bundled",
-   "blurb": "Use when an agent needs AgentMail CLI email inboxes.",
-   "source": "skills/email/agentmail"
-  },
-  {
    "name": "anatomy",
    "family": "Creative",
    "tier": "bundled",
    "blurb": "Explain an idea as an interactive isometric machine figure.",
    "source": "skills/creative/anatomy"
+  },
+  {
+   "name": "appllama-app-design",
+   "family": "creative",
+   "tier": "bundled",
+   "blurb": "Mobile app screen and flow design with native-feeling navigation, platform patterns, motion, and responsive interaction.",
+   "source": "skills/creative/appllama-app-design"
   },
   {
    "name": "archify",
@@ -184,13 +184,6 @@
    "source": "skills/creative/creative-ideation"
   },
   {
-   "name": "customer-outreach",
-   "family": "Email",
-   "tier": "bundled",
-   "blurb": "Draft and send customer outreach email — campaigns, follow-ups and replies — from her mail doors.",
-   "source": "skills/email/customer-outreach"
-  },
-  {
    "name": "darwinian-evolver",
    "family": "Research",
    "tier": "bundled",
@@ -226,6 +219,13 @@
    "source": "skills/productivity/device-data"
   },
   {
+   "name": "diagram-design",
+   "family": "Creative",
+   "tier": "bundled",
+   "blurb": "Design clear inline diagrams for plans, projects and workflows.",
+   "source": "skills/creative/diagram-design"
+  },
+  {
    "name": "document-to-action-items",
    "family": "Productivity",
    "tier": "bundled",
@@ -259,13 +259,6 @@
    "tier": "bundled",
    "blurb": "Plan-in-code fan-outs, adversarial verification, waves.",
    "source": "skills/autonomous-ai-agents/dynamic-workflow"
-  },
-  {
-   "name": "email-inbox-triage",
-   "family": "Email",
-   "tier": "bundled",
-   "blurb": "Triage an inbox: prioritize threads, draft replies safely.",
-   "source": "skills/email/email-inbox-triage"
   },
   {
    "name": "evm",
@@ -336,6 +329,13 @@
    "tier": "bundled",
    "blurb": "Design and build forms that collect clean answers — as web files.",
    "source": "skills/productivity/form-design"
+  },
+  {
+   "name": "frontend-design",
+   "family": "creative",
+   "tier": "bundled",
+   "blurb": "Distinctive visual direction and intentional typography/layout for new or redesigned web interfaces.",
+   "source": "skills/creative/frontend-design"
   },
   {
    "name": "gif-search",
@@ -674,6 +674,13 @@
    "source": "skills/research/qmd"
   },
   {
+   "name": "rcs-frontend",
+   "family": "creative",
+   "tier": "bundled",
+   "blurb": "Adaptable design studio workflow for distinctive, functional, responsive web and app interfaces.",
+   "source": "skills/creative/rcs-frontend"
+  },
+  {
    "name": "reddit-reading",
    "family": "Social Media",
    "tier": "bundled",
@@ -807,6 +814,13 @@
    "source": "skills/creative/songwriting-and-ai-music"
   },
   {
+   "name": "source-graph-documents",
+   "family": "nova",
+   "tier": "bundled",
+   "blurb": "Inspect source graphs, skill tool references, and compiled document fallbacks.",
+   "source": "skills/nova/source-graph-documents"
+  },
+  {
    "name": "spike",
    "family": "Software Development",
    "tier": "bundled",
@@ -877,6 +891,41 @@
    "source": "skills/research/trip-planning"
   },
   {
+   "name": "ui-animation",
+   "family": "creative",
+   "tier": "bundled",
+   "blurb": "Purposeful web UI motion, transitions, easing, gestures, and animation performance.",
+   "source": "skills/creative/ui-animation"
+  },
+  {
+   "name": "ui-design",
+   "family": "creative",
+   "tier": "bundled",
+   "blurb": "Visual direction, UI design refinement, responsive/accessibility guidance, and practical interface review.",
+   "source": "skills/creative/ui-design"
+  },
+  {
+   "name": "ui-visual-composition",
+   "family": "creative",
+   "tier": "bundled",
+   "blurb": "Visual composition for web and app UI: hierarchy, spacing, typography, color, surfaces, imagery, and resilient states.",
+   "source": "skills/creative/ui-visual-composition"
+  },
+  {
+   "name": "ux-usability-foundations",
+   "family": "creative",
+   "tier": "bundled",
+   "blurb": "Make web and app interfaces clear, forgiving, accessible, and aligned with users' task flow.",
+   "source": "skills/creative/ux-usability-foundations"
+  },
+  {
+   "name": "watch",
+   "family": "Media",
+   "tier": "bundled",
+   "blurb": "Watch a video (URL or local path). Downloads with yt-dlp, extracts auto-scaled frames with ffmpeg, pulls the transcript from captions (or local WhisperX / cloud Whisper fallback), and hands the result to the agent so it can answer questions about what's in the video.",
+   "source": "skills/media/watch"
+  },
+  {
    "name": "watchers",
    "family": "DevOps",
    "tier": "bundled",
@@ -910,6 +959,13 @@
    "tier": "bundled",
    "blurb": "YouTube transcripts to summaries, threads, blogs.",
    "source": "skills/media/youtube-content"
+  },
+  {
+   "name": "youtube-powerful-10",
+   "family": "nova",
+   "tier": "bundled",
+   "blurb": "Use the ten Power-10 discipline practices for sustained task execution and verification.",
+   "source": "skills/nova/youtube-powerful-10"
   }
  ]
 }

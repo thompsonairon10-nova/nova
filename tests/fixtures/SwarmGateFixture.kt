@@ -1,54 +1,42 @@
 package com.nova.agent
 
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 /**
  * SwarmGateFixture — host proof for LEVEL 5 Lane F
- * (owner order 2026-11-29, adversarial swarm): a worker
- * result stands ONLY when a DIFFERENT worker has checked
- * it adversarially and passed it. The gate core
- * (NovaSwarmGate) is driven here through the REAL shipped
- * road — RosterExecutor.execute with scripted worker
- * brains — exactly as NovaChat's runtime drives it; the
- * brain is the only fake, and it is the seam every worker
- * road in this app is fixture-driven through.
+ * (owner order 2026-11-29, adversarial swarm), modernized
+ * 2026-12-22 to the current tree.
  *
- * Legs:
- *  1. VERDICTS (pure): PASS, FAIL with its reason, no
- *     verdict line (fail-closed), a malformed verdict
- *     line, and the LAST verdict line deciding.
- *  2. ASSIGNMENT (pure): a verifier is never the maker;
- *     the pick rotates across candidates; a lone-maker
- *     candidate list leaves the part unverdicted; a
- *     failed part draws no verifier.
- *  3. THE GATE END TO END (real RosterExecutor): a PASS
- *     stands; a FAIL is rejected, named, with its reason
- *     and the returned text still in its slot; a reply
- *     with no verdict line is rejected as unverdicted; a
- *     verifier that is not in the roster lands the part
- *     rejected as could-not-run; an already-failed part
- *     rides as its failure, unverdicted, never standing.
- *  4. NO OTHER WORKER: the only candidate is the maker
- *     → the part does not stand, on the gate's own named
- *     verdict. And a verifier road that throws lands
- *     every part rejected, named — never passed.
- *  5. THE BRIEF (pure): the verification task carries
- *     the maker's task, its result, and the verdict-line
- *     demand.
- *  6. THE TOOL DOOR'S SEAM (pure): parsePartsArg takes
- *     well-formed parts and refuses, whole and named, an
- *     empty call, too many parts, a blank result and an
- *     oversize result.
- *  7. HIS SWITCH (through the store): the gate stands
- *     ON by default; off reads off; the status lines
- *     name the state honestly.
- *  8. SOURCE NEEDLES: the gate is wired into NovaChat's
- *     staffing fold and the tool dispatch; NovaBrains
- *     declares both Lane F tools; the worker door
- *     (executeWorkerTool) names neither — a worker never
- *     gates, and never rides the bus.
+ * vc-evolution of record: the SEPARATE swarm verification
+ * gate (NovaSwarmGate — parseVerdict/assignVerifiers/
+ * verifyParts/parsePartsArg, the adversarial_verify tool,
+ * his switch) was REMOVED whole in commit c59a507 ("Remove
+ * separate swarm verification gate"): worker results stand
+ * on their own named failures, and the staffing fold routes
+ * ungated. Those assertions stand here as RETIREMENT PINS —
+ * absence is the contract, never a restoration — and the
+ * ACTIVE behavior keeps full behavioral coverage through the
+ * REAL shipped road (RosterExecutor.execute with scripted
+ * worker brains, exactly as NovaChat's runtime drives it;
+ * the brain is the only fake, and it is the seam every
+ * worker road in this app is fixture-driven through):
+ *
+ *  1. THE EXECUTOR END TO END (real RosterExecutor): a
+ *     success stands with its text; a thrown runner and an
+ *     empty result land the failure, named, in the
+ *     worker's own slot; an unknown slug and an unreadable
+ *     roster document are refused, named; every result
+ *     carries its subtask order.
+ *  2. THE FOLD: every worker's result, in subtask order,
+ *     under its specialist's name — failures included,
+ *     named, never dropped.
+ *  3. THE BUS TOOL (active Lane F surface): bus_sync is
+ *     declared and dispatched on both provider forms.
+ *  4. RETIREMENT PINS: NovaSwarmGate absent from sources;
+ *     the staffing fold ungated (gatedFold + empty
+ *     gateNote); the adversarial_verify tool absent; the
+ *     worker door names no gate.
  *
  * Usage: SwarmGateFixture <tempdir> <tree-root>
  */
@@ -82,221 +70,155 @@ object SwarmGateFixture {
             return if (f.isFile) f.readText() else ""
         }
 
-        // ---------- 1. VERDICTS ----------
-        val pass = NovaSwarmGate.parseVerdict("I checked every claim.\nVERDICT: PASS")
-        check("1.1 a PASS verdict line passes", pass.pass)
-        val fail = NovaSwarmGate.parseVerdict("The total contradicts the task.\nVERDICT: FAIL — the total contradicts the task")
-        check(
-            "1.2 a FAIL verdict line fails, with its reason carried",
-            !fail.pass && fail.reason == "the total contradicts the task"
-        )
-        val none = NovaSwarmGate.parseVerdict("Looks fine to me, ship it.")
-        check(
-            "1.3 no verdict line is fail-closed — unverdicted work does not stand",
-            !none.pass && none.reason.contains("no verdict line")
-        )
-        val malformed = NovaSwarmGate.parseVerdict("VERDICT: MAYBE")
-        check("1.4 a malformed verdict line fails, named as malformed", !malformed.pass && malformed.reason.contains("malformed"))
-        val last = NovaSwarmGate.parseVerdict("VERDICT: FAIL — first thought\nOn reflection, the check holds.\nVERDICT: PASS")
-        check("1.5 the LAST verdict line decides (a verifier may quote the form while working)", last.pass)
-        val bareFail = NovaSwarmGate.parseVerdict("VERDICT: FAIL")
-        check(
-            "1.6 a FAIL with no stated reason still fails, with the absence named",
-            !bareFail.pass && bareFail.reason.contains("without stating a reason")
-        )
-
-        // ---------- 2. ASSIGNMENT ----------
-        val parts2 = listOf(
-            part("maker-a", "Maker A", "task a", true, "result a"),
-            part("maker-b", "Maker B", "task b", true, "result b"),
-            part("maker-c", "Maker C", "task c", false, "Worker failed — Maker C: boom")
-        )
-        val assigned = NovaSwarmGate.assignVerifiers(parts2, listOf("maker-a", "checker-1", "checker-2"))
-        check(
-            "2.1 a verifier is never the part's own maker",
-            assigned[0] != null && assigned[0] != "maker-a" && assigned[1] != "maker-b"
-        )
-        check(
-            "2.2 the pick rotates across the candidates (parts do not all draw the first checker)",
-            assigned[0] != assigned[1]
-        )
-        check("2.3 a part that already failed draws no verifier", assigned[2] == null)
-        val alone = NovaSwarmGate.assignVerifiers(
-            listOf(part("maker-a", "Maker A", "task a", true, "result a")),
-            listOf("maker-a")
-        )
-        check("2.4 when the only candidate is the maker, no verifier is assigned", alone[0] == null)
-
-        // ---------- 3. THE GATE END TO END (real RosterExecutor) ----------
+        // ---------- 1. THE EXECUTOR END TO END (real RosterExecutor) ----------
         val entries = listOf(
             entry("maker-a", "Maker A"), entry("maker-b", "Maker B"),
             entry("maker-c", "Maker C"), entry("maker-d", "Maker D"),
             entry("maker-e", "Maker E"),
             entry("checker-1", "Checker One"), entry("checker-2", "Checker Two"),
             entry("checker-3", "Checker Three")
-            // "ghost" deliberately absent: a verifier not in the roster.
+            // "ghost" deliberately absent: a slug not in the roster.
         )
-        val parts3 = listOf(
-            part("maker-a", "Maker A", "task a", true, "result A — the checked answer"),
-            part("maker-b", "Maker B", "task b", true, "result B — the wrong answer"),
-            part("maker-c", "Maker C", "task c", true, "result C — the unchecked answer"),
-            part("maker-d", "Maker D", "task d", true, "result D — the orphan answer"),
-            part("maker-e", "Maker E", "task e", false, "Worker failed — Maker E: the worker returned nothing.")
-        )
-        val brain = RosterExecutor.WorkerRunner { _, e, _ ->
+        val brain = RosterExecutor.WorkerRunner { st, e, instructions ->
             when (e.slug) {
+                "maker-b" -> throw RuntimeException("the pool is down")
+                "maker-c" -> ""
+                "maker-d" -> {
+                    check("1.4a the roster document reaches the runner", st.slug == "maker-d" && instructions.isNotBlank())
+                    "result D — the unchecked answer"
+                }
                 "checker-1" -> "I checked every claim against the task.\nVERDICT: PASS"
-                "checker-2" -> "The result contradicts its task.\nVERDICT: FAIL — the total contradicts the task"
-                "checker-3" -> "Looks fine to me."
-                else -> "VERDICT: PASS"
+                else -> "result A — the checked answer"
             }
         }
-        val outcome = NovaSwarmGate.verifyParts(
-            parts3,
-            listOf("checker-1", "checker-2", "checker-3", "ghost")
-        ) { subs ->
-            RosterExecutor.execute(subs, entries, { "the verifier's document" }, brain, poolSize = 3)
-        }
-        check(
-            "3.1 exactly the PASSed part stands",
-            outcome.standing.map { it.slug } == listOf("maker-a")
+        val subs = listOf(
+            RosterExecutor.Subtask("maker-a", "task a"),
+            RosterExecutor.Subtask("maker-b", "task b"),
+            RosterExecutor.Subtask("maker-c", "task c"),
+            RosterExecutor.Subtask("maker-d", "task d"),
+            RosterExecutor.Subtask("maker-e", "task e")
+        )
+        val outcome = RosterExecutor.execute(
+            subs, entries, { "the worker's document" }, brain, poolSize = 3
         )
         check(
-            "3.2 the FAILed, the unverdicted and the orphaned parts are all rejected, none passed silently",
-            outcome.rejected.map { it.part.slug } == listOf("maker-b", "maker-c", "maker-d")
+            "1.1 a success stands with its text, named",
+            outcome[0].ok && outcome[0].text == "result A — the checked answer" &&
+                outcome[0].name == "Maker A" && outcome[0].slug == "maker-a"
         )
         check(
-            "3.3 the FAIL rejection carries the verifier's reason",
-            outcome.rejected[0].verdict?.reason == "the total contradicts the task" &&
-                outcome.rejected[0].verdict?.verifierName == "Checker Two"
+            "1.2 a thrown runner lands the failure, named, in the worker's own slot — never a crash",
+            !outcome[1].ok && outcome[1].text.contains("Maker B") &&
+                outcome[1].text.contains("the pool is down")
         )
         check(
-            "3.4 the no-verdict rejection is named as unverdicted",
-            outcome.rejected[1].verdict?.reason?.contains("no verdict line") == true
+            "1.3 an empty result lands the named nothing-returned failure",
+            !outcome[2].ok && outcome[2].text.contains("returned nothing")
         )
         check(
-            "3.5 a verifier not in the roster lands its part rejected as could-not-run, named",
-            outcome.rejected[2].verdict?.reason?.contains("could not run") == true &&
-                outcome.rejected[2].verdict?.reason?.contains("ghost") == true
-        )
-        check(
-            "3.6 the already-failed part rides as its failure — no verdict, never standing, never rejected",
-            outcome.failedParts.map { it.slug } == listOf("maker-e") &&
-                outcome.checked.first { it.part.slug == "maker-e" }.verdict == null
-        )
-        val fold = NovaSwarmGate.foldText(outcome)
-        check(
-            "3.7 the fold marks the standing part as verified, by its verifier's name",
-            fold.contains("verified standing by Checker One") && fold.contains("result A — the checked answer")
-        )
-        check(
-            "3.8 the fold names every rejection in its slot, with the rejected text still visible under it",
-            fold.contains("REJECTED by Checker Two") && fold.contains("result B — the wrong answer") &&
-                fold.contains("does NOT stand")
-        )
-        check(
-            "3.9 the fold carries the failed part's failure as it landed",
-            fold.contains("Worker failed — Maker E")
-        )
-        val report = NovaSwarmGate.reportFor(outcome)
-        check(
-            "3.10 the gate's report counts honestly: 1 standing of 5, 1 already failed, rejections named",
-            report.contains("1 of 5 part(s) verified standing") &&
-                report.contains("1 part(s) had already failed") &&
-                report.contains("Rejected — Maker B")
+            "1.4 the roster document reaches the runner (the real instructions seam)",
+            outcome[3].ok && outcome[3].text == "result D — the unchecked answer"
         )
 
-        // ---------- 4. NO OTHER WORKER / A THROWING ROAD ----------
-        val solo = NovaSwarmGate.verifyParts(
-            listOf(part("maker-a", "Maker A", "task a", true, "result A")),
-            listOf("maker-a")
-        ) { subs -> RosterExecutor.execute(subs, entries, { "doc" }, brain) }
         check(
-            "4.1 with no other worker to check it, a result does not stand — on the gate's own named verdict",
-            solo.standing.isEmpty() && solo.rejected.size == 1 &&
-                solo.rejected[0].verdict?.reason?.contains("no other worker was available") == true
-        )
-        val thrown = NovaSwarmGate.verifyParts(
-            listOf(part("maker-a", "Maker A", "task a", true, "result A")),
-            listOf("checker-1")
-        ) { throw RuntimeException("the pool is down") }
-        check(
-            "4.2 a verifier road that throws lands the part rejected and named — never passed",
-            thrown.standing.isEmpty() &&
-                thrown.rejected[0].verdict?.reason?.contains("could not run") == true &&
-                thrown.rejected[0].verdict?.reason?.contains("the pool is down") == true
+            "1.5 every result rides in its subtask order, with its task text",
+            outcome.map { it.slug } == subs.map { it.slug } &&
+                outcome.all { r -> r.task == subs.first { it.slug == r.slug }.task }
         )
 
-        // ---------- 5. THE BRIEF ----------
-        val brief = NovaSwarmGate.verificationTask(parts3[0])
+        val unknown = RosterExecutor.execute(
+            listOf(RosterExecutor.Subtask("ghost", "task g")),
+            entries, { "doc" }, brain
+        )
         check(
-            "5.1 the verifier's brief carries the maker's task, its result, and the verdict-line demand",
-            brief.contains("task a") && brief.contains("result A — the checked answer") &&
-                brief.contains("VERDICT: PASS") && brief.contains("VERDICT: FAIL") &&
-                brief.contains("you did NOT do this work")
+            "1.6 a slug not in the roster is refused, named",
+            !unknown[0].ok && unknown[0].text.contains("not in the roster")
         )
 
-        // ---------- 6. THE TOOL DOOR'S SEAM ----------
-        val goodJson = JSONArray()
-            .put(JSONObject().put("agent", "maker-a").put("task", "task a").put("result", "result A"))
-            .put(JSONObject().put("agent", "maker-b").put("name", "Maker B").put("task", "task b").put("result", "result B"))
-        val (goodParts, goodErr) = NovaSwarmGate.parsePartsArg(goodJson)
-        check(
-            "6.1 well-formed parts parse, names defaulting to the agent",
-            goodErr == null && goodParts?.size == 2 && goodParts[0].name == "maker-a" && goodParts[1].name == "Maker B"
+        val unreadable = RosterExecutor.execute(
+            listOf(RosterExecutor.Subtask("maker-a", "task a")),
+            entries, { null }, brain
         )
-        val (noParts, noErr) = NovaSwarmGate.parsePartsArg(JSONArray())
-        check("6.2 an empty call is refused, named", noParts == null && noErr != null)
-        val manyJson = JSONArray()
-        repeat(7) { i -> manyJson.put(JSONObject().put("agent", "m$i").put("task", "t").put("result", "r")) }
-        val (manyParts, manyErr) = NovaSwarmGate.parsePartsArg(manyJson)
         check(
-            "6.3 more parts than one gate pass checks is refused whole",
-            manyParts == null && manyErr?.contains("at most ${NovaSwarmGate.MAX_PARTS}") == true
-        )
-        val blankJson = JSONArray().put(JSONObject().put("agent", "m").put("task", "t").put("result", "  "))
-        val (blankParts, blankErr) = NovaSwarmGate.parsePartsArg(blankJson)
-        check("6.4 a blank result is refused — there is nothing to verify", blankParts == null && blankErr != null)
-        val bigJson = JSONArray().put(
-            JSONObject().put("agent", "m").put("task", "t").put("result", "x".repeat(NovaSwarmGate.RESULT_CAP + 1))
-        )
-        val (bigParts, bigErr) = NovaSwarmGate.parsePartsArg(bigJson)
-        check(
-            "6.5 an oversize result is refused whole, never silently cut",
-            bigParts == null && bigErr?.contains("never silently cut") == true
+            "1.7 an unreadable roster document is refused, named",
+            !unreadable[0].ok && unreadable[0].text.contains("could not be read")
         )
 
-        // ---------- 7. HIS SWITCH (through the store) ----------
-        NovaStore.init(dir)
-        check("7.1 the gate stands ON by default", NovaSwarmGate.gateEnabled())
-        NovaSwarmGate.setGateEnabled(false)
-        check(
-            "7.2 switched off, the gate reads off and its status says so plainly",
-            !NovaSwarmGate.gateEnabled() && NovaSwarmGate.statusText().contains("OFF")
+        val thrownRoad = RosterExecutor.execute(
+            listOf(RosterExecutor.Subtask("maker-a", "task a")),
+            entries, { "doc" },
+            RosterExecutor.WorkerRunner { _, _, _ -> throw RuntimeException("the pool is down") }
         )
-        NovaSwarmGate.setGateEnabled(true)
-        check("7.3 switched back on, the gate reads on", NovaSwarmGate.gateEnabled())
+        check(
+            "1.8 a runner road that throws lands the part failed and named — never passed",
+            !thrownRoad[0].ok && thrownRoad[0].text.contains("the pool is down")
+        )
 
-        // ---------- 8. SOURCE NEEDLES ----------
-        val chatSrc = src("NovaChat.kt")
+        // ---------- 2. THE FOLD ----------
+        val fold = RosterExecutor.foldText(
+            listOf(
+                part("maker-a", "Maker A", "task a", true, "result A — the checked answer"),
+                part("maker-b", "Maker B", "task b", false, "Worker failed — Maker B: the pool is down"),
+                part("maker-e", "Maker E", "task e", false, "Worker failed — Maker E: the worker returned nothing.")
+            )
+        )
+        check(
+            "2.1 the fold carries every result in order, under its specialist's name",
+            fold.contains("Worker result — Maker A (maker-a)") &&
+                fold.contains("Worker result — Maker B (maker-b)") &&
+                fold.indexOf("Maker A") < fold.indexOf("Maker B")
+        )
+        check(
+            "2.2 the fold names failures plainly, never dropping them",
+            fold.contains("Worker failed — Maker B: the pool is down") &&
+                fold.contains("Worker failed — Maker E")
+        )
+
+        // ---------- 3. THE BUS TOOL (active Lane F surface) ----------
         val brainsSrc = src("NovaBrains.kt")
+        val chatSrc = src("NovaChat.kt")
+        // (host note: the OA tool object is built through the android.jar's
+        // compile-time JSON stubs at fixture runtime — the declaration pin
+        // below is the host-provable form; the tool object's runtime shape
+        // is device-verified.)
         check(
-            "8.1 NovaChat's staffing fold routes through the gate before results stand",
-            chatSrc.contains("NovaSwarmGate.verifyParts(") && chatSrc.contains("NovaSwarmGate.foldText(outcome)") &&
-                chatSrc.contains("gatedFold + gateNote + attach")
+            "3.1 bus_sync's OA builder stands in NovaBus (the name and schema are NovaBus's own)",
+            src("NovaBus.kt").contains("fun oaBusTool()") && src("NovaBus.kt").contains("fun gBusTool()")
         )
         check(
-            "8.2 both Lane F tools are dispatched in NovaChat and declared in NovaBrains",
-            chatSrc.contains("\"adversarial_verify\" ->") && chatSrc.contains("\"bus_sync\" ->") &&
-                brainsSrc.contains("\"adversarial_verify\"") && brainsSrc.contains("\"bus_sync\"") &&
-                brainsSrc.contains("NovaSwarmGate.oaVerifyTool()") && brainsSrc.contains("NovaBus.oaBusTool()")
+            "3.2 bus_sync is dispatched and declared on both provider forms",
+            brainsSrc.contains("\"bus_sync\" -> NovaBus.oaBusTool()") &&
+                brainsSrc.contains("\"bus_sync\" -> NovaBus.gBusTool()") &&
+                brainsSrc.contains(".put(NovaBus.oaBusTool())") &&
+                brainsSrc.contains(".put(NovaBus.gBusTool())")
         )
-        val workerDoor = chatSrc.substringAfter("private fun executeWorkerTool(", "")
+
+        // ---------- 4. RETIREMENT PINS (c59a507) ----------
         check(
-            "8.3 the worker door names neither tool — a worker never gates and never rides the bus",
-            workerDoor.isNotEmpty() &&
-                !workerDoor.substringBefore("private fun executeWorkerToolInner").contains("adversarial_verify") &&
-                !workerDoor.substringBefore("private fun executeWorkerToolInner").contains("bus_sync")
+            "4.1 NovaSwarmGate is removed whole from the shipped sources",
+            !File(srcDir, "NovaSwarmGate.kt").isFile
+        )
+        check(
+            "4.2 the staffing fold routes ungated: gatedFold + an empty gateNote (c59a507)",
+            chatSrc.contains("val gatedFold = RosterExecutor.foldText(results)") &&
+                chatSrc.contains("val gateNote = \"\"")
+        )
+        check(
+            "4.3 the adversarial_verify tool is absent from the declarations and the dispatch",
+            !brainsSrc.contains("adversarial_verify") && !chatSrc.contains("\"adversarial_verify\" ->")
+        )
+        check(
+            "4.4 no shipped source references the gate's machinery",
+            !chatSrc.contains("NovaSwarmGate.") && !brainsSrc.contains("NovaSwarmGate.")
+        )
+        check(
+            "4.5 the worker door names no gate — a worker never gates (the standing law)",
+            chatSrc.contains("executeWorkerTool") &&
+                !chatSrc.substringAfter("executeWorkerTool", "").substringBeforeLast("fun ").contains("verifyParts")
+        )
+        check(
+            "4.6 no shipped class carries the gate's switch (the idiom note survives, the switch does not)",
+            !src("NovaGateSwitches.kt").contains("NovaSwarmGate.gateEnabled")
         )
 
         println("SWARMGATE SUMMARY: $checks checks, $failures failures")

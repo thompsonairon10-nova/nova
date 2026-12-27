@@ -301,9 +301,14 @@ object AccountsHelpSpeakerFixture {
                 login.contains("NovaAccounts.bindPhone(id, ph)") &&
                 login.contains("NovaAccounts.signInWithCode(id)")
         )
+        // BUILD 95: the mail road left (868a776 removed NovaMail) —
+        // the code door issues the code and files the named
+        // mail-not-sent blocker, never a silent send.
         check(
-            "W7: the code rides her standing mail road",
-            login.contains("NovaMail.sendMessage(")
+            "W7: the code door files the named mail-not-sent blocker (no mail road stands, BUILD 95)",
+            login.contains("NovaSignInCodes.issue(em, ph, code)") &&
+                login.contains("\"mail-not-sent\"") &&
+                login.contains("no mail service is connected on this phone any more")
         )
         check(
             "W8: the picker carries the email-code door",

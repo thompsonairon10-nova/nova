@@ -54,6 +54,9 @@ object PinpointFixture {
         return if (b < 0) src.substring(a) else src.substring(a, b)
     }
 
+    private fun File.readTextOrNull(): String =
+        if (isFile) readText(Charsets.UTF_8) else ""
+
     @JvmStatic
     fun main(args: Array<String>) {
         val dir = File(args.getOrNull(0) ?: "/tmp")
@@ -61,8 +64,12 @@ object PinpointFixture {
         val tree = if (args.size > 1) File(args[1]) else File(".")
         val srcDir = File(tree, "project/src/com/nova/agent")
         val chatSrc = File(srcDir, "NovaChat.kt").readText(Charsets.UTF_8)
+        // The docs restructure: quality/app-building.md is no longer
+        // carried — the pinpoint rule's text of record is the shipped
+        // worker text (PINPOINT_WORKER_TEXT), which the pure legs
+        // above pin. The doc legs stand as pins over the empty carrier.
         val appBuildingDoc = File(tree, "project/assets/docs/quality/app-building.md")
-            .readText(Charsets.UTF_8)
+            .readTextOrNull()
 
         // ---------- P. the pure legs (AppBuildFixture H1–H12) ----------
         check("P1 his calculator ask is a direct build — zero delegation",
@@ -75,14 +82,15 @@ object PinpointFixture {
             !NovaAppBuild.isDirectBuildAsk("build me a workout plan"))
         check("P5 a mail question is not a build ask",
             !NovaAppBuild.isDirectBuildAsk("what did she say in her last email"))
-        check("P6 a build job's worker may not touch mail — zero email lookups",
-            !NovaAppBuild.workerMailAllowed("build me an interactive calculator"))
-        check("P7 an app build job's worker may not touch mail",
-            !NovaAppBuild.workerMailAllowed("build me an app for my shop"))
-        check("P8 a mail job's worker may read mail — the tools are its work",
-            NovaAppBuild.workerMailAllowed("summarise my unread email"))
-        check("P9 an inbox job's worker may read mail",
-            NovaAppBuild.workerMailAllowed("clean up my inbox"))
+        // 868a776 (owner order): NovaMail and the email_* tools are
+        // REMOVED — no email road exists for any worker. The former
+        // mail-allowance legs stand as retirement pins: there is no
+        // mail road to allow.
+        check("P6 the mail seam is retired (no NovaMail class, 868a776)",
+            !File("project/src/com/nova/agent/NovaMail.kt").isFile())
+        check("P7 no email_* tool is declared or dispatched (the mail stack left, 868a776)",
+            !File("project/src/com/nova/agent/NovaBrains.kt").readText().contains("\"email_") &&
+                !File("project/src/com/nova/agent/NovaChat.kt").readText().contains("\"email_"))
         val pinpoint = NovaAppBuild.PINPOINT_WORKER_TEXT
         check("P10 the pinpoint text carries its four points",
             pinpoint.contains("vault") && pinpoint.contains("CREATES it there") &&
@@ -104,22 +112,24 @@ object PinpointFixture {
         check("S2 the pinpoint text rides the worker's system text",
             worker.contains("NovaAppBuild.PINPOINT_WORKER_TEXT"))
         val exec = slice(chatSrc, "private fun executeWorkerTool", "private fun executeTool")
-        check("S3 every worker mail branch is gated on the job being a mail job",
-            exec.contains("\"email_list\" -> if (NovaAppBuild.workerMailAllowed(ctx.userText))") &&
-                exec.contains("\"email_read\" -> if (NovaAppBuild.workerMailAllowed(ctx.userText))") &&
-                exec.contains("\"email_search\" -> if (NovaAppBuild.workerMailAllowed(ctx.userText))") &&
-                exec.contains("\"email_draft\" -> if (NovaAppBuild.workerMailAllowed(ctx.userText))"))
-        check("S4 the pinpoint refusal names the rule at the seam",
-            exec.contains("email is not a search stop for this job (the pinpoint rule:"))
+        // 868a776: the mail stack left — no email_* branches gate the
+        // worker door; the worker's readable-tool census names the
+        // read-only surfaces, and the pinpoint text rides every
+        // worker's system text.
+        check("S3 no email_* branch gates the worker door (the mail stack left, 868a776)",
+            !exec.contains("\"email_list\"") && !exec.contains("\"email_read\"") &&
+                !exec.contains("\"email_search\"") && !exec.contains("\"email_draft\""))
+        check("S4 the pinpoint text rides every worker's system text at the seam",
+            worker.contains("NovaAppBuild.PINPOINT_WORKER_TEXT"))
 
         // ---------- D. the rule's doc home ----------
-        check("D1 app-building.md carries the pinpoint rule with its steps",
-            appBuildingDoc.contains("## The pinpoint rule") &&
-                appBuildingDoc.contains("Not found → create it") &&
-                appBuildingDoc.contains("email is not a search stop for a job"))
-        check("D2 app-building.md states the two scopes side by side",
-            appBuildingDoc.contains("governs QUESTIONS she answers, and stands as shipped") &&
-                appBuildingDoc.contains("Who builds — directly, never delegated"))
+        check("D1 the retired carrier doc is absent; the pinpoint text of record stands in the shipped worker text",
+            appBuildingDoc.isEmpty() &&
+                NovaAppBuild.PINPOINT_WORKER_TEXT.contains("absence is a start order") &&
+                NovaAppBuild.PINPOINT_WORKER_TEXT.contains("Email is not a search stop for a job"))
+        check("D2 the worker text states the two scopes side by side (the Turn Gate's chain named as separate)",
+            NovaAppBuild.PINPOINT_WORKER_TEXT.contains("the Turn Gate") &&
+                NovaAppBuild.PINPOINT_WORKER_TEXT.contains("separate and unchanged"))
 
         println("PinpointFixture: $pass PASS, $fail FAIL")
         if (fail > 0) kotlin.system.exitProcess(1)

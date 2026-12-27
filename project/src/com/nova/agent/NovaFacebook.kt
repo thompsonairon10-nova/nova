@@ -378,12 +378,12 @@ object NovaFacebook {
             return null to fail("Facebook is not installed on this phone (package $FACEBOOK_PACKAGE was not found, and no launcher app named “$FACEBOOK_LABEL” matched). Install Facebook, then ask me again.")
         }
         val acc = try {
-            NovaAccessibilityService.isEnabled()
+            NovaAdbUi.connected(NovaChat.appCtx)
         } catch (e: Exception) {
             false
         }
         if (!acc) {
-            return null to fail("Facebook: accessibility service is not enabled — Nova's hands and eyes are off, so she cannot open or read Facebook. Turn on Nova in Android Settings › Accessibility, then ask again.")
+            return null to fail("Facebook: ADB is disconnected — reconnect through Wireless debugging before controlling the app.")
         }
         return (b to pkg) to null
     }

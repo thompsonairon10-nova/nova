@@ -346,7 +346,7 @@ object Vc90ChatCompactFixture {
         chat3.put("messages", heavyMessages(5, "AUTO", 480))
         NovaStore.saveNow()
         setActive(chat3Id)
-        check("(d) crossing the threshold fires the automatic compaction", NovaChat.autoCompactIfNeeded(2_000, false))
+        check("(d) crossing the threshold fires the automatic compaction", NovaChat.autoCompactIfNeeded(2_000))
         val c3 = NovaChat.chatById(chat3Id)!!
         check(
             "(d) exactly one finished line, carrying Compact #1",
@@ -361,7 +361,7 @@ object Vc90ChatCompactFixture {
         )
         check(
             "(d) no repeat compaction until the threshold is crossed again",
-            !NovaChat.autoCompactIfNeeded(2_000, false) && finishedLines(NovaChat.chatById(chat3Id)!!).size == 1
+            !NovaChat.autoCompactIfNeeded(2_000) && finishedLines(NovaChat.chatById(chat3Id)!!).size == 1
         )
         check("(d) HARD LINE: the memory store is byte-identical after auto-compact", memoriesStr() == memBefore)
 
@@ -483,7 +483,7 @@ object Vc90ChatCompactFixture {
         setActive(chat7Id)
         val c7Before = NovaChat.chatById(chat7Id)!!.optJSONArray("messages").toString()
         NovaChat.compactSummarizer = { "   " }
-        val failedFire = NovaChat.autoCompactIfNeeded(2_000, false)
+        val failedFire = NovaChat.autoCompactIfNeeded(2_000)
         val c7 = NovaChat.chatById(chat7Id)!!
         val cooldown1 = c7.optLong("compactCooldownUntil", 0L) - System.currentTimeMillis()
         check(
@@ -511,7 +511,7 @@ object Vc90ChatCompactFixture {
         NovaStore.saveNow()
         setActive(chat8Id)
         NovaChat.compactSummarizer = { "PREPARED-SUMMARY-TEXT" }
-        NovaChat.maybePrepareCompactDraft(2_000, false)
+        NovaChat.maybePrepareCompactDraft(2_000)
         val c8Draft = NovaChat.chatById(chat8Id)!!
         check(
             // vc140 (A1) RE-PIN (pre-freeze, this freeze,
@@ -526,7 +526,7 @@ object Vc90ChatCompactFixture {
                 c8Draft.optInt("preparedFoldCount", -1) == 4
         )
         NovaChat.compactSummarizer = { null }
-        val firedPrep = NovaChat.autoCompactIfNeeded(2_000, false)
+        val firedPrep = NovaChat.autoCompactIfNeeded(2_000)
         val c8 = NovaChat.chatById(chat8Id)!!
         check(
             "(i) at the trigger the PREPARED draft applies — the fold lands even though a fresh summary would fail — and the draft is consumed",
@@ -567,7 +567,7 @@ object Vc90ChatCompactFixture {
         setActive(chatBandId)
         val bandAnchor = NovaChat.usageAnchor(NovaChat.chatById(chatBandId)!!)
         NovaChat.compactSummarizer = { "BAND-SUMMARY-TEXT" }
-        NovaChat.maybePrepareCompactDraft(2_000, false)
+        NovaChat.maybePrepareCompactDraft(2_000)
         val cBand = NovaChat.chatById(chatBandId)!!
         check(
             "(i) Rider 3 band case: an anchor in (400, 1,050] on a 2,000 window (above the 20% preparation trigger, vc140 A1, at/under the old gate) now prepares a draft",
@@ -592,7 +592,7 @@ object Vc90ChatCompactFixture {
         setActive(chatBelowId)
         val belowAnchor = NovaChat.usageAnchor(NovaChat.chatById(chatBelowId)!!)
         NovaChat.compactSummarizer = { "BELOW-SUMMARY-TEXT" }
-        NovaChat.maybePrepareCompactDraft(2_000, false)
+        NovaChat.maybePrepareCompactDraft(2_000)
         val cBelow = NovaChat.chatById(chatBelowId)!!
         check(
             "(i) Rider 3 below-trigger case: an anchor at/under 400 on a 2,000 window (the 20% preparation trigger, vc140 A1) prepares NOTHING (no draft written, no fold basis recorded)",

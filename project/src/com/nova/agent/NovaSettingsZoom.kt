@@ -61,13 +61,13 @@ import java.security.SecureRandom
  * "public" and [rewrapIfBare] re-wraps it on the next store,
  * so the slot converges on the wrapper.
  *
- * Truth rule (the AgentMail rule, platform law): saving a
+ * Truth rule (the connect-door rule, platform law): saving a
  * credential connects NOTHING. Connected is claimed only
  * when Zoom itself answers GET /v2/users/me in [verify] and
  * names an identity; any verify failure clears the flag.
  *
  * T1 dispatch contract: NovaSettingsZoom.page(act, inner,
- * refresh) — same shape as NovaSettingsEmail.emailPage.
+ * refresh) — same shape as the other connect doors' pages.
  */
 object NovaSettingsZoom {
 
@@ -160,22 +160,6 @@ object NovaSettingsZoom {
             redirectUri = REDIRECT_URI
         )
 
-    /** The chat-card spec (NovaConnectorCard): Road B's two
-     *  fields ride the generic card; [routeConnect] decides
-     *  the road from the submitted values. */
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = SLOT,
-        title = "Zoom",
-        subtitle = "Connect your Zoom account — meetings and recordings.",
-        steps = listOf("Sign in with Zoom, or use your own Zoom app", "Zoom names your account", "Connected"),
-        fields = listOf(
-            FieldSpec(key = "client_id", label = "Client ID", hint = "Your Zoom app's Client ID (only for your own app)", password = false),
-            FieldSpec(key = "client_secret", label = "Client Secret", hint = "Your Zoom app's Client Secret (only for your own app)", password = true)
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { _, values -> routeConnect(values) }
-    )
 
     // ================= the wrapper codec (pure) =================
 

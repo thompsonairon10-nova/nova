@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nova Combine 15.5.164 (vc257) build note 130: NovaPhone everything, side panel looks like Nova, settings tap-and-use, terminal added, all fake out. -->
+<!-- Nova 15.5.252 (vc344): computer viewer resize and next-build engines. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="284"
-    android:versionName="15.5.191">
+    android:versionCode="344"
+    android:versionName="15.5.252">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
@@ -300,18 +300,19 @@
                 <data android:scheme="com.nova.agent" android:path="/powers" />
             </intent-filter>
         </activity>
-        <service
-            android:name=".NovaAccessibilityService"
-            android:label="Nova hands and eyes"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/nova_accessibility_service" />
-        </service>
+
+        <!-- JARVIS / God's Eye View: the dedicated full-screen live
+             intelligence interface. Loads the managed MIT upstream
+             engine through the existing Nova-Powers authenticated
+             connection; no new pairing. -->
+        <activity
+            android:name=".NovaJarvisActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:configChanges="keyboardHidden|screenSize|orientation|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize">
+        </activity>
+
 
         <!-- v11 Scope B (full phone control): reads/manages the
              notification shade (list, dismiss, inline reply) once the
@@ -541,7 +542,8 @@
 
         <service
             android:name=".NovaRecognitionService"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.BIND_SPEECH_SERVICE">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
             </intent-filter>

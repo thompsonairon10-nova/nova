@@ -239,7 +239,7 @@ object ThinkBulletsFixture {
         )
         check(
             "answers unchanged: her answers and the stream still render through NovaMark, and the bullet seam never enters the answer path",
-            mainSrc.contains("NovaMark.apply(NovaChat.streamingText)") &&
+            mainSrc.contains("NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))") &&
                 !mainSrc.contains("thinkingBulletItems") && !mainSrc.contains("thinkingBulletGlyph")
         )
         check(

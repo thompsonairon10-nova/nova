@@ -74,6 +74,16 @@ set -eu
 # every shipped build unchanged. No release machinery: the
 # public release is deleted by owner order (2026-11-19).
 TREE=$(cd "$(dirname "$0")" && pwd)
+# Refresh generated knowledge in a source checkout before packaging.
+if [ -d "$TREE/.git" ] || [ -f "$TREE/.git" ]; then
+  if command -v graphify >/dev/null 2>&1 || [ -x "$HOME/.local/bin/graphify" ]; then
+    bash "$TREE/tools/refresh-repository-knowledge.sh"
+  else
+    echo "Graphify unavailable; refreshing document catalogs only. Refresh the graph before delivery." >&2
+    (cd "$TREE" && python3 tools/build-document-index.py)
+  fi
+fi
+python3 "$TREE/tests/test_phone_terminal_history_contract.py" || exit 1
 TOOLCHAIN=${NOVA_TOOLCHAIN:-$HOME/workspace/nova-apk/toolchain}
 export JAVA_HOME=$TOOLCHAIN/jdk17
 export PATH=$JAVA_HOME/bin:$PATH
@@ -87,7 +97,8 @@ KOTLIN_JAR=$TOOLCHAIN/kotlin-2.4.21/lib/kotlin-compiler.jar
 PROJ=$TREE/project
 OUT=$TREE/build-out/build
 FINAL=$TREE/build/Nova-parity-dev.apk
-rm -rf "$OUT"
+chmod -R u+w "$OUT" 2>/dev/null || true
+rm -rf "$OUT" || { echo "FATAL: could not clean $OUT (root-owned artifacts?) — remove build-out manually and rebuild." >&2; exit 1; }
 mkdir -p "$OUT/classes" "$OUT/classes-kotlin" "$OUT/dex" "$OUT/gen" "$OUT/res-compiled" "$OUT/aar-classes" "$OUT/r-classes" "$OUT/r-src" "$(dirname "$FINAL")"
 
 # vc118-A (Track A §3 + F10): the baked provider keys. The
@@ -98,7 +109,9 @@ mkdir -p "$OUT/classes" "$OUT/classes-kotlin" "$OUT/dex" "$OUT/gen" "$OUT/res-co
 # here — a keyless "baked" build never ships by accident.
 # NOVA_BAKED_KEY_OPENROUTER is required (it backs both the
 # nova-router and openrouter slots); NOVA_BAKED_KEY_GOOGLE
-# bakes the Gemini section when supplied;
+# bakes the Gemini section when supplied; OpenCode Console
+# model keys are not baked. The paired-session origin and
+# token stay on their own bake doors.
 # NOVA_BAKED_KEY_OPENROUTER_PEER optionally gives the
 # router slot a distinct OpenRouter key;
 # NOVA_BAKED_KEY_ELEVENLABS optionally bakes her ElevenLabs
@@ -111,11 +124,48 @@ if [ -z "${NOVA_BAKED_KEY_OPENROUTER:-}" ]; then
   echo "FATAL: NOVA_BAKED_KEY_OPENROUTER is not set in the build environment — vc118-A bakes the provider keys in at build time, and a build with no router key injected must fail here rather than ship a keyless 'baked' build (Track A F10). Inject the key through the build environment (never the tree) and rebuild."
   exit 1
 fi
+# Signing preflight (fix-all): fail in seconds on a bad/missing
+# keystore instead of after a full compile. Vars defined here
+# once and reused at the sign step.
+KEYSTORE=${NOVA_KEYSTORE:-$HOME/workspace/nova-apk/debug.keystore}
+KS_PASS=${NOVA_KS_PASS:-android}
+KEY_PASS=${NOVA_KEY_PASS:-android}
+KEY_ALIAS=${NOVA_KEY_ALIAS:-androiddebugkey}
+if [ ! -f "$KEYSTORE" ]; then
+  if [ -z "${NOVA_ALLOW_NEW_KEYSTORE:-}" ]; then
+    echo "FATAL: signing keystore not found at $KEYSTORE — refusing to silently generate a new signer (an install over any existing build would fail). Set NOVA_ALLOW_NEW_KEYSTORE=1 only for a fresh debug-signed install." >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$KEYSTORE")"
+  keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || { echo "FATAL: could not generate the explicitly-allowed new keystore." >&2; exit 1; }
+fi
+keytool -list -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "FATAL: keystore preflight failed (password/alias mismatch for $KEYSTORE) — fix the signing env before building." >&2; exit 1; }
+# NovaLink's existing pairing remains required. OpenCode's optional
+# auto-seed can be omitted explicitly when no valid saved OpenCode token
+# exists; the app's normal OpenCode link flow remains available.
+if [ -z "${NOVA_BAKED_PAIR_HOST:-}" ] || [ -z "${NOVA_BAKED_LINK_SECRET:-}" ]; then
+  echo "FATAL: NovaLink baked pairing env incomplete (NOVA_BAKED_PAIR_HOST and NOVA_BAKED_LINK_SECRET are required)." >&2
+  exit 1
+fi
+if [ -z "${NOVA_BAKED_OPENCODE_ORIGIN:-}" ] && [ -z "${NOVA_BAKED_OPENCODE_TOKEN:-}" ]; then
+  if [ "${NOVA_SKIP_OPENCODE_BAKE:-}" != "1" ]; then
+    echo "FATAL: OpenCode auto-seed is absent. Set NOVA_SKIP_OPENCODE_BAKE=1 to intentionally build without pre-seeding OpenCode; the phone can still pair through its normal link flow." >&2
+    exit 1
+  fi
+  echo "OpenCode auto-seed: intentionally omitted; normal in-app link flow remains available."
+elif [ -z "${NOVA_BAKED_OPENCODE_ORIGIN:-}" ] || [ -z "${NOVA_BAKED_OPENCODE_TOKEN:-}" ]; then
+  echo "FATAL: partial OpenCode auto-seed; provide both origin and token or omit both with NOVA_SKIP_OPENCODE_BAKE=1." >&2
+  exit 1
+fi
+if [ "${#NOVA_BAKED_LINK_SECRET}" -lt 16 ]; then
+  echo "FATAL: NOVA_BAKED_LINK_SECRET is shorter than 16 chars — the app would silently never seed." >&2
+  exit 1
+fi
 echo "=== baked keys: generate NovaBakedKeyData under build-out/ only ==="
 # Value scan first: an injected value must never already sit
 # in the shipped sources — values live in the environment
 # and the generated build-out source, nowhere else.
-for envname in NOVA_BAKED_KEY_OPENROUTER NOVA_BAKED_KEY_OPENROUTER_PEER NOVA_BAKED_KEY_GOOGLE NOVA_BAKED_KEY_ELEVENLABS; do
+for envname in NOVA_BAKED_KEY_OPENROUTER NOVA_BAKED_KEY_OPENROUTER_PEER NOVA_BAKED_KEY_GOOGLE NOVA_BAKED_KEY_ELEVENLABS NOVA_BAKED_PAIR_HOST NOVA_BAKED_LINK_SECRET NOVA_BAKED_OPENCODE_ORIGIN NOVA_BAKED_OPENCODE_TOKEN; do
   eval "bakedval=\${$envname:-}"
   if [ -n "$bakedval" ]; then
     if grep -rqF -e "$bakedval" "$PROJ/src" "$PROJ/assets"; then
@@ -152,6 +202,10 @@ emit("openrouter", "NOVA_BAKED_KEY_OPENROUTER")
 emit("nova-router", "NOVA_BAKED_KEY_OPENROUTER_PEER")
 emit("google", "NOVA_BAKED_KEY_GOOGLE")
 emit("elevenlabs", "NOVA_BAKED_KEY_ELEVENLABS")
+emit("pair-host", "NOVA_BAKED_PAIR_HOST")
+emit("link-secret", "NOVA_BAKED_LINK_SECRET")
+emit("opencode-origin", "NOVA_BAKED_OPENCODE_ORIGIN")
+emit("opencode-token", "NOVA_BAKED_OPENCODE_TOKEN")
 body = """package com.nova.agent
 
 /**
@@ -323,10 +377,10 @@ echo "hollow-jar guard: every dexed plain jar contributes >= 1 class"
 
 echo "=== aapt2 compile + link ==="
 aapt2 compile --dir "$PROJ/res" -o "$OUT/res-compiled/res.zip"
-VC=$(grep -o 'android:versionCode="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
-VN=$(grep -o 'android:versionName="[^"]*"' "$PROJ/AndroidManifest.xml" | sed 's/.*="//; s/"$//')
-MINSDK=$(grep -o 'android:minSdkVersion="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
-TGSDK=$(grep -o 'android:targetSdkVersion="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
+VC=$(grep -m1 -o 'android:versionCode="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
+VN=$(grep -m1 -o 'android:versionName="[^"]*"' "$PROJ/AndroidManifest.xml" | sed 's/.*="//; s/"$//')
+MINSDK=$(grep -m1 -o 'android:minSdkVersion="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
+TGSDK=$(grep -m1 -o 'android:targetSdkVersion="[0-9]*"' "$PROJ/AndroidManifest.xml" | grep -o '[0-9]*')
 [ -n "$VC" ] && [ -n "$VN" ] && [ -n "$MINSDK" ] && [ -n "$TGSDK" ] || { echo "FATAL: could not read version/SDK from AndroidManifest.xml"; exit 1; }
 echo "building versionCode=$VC versionName=$VN minSdk=$MINSDK targetSdk=$TGSDK"
 if find "$PROJ/assets" \( -name '*.pyc' -o -name '__pycache__' \) | grep -q .; then
@@ -500,7 +554,6 @@ internal object NovaKbPin {
 EOF
 echo "kb pin stamped: sha256 $KB_SHA (versionCode $VC)"
 aapt2 link -o "$OUT/unsigned.apk" -I "$ANDROID_JAR" --manifest "$PROJ/AndroidManifest.xml" -A "$PROJ/assets" "$OUT/res-compiled/res.zip" --min-sdk-version "$MINSDK" --target-sdk-version "$TGSDK" --version-code "$VC" --version-name "$VN"
-aapt2 link -o "$OUT/unsigned.apk" -I "$ANDROID_JAR" --manifest "$PROJ/AndroidManifest.xml" -A "$PROJ/assets" "$OUT/res-compiled/res.zip" --min-sdk-version "$MINSDK" --target-sdk-version "$TGSDK" --version-code "$VC" --version-name "$VN"
 ls -lh "$OUT/unsigned.apk"
 
 echo "=== kotlinc (DIRECT java route, fence F-1; BEFORE javac) ==="
@@ -559,12 +612,31 @@ echo "=== d8 (two passes — vc77 memory accommodation) ==="
 # vc77 lane note (recorded in FENCE-RECORD-VC77): the stock
 # single-pass d8 step (wrapper default -Xmx2G) was OOM-killed by
 # the kernel three times on 2026-11-18 while ~8 build lanes
-# shared this 8 GB VM. Same tool (build-tools 35 d8.jar, D8
-# main), same flags and inputs — split into two passes (app
+# shared this 8 GB VM. Same D8 main, flags and inputs — split
+# into two passes (app
 # classes, then library jars) at a capped heap, outputs numbered
 # into one multidex set, the same shape d8 itself emits when a
-# dex fills. No input is added, dropped or altered.
-D8JAR=$TOOLCHAIN/build-tools-35/android-15/lib/d8.jar
+# dex fills. R8 9.1.57 reads Kotlin 2.4 metadata. No input is
+# added, dropped or altered.
+# Kotlin 2.4.21 emits metadata newer than the D8 bundled in the
+# Android 35 SDK. Keep the compatible R8 tool versioned beside the
+# local toolchain rather than replacing the SDK's bundled D8.
+D8JAR=${NOVA_R8_JAR:-$TOOLCHAIN/r8-9.1.57.jar}
+if [ ! -f "$D8JAR" ]; then
+  echo "FATAL: R8 9.1.57 is required for Kotlin 2.4.21. Install it at $TOOLCHAIN/r8-9.1.57.jar or set NOVA_R8_JAR." >&2
+  exit 1
+fi
+D8_SHA256=$(shasum -a 256 "$D8JAR" | awk '{print $1}')
+if [ "$D8_SHA256" != "2c21870df0294bba3d5597a3de8f79e385650ea309d6dc55ffbeaa700bad18a5" ]; then
+  echo "FATAL: the configured R8 jar does not match the pinned 9.1.57 artifact." >&2
+  exit 1
+fi
+D8_VERSION=$("$JAVA_HOME/bin/java" -cp "$D8JAR" com.android.tools.r8.D8 --version 2>&1)
+case "$D8_VERSION" in
+  "D8 9.1.57"*) ;;
+  *) echo "FATAL: expected D8 9.1.57, found: $D8_VERSION" >&2; exit 1 ;;
+esac
+echo "Using $D8_VERSION (pinned SHA-256 $D8_SHA256)"
 rm -rf "$OUT/dex-libs" && mkdir -p "$OUT/dex-libs"
 "$JAVA_HOME/bin/java" -Xmx768M -cp "$D8JAR" com.android.tools.r8.D8 --lib "$ANDROID_JAR" --min-api 26 --output "$OUT/dex" $(find "$OUT/classes" -name '*.class') $(find "$OUT/classes-kotlin" -name '*.class') "$OUT/r-classes.jar"
 echo "=== d8 pass 3: direct-route payload — REMOVED (vc206, Section B1) ==="
@@ -685,18 +757,13 @@ if unzip -l "$OUT/with-dex.apk" | grep -q "lib/arm64-v8a/liblandlock-apply.so"; 
 
 echo "=== zipalign + sign (AS35 only) ==="
 "$ZA" -f -P 16 4 "$OUT/with-dex.apk" "$OUT/aligned.apk"
-KEYSTORE=${NOVA_KEYSTORE:-$HOME/workspace/nova-apk/debug.keystore}
-KS_PASS=${NOVA_KS_PASS:-android}
-KEY_PASS=${NOVA_KEY_PASS:-android}
-KEY_ALIAS=${NOVA_KEY_ALIAS:-androiddebugkey}
-if [ ! -f "$KEYSTORE" ]; then
-  keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-fi
+# Keystore vars + preflight run up front (see baked-key gate).
+rm -f "$FINAL"
 "$AS35" sign --alignment-preserved true --ks "$KEYSTORE" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" --ks-key-alias "$KEY_ALIAS" --out "$FINAL" "$OUT/aligned.apk"
 ls -lh "$FINAL"
 
 echo "=== verify + post-build gates ==="
-"$BT/apksigner" verify --verbose --print-certs "$FINAL"
+"$AS35" verify --verbose --print-certs "$FINAL"
 "$ZA" -c -P 16 -v 4 "$FINAL" > /dev/null || { echo "FATAL: signed APK fails zipalign -c -P 16"; exit 1; }
 if zipinfo -1 "$FINAL" | grep -q '^nova-native/'; then echo "FATAL: nova-native/** entries in signed APK"; exit 1; fi
 BADGE=$("$BT/aapt2" dump badging "$FINAL")
@@ -713,7 +780,10 @@ echo "$QBLOCK" | grep -q 'android.intent.category.LAUNCHER' || { echo "FATAL: <q
 echo "$QBLOCK" | grep -q 'android.intent.action.VIEW' || { echo "FATAL: <queries> VIEW missing"; exit 1; }
 echo "$XMLTREE" | grep -q 'NovaReminderReceiver' || { echo "FATAL: NovaReminderReceiver missing"; exit 1; }
 echo "$XMLTREE" | grep -q 'NovaNotificationListener' || { echo "FATAL: NovaNotificationListener missing"; exit 1; }
-echo "$XMLTREE" | grep -q 'NovaAccessibilityService' || { echo "FATAL: NovaAccessibilityService missing"; exit 1; }
+if echo "$XMLTREE" | grep -Eq 'NovaAccessibilityService|BIND_ACCESSIBILITY_SERVICE'; then
+  echo "FATAL: Android Accessibility service wiring must not ship." >&2
+  exit 1
+fi
 echo "$XMLTREE" | grep -q 'NovaMainActivity' || { echo "FATAL: NovaMainActivity missing from manifest"; exit 1; }
 for p in android.permission.BLUETOOTH_CONNECT android.permission.ANSWER_PHONE_CALLS android.permission.READ_PHONE_STATE android.permission.READ_CALENDAR android.permission.WRITE_CALENDAR android.permission.SCHEDULE_EXACT_ALARM android.permission.RECEIVE_BOOT_COMPLETED android.permission.ACCESS_WIFI_STATE android.permission.ACCESS_NETWORK_STATE com.android.alarm.permission.SET_ALARM android.permission.REQUEST_INSTALL_PACKAGES; do echo "$BADGE" | grep -q "$p" || { echo "FATAL: badging missing permission $p"; exit 1; }; done
 # vc73 (owner order 2026-11-18): the carried-page byte-identity
@@ -748,7 +818,7 @@ for s in openApp tryLaunchPackage tryLaunchByLabel ambiguousMessage canLaunchPac
 # place as the shipped-machinery marker.
 # vc107: NovaLinux takes NovaTermuxBridge's place in turn — the Termux
 # bridge is removed entire and NovaLinux is the shipped builder machinery.
-for s in NovaMainActivity NovaBrains NovaChat NovaStore NovaGate NovaLinux nova_state_v1 NovaEbCleanup NovaBlueprintReceiver NovaSkillShelf NovaCronReceiver NovaCron NovaCronDoor WORK_CRON_RUN cronJobs cronHooks NovaFeeds NovaJobCard jobCard; do grep -a -q "$s" "$OUT/dexcheck"/classes*.dex || { echo "FATAL: shipped dex missing native marker $s"; exit 1; }; done
+for s in NovaMainActivity NovaBrains NovaChat NovaStore NovaGate NovaLinux nova_state_v1 NovaEbCleanup NovaBlueprintReceiver NovaSkillShelf NovaCronReceiver NovaCron NovaCronDoor WORK_CRON_RUN cronJobs cronHooks NovaFeeds; do grep -a -q "$s" "$OUT/dexcheck"/classes*.dex || { echo "FATAL: shipped dex missing native marker $s"; exit 1; }; done
 echo "dex census (carried surface + native markers): PASS"
 # vc90 Change 3b: the W-SELFKNOW bundle hash gate is RETIRED
 # with the corpus (owner order 2026-11-18 20:45 EST). In its
@@ -816,7 +886,6 @@ SHIP_KB_SHA=$(unzip -p "$FINAL" assets/nova-kb.zip | sha256sum | cut -d' ' -f1)
 echo "assets/nova-kb.zip present in the shipped APK; sha256 == pin: PASS"
 for s in NovaDeviceProofs NovaPromotionGate device-proofs nova-promotion-gate; do grep -a -q "$s" "$OUT/dexcheck"/classes*.dex || { echo "FATAL: shipped dex missing gate marker $s"; exit 1; }; done
 echo "gate machinery present in the shipped dex: PASS"
-# vc73 (owner order 2026-11-18): the vc69 T1 tunnel census is
 # vc73 (owner order 2026-11-18): the vc69 T1 tunnel census is
 # RETIRED — the tunnel (GoBackend VpnService, NovaTunnelManager,
 # wireguard markers) is removed from the manifest and the dex;

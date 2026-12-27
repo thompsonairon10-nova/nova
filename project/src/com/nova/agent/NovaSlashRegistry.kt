@@ -78,12 +78,6 @@ object NovaSlashRegistry {
         "sms" to Meta("text", "Calls, texts & messages", "Text messages (SMS)", "Text messages: {args}", "who and what to say, or what to read"),
         "call_phone" to Meta("call", "Calls, texts & messages", "Phone calls", "Call: {args}", "who to call"),
         "contacts" to Meta("contacts", "Calls, texts & messages", "My contacts", "Find in my contacts: {args}", "who to find"),
-        "email_list" to Meta("inbox", "Email", "List my email", "List my email: {args}", "how many / which view (optional)"),
-        "email_read" to Meta("readmail", "Email", "Read an email in full", "Read this email in full: {args}", "which email"),
-        "email_search" to Meta("searchmail", "Email", "Search my email", "Search my email for: {args}", "what to search for"),
-        "email_send" to Meta("sendmail", "Email", "Send an email", "Send an email: {args}", "to whom, and what to say"),
-        "email_reply" to Meta("replymail", "Email", "Reply to an email", "Reply to this email: {args}", "which email, and what to say"),
-        "email_draft" to Meta("draftmail", "Email", "Email drafts", "Email drafts: {args}", "what to draft or do with a draft"),
         "generate_image" to Meta("image", "Pictures & voice", "Make or edit a picture", "Make a picture: {args}", "describe the picture"),
         "github" to Meta("github", "Connected accounts", "GitHub", "On GitHub: {args}", "what to do", connector = true),
         "plaid" to Meta("finance", "Connected accounts", "Finance (Plaid) — read-only, moves no money", "Check my finances (read-only): {args}", "what to check", connector = true),
@@ -126,7 +120,6 @@ object NovaSlashRegistry {
         "list_resources" to Meta("mcplist", "Connected accounts", "List MCP resources", "List MCP resources: {args}", "which server (optional)"),
         "search_marketplace" to Meta("marketplace", "Skills", "The skills marketplace", "In the marketplace: {args}", "what to find"),
         "self_evolve" to Meta("evolve", "Linux & building", "Her self-evolution bench", "Self-evolution: {args}", "what to try"),
-        "adversarial_verify" to Meta("verify", "Chat", "Adversarial verify — check a claim hard", "Verify this hard: {args}", "what to check"),
         "bus_sync" to Meta("bus", "Chat", "The bus to the PC (Sister's road)", "Bus: {args}", "status, pair, switch or sync"),
         // vc218 §ENGINE-WIRING (F1): the engines door's
         // curation, added with the tool like every door
@@ -234,7 +227,33 @@ object NovaSlashRegistry {
         out += EXTRAS
         out += SCREEN_PAGES
         try { out += settingsPageCommands() } catch (e: Exception) { }
+        // Skills become slash commands once the skill store has a
+        // context. Host fixtures call this list with no context, so
+        // the pinned command counts stay the tool and door census.
+        val taken = out.flatMap { listOf(it.slash) + it.aliases }.map { it.lowercase() }.toSet()
+        try { out += skillCommands(taken) } catch (e: Exception) { }
         return out.sortedBy { it.slash.lowercase() }
+    }
+
+    private fun skillCommands(taken: Set<String>): List<Command> {
+        val out = ArrayList<Command>()
+        for (rec in NovaSkillsStore.catalog()) {
+            val slash = rec.name.trim().lowercase()
+            if (!slash.matches(Regex("^[a-z0-9][a-z0-9_-]*$"))) continue
+            if (slash in taken) continue
+            val label = rec.description.ifBlank { "Use the ${rec.name} skill" }
+            out += Command(
+                slash,
+                group = "Skills",
+                label = label,
+                route = Route.TOOL,
+                tool = "skill",
+                template = "Use the ${rec.name} skill for this request: {args}",
+                argsHint = "what to do with this skill",
+                curated = false
+            )
+        }
+        return out
     }
 
     fun bySlash(name: String): Command? {

@@ -152,22 +152,19 @@ object Vc90PersonaBlendFixture {
                 !codeOf("NovaChatDoors.kt").contains("Personality mode:"))
 
         // ---------- (c) both brains load the blend ----------
-        // vc94 gate-expectation correction, pre-freeze (owner
-        // order 2026-11-19 07:15 EST, Order 5): the LOCAL
-        // composition no longer opens with the record in
-        // full — it opens with the local personality
-        // document (NovaLocalPersonality), the same blend
-        // distilled for the small local models; the record
-        // itself is untouched (its hash is pinned in
-        // Vc94LocalPersonalityFixture) and the cloud leg
-        // below stands as pinned. The check's intent — the
-        // local brain loads the blend, with no tone line —
-        // stands at the new form.
-        check("(c) the local composition opens with the blend (vc94: the local document's distilled blend) and carries no tone line",
-            NovaFallback.localSystem().startsWith(NovaLocalPersonality.TEXT) &&
-                NovaLocalPersonality.TEXT.contains("best friend") &&
-                NovaLocalPersonality.TEXT.contains("serious directness") &&
-                !NovaFallback.localSystem().contains("Active personality mode"))
+        // vc212/RP-212-9 (local brain removed): the retired
+        // local-composition seam (NovaFallback.localSystem +
+        // NovaLocalPersonality.TEXT) no longer exists. The
+        // blend's source of truth remains NovaPersona.PERSONA_TEXT
+        // (pinned in (a)) and the cloud prompt assembly appends it
+        // with no mode read. This replacement preserves the
+        // regression intent (blend present, no mode switch, no
+        // local persona split) without restoring retired systems.
+        check("(c) the blend source remains NovaPersona and retired local persona seams are absent",
+            NovaPersona.PERSONA_TEXT.contains("best friend") &&
+                NovaPersona.PERSONA_TEXT.contains("serious directness") &&
+                !codeOf("NovaFallback.kt").contains("fun localSystem") &&
+                !codeOf("NovaLocalPersonality.kt").isNotEmpty())
         // BUILD 65 FREEZE RE-PIN Q10 (2026-11-23; gate-expectation fence, parent sign-off of record in
         // FREEZE-REPORT.md): the form pin follows §1's chartered governing-documents seam — the append
         // now rides through gov("persona", …) at NovaContext.kt:375. The leg's substance stands: the

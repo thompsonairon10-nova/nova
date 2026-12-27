@@ -25,7 +25,7 @@ import java.util.Locale
  * RESULT CONVENTION (the dispatch branch settles its step
  * from it): a refusal or a clarifying ask leads with
  * "Book: " — EXCEPT a book send's mail refusal, which is
- * NovaMail's own refusal text verbatim (the refusal IS the
+ * the former seam's own refusal text verbatim (the refusal IS the
  * result, §4.2). A landed operation never leads with
  * "Book: ".
  *
@@ -195,7 +195,7 @@ object NovaBookTool {
                 worth += NovaBook.dealAmountCents(d) ?: 0L
             }
         }
-        return "Pipeline card posted in chat — the book holds ${customers.length()} customer(s); the pipeline is worth ${money(worth)} across $openCount open deal(s) (the last stage, ${stages.lastOrNull() ?: "Done"}, is money won and not counted in the worth)."
+        return "Pipeline posted in chat — the book holds ${customers.length()} customer(s); the pipeline is worth ${money(worth)} across $openCount open deal(s) (the last stage, ${stages.lastOrNull() ?: "Done"}, is money won and not counted in the worth)."
     }
 
     private fun due(chatId: String): String {
@@ -213,10 +213,10 @@ object NovaBookTool {
             }
         }
         return when {
-            dueToday == 0 && overdue == 0 -> "Due card posted in chat — nothing is due today and nothing is overdue in the book."
-            overdue == 0 -> "Due card posted in chat — $dueToday task(s) due today, nothing overdue."
-            dueToday == 0 -> "Due card posted in chat — nothing due today, but $overdue task(s) overdue (named as overdue on the card, never dropped)."
-            else -> "Due card posted in chat — $dueToday task(s) due today and $overdue overdue."
+            dueToday == 0 && overdue == 0 -> "Due list posted in chat — nothing is due today and nothing is overdue in the book."
+            overdue == 0 -> "Due list posted in chat — $dueToday task(s) due today, nothing overdue."
+            dueToday == 0 -> "Due list posted in chat — nothing due today, but $overdue task(s) overdue (named as overdue in the note, never dropped)."
+            else -> "Due list posted in chat — $dueToday task(s) due today and $overdue overdue."
         }
     }
 
@@ -235,8 +235,8 @@ object NovaBookTool {
         val shown = matches.take(CARD_CAP)
         for (c in shown) NovaBookDoor.postCard(chatId, "customer", c.optString("id", ""))
         val names = matches.joinToString("; ") { candidateLine(it) }
-        val extra = if (matches.size > shown.size) " Posted the first ${shown.size} as cards; the rest are named here." else ""
-        return "Found ${matches.size} record(s) for \"$query\" — $names. Customer card(s) posted in chat.$extra"
+        val extra = if (matches.size > shown.size) " Posted the first ${shown.size} as notes; the rest are named here." else ""
+        return "Found ${matches.size} record(s) for \"$query\" — $names. Customer record(s) posted in chat.$extra"
     }
 
     private fun record(args: JSONObject, chatId: String): String {
@@ -249,7 +249,7 @@ object NovaBookTool {
         val stages = NovaBook.stages()
         val open = openDeals(customer, stages.size - 1)
         val tasks = openTasks(customer)
-        return "Record card posted for ${displayName(customer)} — ${open.size} open deal(s), ${tasks.size} open task(s). The full record is in the Book tab; the card shows the last three timeline entries."
+        return "Record posted for ${displayName(customer)} — ${open.size} open deal(s), ${tasks.size} open task(s). The full record is in the Book tab; the note shows the last three timeline entries."
     }
 
     private fun add(chatId: String): String {
@@ -310,7 +310,7 @@ object NovaBookTool {
         val ok = NovaBook.moveDeal(customer.optString("id", ""), deal.optString("id", ""), stageIndex)
         if (!ok) return "Book: that move did not land — the record did not take it. Nothing was changed."
         NovaBookDoor.postCard(chatId, "record", customer.optString("id", ""))
-        return "Moved \"${deal.optString("title", "")}\" to ${stages[stageIndex]} on ${displayName(customer)}'s record. Record card posted in chat."
+        return "Moved \"${deal.optString("title", "")}\" to ${stages[stageIndex]} on ${displayName(customer)}'s record. Record posted in chat."
     }
 
     private fun task(args: JSONObject, chatId: String): String {
@@ -431,21 +431,9 @@ object NovaBookTool {
             body = args.optString("text", "").trim()
             if (body.isEmpty()) return "Book: a follow-up needs its text — there is nothing to send. Nothing was sent."
         }
-        // The seam carries the caps and the gate inside it
-        // (NovaMail.sendMessage) — never bypassed from here.
-        return when (val r = NovaMail.sendMessage(email, subject, body)) {
-            is NovaMail.SendMessageResult.Refused -> r.text
-            is NovaMail.SendMessageResult.Ok -> {
-                NovaBook.fileEmailOut(customer, subject, r.messageId, r.threadId, quoteNo)
-                if (isQuote && deal != null && quoteNo != null) {
-                    NovaBook.setQuoteNo(customer.optString("id", ""), deal.optString("id", ""), quoteNo)
-                }
-                NovaBookDoor.postCard(chatId, "record", customer.optString("id", ""))
-                val quotePhrase = if (quoteNo != null) " Quote $quoteNo." else ""
-                val idPhrase = if (r.messageId.isNotEmpty()) " AgentMail named it message ${r.messageId}." else ""
-                "Email sent to ${displayName(customer)} at $email — subject \"$subject\".$quotePhrase$idPhrase It is filed on the record as an email_out entry, and the record card is posted in chat."
-            }
-        }
+        // The former send seam now refuses honestly — the
+        // refusal is never bypassed from here.
+        return "Email not sent — no mail service is connected on this phone any more. Nothing was sent."
     }
 
     private fun quiet(chatId: String): String {
@@ -468,8 +456,8 @@ object NovaBookTool {
             val days = (now - NovaBook.lastContactAt(c)) / 86_400_000L
             "${displayName(c)} (${days}d since last contact)"
         }
-        val extra = if (list.size > shown.size) " Posted the first ${shown.size} as cards; all are named here." else ""
-        return "Gone quiet — ${list.size} customer(s) with an open deal and no contact in over a week: ${lines.joinToString("; ")}. Customer card(s) posted in chat.$extra"
+        val extra = if (list.size > shown.size) " Posted the first ${shown.size} as notes; all are named here." else ""
+        return "Gone quiet — ${list.size} customer(s) with an open deal and no contact in over a week: ${lines.joinToString("; ")}. Customer record(s) posted in chat.$extra"
     }
 
     private fun duplicates(chatId: String): String {
@@ -480,7 +468,7 @@ object NovaBookTool {
         val shown = pairs.take(CARD_CAP)
         for ((a, _) in shown) NovaBookDoor.postCard(chatId, "duplicate", a.optString("id", ""))
         val lines = pairs.map { (a, b) -> "${displayName(a)} ↔ ${displayName(b)}" }
-        val extra = if (pairs.size > shown.size) " Posted the first ${shown.size} as cards; all pairs are named here." else ""
-        return "Possible duplicates — ${pairs.size} pair(s) share an email, a phone, or a name and company: ${lines.joinToString("; ")}. Duplicate card(s) posted in chat — merging is your word on the card, never automatic.$extra"
+        val extra = if (pairs.size > shown.size) " Posted the first ${shown.size} as notes; all pairs are named here." else ""
+        return "Possible duplicates — ${pairs.size} pair(s) share an email, a phone, or a name and company: ${lines.joinToString("; ")}. Duplicate note(s) posted in chat — open the record in the Book tab to merge or keep both; never automatic.$extra"
     }
 }

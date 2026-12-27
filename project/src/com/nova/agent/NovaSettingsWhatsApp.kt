@@ -6,7 +6,7 @@ import android.widget.LinearLayout
 /**
  * NovaSettingsWhatsApp — vc206 (Section C): the WhatsApp
  * connector's registration door. A STATE door in one small
- * file, in the AgentMail pattern's shape but NOT its kind —
+ * file, in the connect-door pattern's shape but NOT its kind —
  * the Instagram door's form (NovaSettingsInstagram), for the
  * same reason:
  *
@@ -45,7 +45,7 @@ object NovaSettingsWhatsApp {
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
     private fun accessibilityOn(): Boolean = try {
-        NovaAccessibilityService.isEnabled()
+        NovaAdbUi.connected(NovaChat.appCtx)
     } catch (e: Exception) {
         false
     }
@@ -77,7 +77,7 @@ object NovaSettingsWhatsApp {
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.mutedText(
             act, inner,
-            "WhatsApp has no connected driver in this build. Installing WhatsApp or enabling accessibility does not give Nova a working WhatsApp action route; this page will stay Not connected until one is implemented."
+            "WhatsApp has no connected driver in this build. Installing WhatsApp or connecting ADB does not give Nova a working WhatsApp action route; this page will stay Not connected until one is implemented."
         )
         NovaScreens.section(act, inner, "Status")
         NovaScreens.bodyText(act, inner, statusText())
@@ -92,20 +92,4 @@ object NovaSettingsWhatsApp {
         }
     }
 
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = "whatsapp",
-        title = "WhatsApp",
-        subtitle = "No WhatsApp driver is available in this build",
-        steps = listOf(
-            "WhatsApp installed on this phone",
-            "A WhatsApp driver is not shipped",
-            "No connection is available"
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { _, _ ->
-            if (isConnected()) NovaConnectorCard.markConnected("WhatsApp — driven in its app")
-            else NovaConnectorCard.markFailed(statusText())
-        }
-    )
 }

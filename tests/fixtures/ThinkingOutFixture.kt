@@ -67,7 +67,7 @@ object ThinkingOutFixture {
         stream: Long = 0L,
         diffs: Long = 0L
     ) = NovaChatListModel.Input(
-        "chat-a", msgs, emptyList(), emptyList(), null, null, 0L,
+        "chat-a", msgs,
         live, think, stream, diffs
     )
 

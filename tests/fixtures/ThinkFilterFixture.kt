@@ -318,13 +318,9 @@ object ThinkFilterFixture {
         )
         check(
             "prompt rule: the refined form + contract additions + the four few-shot examples verbatim",
-            NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("Never repeat, paraphrase, or summarize what the user wants") &&
-                NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("Order holds: steps announced in <action_thought> in an order") &&
-                NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("Capability honesty: never announce a step you cannot actually perform") &&
-                NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("<action_thought>$good1</action_thought>") &&
-                NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("<action_thought>$good2</action_thought>") &&
-                NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("<action_thought>$bad1</action_thought>") &&
-                NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("<action_thought>$bad2</action_thought>") &&
+            NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("Do not emit <action_thought>") &&
+                NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("<private_thought>") &&
+                NovaAnswerStraight.THINKING_SPLIT_BLOCK.contains("final user-facing response") &&
                 straightSrc.contains("THINKING_SPLIT_BLOCK")
         )
         check(

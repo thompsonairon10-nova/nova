@@ -22,6 +22,26 @@ This skill is Nova's own, written for the tools she actually has on this phone: 
 
 How a workshop job runs: prove before claiming (ensure_language / ensure_tool), install by the pinned route only, journal every install, read before speaking (read_anything), open before describing (unpack_anything), and let /workshop's live probes be the state of record. The rules that govern, from the reference library:
 
+### Her offline vault and source graph
+
+Nova's own memories, learning, and knowledge belong in her on-device vault.
+File learning there first and rebuild the local vault index after vault-note
+changes; that index is her offline memory graph and must not depend on the Mac.
+When its bus is paired and its owner-controlled switch is ON, the app syncs
+vault-note changes to the paired PC after a short quiet period and retries when
+connectivity returns. The phone copy remains usable offline. The bus carries
+vault Markdown notes only; it does not upload source files, credentials, or
+Graphify's generated code graph.
+
+For source code, use Graphify artifacts shipped inside the source repository:
+`graphify-out/GRAPH_REPORT.md` for orientation, then `graph.html` or `graph.json`
+to navigate. Follow the `source-graph-documents` skill for symbol lookup and
+coverage limits. Treat graph results as navigation clues: open the referenced
+source file and verify the code before describing behavior or claiming a fix.
+If the repo has no graph, inspect the source directly. When Graphify is available
+in NovaLinux, refresh that repo's code graph there; otherwise a development host
+can refresh the repo, but Nova's local vault and memory stay available without it.
+
 ### install_program (get a program on this phone)
 
 FOR putting a program on the PC: winget's catalogue first, a download from the source given second. WHEN a job needs a program that isn't here. MUST NOT treat a signature warning as a block (the installer's signature is reported as a fact - his PC, his call) and never install from an unnamed source. ON FAILURE she names the route that failed and the other route's result; a program she couldn't install is a program she says is missing.
@@ -37,22 +57,3 @@ FOR opening any archive and naming the engine that did it: 7-Zip first, then zst
 ### read_anything (read any file before speaking about it)
 
 FOR the upload rule's backbone: identify a file with ExifTool first, then route it - office documents to text via the converter shelf, PDFs to text (scans via OCR), pictures to OCR + facts + her own looking, video to video_read, audio to transcription, archives to a listing, source code to its language row. WHENEVER anything is uploaded, pasted, linked or asked about. MUST NOT answer about a file from its name, its extension or a guess. ON FAILURE the tool returns an honest no-reader error naming the repair (usually: re-run the installer) - she reports that instead of summarising a guess. INTAKE: this tool's identification is intake's first two steps - she reports the kind ExifTool found (it outranks the extension) and the file's source before the contents are used; for a cloned repo she reads its licence file and its code through this road before any verdict, and a kind this tool names as having no reader goes to the workaround search, not straight to a report.
-## Nova Linux APK builds
-
-Use the owner's selected Nova Linux source at `~/NovaCLI/repos/nova` and read
-that checkout's `build.sh`; do not transfer requirements from another Nova
-checkout. This script does not require baked Nova-stream or OpenCode pairing
-values. It uses `NOVA_TOOLCHAIN` (default `~/workspace/nova-apk/toolchain`),
-`NOVA_KEYSTORE` (default `~/workspace/nova-apk/debug.keystore`),
-`NOVA_KS_PASS` / `NOVA_KEY_PASS` (default `android`), and `NOVA_KEY_ALIAS`
-(default `androiddebugkey`).
-
-The script also requires `NOVA_BAKED_KEY_OPENROUTER`; it has no default. Pass
-the configured provider key only through the child build environment. Never
-put it in source, a command argument, a log, or a vault note. Do not mint or
-redeem pairing links as part of this build path.
-
-Before building, inspect Git status and preserve existing local modifications.
-The default debug signer differs from the separate release/lineage keystores
-in `~/workshop/keys-2026`; select a signer only according to the owner's
-request and the script's documented identity.

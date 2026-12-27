@@ -115,17 +115,30 @@ object Defect9UpdateFixture {
         check("E10 short stream staged NOTHING", (staging3.list()?.size ?: -1) == 0, staging3.list()?.toList())
 
         // ---------------------------------------------------- J: the judge
-        check("J1 her package + newer is OK",
-            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145) == NovaUpdateCore.Judge.OK)
+        // The judge now carries the signer dimension (the two
+        // signer witnesses must match); the version/package legs
+        // ride the same-signer default and the signer legs are new.
+        val SIG_A = "aa11223344556677889900112233445566778899001122334455667788990011"
+        val SIG_B = "bb11223344556677889900112233445566778899001122334455667788990011"
+        check("J1 her package + newer + same signer is OK",
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145, SIG_A, SIG_A) == NovaUpdateCore.Judge.OK)
         check("J2 wrong package refused",
-            NovaUpdateCore.judgeStaged(144, "com.someone.else", 145) == NovaUpdateCore.Judge.WRONG_PACKAGE)
+            NovaUpdateCore.judgeStaged(144, "com.someone.else", 145, SIG_A, SIG_A) == NovaUpdateCore.Judge.WRONG_PACKAGE)
         check("J3 same version refused (could never install)",
-            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 144) == NovaUpdateCore.Judge.NOT_NEWER)
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 144, SIG_A, SIG_A) == NovaUpdateCore.Judge.NOT_NEWER)
         check("J4 older version refused",
-            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 143) == NovaUpdateCore.Judge.NOT_NEWER)
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 143, SIG_A, SIG_A) == NovaUpdateCore.Judge.NOT_NEWER)
         check("J5 unreadable archive refused",
-            NovaUpdateCore.judgeStaged(144, "", -1) == NovaUpdateCore.Judge.UNREADABLE)
-        check("J6 refusals speak plainly",
+            NovaUpdateCore.judgeStaged(144, "", -1, SIG_A, SIG_A) == NovaUpdateCore.Judge.UNREADABLE)
+        check("J6 a signer mismatch is its own named refusal",
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145, SIG_A, SIG_B) == NovaUpdateCore.Judge.WRONG_SIGNER)
+        check("J7 an unreadable signer (either side) is refused unreadable",
+            NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145, SIG_A, null) == NovaUpdateCore.Judge.UNREADABLE &&
+                NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145, null, SIG_A) == NovaUpdateCore.Judge.UNREADABLE &&
+                NovaUpdateCore.judgeStaged(144, "com.nova.agent", 145, "", SIG_A) == NovaUpdateCore.Judge.UNREADABLE)
+        check("J8 the signer refusal speaks plainly",
+            NovaUpdateCore.judgeRefusal(NovaUpdateCore.Judge.WRONG_SIGNER, 145, 144).contains("same certificate"))
+        check("J9 refusals speak plainly",
             NovaUpdateCore.judgeRefusal(NovaUpdateCore.Judge.NOT_NEWER, 143, 144).contains("not newer") &&
                 NovaUpdateCore.judgeRefusal(NovaUpdateCore.Judge.WRONG_PACKAGE, 145, 144).contains("not a Nova update"))
 

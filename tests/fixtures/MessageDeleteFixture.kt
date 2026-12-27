@@ -91,8 +91,7 @@ object MessageDeleteFixture {
         return NovaChatListModel.buildItems(
             NovaChatListModel.Input(
                 chatId = NovaChat.activeChat().optString("id"),
-                messages = snaps, askIds = emptyList(), mannerIds = emptyList(),
-                sizeCardKey = null, turnLive = false,
+                messages = snaps, turnLive = false,
                 thinkingVersion = 0L, streamVersion = 0L, diffsVersion = 0L
             )
         ).count { it.kind == NovaChatListModel.Kind.MESSAGE }

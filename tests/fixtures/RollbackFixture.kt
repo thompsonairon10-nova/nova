@@ -183,7 +183,7 @@ object RollbackFixture {
             fun input(streamVer: Long, extraMsgs: Int = 0) = NovaChatListModel.Input(
                 "chat-a",
                 (1..30 + extraMsgs).map { NovaChatListModel.MsgSnap("m$it", 1L) },
-                emptyList(), emptyList(), null, null, 0L, true, 7L, streamVer, 0L
+                true, 7L, streamVer, 0L
             )
             var items = NovaChatListModel.buildItems(input(100L))
             val anchorId = items[10].id

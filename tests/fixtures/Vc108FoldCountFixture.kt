@@ -242,7 +242,7 @@ object Vc108FoldCountFixture {
         )
         check(
             "(d) 29 carried messages on a huge window → NO fold (stored messages byte-identical, no finished line, no brief)",
-            !NovaChat.autoCompactIfNeeded(1_000_000, false) &&
+            !NovaChat.autoCompactIfNeeded(1_000_000, "") &&
                 NovaChat.chatById(chat29Id)!!.optJSONArray("messages").toString() == msgs29Before &&
                 finishedLines(NovaChat.chatById(chat29Id)!!).isEmpty() &&
                 !hasBrief(NovaChat.chatById(chat29Id)!!)
@@ -256,7 +256,7 @@ object Vc108FoldCountFixture {
         setActive(chat30Id)
         val c30Before = NovaChat.chatById(chat30Id)!!
         val anchor30 = NovaChat.usageAnchor(c30Before)
-        val threshold30 = NovaChat.compactThreshold(NovaChat.autoCompactWindow(1_000_000, false))
+        val threshold30 = NovaChat.compactThreshold(NovaChat.autoCompactWindow(1_000_000))
         check(
             "(e) precondition: 30 carried, and the token leg does NOT fire (anchor far under the threshold — the count leg alone must fold)",
             NovaChat.carriedCountOf(c30Before.optJSONArray("messages")!!) == 30 && anchor30 <= threshold30
@@ -264,7 +264,7 @@ object Vc108FoldCountFixture {
         NovaChat.compactSummarizer = { "COUNT-SUMMARY: the folded middle, deterministically." }
         check(
             "(e) 30 carried messages → the fold runs",
-            NovaChat.autoCompactIfNeeded(1_000_000, false)
+            NovaChat.autoCompactIfNeeded(1_000_000, "")
         )
         val c30 = NovaChat.chatById(chat30Id)!!
         check(
@@ -295,7 +295,7 @@ object Vc108FoldCountFixture {
         setActive(chatTokId)
         val cTokBefore = NovaChat.chatById(chatTokId)!!
         val anchorTok = NovaChat.usageAnchor(cTokBefore)
-        val thresholdTok = NovaChat.compactThreshold(NovaChat.autoCompactWindow(2_000, false))
+        val thresholdTok = NovaChat.compactThreshold(NovaChat.autoCompactWindow(2_000))
         check(
             "(f) precondition: only 11 carried messages, but the anchor is past the token threshold",
             NovaChat.carriedCountOf(cTokBefore.optJSONArray("messages")!!) == 11 &&
@@ -304,7 +304,7 @@ object Vc108FoldCountFixture {
         NovaChat.compactSummarizer = { "TOKEN-SUMMARY: the folded middle, deterministically." }
         check(
             "(f) the short-but-huge history folds on TOKENS below 30 messages (exactly one finished line)",
-            NovaChat.autoCompactIfNeeded(2_000, false) &&
+            NovaChat.autoCompactIfNeeded(2_000, "") &&
                 finishedLines(NovaChat.chatById(chatTokId)!!).size == 1 &&
                 threadText(NovaChat.chatById(chatTokId)!!).contains("TOKEN-SUMMARY")
         )
@@ -320,7 +320,7 @@ object Vc108FoldCountFixture {
         val coolBefore = NovaChat.chatById(chatCoolId)!!.optJSONArray("messages").toString()
         check(
             "(g) a 30-carried chat inside its persisted cooldown does NOT fold (the count leg sits after the cooldown gate)",
-            !NovaChat.autoCompactIfNeeded(1_000_000, false) &&
+            !NovaChat.autoCompactIfNeeded(1_000_000, "") &&
                 NovaChat.chatById(chatCoolId)!!.optJSONArray("messages").toString() == coolBefore &&
                 finishedLines(NovaChat.chatById(chatCoolId)!!).isEmpty()
         )

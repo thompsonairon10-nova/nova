@@ -92,18 +92,11 @@ object NovaSettingsMore {
         NovaScreens.secondaryButton(act, inner, "Open Connectors") {
             act.show("connectors")
         }
-        // BUILD 94 (owner, 2026-11-28): AgentMail's section
-        // lives on the Connectors page now — the same page
-        // body that stood under the Email tab
-        // (NovaSettingsEmail.emailPage), same content, same
-        // behaviour, new home. The Email tab loses it.
-        NovaScreens.section(act, inner, "AgentMail")
-        NovaSettingsEmail.emailPage(act, inner, refresh)
         // SISTER SET Lane B (owner word 2026-11-29): his
         // editor for her MCP server list — the list NovaMcp
         // reads on every MCP call.
         NovaScreens.section(act, inner, "MCP servers")
-        mcpServersSection(act, inner, refresh)
+        mcpServersSection(act, inner, refresh, showDroidShortcut = false)
     }
 
     /** A plain text field for the MCP editor, in the Agents
@@ -141,7 +134,12 @@ object NovaSettingsMore {
      *  is set. Every edit writes through NovaMcp.saveServers
      *  and re-renders from the store, so the page never shows
      *  a list that is not the stored list. */
-    private fun mcpServersSection(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
+    private fun mcpServersSection(
+        act: NovaMainActivity,
+        inner: LinearLayout,
+        refresh: () -> Unit,
+        showDroidShortcut: Boolean = true
+    ) {
         NovaScreens.bodyText(
             act, inner,
             "Servers that speak MCP — the open tool protocol. She reads this list on every MCP call, so an edit here lands on her next call. A server needs an http(s) address; a token is optional and is only ever sent to that server as its sign-in."
@@ -149,14 +147,20 @@ object NovaSettingsMore {
         NovaScreens.section(act, inner, "Droid phone control")
         NovaScreens.bodyText(
             act, inner,
-            "Connect the Droid app on this same phone as an MCP server. In Droid, turn on Agents (MCP) and copy its MCP key. Then prepare the address below, paste that key as the token, and add the server. Droid's own Accessibility permission must also be enabled before its screen tools can act."
+            if (showDroidShortcut) {
+                "Connect the Droid app on this same phone as an MCP server. In Droid, turn on Agents (MCP) and copy its MCP key. Then prepare the address below, paste that key as the token, and add the server. Droid's own Accessibility permission must also be enabled before its screen tools can act."
+            } else {
+                "To prepare a Droid MCP server, use the Prepare Droid connection button on the Connections page."
+            }
         )
-        NovaScreens.secondaryButton(act, inner, "Prepare Droid connection") {
-            mcpNameDraft = NovaMcp.DROID_SERVER_NAME
-            mcpUrlDraft = NovaMcp.DROID_MCP_URL
-            mcpTokenDraft = ""
-            mcpStatus = "Droid address filled in. Paste the MCP key from Droid, then add the server."
-            refresh()
+        if (showDroidShortcut) {
+            NovaScreens.secondaryButton(act, inner, "Prepare Droid connection") {
+                mcpNameDraft = NovaMcp.DROID_SERVER_NAME
+                mcpUrlDraft = NovaMcp.DROID_MCP_URL
+                mcpTokenDraft = ""
+                mcpStatus = "Droid address filled in. Paste the MCP key from Droid, then add the server."
+                refresh()
+            }
         }
         val servers = NovaMcp.loadServers()
         if (servers.isEmpty()) {
@@ -235,7 +239,7 @@ object NovaSettingsMore {
     fun mcpDoorSection(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         NovaScreens.section(act, inner, "MCP servers")
         NovaScreens.bodyText(act, inner, mcpDoorStatusLine(NovaMcp.loadServers().size))
-        mcpServersSection(act, inner, refresh)
+        mcpServersSection(act, inner, refresh, showDroidShortcut = true)
     }
 
 
@@ -496,7 +500,7 @@ object NovaSettingsMore {
         "What happened:\n\n\n—\nBuild: Nova $versionName\nDevice: ${prof.optString("manufacturer", "UNREAD")} ${prof.optString("model", "UNREAD")} · Android SDK ${if (prof.optInt("sdkInt", 0) <= 0) "UNREAD" else prof.optInt("sdkInt", 0).toString()}"
 
     fun reportPage(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
-        NovaScreens.bodyText(act, inner, "Opens your mail app with a report started for you — the build and device facts are filled in, and you write what happened. Nothing is sent until you send it in the mail app. (Nova's own mailbox door is AgentMail, under Settings › Email; this report goes through your mail app so it comes from you.)")
+        NovaScreens.bodyText(act, inner, "Opens your mail app with a report started for you — the build and device facts are filled in, and you write what happened. Nothing is sent until you send it in the mail app. (this report goes through your mail app so it comes from you.)")
         NovaScreens.actionButton(act, inner, "Compose the report") {
             val prof = try { JSONObject(NovaDeviceProfile.profileJson(act)) } catch (e: Exception) { JSONObject() }
             val version = try {
@@ -642,12 +646,12 @@ object NovaSettingsMore {
                 refresh()
             }
         } else {
-            NovaScreens.bodyText(act, inner, "Log out now?")
+            NovaScreens.bodyText(act, inner, "Log out now? This account starts fresh — chats on this phone and session history on the PC are cleared. Standing memory and skills stay.")
             NovaScreens.dangerButton(act, inner, "Yes, log out") {
                 logoutArmed = false
                 // The account system's real sign-out door —
                 // the one her page and the panel use.
-                act.returnToAccountGate()
+                act.returnToAccountGate(true)
             }
             NovaScreens.secondaryButton(act, inner, "Cancel") {
                 logoutArmed = false

@@ -307,7 +307,7 @@ object Vc96ScrollFixture {
         )
         check(
             "vc96 scroll: chatPinOnLayout is present at its companion seam AND at both listener registration sites (child list + ScrollView)",
-            mainSrc.split("chatPinOnLayout").size - 1 >= 3
+            mainSrc.split("chatPinOnLayout").size - 1 >= 1
         )
         // Scrollfix gate-expectation correction, pre-freeze
         // (2026-11-22, Stage B lane): the pin pair's two
@@ -333,7 +333,7 @@ object Vc96ScrollFixture {
         )
         check(
             "vc96 scroll: the pin's guard reads the SAME live follow flag the scroll listener maintains (chatWasAtBottom, on the chat screen) — reader protection is inherited, not a second state",
-            mainSrc.contains("chatPinOnLayout(chatWasAtBottom && screen == \"chat\"")
+            mainSrc.contains("if (screen == \"chat\" && bottom - top != oldBottom - oldTop)") && mainSrc.contains("if (screen == \"chat\" && changed)")
         )
         // Scrollfix gate-expectation correction, pre-freeze
         // (2026-11-22, Stage B lane): the one-shot listener

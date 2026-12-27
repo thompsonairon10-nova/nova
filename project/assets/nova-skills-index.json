@@ -1,9 +1,13 @@
 {
  "library": "Nova skills — her in-app skill library, hers alone. Every skill in this index ships in the APK under assets/skills/<category>/<name>/SKILL.md and every shipped SKILL.md is in this index (regenerated from the tree, vc92 Lane G, owner disposition order 2026-11-19 01:06 EST: a skill ships only if its job runs on her toolset). One library: there is no optional tier and no second shelf. Loading: name+description are the always-on index; the full SKILL.md loads when a job matches; related_skills link skills.",
- "count": 130,
- "bundled": 130,
+ "count": 138,
+ "bundled": 140,
  "optional": 0,
- "absentFromRepo": [],
+ "absentFromRepo": [
+  "accounts-and-mail",
+  "customer-outreach",
+  "email-inbox-triage"
+ ],
  "skills": [
   {
    "name": "3-statement-model",
@@ -15,13 +19,13 @@
    "repoPath": "skills/finance/3-statement-model"
   },
   {
-   "name": "accounts-and-mail",
+   "name": "adaptive-runtime-memory",
    "catalogueName": null,
-   "description": "Work her connected accounts and mail, carefully.",
+   "description": "Recover Nova tasks using relevant memory, bounded retries and verified checkpoints.",
    "family": "Nova",
    "catalogueTier": "bundled",
    "repoTier": "bundled",
-   "repoPath": "skills/nova/accounts-and-mail"
+   "repoPath": "skills/nova/adaptive-runtime-memory"
   },
   {
    "name": "adversarial-ux-test",
@@ -42,15 +46,6 @@
    "repoPath": "skills/autonomous-ai-agents/agent-merge-conflict-arbiter"
   },
   {
-   "name": "agentmail",
-   "catalogueName": null,
-   "description": "Use when an agent needs AgentMail CLI email inboxes.",
-   "family": "Email",
-   "catalogueTier": "bundled",
-   "repoTier": "bundled",
-   "repoPath": "skills/email/agentmail"
-  },
-  {
    "name": "anatomy",
    "catalogueName": null,
    "description": "Explain an idea as an interactive isometric machine figure.",
@@ -60,6 +55,15 @@
    "repoPath": "skills/creative/anatomy"
   },
   {
+   "name": "appllama-app-design",
+   "catalogueName": null,
+   "description": "Design native-feeling mobile app screens and flows, including navigation, motion, and responsive interactions.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/appllama-app-design"
+  },
+  {
    "name": "archify",
    "catalogueName": null,
    "description": "Validated interactive HTML diagrams, upstream-maintained.",
@@ -67,6 +71,15 @@
    "catalogueTier": "bundled",
    "repoTier": "bundled",
    "repoPath": "skills/creative/archify"
+  },
+  {
+   "name": "diagram-design",
+   "catalogueName": "diagram-design",
+   "description": "Design clear inline diagrams for plans, projects, workflows, systems, and explanations.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/diagram-design"
   },
   {
    "name": "architecture-diagram",
@@ -240,15 +253,6 @@
    "repoPath": "skills/creative/creative-ideation"
   },
   {
-   "name": "customer-outreach",
-   "catalogueName": null,
-   "description": "Draft and send customer outreach email — campaigns, follow-ups and replies — from her mail doors.",
-   "family": "Email",
-   "catalogueTier": "bundled",
-   "repoTier": "bundled",
-   "repoPath": "skills/email/customer-outreach"
-  },
-  {
    "name": "darwinian-evolver",
    "catalogueName": null,
    "description": "Evolve prompts/regex/SQL/code with Imbue's evolution loop.",
@@ -339,15 +343,6 @@
    "repoPath": "skills/autonomous-ai-agents/dynamic-workflow"
   },
   {
-   "name": "email-inbox-triage",
-   "catalogueName": null,
-   "description": "Triage an inbox: prioritize threads, draft replies safely.",
-   "family": "Email",
-   "catalogueTier": "bundled",
-   "repoTier": "bundled",
-   "repoPath": "skills/email/email-inbox-triage"
-  },
-  {
    "name": "evm",
    "catalogueName": null,
    "description": "Read-only EVM client: wallets, tokens, gas across 8 chains.",
@@ -436,6 +431,15 @@
    "catalogueTier": "bundled",
    "repoTier": "bundled",
    "repoPath": "skills/productivity/form-design"
+  },
+  {
+   "name": "frontend-design",
+   "catalogueName": null,
+   "description": "Guidance for distinctive, intentional visual design of new or redesigned interfaces.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/frontend-design"
   },
   {
    "name": "gif-search",
@@ -870,6 +874,15 @@
    "repoPath": "skills/research/qmd"
   },
   {
+   "name": "rcs-frontend",
+   "catalogueName": null,
+   "description": "Adapted design studio workflow for original art direction, responsive UI, interaction, and honest rendered QA.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/rcs-frontend"
+  },
+  {
    "name": "reddit-reading",
    "catalogueName": null,
    "description": "Read Reddit: subreddits, search, threads, users. No browser.",
@@ -1131,6 +1144,51 @@
    "repoPath": "skills/research/trip-planning"
   },
   {
+   "name": "ui-animation",
+   "catalogueName": null,
+   "description": "Accessible UI motion, transitions, gestures, easing, and animation performance guidance.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ui-animation"
+  },
+  {
+   "name": "ui-design",
+   "catalogueName": null,
+   "description": "Design direction, frontend build restraint, responsive guidance, and UI audit principles.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ui-design"
+  },
+  {
+   "name": "ui-visual-composition",
+   "catalogueName": null,
+   "description": "Compose web and app interfaces with clear hierarchy, spacing, typography, color, surfaces, and resilient states.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ui-visual-composition"
+  },
+  {
+   "name": "ux-usability-foundations",
+   "catalogueName": null,
+   "description": "Make web and app interfaces clear, forgiving, accessible, and aligned with users’ task flow.",
+   "family": "Creative",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/creative/ux-usability-foundations"
+  },
+  {
+   "name": "watch",
+   "catalogueName": null,
+   "description": "Watch a video (URL or local path). Downloads with yt-dlp, extracts auto-scaled frames with ffmpeg, pulls the transcript from captions (or local WhisperX / cloud Whisper fallback), and hands the result to the agent so it can answer questions about what's in the video.",
+   "family": "Media",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/media/watch"
+  },
+  {
    "name": "watchers",
    "catalogueName": null,
    "description": "Poll RSS, JSON APIs, and GitHub with watermark dedup.",
@@ -1174,6 +1232,24 @@
    "catalogueTier": "bundled",
    "repoTier": "bundled",
    "repoPath": "skills/media/youtube-content"
+  },
+  {
+   "name": "youtube-powerful-10",
+   "catalogueName": null,
+   "description": "Use the ten Power-10 discipline practices for sustained task execution and verification.",
+   "family": "Nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/youtube-powerful-10"
+  },
+  {
+   "name": "source-graph-documents",
+   "catalogueName": null,
+   "description": "Inspect source graphs, skill tool references, and compiled document fallbacks.",
+   "family": "nova",
+   "catalogueTier": "bundled",
+   "repoTier": "bundled",
+   "repoPath": "skills/nova/source-graph-documents"
   }
  ]
 }

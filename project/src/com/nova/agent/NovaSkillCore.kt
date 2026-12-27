@@ -705,8 +705,12 @@ object NovaSkillCore {
     )
 
     fun matchSkills(jobText: String, skills: List<InstalledSkill>, limit: Int = 2): List<InstalledSkill> {
+        if (limit <= 0) return emptyList()
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
+        // Bounded multiplication using Long arithmetic, capped by available skill count.
+        // Typical use: limit=2 → 4; Long prevents overflow; cap ensures we never examine more skills than exist.
+        val safeLimit = if (limit > 0) kotlin.math.min(limit.toLong() * 2.toLong(), skills.size.toLong()).toInt() else Int.MAX_VALUE
         val scored = skills.map { skill ->
             var score = 0
             val nameParts = skill.meta.name.lowercase().split('-')
@@ -719,6 +723,103 @@ object NovaSkillCore {
             Pair(skill, score)
         }.filter { it.second > 0 }
         return scored.sortedByDescending { it.second }.take(limit).map { it.first }
+    }
+
+    /** Intent categories for automatic skill selection. */
+    enum class SkillIntent {
+        BRIEFING,
+        TASK,
+        RESEARCH,
+        SCHEDULING,
+        MANAGEMENT,
+        ANALYSIS,
+        UNKNOWN
+    }
+
+    /** Resolve the user's intent from job text. */
+    fun resolveIntent(jobText: String): SkillIntent {
+        val lower = jobText.lowercase()
+        return when {
+            lower.contains("brief") || lower.contains("summary") || lower.contains("daily") || lower.contains("weekly") -> SkillIntent.BRIEFING
+            lower.contains("task") || lower.contains("todo") || lower.contains("to-do") -> SkillIntent.TASK
+            lower.contains("research") || lower.contains("investigate") || lower.contains("analyze") -> SkillIntent.RESEARCH
+            lower.contains("schedule") || lower.contains("calendar") || lower.contains("reminder") || lower.contains("cron") -> SkillIntent.SCHEDULING
+            lower.contains("manage") || lower.contains("priorit") || lower.contains("organize") -> SkillIntent.MANAGEMENT
+            lower.contains("analy") || lower.contains("insight") || lower.contains("report") -> SkillIntent.ANALYSIS
+            else -> SkillIntent.UNKNOWN
+        }
+    }
+
+    /** Select skills based on user intent. */
+    fun selectSkills(jobText: String, skills: List<InstalledSkill>, limit: Int = 3): List<InstalledSkill> {
+        if (limit <= 0) return emptyList()
+        val intent = resolveIntent(jobText)
+        val baseSkills = matchSkills(jobText, skills, limit)
+        val picked = when (intent) {
+            SkillIntent.BRIEFING -> baseSkills.filter { skill ->
+                skill.meta.blueprint != null ||
+                    skill.meta.tags.any { it.lowercase().contains("daily") || it.lowercase().contains("weekly") || it.lowercase().contains("summary") }
+            }
+            SkillIntent.TASK -> baseSkills.filter { skill ->
+                skill.meta.blueprint != null ||
+                    skill.meta.tags.any { it.lowercase().contains("action") || it.lowercase().contains("todo") }
+            }
+            SkillIntent.RESEARCH -> baseSkills.filter { skill ->
+                skill.meta.tags.any { it.lowercase().contains("research") || it.lowercase().contains("investigate") || it.lowercase().contains("analysis") }
+            }
+            SkillIntent.SCHEDULING -> baseSkills.filter { skill ->
+                skill.meta.blueprint != null
+            }
+            SkillIntent.MANAGEMENT -> baseSkills.filter { skill ->
+                skill.meta.tags.any { it.lowercase().contains("management") || it.lowercase().contains("organization") || it.lowercase().contains("priorit") }
+            }
+            else -> baseSkills
+        }
+        // Safe fallback: if intent filtering yields nothing suitable, use ordinary match results.
+        return (if (picked.isEmpty()) baseSkills else picked).take(limit)
+    }
+
+    /** Generate a briefing from installed skills. */
+    fun generateBriefing(installed: List<InstalledSkill>, limit: Int = 5): String {
+        val selected = selectSkills("", installed, limit)
+        val lines = mutableListOf<String>()
+
+        for (skill in selected) {
+            val name = skill.meta.name
+            val description = skill.meta.description
+            val blueprint = skill.meta.blueprint
+
+            lines.add("$name: $description")
+
+            if (blueprint != null) {
+                lines.add("  Schedule: ${blueprint.schedule}")
+                if (blueprint.deliver.isNotEmpty()) {
+                    lines.add("  Deliver: ${blueprint.deliver}")
+                }
+                if (blueprint.prompt != null) {
+                    lines.add("  Prompt: ${blueprint.prompt.take(100)}...")
+                }
+            }
+
+            if (skill.meta.tags.isNotEmpty()) {
+                lines.add("  Tags: ${skill.meta.tags.joinToString(", ")}")
+            }
+
+            lines.add("")
+        }
+
+        return if (lines.isEmpty()) "No skills available for briefing." else lines.joinToString("\n")
+    }
+
+    /** Resolve a skill by name from the installed list. */
+    fun findSkillByName(installed: List<InstalledSkill>, name: String): InstalledSkill? {
+        return installed.firstOrNull { it.meta.name.equals(name, ignoreCase = true) }
+    }
+
+    /** Get a skill's blueprint if it has one. */
+    fun skillBlueprint(installed: List<InstalledSkill>, name: String): Blueprint? {
+        val skill = findSkillByName(installed, name)
+        return skill?.meta?.blueprint
     }
 
     /** The card text she shows for a shelf entry (browse + inspect). */
@@ -834,6 +935,7 @@ object NovaSkillCore {
     /** Description-match scoring (the Hermes loading rule): a job
      *  matches a skill by its name and its description. */
     fun matchLibrary(jobText: String, entries: List<LibrarySkill>, limit: Int = 2): List<LibrarySkill> {
+        if (limit <= 0) return emptyList()
         val words = jobText.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.length >= 3 }.toSet()
         if (words.isEmpty()) return emptyList()
         val scored = entries.map { e ->

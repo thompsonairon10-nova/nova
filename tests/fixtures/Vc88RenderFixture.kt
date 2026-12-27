@@ -152,7 +152,7 @@ object Vc88RenderFixture {
         )
         check(
             "vc88 mark wiring: the streaming preview renders through NovaMark over NovaChat.streamingText",
-            mainSrc.contains("NovaMark.apply(NovaChat.streamingText)")
+            mainSrc.contains("NovaMark.apply(NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText))")
         )
         check(
             "vc88 mark wiring: bare URLs/phones stay tappable on her text — the plain linkify path still stands in selectableBody",

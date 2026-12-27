@@ -94,7 +94,7 @@ object NovaSettingsLook {
         // four bubble/text colour picks, beside the icon
         // card whose colour row is the first of them.
         messageColoursCard(act, inner, refresh)
-        // vc130 (the approved Appearance form): three cards —
+        // vc130 (the approved Appearance form): two cards —
         // Mode, Her picture size, and the Terminal exception.
         // The current choice in each card carries the ON pill;
         // every control changes rendering for real, exactly
@@ -607,7 +607,9 @@ object NovaSettingsLook {
     fun hisBubblesShown(): Boolean =
         bubblesSideShown(storedOrNull(YOUR_BUBBLES_KEY), storedOrNull(BUBBLES_KEY))
 
-    /** Her side of the split, read live, same migration. */
+    /** Her side of the split, read live, same migration. Restored with
+     *  the System theme option (Phase 2 final — both were deleted by the
+     *  HTML-face build; NovaTheme still resolves "system" fully). */
     fun herBubblesShown(): Boolean =
         bubblesSideShown(storedOrNull(HER_BUBBLES_KEY), storedOrNull(BUBBLES_KEY))
 
@@ -791,14 +793,6 @@ object NovaSettingsLook {
             shown = hisBubblesShown(),
             key = YOUR_BUBBLES_KEY,
             journalName = "Your bubbles"
-        )
-        bubblesSideCard(
-            act, inner, refresh,
-            title = "Nova's bubbles",
-            sub = "On, Nova's messages wear their bubble, as they do today. Off, Nova's messages read as plain text on the chat — no bubble around them. Your messages keep their own setting. The name, time and action rows stay where they are.",
-            shown = herBubblesShown(),
-            key = HER_BUBBLES_KEY,
-            journalName = "Nova's bubbles"
         )
     }
 

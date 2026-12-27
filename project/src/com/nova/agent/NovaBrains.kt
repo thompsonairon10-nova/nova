@@ -604,7 +604,7 @@ object NovaBrains {
 
     
     
-    /** The running system, as the page names it: "openrouter" (the one system — its sections live on the OpenRouter page) | "gemini". (vc212: the "local" arm leaves with the local brain.) */
+    /** The active model-provider tab. */
     fun activeSystem(): String = when (pick().first) {
         "google" -> "gemini"
         else -> "openrouter"
@@ -1205,11 +1205,10 @@ object NovaBrains {
      * plain refusal.
      */
     val ALL_TOOL_NAMES: List<String> = listOf(
-        "download_file", "phone_batch", "shell", "nova_calendar", "nova_tabs",
+        "download_file", "phone_batch", "shell", "sandbox_test", "nova_calendar", "nova_tabs",
         "skill_shelf", "messenger", "sms", "call_phone", "contacts",
         "device_calendar", "notifications", "phone_settings", "apps",
         "device_files", "web_fetch", "web_search", "speak", "generate_image",
-        "email_list", "email_read", "email_search", "email_send", "email_reply", "email_draft",
         "edit_chat_message",
         // vc129 §6.1: "book" appended at the END — the shipped
         // order of the existing 25 names is untouched.
@@ -1307,7 +1306,7 @@ object NovaBrains {
         // bus — appended at the END in that order, the shipped
         // order of the existing names untouched (the standing
         // append rule). 58 tools in all on this tree (56 + 2).
-        "adversarial_verify", "bus_sync"
+        "bus_sync"
         // vc211 §J + §F-REVISED (owner orders, 2026-11-30
         // 20:57 + 21:00 EST): the marketing tool is OUT
         // whole (RP-211-8) and the diff_files tool added by
@@ -1320,7 +1319,11 @@ object NovaBrains {
         // the shipped order of the existing 63 names untouched
         // (the standing append rule). 64 tools in all on this
         // tree (63 + 1).
-        "engines"
+        "engines",
+        // JARVIS / God's Eye View (2026-12-21): appended at the
+        // END — the shipped order of the existing 64 names is
+        // untouched (the standing append rule).
+        "jarvis"
     )
 
     /** The shell tool's call aliases (executeTool's dispatch spells them): they resolve to "shell" for sent-set membership, so an alias never false-fires the valve on a seat carrying shell. */
@@ -1371,7 +1374,7 @@ object NovaBrains {
     // construction below); the valve covers a reach from
     // any other seat (DESIGN-Q3's seam: the bridge is a
     // normal shipped tool living with her other tools).
-    private val TOOL_CORE: Set<String> = setOf("web_search", "web_fetch", "shell", "device_files", "speak", "edit_chat_message", "book", "self_view", "cli_hub", "snaga_bridge", "rewrite_doc", "build_project", "self_maintain", "build_app", "verify_signed_app", "self_evolve")
+    private val TOOL_CORE: Set<String> = setOf("sandbox_test", "web_search", "web_fetch", "shell", "device_files", "speak", "edit_chat_message", "book", "self_view", "cli_hub", "snaga_bridge", "rewrite_doc", "build_project", "self_maintain", "build_app", "verify_signed_app", "self_evolve")
 
     /**
      * The tool names a seat sends. [fullSet] is the valve latch:
@@ -1406,7 +1409,6 @@ object NovaBrains {
             // fail-safe live read). No other seat changes.
             ToolSeat.PLANNING -> TOOL_CORE + setOf(
                 "nova_tabs", "skill_shelf", "nova_calendar", "contacts", "device_calendar", "notifications",
-                "email_list", "email_read", "email_search",
                 // PHONE HANDS (2026-11-21): the seat cure — her
                 // phone reach rides the chat seats from this
                 // build. Before it, phone_settings sat only on
@@ -1438,13 +1440,14 @@ object NovaBrains {
                 // verifying a swarm's work and crossing to the
                 // PC are deciding acts; workers run on the
                 // sealed read-only set, never on this one.
-                "adversarial_verify", "bus_sync",
+                "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
-                "engines"
-            ) + NovaConnectorTools.connectedToolNames()
+                "engines",
+                // JARVIS: God's Eye View globe control + live briefs ride the deciding seats.
+                "jarvis"
+            )
             ToolSeat.WORKING -> TOOL_CORE + setOf(
                 "download_file", "nova_update", "nova_calendar", "nova_tabs", "skill_shelf", "contacts", "notifications", "sms", "generate_image",
-                "email_list", "email_read", "email_search", "email_send", "email_reply", "email_draft",
                 // PHONE HANDS (2026-11-21): the seat cure, as
                 // on PLANNING above.
                 "phone_settings", "phone_hands",
@@ -1460,18 +1463,17 @@ object NovaBrains {
                 "call_mcp_tool", "read_resource", "list_resources", "search_marketplace",
                 // LEVEL 5 Lane F (build 107 freeze, 2026-11-30):
                 // as on PLANNING above.
-                "adversarial_verify", "bus_sync",
+                "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
-                "engines"
-            ) + NovaConnectorTools.connectedToolNames()
+                "engines",
+                // JARVIS: God's Eye View globe control + live briefs ride the deciding seats.
+                "jarvis"
+            )
             // vc118 Track B §2.4 named first cut, applied on the
-            // Phase 2 measurement (see workers/track-m/REPORT.md):
-            // email_draft is OFF the PHONE seat — the valve covers
-            // the reach. The other five mail tools ride.
             ToolSeat.PHONE -> setOf(
                 "web_search", "device_files", "speak", "edit_chat_message",
                 "phone_batch", "phone_settings", "phone_hands", "apps", "notifications", "contacts", "sms", "call_phone", "device_calendar",
-                "email_list", "email_read", "email_search", "email_send", "email_reply",
+                "jarvis",
                 // vc129 §6.2: PHONE carries book explicitly —
                 // an automation round that files or reads the
                 // book obeys in-round.
@@ -1480,10 +1482,10 @@ object NovaBrains {
             ToolSeat.VOICE -> setOf(
                 "speak", "web_search", "web_fetch", "nova_calendar", "device_calendar", "contacts",
                 "call_phone", "sms", "notifications", "phone_settings", "phone_hands", "nova_tabs", "edit_chat_message",
+                "jarvis",
                 // self-drive build: a spoken "open the video tab
                 // and…" lands in-session.
                 "self_drive",
-                "email_list", "email_read", "email_search",
                 // vc129 §6.2: VOICE carries book explicitly —
                 // a spoken "log that call with Maria" lands in
                 // a voice session.
@@ -1493,7 +1495,6 @@ object NovaBrains {
             // local brain (see the ToolSeat note above).
             ToolSeat.WORKER -> setOf(
                 "contacts", "device_files", "device_calendar", "notifications", "sms", "messenger", "nova_calendar",
-                "email_list", "email_read", "email_search"
             )
         }
     }
@@ -1508,6 +1509,7 @@ object NovaBrains {
     private fun oaToolFor(name: String): JSONObject? = when (name) {
         "download_file" -> toolOaDownload()
         "phone_batch" -> NovaChatDoors.toolOaBatch()
+        "sandbox_test" -> toolOaSandbox()
         "shell" -> NovaChatDoors.toolOaShell()
         "nova_calendar" -> NovaChatDoors.toolOaCalendar()
         "nova_tabs" -> toolOaTabs()
@@ -1526,13 +1528,8 @@ object NovaBrains {
         "web_fetch" -> NovaWeb.toolOaWebFetch()
         "web_search" -> NovaWeb.toolOaWebSearch()
         "speak" -> NovaVoiceStack.toolOaSpeak()
+        "jarvis" -> NovaJarvis.toolOaJarvis()
         "generate_image" -> NovaImage.toolOaGenerateImage()
-        "email_list" -> NovaMail.toolOaEmailList()
-        "email_read" -> NovaMail.toolOaEmailRead()
-        "email_search" -> NovaMail.toolOaEmailSearch()
-        "email_send" -> NovaMail.toolOaEmailSend()
-        "email_reply" -> NovaMail.toolOaEmailReply()
-        "email_draft" -> NovaMail.toolOaEmailDraft()
         "edit_chat_message" -> NovaChatEdit.toolOaEditChatMessage()
         // vc129 §6.1: the book tool's declaration lives in
         // NovaBook, beside its record seams.
@@ -1579,7 +1576,6 @@ object NovaBrains {
         "search_marketplace" -> NovaMarketplace.toolOaSearchMarketplace()
         // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): the
         // gate + bus declarations live in NovaSwarmGate / NovaBus.
-        "adversarial_verify" -> NovaSwarmGate.oaVerifyTool()
         "bus_sync" -> NovaBus.oaBusTool()
         // vc211 §J + §F-REVISED: the marketing + diff_files
         // declarations are OUT with their tools (RP-211-8/9).
@@ -1590,6 +1586,7 @@ object NovaBrains {
     private fun gToolFor(name: String): JSONObject? = when (name) {
         "download_file" -> toolGDownload()
         "phone_batch" -> NovaChatDoors.toolGBatch()
+        "sandbox_test" -> toolGSandbox()
         "shell" -> NovaChatDoors.toolGShell()
         "nova_calendar" -> NovaChatDoors.toolGCalendar()
         "nova_tabs" -> toolGTabs()
@@ -1608,13 +1605,8 @@ object NovaBrains {
         "web_fetch" -> NovaWeb.toolGWebFetch()
         "web_search" -> NovaWeb.toolGWebSearch()
         "speak" -> NovaVoiceStack.toolGSpeak()
+        "jarvis" -> NovaJarvis.toolGJarvis()
         "generate_image" -> NovaImage.toolGGenerateImage()
-        "email_list" -> NovaMail.toolGEmailList()
-        "email_read" -> NovaMail.toolGEmailRead()
-        "email_search" -> NovaMail.toolGEmailSearch()
-        "email_send" -> NovaMail.toolGEmailSend()
-        "email_reply" -> NovaMail.toolGEmailReply()
-        "email_draft" -> NovaMail.toolGEmailDraft()
         "edit_chat_message" -> NovaChatEdit.toolGEditChatMessage()
         "book" -> NovaBook.gBookTool()
         "github" -> NovaToolGithub.toolGGithub()
@@ -1655,7 +1647,6 @@ object NovaBrains {
         "list_resources" -> NovaMcp.toolGListResources()
         "search_marketplace" -> NovaMarketplace.toolGSearchMarketplace()
         // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): as the OA form above.
-        "adversarial_verify" -> NovaSwarmGate.gVerifyTool()
         "bus_sync" -> NovaBus.gBusTool()
         // vc211 §J + §F-REVISED: as the OA form above.
         else -> null
@@ -1682,12 +1673,6 @@ object NovaBrains {
         .put(NovaWeb.toolOaWebSearch())
         .put(NovaVoiceStack.toolOaSpeak())
         .put(NovaImage.toolOaGenerateImage())
-        .put(NovaMail.toolOaEmailList())
-        .put(NovaMail.toolOaEmailRead())
-        .put(NovaMail.toolOaEmailSearch())
-        .put(NovaMail.toolOaEmailSend())
-        .put(NovaMail.toolOaEmailReply())
-        .put(NovaMail.toolOaEmailDraft())
         .put(NovaChatEdit.toolOaEditChatMessage())
         .put(NovaBook.oaBookTool())
         .put(NovaToolGithub.toolOaGithub())
@@ -1740,7 +1725,6 @@ object NovaBrains {
         .put(NovaSelfEvolveDoor.oaSelfEvolveTool())
         // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): appended at the END,
         // the shipped order untouched (the standing rule).
-        .put(NovaSwarmGate.oaVerifyTool())
         .put(NovaBus.oaBusTool())
         // MARKETING ENGINE (build 109 freeze, owner order
         // 2026-11-29): appended at the END, the shipped order
@@ -1774,12 +1758,6 @@ object NovaBrains {
         .put(NovaWeb.toolGWebSearch())
         .put(NovaVoiceStack.toolGSpeak())
         .put(NovaImage.toolGGenerateImage())
-        .put(NovaMail.toolGEmailList())
-        .put(NovaMail.toolGEmailRead())
-        .put(NovaMail.toolGEmailSearch())
-        .put(NovaMail.toolGEmailSend())
-        .put(NovaMail.toolGEmailReply())
-        .put(NovaMail.toolGEmailDraft())
         .put(NovaChatEdit.toolGEditChatMessage())
         .put(NovaBook.gBookTool())
         .put(NovaToolGithub.toolGGithub())
@@ -1825,7 +1803,6 @@ object NovaBrains {
         // the shipped order untouched (the standing rule).
         .put(NovaSelfEvolveDoor.gSelfEvolveTool())
         // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): as the OA form above.
-        .put(NovaSwarmGate.gVerifyTool())
         .put(NovaBus.gBusTool())
         // MARKETING ENGINE (build 109 freeze, owner order
         // 2026-11-29): as the OA form above.
@@ -2542,7 +2519,7 @@ object NovaBrains {
     // chat; the registry and its ledger are the machinery of
     // record (NovaEngines), the door adds no second truth.
     const val ENGINES_DESC =
-        "Her engine registry: 18 engines. Use action=list to inspect. Legacy action=start is refused because a job without a task would be a false RUNNING record. Use action=run with engine and operation. Planning, reasoning, creative, and debugger use their validated engine cores; creative design files and enables a manually invoked read-only bot. Debugger accepts a problem plus optional arguments.job_id (observed Linux status/log), source_paths (up to four carried-source-relative files), work_paths (up to four relative files from a current-build marker-verified source workshop), log_text (unverified excerpt), or session_id (review or linked follow-up). Reads are bounded and likely secrets redacted; conclusions are hypotheses. For an owner-requested source fix, open the source workshop, inspect and edit its writable copy using the standing file/Linux tools, file the diff with 'file my source diff', then run 'compile check my source workshop' for a compiler-only verdict. Never claim changes or checks until their tools confirm them; no signing or installation is part of this handoff. Other task engines use allowlisted operations: codegen inspect/prepare/build, execution shell, browser job/search/fetch, screen phone/drive/view, API call/read/list, memory save/files, learning skills, multi-agent invoke/swarm/workflow/define/manage, deployment project/app/verify, recovery maintain/evolve/fetch/install/status/cancel, tool-factory list/create/invoke, and plugin marketplace/api/resource. Include arguments as a JSON object encoded in a string. Scheduler and router are internal services and have no standalone run operation. For a structured registry adapter, use action=run, engine=registry, and operation=files.list, memory.search, calls.list, or live.capture; pass its arguments as JSON text. Capture asks for owner approval and requires an active live camera session. Existing tool permission and approval checks still apply. Use action=stop with job=<id>, engine=<name>, or job=all; action=ledger reads job states."
+        "Her engine registry has 11 engines: model router, planning, reasoning, execution, screen, memory, API, debugger, recovery, plugin, and UI harness. Use action=list to inspect. Nova-Powers PC is the server. If that server is down, Nova Linux is the fallback, and a Powers tool must not be claimed as run. Phone screen control stays on this phone's Linux ADB. Legacy action=start is refused because a job without a task would be a false RUNNING record. Use action=run with engine and operation. Planning, reasoning, debugger, and the UI harness use their validated engine cores. Debugger accepts a problem plus optional arguments.job_id (observed Linux status/log), source_paths (up to four carried-source-relative files), work_paths (up to four relative files from a current-build marker-verified source workshop), log_text (unverified excerpt), or session_id (review or linked follow-up). Reads are bounded and likely secrets redacted; conclusions are hypotheses. For an owner-requested source fix, open the source workshop, inspect and edit its writable copy using the standing file/Linux tools, file the diff with 'file my source diff', then run 'compile check my source workshop' for a compiler-only verdict. Never claim changes or checks until their tools confirm them; no signing or installation is part of this handoff. Other task engines use allowlisted operations: execution shell, screen phone/drive/view, API call/read/list, memory save/files, recovery maintain/fetch/install/status/cancel, plugin marketplace/api/resource, and UI harness status/read/powers. Include arguments as a JSON object encoded in a string. The router is an internal service and has no standalone run operation. For a structured registry adapter, use action=run, engine=registry, and operation=files.list, memory.search, calls.list, or live.capture; pass its arguments as JSON text. Capture asks for owner approval and requires an active live camera session. Existing tool permission and approval checks still apply. Use action=stop with job=<id>, engine=<name>, or job=all; action=ledger reads job states."
 
     fun toolOaEngines(): JSONObject = JSONObject()
         .put("type", "function")
@@ -2556,7 +2533,7 @@ object NovaBrains {
                         .put(
                             "properties", JSONObject()
                                 .put("action", JSONObject().put("type", "string").put("enum", JSONArray().put("list").put("start").put("run").put("stop").put("ledger")))
-                                .put("engine", JSONObject().put("type", "string").put("description", "Engine for start/stop/run, e.g. planning, execution, browser, or registry."))
+                                .put("engine", JSONObject().put("type", "string").put("description", "Engine for start/stop/run, e.g. planning, execution, api, or registry."))
                                 .put("task", JSONObject().put("type", "string").put("description", "Task, goal, problem, or brief. The debugger may omit it when arguments contain job_id, log_text, source_paths, work_paths, or session_id."))
                                 .put("operation", JSONObject().put("type", "string").put("description", "Allowlisted operation for action=run; for action=registry use files.list, memory.search, calls.list, or live.capture."))
                                 .put("arguments", JSONObject().put("type", "string").put("description", "JSON object encoded in a string. Debugger fields: job_id, source_paths, work_paths, log_text, session_id; other tools use their operation's arguments."))
@@ -2587,6 +2564,22 @@ object NovaBrains {
                 )
                 .put("required", JSONArray().put("action"))
         )
+
+    private fun sandboxParameters(google: Boolean): JSONObject {
+        val string = if (google) "STRING" else "string"
+        return JSONObject().put("type", if (google) "OBJECT" else "object")
+            .put("properties", JSONObject()
+                .put("content", JSONObject().put("type", string))
+                .put("format", JSONObject().put("type", string).put("description", "text or json"))
+                .put("contains", JSONObject().put("type", if (google) "ARRAY" else "array")
+                    .put("items", JSONObject().put("type", string))))
+            .put("required", JSONArray().put("content"))
+    }
+    private fun toolOaSandbox(): JSONObject = JSONObject().put("type", "function")
+        .put("function", JSONObject().put("name", "sandbox_test")
+            .put("description", NovaSandbox.DESCRIPTION).put("parameters", sandboxParameters(false)))
+    private fun toolGSandbox(): JSONObject = JSONObject().put("name", "sandbox_test")
+        .put("description", NovaSandbox.DESCRIPTION).put("parameters", sandboxParameters(true))
 
     fun toolOaTabs(): JSONObject = JSONObject()
         .put("type", "function")
@@ -2640,10 +2633,12 @@ object NovaBrains {
         // pick, from before its removal) normalises HERE, at
         // the read seam, to the standing default system — the
         // local provider no longer exists, and no caller of
-        // pick() may ever receive it again. Any other stored
+        // pick() may ever receive it again. A stored "opencode"
+        // model pick normalises the same way: OpenCode Console
+        // models no longer have a door. Any other stored
         // value stands exactly as made.
         val storedProvider = s.optString("provider", "nova-router")
-        val provider = if (storedProvider == "local") "nova-router" else storedProvider
+        val provider = if (storedProvider == "local" || storedProvider == "opencode") "nova-router" else storedProvider
         val model = when (provider) {
             "google" -> s.optString("googleModel", "gemini-3.8-flash")
             "openrouter" -> s.optString("orModel", "openrouter/auto")
@@ -3901,7 +3896,7 @@ object NovaBrains {
         "low" -> "Low"
         "medium" -> "Medium"
         "high" -> "High"
-        else -> size
+        else -> size.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }
     }
 
     /**
@@ -3923,11 +3918,12 @@ object NovaBrains {
         }
     }
 
-    /** Store the owner's size for [modelId]; only the three
-     *  sizes stand — anything else is refused, not saved. */
+    /** Store a reported reasoning effort for [modelId]. OpenRouter
+     *  keeps its three established levels. */
     fun setModelSize(modelId: String, size: String) {
         val v = size.trim().lowercase(Locale.US)
-        if (v !in MODEL_SIZES || modelId.isBlank()) return
+        val allowed = v in MODEL_SIZES
+        if (!allowed || modelId.isBlank()) return
         try {
             val st = NovaStore.settings()
             val sizes = st.optJSONObject("modelSizes") ?: JSONObject()

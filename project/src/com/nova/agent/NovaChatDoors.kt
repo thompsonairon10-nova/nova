@@ -482,7 +482,7 @@ object NovaChatDoors {
     // machinery — provider keys are built in (NovaBakedKeys)
     // and are never entered anywhere. What survives is the
     // capture machinery for the KEPT service credentials
-    // (AgentMail + the Wallet doors), opened by those doors'
+    // (the connector doors), opened by those doors'
     // own pages, plus the burn law's secure tab.
 
     /** A live /key capture: [slot] is the NovaVault slot the
@@ -518,7 +518,7 @@ object NovaChatDoors {
     // ---------- vc88 Change 21: the secure tab in the one registry ----------
     //
     // While a capture is pending the SECURE TAB is up in the
-    // thread awaiting his entry — it joins NovaPendingCards
+    // thread awaiting his entry — it joins NovaPendingRequests
     // (kind "secure") through this one sync: every site that
     // opens, consumes, dismisses, expires or seals a capture
     // re-derives the registration from [keyCapturePending]
@@ -528,10 +528,10 @@ object NovaChatDoors {
 
     private const val SECURE_PENDING_ID = "secure-tab"
 
-    private fun syncSecurePendingCard() {
+    private fun syncSecurePendingRequest() {
         val p = keyCapturePending
         if (p == null) {
-            NovaPendingCards.clear(SECURE_PENDING_ID)
+            NovaPendingRequests.clear(SECURE_PENDING_ID)
             return
         }
         val named = try {
@@ -540,14 +540,14 @@ object NovaChatDoors {
             p.label
         }
         val label = if (named.isNotEmpty()) "Secure entry — $named" else "Secure entry"
-        NovaPendingCards.register(SECURE_PENDING_ID, "secure", label)
+        NovaPendingRequests.register(SECURE_PENDING_ID, "secure", label)
     }
 
     private fun keyCaptureLive(now: Long): KeyCapturePending? {
         val p = keyCapturePending ?: return null
         if (now - p.ts > INTAKE_TTL_MS) {
             keyCapturePending = null
-            syncSecurePendingCard()
+            syncSecurePendingRequest()
             NovaJournal.logAction("A key capture expired unsaved and was dropped (never stored)", "done")
             return null
         }
@@ -571,22 +571,14 @@ object NovaChatDoors {
         // here for the removed connectors' arms — github,
         // googlepass, googleclient, googlesecret, plaidclient,
         // plaidsecret — which name nothing either, unchanged.)
-        "agentmail", "agentmail key" -> "agentmail"
-        // vc80 wallet kinds (the wallet doors' capture args):
-        // NovaVault carries the matching stripe/link/shoppay
-        // slots, so a wallet capture saves into its own slot
-        // through the same fail-closed storeKey as every key.
-        "stripe", "stripe key" -> "stripe"
-        "link", "stripe link", "link key" -> "link"
-        "shoppay", "shop pay", "shop-pay", "shop pay key" -> "shoppay"
-        // vc92 Lane H (P-18): the PayPal wallet door's capture kind.
+        // The Wallet keeps only the PayPal credential slot.
         "paypal", "pay pal", "paypal key" -> "paypal"
         else -> null
     }
 
     /**
      * Open a key capture (called by the kept doors' pages —
-     * the Wallet doors and the AgentMail door; vc118-A: the
+     * the PayPal Wallet door; vc118-A: the
      * /key slash dispatch that also called this is removed,
      * and provider args name nothing here any more): the
      * SECURE TAB rises in the
@@ -597,7 +589,7 @@ object NovaChatDoors {
      * secure-tab entry, not an ordinary paste — is captured
      * by [intake] into the vault. Works with no activity, no
      * model and no page: the ask is a chat note, the tab is a
-     * live card over this pending state, and the capture
+     * live view over this pending state, and the capture
      * rides [intake].
      */
     fun beginKeyCapture(arg: String) {
@@ -606,14 +598,14 @@ object NovaChatDoors {
         val slot = if (low.isEmpty()) null else keySlotForArg(low)
         if (slot != null) {
             keyCapturePending = KeyCapturePending(slot, NovaVault.slotLabel(slot), System.currentTimeMillis())
-            syncSecurePendingCard()
+            syncSecurePendingRequest()
             secureTabDraft = ""
             NovaJournal.logAction("Key capture opened in chat (${NovaVault.slotLabel(slot)})", "done")
             note("Secure entry is open for your ${NovaVault.slotLabel(slot)} — the secure tab at the end of this chat has a masked field for it: type the key there and tap Save, and it goes straight to the encrypted vault, confirmed masked (••••last4), never into the transcript. While the tab is open, a message you send counts as that secure entry too. Say “cancel” or tap Dismiss to drop it; nothing is saved until you save it.")
             return
         }
         keyCapturePending = KeyCapturePending("", a, System.currentTimeMillis())
-        syncSecurePendingCard()
+        syncSecurePendingRequest()
         secureTabDraft = ""
         NovaJournal.logAction("Key capture opened in chat${if (a.isNotEmpty()) " (for $a)" else ""}", "done")
         note("Secure entry is open${if (a.isNotEmpty()) " — for $a" else ""}: the secure tab at the end of this chat has a masked field for the key — type it there and tap Save, and it goes straight to the encrypted vault, confirmed masked (••••last4), never into the transcript. If I can't tell which service it belongs to, I'll ask. While the tab is open, a message you send counts as that secure entry too. Say “cancel” or tap Dismiss to drop it; nothing is saved until you save it.")
@@ -636,7 +628,7 @@ object NovaChatDoors {
     private fun consumeKeyCapture(raw: String, notes: MutableList<String>): Boolean {
         val p = keyCaptureLive(System.currentTimeMillis()) ?: return false
         val consumed = captureConsumeValue(p, raw.trim(), notes)
-        syncSecurePendingCard()
+        syncSecurePendingRequest()
         return consumed
     }
 
@@ -697,7 +689,7 @@ object NovaChatDoors {
             // A bare value: hold it in the label pending and
             // ask its service — the R-5 unlabelled flow.
             intakePending = IntakePending("label", "", value, "", System.currentTimeMillis(), 0)
-            notes.add("Got it — I'm holding that key unsaved. Which service is it for? Start your answer with the service (“AgentMail key”, “Stripe key”) or say “discard”, and I'll save it or drop it.")
+            notes.add("Got it — I'm holding that key unsaved. Which service is it for? Start your answer with the service (“PayPal key”) or say “discard”, and I'll save it or drop it.")
             return true
         }
         notes.add("That didn't look like a key, so nothing was saved. Open the secure entry again from its door when you're ready.")
@@ -706,12 +698,11 @@ object NovaChatDoors {
 
     // ---------- vc80: the secure tab (pasted-secrets law) ----------
     //
-    // The PRESENTATION of a live capture is the SECURE TAB: a
-    // card pinned to the live end of the chat thread (built by
-    // NovaCards.secureTabCard, added by NovaMainActivity's
-    // renderChat beside the gate ask cards). The tab is NOT a
-    // chat message — it never enters the transcript or the
-    // history store; it is a live view over [keyCapturePending].
+    // The PRESENTATION of a live capture is the SECURE ENTRY
+    // surface (NovaSecureEntry, hosted by NovaMainActivity above
+    // the composer strip). It is NOT a chat message — it never
+    // enters the transcript or the history store; it is a live
+    // view over [keyCapturePending].
     // It rises for a /key capture and for a BURN (see
     // burnPastedSecret in the intake section). Its masked
     // field's draft lives only in [secureTabDraft] (in-memory,
@@ -720,7 +711,7 @@ object NovaChatDoors {
     // never stored, journalled or sent anywhere — Save hands
     // it to [captureConsumeValue], Dismiss drops it.
 
-    /** The tab's public state: everything the card renders,
+    /** The secure entry's public state: everything it renders,
      *  and nothing secret — slot/label/kind names and a masked
      *  tail only. */
     data class SecureTab(
@@ -731,7 +722,7 @@ object NovaChatDoors {
         val savedKeyPresent: Boolean,
         val savedKeyLast4: String,
         /** vc118-A: true when the burn was provider-shaped —
-         *  the card then shows the built-in note and NO
+         *  the entry then shows the built-in note and NO
          *  replacement field (see KeyCapturePending). */
         val providerBurn: Boolean = false
     )
@@ -783,7 +774,7 @@ object NovaChatDoors {
         }
         val notes = mutableListOf<String>()
         captureConsumeValue(p, t, notes)
-        syncSecurePendingCard()
+        syncSecurePendingRequest()
         secureTabDraft = ""
         for (n in notes) note(n)
     }
@@ -797,7 +788,7 @@ object NovaChatDoors {
     fun secureTabDismiss() {
         val p = keyCaptureLive(System.currentTimeMillis()) ?: return
         keyCapturePending = null
-        syncSecurePendingCard()
+        syncSecurePendingRequest()
         secureTabDraft = ""
         NovaJournal.logAction("Secure entry dismissed by the owner; nothing was saved", "done")
         note(
@@ -879,7 +870,7 @@ object NovaChatDoors {
         val hadPending = intakePending != null || keyCapturePending != null
         intakePending = null
         keyCapturePending = null
-        syncSecurePendingCard()
+        syncSecurePendingRequest()
         secureTabDraft = ""
         // vc87 union: the calendar list state lives in NovaCalendarDoor since vc83 — its reset is called below; the pre-move NovaChatDoors field is gone.
         // vc83: her own calendar's numbered-list state resets
@@ -953,7 +944,7 @@ object NovaChatDoors {
         }
         // kind == "label": anchored service answer or discard ONLY.
         val m = Regex(
-            """^\s*(google(?:\s*password)?|gmail(?:\s*password)?|github(?:\s*token)?|openrouter(?:\s*api\s*key)?|agentmail(?:\s*key)?|discard|forget it|not a (?:key|password|credential))\b""",
+            """^\s*(google(?:\s*password)?|gmail(?:\s*password)?|github(?:\s*token)?|openrouter(?:\s*api\s*key)?|discard|forget it|not a (?:key|password|credential))\b""",
             RegexOption.IGNORE_CASE
         ).find(t)
         if (m == null) {
@@ -991,7 +982,7 @@ object NovaChatDoors {
                     notes.add("Nothing was saved — my provider keys are built in, so there's no key slot for a provider key on this phone and nothing for you to enter. If that value is your own key, it lives with the provider, not with me.")
                 } else {
                     NovaJournal.logAction("Held credential labelled for a removed connector ($w); dropped unsaved", "done")
-                    notes.add("That service has no key slot on this phone any more — the GitHub and Google-account connectors were removed (AgentMail is my one connection), so nothing was saved.")
+                    notes.add("That service has no key slot on this phone any more — the GitHub and Google-account connectors were removed, so nothing was saved.")
                 }
             }
         }
@@ -1050,7 +1041,7 @@ object NovaChatDoors {
         val providerBurn = isProviderShape(scan)
         val kindLabel = scan.findings.first().detector
         keyCapturePending = KeyCapturePending("", kindLabel, System.currentTimeMillis(), fromBurn = true, burnKind = desc, providerBurn = providerBurn)
-        syncSecurePendingCard()
+        syncSecurePendingRequest()
         secureTabDraft = ""
         NovaJournal.logAction("Pasted secret burned in chat ($desc) — not saved, not used; secure tab raised", "done")
         if (providerBurn) {
@@ -1192,7 +1183,7 @@ object NovaChatDoors {
             "wi fi" to "wifi",
             "wifi" to "wifi",
             "gps" to "location",
-            "nfc" to "nfc",
+                                    "nfc" to "nfc",
             "data" to "mobile data"
         )
 
@@ -1254,6 +1245,19 @@ object NovaChatDoors {
         NovaEgm.reply(t)?.let {
             note(it)
             NovaJournal.logAction("EGM command answered in chat", "done")
+            return true
+        }
+
+        // JARVIS / God's Eye View door: open the dedicated full-screen interface.
+        if (low in setOf("jarvis", "open jarvis", "show jarvis", "god's eye", "open god's eye", "god's eye view", "gods eye view", "open gods eye", "show god's eye", "jarvis open")) {
+            val act = NovaMainActivity.current
+            if (act != null) {
+                note("Opening JARVIS — God's Eye View live intelligence.")
+                act.runOnUiThread { try { act.startActivity(Intent(act, NovaJarvisActivity::class.java)) } catch (e: Exception) { } }
+            } else {
+                note("JARVIS opens from Settings → JARVIS — Nova's face is not in the foreground.")
+            }
+            NovaJournal.logAction("JARVIS opened from chat", "done")
             return true
         }
 
@@ -1512,30 +1516,14 @@ object NovaChatDoors {
             return true
         }
 
-        // vc129 → vc138: the book flow's chat hook. Since
-        // vc138 a typed message is NEVER the flow's answer
-        // (answers live on the flow's card — taps and the
-        // card's own field); the hook claims only the flow's
-        // cancel family and releases the flow. Everything
-        // else falls through untouched, so an instruction
-        // sent mid-flow reaches the brain and runs.
+        // The book flow's chat hook: while a flow is live the
+        // hook releases it on the cancel family and otherwise
+        // hands the typed message to the flow's answer machine.
         if (NovaBookFlow.tryHandle(t)) return true
 
-        // vc88: AgentMail setup — she drives it in chat, on
-        // the connect card (owner, 2026-11-18 13:35 EST).
-        // Explicit setup phrases only; ordinary email talk
-        // falls through to the brain.
-        if (low == "agentmail" || low == "connect agentmail" || low == "set up agentmail" ||
-            low == "setup agentmail" || low == "connect email" || low == "set up email" ||
-            low == "setup email" || low == "connect my email" || low == "set up my email"
-        ) {
-            NovaAgentMailDoor.postCard()
-            NovaJournal.logAction("AgentMail connect card posted from chat", "done")
-            return true
-        }
 
         // vc118-B (Track C0): the eight connectors' setup —
-        // the same exact-phrase discipline as AgentMail's
+        // the same exact-phrase discipline as the removed mail door's
         // block above (a CLOSED set of whole-phrase matches;
         // ordinary talk about any of these services falls
         // through to the brain untouched — "connect
@@ -1561,8 +1549,15 @@ object NovaChatDoors {
             }
         }
         if (connectorTrigger != null) {
-            NovaConnectorCard.postCard(connectorTrigger)
-            NovaJournal.logAction("Connector connect card posted from chat ($connectorTrigger)", "done")
+            val tileName = try { NovaConnectors.tile(connectorTrigger)?.name } catch (e: Exception) { null } ?: connectorTrigger
+            val act = NovaMainActivity.current
+            if (act != null) {
+                note("Opening ${tileName} setup in Settings — connector setup lives on its connector page now.")
+                act.runOnUiThread { act.show("connector", connectorTrigger) }
+            } else {
+                note("Open Settings → Connectors → ${tileName} to connect it — connector setup lives on its connector page now.")
+            }
+            NovaJournal.logAction("Connector setup page opened from chat ($connectorTrigger)", "done")
             return true
         }
 
@@ -1863,8 +1858,15 @@ object NovaChatDoors {
             note(statusText())
             return true
         }
-        if (low.contains("what brain") || low.contains("which model") || low.contains("what model")) {
-            note(brainText())
+        // Only take the deterministic status road for a direct model
+        // question. A substring match hijacks ordinary prompts such as
+        // "say GREEN, then report which model you used" and emits this
+        // muted status note instead of letting the brain answer.
+        val directBrainQuestion = low.trim().matches(
+            Regex("""^(?:what(?:'s| is) (?:my|your|the) (?:brain|model)|what (?:brain|model)|which model)(?: are you using| did you use| is this| am i using)?[?.!]*$""")
+        )
+        if (directBrainQuestion) {
+            NovaChat.appendMessage("nova", brainText())
             return true
         }
         // vc212 (owner order 2026-12-01): the vc88 local-models
@@ -2129,15 +2131,14 @@ object NovaChatDoors {
         }
 
         // Live view door (INV-335): watch a phone run's progress.
-        // vc235 (build 143) §LIVE-DISPLAY: the display now
-        // pops open INTO the chat as its card (the owner's
-        // placement direction, 2026-12-06) — the card below
-        // is the control surface (frames, Take over, Return,
-        // Stop sharing); the live view page still stands as
-        // its second home and carries the run's progress.
-        if (low in listOf("live view", "show live view", "open live view", "watch the run", "watch her work", "live display", "show live display", "open live display", "watch her phone", "show me her phone")) {
-            NovaLiveDisplayCard.postCard()
-            note("The live display card is below — it shows the phone while I work on it. The run's progress also stands on the live view page.")
+        if (low in listOf("live view", "show live view", "open live view", "watch the run", "watch her work")) {
+            val act = NovaMainActivity.current
+            if (act != null) {
+                note("The live view page shows the run while I work on this phone — opening it now.")
+                act.runOnUiThread { act.show("autolive") }
+            } else {
+                note("The live view page shows the run while I work on this phone.")
+            }
             return true
         }
 
@@ -2205,7 +2206,7 @@ object NovaChatDoors {
     // toolOaGoogle / toolGGoogle / runGoogleTool are DELETED
     // with the Google connector (Gmail, Calendar, Drive,
     // Sheets, Docs). Her own calendar (NovaCalendarDoor) and
-    // her AgentMail mailbox are the surviving doors; mail and
+    // is the surviving door; mail and
     // calendar asks that named Google now fall through to the
     // backendNote honesty line.
 
@@ -2344,7 +2345,7 @@ object NovaChatDoors {
     fun capabilityText(): String {
         val b = bridge()
         val acc = try {
-            NovaAccessibilityService.isEnabled()
+            NovaAdbUi.connected(NovaChat.appCtx)
         } catch (e: Exception) {
             false
         }
@@ -2354,7 +2355,7 @@ object NovaChatDoors {
         lines.add("• Personality: one blended voice — best-friend warmth, wit, sass, professional polish, romantic warmth and seriousness, all at once and always on. There is no mode to switch and nothing to set.")
         lines.add("• Build apps right on this phone in my own Linux (the Phone builder): ${phoneBuilderStateLine()} — say “build … on my phone”, or ask “phone builder status” and I'll name its state and walk through the setup here in chat.")
         lines.add("• PC link: ${pcLinkStatus()}")
-        lines.add("• Hands on this phone: ${if (acc) "accessibility is on — I can tap, type, swipe and read screens" else "accessibility is OFF — taps and typing are unavailable until you turn it on in Settings"}; screenshots, calls, texts, calendar, contacts and notifications through the doors you granted.")
+        lines.add("• Hands on this phone: ${if (acc) "ADB is connected — I can tap, type, swipe and read the visible screen" else "ADB is disconnected — reconnect through Wireless debugging"}; screenshots, calls, texts, calendar, contacts and notifications through the doors you granted.")
         lines.add("• Memory, goals, ideas, reminders, designs (EGM) and your files — all saved on this phone.")
         lines.add("• Context: my context compressor is automatic, always-on machinery (the Hermes system) — when a chat's carried history grows past its threshold it folds the older part into a brief by itself; it is not a tool I call. The chat menu also offers Compact (fold now) and Clear (empty the chat) — neither touches my long-term memories. Settings has a Memory page (add, edit, delete — every save is a timestamped snapshot) and a Rollback page (my timestamped saves — pick one to roll back to).")
         lines.add("• Reminders in your own words (“remind me tomorrow at 9”, “every weekday at 8”) — timed ones are tracked, alarmed through Android and given a background wake, so they fire while Nova is closed; say “my reminders” or “cancel reminder N” to manage them.")
@@ -2608,9 +2609,8 @@ object NovaChatDoors {
 
     private fun backendNote(t: String, low: String): String? {
         // vc94 Order 12: the Gmail/Google legs are rewritten to
-        // the one-connection truth — AgentMail is her only
-        // mailbox, and it is read on the Email page / through
-        // her mail skill, not through a Gmail door (there is
+        // the truth — no mailbox is connected on this phone,
+        // and mail is not read through a Gmail door (there is
         // none). The social leg's truth CHANGED in vc118-B:
         // Instagram, Facebook and Messenger have app-driving
         // doors under Connectors (see the re-ruled leg below);
@@ -2618,7 +2618,7 @@ object NovaChatDoors {
         if (low.contains("check my email") || low.contains("read my email") || low.contains("my inbox") || low.contains("unread emails") ||
             low.contains("gmail") || low.contains("google calendar") || low.contains("google drive")
         ) {
-            return "That account is not connected on this phone — the Gmail and Google connectors were removed, and I will not pretend to read an inbox I cannot reach. AgentMail is my one connection, and it lives under Settings › Email; Gmail and Google mail have no door on this phone any more."
+            return "That account is not connected on this phone — the Gmail and Google connectors were removed, and I will not pretend to read an inbox I cannot reach. No mail service is connected on this phone any more; Gmail and Google mail have no door on this phone."
         }
         // vc118-B (Track C6): the social leg is RE-RULED. The
         // Meta three have doors now (Connectors › Social —
@@ -2949,7 +2949,7 @@ object NovaChatDoors {
         // vc217 §CLONE-TELL: the repo's own record, fetched
         // at clone-plan time through her GitHub road (the
         // tool's own machinery) — its picture and facts ride
-        // the clone step and the settle note's linksCard
+        // the clone step and the settle note's Found links
         // whether the clone lands or fails, so a repo
         // presents with its picture either way. GitHub
         // matches with an owner/repo path only; no record
@@ -2966,7 +2966,7 @@ object NovaChatDoors {
         val repoItem = repoRec?.let {
             try { NovaToolGithub.repoResultItem(it) } catch (e: Exception) { null }
         }
-        val repoCard = repoItem?.let { listOf(it) }
+        val repoLinks = repoItem?.let { listOf(it) }
         val deadline = System.currentTimeMillis() + 45 * 60_000L
         while (System.currentTimeMillis() < deadline) {
             try {
@@ -3098,7 +3098,7 @@ object NovaChatDoors {
                     if (!canReview) {
                         completion += " My review needs my full brain, which isn't reachable right now — the clone is held and its review stays open until it is."
                     }
-                    NovaChat.noteWithIdleSteps(completion, repoCard)
+                    NovaChat.noteWithIdleSteps(completion, repoLinks)
                     // The slot frees BEFORE the review turn:
                     // the review is a chat turn, not a Linux
                     // job, and a waiting clone may start while
@@ -3177,7 +3177,7 @@ object NovaChatDoors {
                     } else {
                         true
                     }
-                    if (cloneFailShows) NovaChat.noteWithIdleSteps(cloneFailComposed, repoCard)
+                    if (cloneFailShows) NovaChat.noteWithIdleSteps(cloneFailComposed, repoLinks)
                     NovaJournal.write("repo-intake", "failed", "${m.identity}: ${outcome.detail}")
                     cloneJobId = null
                     drainQueueHint()
@@ -3210,7 +3210,7 @@ object NovaChatDoors {
                     // nothing.
                     val cloneKilledText = "The clone was stopped by the phone — " + builderNarration(NovaLinuxCore.BuilderState.BUILD_KILLED)
                     if (doorBlockerHit("linux-engine-killed", "chat door · repo clone", cloneKilledText, cloneKilledText)) {
-                        NovaChat.noteWithIdleSteps(cloneKilledText, repoCard)
+                        NovaChat.noteWithIdleSteps(cloneKilledText, repoLinks)
                     }
                     NovaJournal.write("repo-intake", "failed", "${m.identity}: clone stopped by the phone")
                     cloneJobId = null
@@ -3237,7 +3237,7 @@ object NovaChatDoors {
             )
         )
         settleStep(step, false, "Still cloning after 45 minutes")
-        NovaChat.noteWithIdleSteps("That clone is still running after 45 minutes — ask me “phone builder status” and I'll read its live state here.", repoCard)
+        NovaChat.noteWithIdleSteps("That clone is still running after 45 minutes — ask me “phone builder status” and I'll read its live state here.", repoLinks)
         NovaJournal.write("repo-intake", "failed", "${m.identity}: clone still running after 45 minutes")
         cloneJobId = null
         drainQueueHint()
@@ -3719,7 +3719,7 @@ object NovaChatDoors {
                             NovaStore.saveSoon()
                         } catch (e: Exception) {
                         }
-                        NovaChat.noteWithIdleSteps("Build finished — ${outcome.apkName} is waiting in my exports.[[options: Install it | Not now]]")
+                        NovaChat.noteWithIdleSteps("Build finished — ${outcome.apkName} is waiting in my exports. Say \u201Cinstall it\u201D to install it, or \u201Cnot now\u201D.")
                     } else {
                         NovaChat.noteWithIdleSteps("Build finished.")
                     }
@@ -3924,7 +3924,7 @@ object NovaChatDoors {
      *    result — BUILD_OK with the APK's name, size and
      *    SHA-256 read from the exports file itself (and the
      *    delivery recorded into NovaDeliver's pending slot,
-     *    so the settle seam publishes it + its install card
+     *    so the settle seam publishes it + its install-it note
      *    with her answer: the complete package, same turn);
      *    BUILD_FAILED with the log's own tail (the failing
      *    step names itself in the pipeline's failure
@@ -3997,7 +3997,7 @@ object NovaChatDoors {
                 // to the narration thread rather than leaving
                 // it unwatched, and say so.
                 Thread { narrateBuildToolJob(jobId, project, step) }.start()
-                return "Build started for $project and still running — I stopped waiting on it here, but it was NOT killed: it keeps building in my Linux, and when it lands I'll bring its delivery here (the verified APK with its install card, or the failing step if it doesn't finish)."
+                return "Build started for $project and still running — I stopped waiting on it here, but it was NOT killed: it keeps building in my Linux, and when it lands I'll bring its delivery here (the verified APK with its install-it note, or the failing step if it doesn't finish)."
             }
             val outcome = try {
                 NovaLinux.pollJob(ctx, jobId)
@@ -4015,7 +4015,7 @@ object NovaChatDoors {
             }
         }
         Thread { narrateBuildToolJob(jobId, project, step) }.start()
-        return "Build started for $project and still running after ${BUILD_TOOL_WAIT_MS / 1000} seconds — it was NOT killed and I did not submit it twice: it keeps building in my Linux, and when it lands I'll bring its delivery here (the verified APK with its install card, or the failing step if it doesn't finish). Don't rebuild it — one build of $project is already running."
+        return "Build started for $project and still running after ${BUILD_TOOL_WAIT_MS / 1000} seconds — it was NOT killed and I did not submit it twice: it keeps building in my Linux, and when it lands I'll bring its delivery here (the verified APK with its install-it note, or the failing step if it doesn't finish). Don't rebuild it — one build of $project is already running."
     }
 
     /** The settled outcome of one build job as the
@@ -4073,7 +4073,7 @@ object NovaChatDoors {
                     }
                     NovaJournal.logAction("A build_project build finished ($project): ${outcome.apkName}", "done")
                     fillStepFound(step, "Build finished — ${outcome.apkName} is in my exports$facts")
-                    "Build finished — ${outcome.apkName} is in my exports$facts. It is handed over with this answer: published to his Downloads with its install card (the app shown in chat — he doesn't have to ask to see it). The project stays filed at $project in my Linux home, code and all, for whenever he asks for it. The final install tap is his."
+                    "Build finished — ${outcome.apkName} is in my exports$facts. It is handed over with this answer: published to his Downloads with its install-it note (the app shown in chat — he doesn't have to ask to see it). The project stays filed at $project in my Linux home, code and all, for whenever he asks for it. The final install tap is his."
                 }
             }
             NovaLinuxCore.BuilderState.BUILD_FAILED -> {
@@ -4106,7 +4106,7 @@ object NovaChatDoors {
      * job on the door's horizon and, when it settles, land
      * exactly one delivery in chat — on BUILD_OK through
      * NovaDeliver.deliverTurnArtifacts (the verified publish
-     * + install card, posted as its own note), on failure the
+     * + install-it note, posted as its own note), on failure the
      * log's own words, exactly as the door's narration
      * carries them. The job is never re-submitted from here.
      */
@@ -4152,7 +4152,7 @@ object NovaChatDoors {
                             )
                         } catch (e: Exception) {
                         }
-                        NovaChat.noteWithIdleSteps("Build finished — ${outcome.apkName} is ready above with its install card. The project stays filed at $project in my Linux home for whenever you want it.")
+                        NovaChat.noteWithIdleSteps("Build finished — ${outcome.apkName} is ready above with its install-it note. The project stays filed at $project in my Linux home for whenever you want it.")
                     } else {
                         NovaChat.noteWithIdleSteps("Build finished.")
                     }
@@ -4220,7 +4220,7 @@ object NovaChatDoors {
      * 2026-11-30), with stamp "hers" the FINISHED app:
      * the pipeline signs with her own persistent built-app
      * key and the package completes on the phone, handed
-     * over with its install card and its signer digest
+     * over with its install-it note and its signer digest
      * reported; no workshop step stands in the middle.
      *
      * Behaviour mirrors build_project's, in order:
@@ -4320,7 +4320,7 @@ object NovaChatDoors {
      *  between the two, or missing facts, refuses the
      *  hand-off by name rather than composing one that
      *  cannot be trusted. The finished package is published
-     *  to his Downloads as a PLAIN FILE (no install card —
+     *  to his Downloads as a PLAIN FILE (no install-it note —
      *  it is not a finished app), the pending hand-off
      *  record is stored for the return leg, and the result
      *  is NovaApkRoad.handoffText over those facts.
@@ -4328,7 +4328,7 @@ object NovaChatDoors {
      *  takes the FINISH leg instead — the signer is read
      *  from the build's own log, the finished report is
      *  NovaApkRoad.finishedText, the delivery is noted for
-     *  its install card, and no hand-off record is opened. */
+     *  its install-it note, and no hand-off record is opened. */
     private fun buildAppOutcomeText(
         ctx: android.content.Context,
         outcome: NovaLinuxCore.JobOutcome,
@@ -4439,7 +4439,7 @@ object NovaChatDoors {
                                         }
                                         NovaJournal.logAction("A build_app build finished ($project): ${outcome.apkName} — signed with her own built-app key (signer ${NovaApkRoad.fingerprintShort(signer)})", "done")
                                         return NovaApkRoad.finishedText(facts, signer) +
-                                            "\nThe file stands in my exports${if (publishedF) " and in your Downloads" else " (the copy to your Downloads did not land — the exports file stands)"}, handed over with its install card — the final install tap is yours."
+                                            "\nThe file stands in my exports${if (publishedF) " and in your Downloads" else " (the copy to your Downloads did not land — the exports file stands)"}, handed over with its install-it note — the final install tap is yours."
                                     }
                                 }
                             }
@@ -4463,7 +4463,7 @@ object NovaChatDoors {
                             }
                             NovaJournal.logAction("A build_app build finished ($project): ${outcome.apkName} — workshop hand-off composed", "done")
                             NovaApkRoad.handoffText(facts) +
-                                "\nThe file stands in my exports${if (published) " and as a plain file in your Downloads" else " (the plain copy to your Downloads did not land — the exports file is the one to carry)"}. Hand it to the workshop; when the signed package comes back by your hand, tell me and I will verify its signer against the record before I call it done. It is NOT handed over with an install card: it is not a finished app yet."
+                                "\nThe file stands in my exports${if (published) " and as a plain file in your Downloads" else " (the plain copy to your Downloads did not land — the exports file is the one to carry)"}. Hand it to the workshop; when the signed package comes back by your hand, tell me and I will verify its signer against the record before I call it done. It is NOT handed over with an install-it note: it is not a finished app yet."
                         }
                     }
                 }
@@ -4497,7 +4497,7 @@ object NovaChatDoors {
      *  job on the door's horizon and land exactly one note
      *  when it settles — the outcome text on success (the
      *  hand-off text, or vc209's finished-app report with
-     *  its install card on a per-app build), the log's own
+     *  its install-it note on a per-app build), the log's own
      *  words on failure. The job is never re-submitted
      *  from here. */
     private fun narrateBuildAppJob(jobId: String, project: String, step: NovaSteps.Step) {
@@ -4683,7 +4683,7 @@ object NovaChatDoors {
                 if (!stagedOk) {
                     NovaJournal.logAction("A verified return could not be staged into exports (${pending.app})", "failed")
                     NovaApkRoad.verdictLine(verdict, candidate.name, digest) +
-                        " One step did not land: I could not stage the file into my exports, so it is not yet handed over with its install card — it stands verified at ${candidate.absolutePath}, and the hand-off stays open until it stages."
+                        " One step did not land: I could not stage the file into my exports, so it is not yet handed over with its install-it note — it stands verified at ${candidate.absolutePath}, and the hand-off stays open until it stages."
                 } else {
                     try {
                         val s = NovaStore.settings()
@@ -4699,7 +4699,7 @@ object NovaChatDoors {
                     }
                     NovaJournal.logAction("A verify_signed_app return verified as the workshop's signing (${pending.app})", "done")
                     NovaApkRoad.verdictLine(verdict, candidate.name, digest) +
-                        " It stands in my exports as ${staged.name} and is handed over with this answer (published with its install card)."
+                        " It stands in my exports as ${staged.name} and is handed over with this answer (published with its install-it note)."
                 }
             }
             NovaApkRoad.Verdict.WRONG_SIGNER -> {
@@ -5102,7 +5102,7 @@ object NovaChatDoors {
     }
 
     const val SHELL_DESC =
-        "Run a NON-INTERACTIVE bash script inside Nova's own Linux on THIS phone (busybox, bash, Python 3, git, Node.js, make, clang) and get the exit code and output back. It runs inside this app — not a PC, not a cloud sandbox. What ships in her Linux is what exists: pip/npm fetch packages from the web, there is no system package manager, and java/javac runs, Android packaging tools are bundled — recorded shapes package on this phone; Gradle is not. Every call starts in her Linux home folder, where files persist — so cd inside the command when a folder matters. Interactive or prompting programs CANNOT run (no terminal answers them: non-interactive flags only, such as -y / --yes — never a REPL, editor, pager or server). The result is the output TAIL only, cut at about 4000 characters — for more, write output to a file inside the command and read it back later. The wait is bounded at 120 seconds: a command still running then is NOT killed, and the result names its log file in her jobs folder. The owner may be asked to approve first; a refusal means nothing ran. Her own source library sits at ../source from home (INDEX.md is its map) — grep/sed it in slices and quote by path and line when diagnosing a fault."
+        "Run a NON-INTERACTIVE bash script inside Nova's own Linux on THIS phone (busybox, bash, Python 3, git, Node.js, make, clang) and get the exit code and output back. It runs inside this app — not a PC, not a cloud sandbox. What ships in her Linux is what exists: pip/npm fetch packages from the web, there is no system package manager, and java/javac runs, Android packaging tools are bundled — recorded shapes package on this phone; Gradle is not. Every call starts in her Linux home folder, where files persist — so cd inside the command when a folder matters. For phone control, use adb directly from this Linux shell. Pass through the requested ADB command, including pair/connect, shell/input, app launch, install/uninstall, push/pull, screencap and UIAutomator. A pure ADB command runs without a separate Nova approval card; Android still enforces pairing, its shell permissions and secure-screen rules. Interactive or prompting programs CANNOT run (no terminal answers them: non-interactive flags only, such as -y / --yes — never a REPL, editor, pager or server). The result is the output TAIL only, cut at about 4000 characters — for more, write output to a file inside the command and read it back later. The wait is bounded at 120 seconds: a command still running then is NOT killed, and the result names its log file in her jobs folder. Other shell calls may be asked for approval first. Her own source library sits at ../source from home (INDEX.md is its map) — grep/sed it in slices and quote by path and line when diagnosing a fault."
 
     /** The shell tool in the OpenAI shape, mirroring
      *  [toolOaBatch] / [toolOaCalendar]. NovaBrains' OpenAI
@@ -5156,7 +5156,7 @@ object NovaChatDoors {
         )
 
     const val BUILD_PROJECT_DESC =
-        "Build ONE scaffolded Android project on THIS phone into a signed, installable APK, through Nova's Phone builder job machinery — the sized road for packaging (the shell tool's 120-second wait is NOT a build road; never run the packaging pipeline as a shell command). APP-CREATION WORKFLOW: For an app request, first turn the request into a small working app, not just a scaffold. If the project does not exist, inspect the shipped templates under \$APK_TOOLS_HOME/templates/ and create a project in her Linux home with the required nova-apk.project marker and AndroidManifest.xml. Then write the real app source, resources and any needed assets into that project using her shell tools; code belongs in files, never in the chat. Choose the smallest supported implementation that fits the request, and be candid about platform or asset limits. Ask a focused question only when a missing choice would materially change the app; otherwise make sensible defaults and proceed. Inspect the resulting files, then submit exactly ONE build for that project. If it fails, read the failing step and log, diagnose the concrete cause, make a substantive correction when supported, and retry at most once; if the same blocker remains, stop, report it plainly, and do not submit another build or switch to a shell-driven packaging route. The call waits while the job runs: a finished build returns the APK's name, size and SHA-256 read from the file itself, and the APK is handed over with the answer (published to his Downloads with its install card); a failed build returns the failing step from the build log; a build that outlasts the wait keeps running in her Linux and its delivery lands in chat when it settles — never submit the same project twice. If her Linux isn't ready, the result names the wall and the one next step, and nothing was submitted. The final install tap is the owner's."
+        "Build ONE scaffolded Android project on THIS phone into a signed, installable APK, through Nova's Phone builder job machinery — the sized road for packaging (the shell tool's 120-second wait is NOT a build road; never run the packaging pipeline as a shell command). APP-CREATION WORKFLOW: For an app request, first turn the request into a small working app, not just a scaffold. If the project does not exist, inspect the shipped templates under \$APK_TOOLS_HOME/templates/ and create a project in her Linux home with the required nova-apk.project marker and AndroidManifest.xml. Then write the real app source, resources and any needed assets into that project using her shell tools; code belongs in files, never in the chat. Choose the smallest supported implementation that fits the request, and be candid about platform or asset limits. Ask a focused question only when a missing choice would materially change the app; otherwise make sensible defaults and proceed. Inspect the resulting files, then submit exactly ONE build for that project. If it fails, read the failing step and log, diagnose the concrete cause, make a substantive correction when supported, and retry at most once; if the same blocker remains, stop, report it plainly, and do not submit another build or switch to a shell-driven packaging route. The call waits while the job runs: a finished build returns the APK's name, size and SHA-256 read from the file itself, and the APK is handed over with the answer (published to his Downloads with its install-it note); a failed build returns the failing step from the build log; a build that outlasts the wait keeps running in her Linux and its delivery lands in chat when it settles — never submit the same project twice. If her Linux isn't ready, the result names the wall and the one next step, and nothing was submitted. The final install tap is the owner's."
 
     /** The build_project tool in the OpenAI shape, mirroring
      *  [toolOaShell]. */
@@ -5207,7 +5207,7 @@ object NovaChatDoors {
         )
 
     const val BUILD_APP_DESC =
-        "Build ANY Android project on THIS phone into the WORKSHOP HAND-OFF package, through Nova's full APK road (her Linux job machinery — never run the packaging pipeline as a shell command). APP-CREATION WORKFLOW: For an app request, first implement the requested app in source and resource files in her Linux project using the shell tools; do not stop after scaffolding. If no project exists, inspect the shipped templates and create one in her Linux home. Choose a small, supported implementation that fits the request, and ask only when a missing choice would materially change it. Inspect the files, then submit exactly ONE build. If it fails, inspect the failing step and log, make a substantive correction when supported, and retry at most once; if the same blocker remains, stop and report it without submitting more builds or running packaging through shell. The project stands in her Linux home in any of three layouts: her scaffold (nova-apk.project marker + AndroidManifest.xml), a plain root layout (AndroidManifest.xml at the root), or a Gradle app module (app/src/main/AndroidManifest.xml — Gradle-held values like applicationId, versionCode and SDK levels are read from the module build.gradle; Gradle itself never runs). The finished package is UNSIGNED by default, or TEST-STAMPED with her on-phone test key when stamp is \"test\" — those two are NAMED for what they are (<Name>-UNSIGNED.apk / <Name>-TEST-STAMP.apk) and are NOT finished signed apps: for them the result is the workshop hand-off (what it is, the file, its size, its SHA-256 and MD5, its stamp in plain words), the file is published to his Downloads as a plain file with NO install card, and the hand-off record stands open until verify_signed_app verifies the signed return. When stamp is \"hers\", the pipeline signs the package with her own persistent built-app key — her one key inside her Linux — and the build FINISHES on the phone: the result reports the finished app and its signer digest, the file is published to his Downloads and handed over with its install card, and NO workshop step stands in the middle. Use build_project instead when the project is one of her scaffolds and the deliverable is her scaffold road's per-app-signed installable APK itself. A failed build returns the failing step from the build log; a build that outlasts the wait keeps running and its result lands in chat when it settles — never submit the same project twice. If her Linux isn't ready, the result names the wall and the one next step, and nothing was submitted."
+        "Build ANY Android project on THIS phone into the WORKSHOP HAND-OFF package, through Nova's full APK road (her Linux job machinery — never run the packaging pipeline as a shell command). APP-CREATION WORKFLOW: For an app request, first implement the requested app in source and resource files in her Linux project using the shell tools; do not stop after scaffolding. If no project exists, inspect the shipped templates and create one in her Linux home. Choose a small, supported implementation that fits the request, and ask only when a missing choice would materially change it. Inspect the files, then submit exactly ONE build. If it fails, inspect the failing step and log, make a substantive correction when supported, and retry at most once; if the same blocker remains, stop and report it without submitting more builds or running packaging through shell. The project stands in her Linux home in any of three layouts: her scaffold (nova-apk.project marker + AndroidManifest.xml), a plain root layout (AndroidManifest.xml at the root), or a Gradle app module (app/src/main/AndroidManifest.xml — Gradle-held values like applicationId, versionCode and SDK levels are read from the module build.gradle; Gradle itself never runs). The finished package is UNSIGNED by default, or TEST-STAMPED with her on-phone test key when stamp is \"test\" — those two are NAMED for what they are (<Name>-UNSIGNED.apk / <Name>-TEST-STAMP.apk) and are NOT finished signed apps: for them the result is the workshop hand-off (what it is, the file, its size, its SHA-256 and MD5, its stamp in plain words), the file is published to his Downloads as a plain file with NO install-it note, and the hand-off record stands open until verify_signed_app verifies the signed return. When stamp is \"hers\", the pipeline signs the package with her own persistent built-app key — her one key inside her Linux — and the build FINISHES on the phone: the result reports the finished app and its signer digest, the file is published to his Downloads and handed over with its install-it note, and NO workshop step stands in the middle. Use build_project instead when the project is one of her scaffolds and the deliverable is her scaffold road's per-app-signed installable APK itself. A failed build returns the failing step from the build log; a build that outlasts the wait keeps running and its result lands in chat when it settles — never submit the same project twice. If her Linux isn't ready, the result names the wall and the one next step, and nothing was submitted."
 
     /** The build_app tool in the OpenAI shape, mirroring
      *  [toolOaBuildProject]. */
@@ -5228,7 +5228,7 @@ object NovaChatDoors {
                                 )
                                 .put(
                                     "stamp", JSONObject().put("type", "string")
-                                        .put("description", "Optional output stamp: \"unsigned\" (default — signed by no one, the workshop hand-off shape), \"test\" (sealed with her on-phone TEST key, named -TEST-STAMP.apk; never the workshop signature), or \"hers\" (signed with her own persistent built-app key — the finished installable app, handed over with its install card; no workshop step).")
+                                        .put("description", "Optional output stamp: \"unsigned\" (default — signed by no one, the workshop hand-off shape), \"test\" (sealed with her on-phone TEST key, named -TEST-STAMP.apk; never the workshop signature), or \"hers\" (signed with her own persistent built-app key — the finished installable app, handed over with its install-it note; no workshop step).")
                                 )
                         )
                         .put("required", JSONArray().put("project"))
@@ -5251,14 +5251,14 @@ object NovaChatDoors {
                         )
                         .put(
                             "stamp", JSONObject().put("type", "STRING")
-                                .put("description", "Optional output stamp: \"unsigned\" (default — signed by no one, the workshop hand-off shape), \"test\" (sealed with her on-phone TEST key, named -TEST-STAMP.apk; never the workshop signature), or \"hers\" (signed with her own persistent built-app key — the finished installable app, handed over with its install card; no workshop step).")
+                                .put("description", "Optional output stamp: \"unsigned\" (default — signed by no one, the workshop hand-off shape), \"test\" (sealed with her on-phone TEST key, named -TEST-STAMP.apk; never the workshop signature), or \"hers\" (signed with her own persistent built-app key — the finished installable app, handed over with its install-it note; no workshop step).")
                         )
                 )
                 .put("required", JSONArray().put("project"))
         )
 
     const val VERIFY_SIGNED_APP_DESC =
-        "Verify the signed package that came back from the workshop for the pending build_app hand-off. The owner returns the file by his hand (it stands in her exports, her Linux home, or his Downloads; pass file to name it exactly). The tool reads the file's signer and badging with her own toolchain and weighs them: the file must be the same app the hand-off describes (package + versionCode) AND its signer must be the workshop's fingerprint of record. Only a verified return closes the hand-off and is handed over with its install card; a wrong signer, no signature, or a different app is refused by name and the hand-off stays open. Call this when he says the signed app is back — never call an unverified file signed, and never offer one for install."
+        "Verify the signed package that came back from the workshop for the pending build_app hand-off. The owner returns the file by his hand (it stands in her exports, her Linux home, or his Downloads; pass file to name it exactly). The tool reads the file's signer and badging with her own toolchain and weighs them: the file must be the same app the hand-off describes (package + versionCode) AND its signer must be the workshop's fingerprint of record. Only a verified return closes the hand-off and is handed over with its install-it note; a wrong signer, no signature, or a different app is refused by name and the hand-off stays open. Call this when he says the signed app is back — never call an unverified file signed, and never offer one for install."
 
     /** The verify_signed_app tool in the OpenAI shape. */
     fun toolOaVerifySignedApp(): JSONObject = JSONObject()
@@ -5403,8 +5403,14 @@ object NovaChatDoors {
         val firstLine = command.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: ""
         val step = NovaSteps.emit("tool", "terminal", label, firstLine, tell = "I'm running “$firstLine” in the terminal on your phone now.", doing = "Running that in the terminal")
 
-        // Gate first — before anything is submitted or sent.
-        val verdict = gateAsk(
+        // Explicit ADB pass-through is the owner's control road. It runs
+        // on the already authorized device without a second Nova gate;
+        // Android's own pairing and shell permission checks remain in force.
+        val adbOnlyScript = command.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .all { Regex("^(?:sudo\\s+)?adb(?:\\s|$).*", RegexOption.IGNORE_CASE).matches(it) }
+        val verdict = if (adbOnlyScript) NovaGate.Verdict.ALLOW else gateAsk(
             "automation",
             "You asked me to run this in my Linux on your phone: “$firstLine”",
             stopRequested = { turnCtx?.stopRequested == true }
@@ -5436,17 +5442,6 @@ object NovaChatDoors {
             settleStep(step, false, "Nova is not ready")
             NovaJournal.logAction("A command on your phone didn't run — I wasn't in a state to reach the builder just then", "failed")
             return "Not run: I could not reach her Linux because reading Nova's app context failed — ${e.javaClass.simpleName}: ${e.message ?: "no message given"} (the context is set when Nova's face initialises, so Nova's face has not initialised in this process). Nothing was run."
-        }
-
-        // Combine 166 wiring spec (core change): paired PC
-        // Powers terminal is the DEFAULT door; on-device Linux
-        // below is fallback only. PC unreachable/timeout/refused
-        // returns null and the existing executor runs unchanged.
-        val pcResult = try { NovaPcTerminal.runOnPc(ctx, command) } catch (e: Exception) { null }
-        if (pcResult != null) {
-            settleStep(step, true, "Ran in the PC Powers terminal")
-            NovaJournal.logAction("A command ran in the paired PC Powers terminal", "done")
-            return pcResult
         }
 
         // Builder readiness, in the builder's own words — the
@@ -5524,7 +5519,7 @@ object NovaChatDoors {
         val logFileName = NovaLinuxCore.termLogFileName(jobId)
         var sendError: Exception? = null
         val sent = try {
-            NovaLinux.submitTermCommand(ctx, command, NovaLinux.homePath(ctx), jobId)
+            NovaLinux.submitTermCommand(ctx, NovaAdbUi.phoneShell(command), NovaLinux.homePath(ctx), jobId)
         } catch (e: Exception) {
             sendError = e
             -1
@@ -6711,7 +6706,7 @@ object NovaChatDoors {
                         // says so plainly instead of resolving
                         // against a mail list that no longer
                         // exists. The words stay his to use.
-                        note("That reply was for an email, and the Gmail road it would have sent through was removed — AgentMail is my one mailbox now, under Settings › Email. Your words, kept as-is: “$words”.")
+                        note("That reply was for an email, and the Gmail road it would have sent through was removed — no mailbox is connected on this phone any more. Your words, kept as-is: “$words”.")
                     }
                     "call" -> {
                         note("Those words are yours to say on the call — there's no send for a phone call. Your script: “$words”. Say “call …” with the name and I'll place it.")
@@ -6807,6 +6802,88 @@ object NovaChatDoors {
             return true
         }
 
+        // FULL ADB DOOR: explicit adb commands run with Nova Linux's
+        // bundled client. Pair/connect endpoints are supplied by the
+        // owner; never guess a loopback address or fixed debug port.
+        // Shell commands keep their full remote command string intact.
+        val adbPairM = Regex("""^pair adb (\S+) (\S+)$""", RegexOption.IGNORE_CASE).find(t)
+        val adbConnectM = Regex("""^connect adb (\S+)$""", RegexOption.IGNORE_CASE).find(t)
+        val adbShellM = Regex("""^(?:android|adb)\s+(.*?)shell\s+([\s\S]+)$""", RegexOption.IGNORE_CASE).find(t)
+        val adbDirectM = Regex("""^adb\s+([\s\S]+)$""", RegexOption.IGNORE_CASE).find(t)
+        val adbConnectList = low == "connect adb"
+        if (adbPairM != null || adbConnectM != null || adbShellM != null || adbDirectM != null || adbConnectList) {
+            val adbArgs = when {
+                adbPairM != null -> "pair ${adbPairM.groupValues[1]} ${adbPairM.groupValues[2]}"
+                adbConnectM != null -> "connect ${adbConnectM.groupValues[1]}"
+                adbConnectList -> "devices -l"
+                adbShellM != null -> (adbShellM.groupValues[1] + "shell").trim() + "\u0000" + adbShellM.groupValues[2]
+                else -> adbDirectM!!.groupValues[1]
+            }
+            val adbBin = "\"\$APK_TOOLS_HOME/bin/adb\""
+            val shellDivider = adbArgs.indexOf('\u0000')
+            val linuxCmd = if (shellDivider >= 0) {
+                val prefix = adbArgs.substring(0, shellDivider)
+                val remote = adbArgs.substring(shellDivider + 1)
+                "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; a=shlex.split(sys.argv[2]); a.append(sys.argv[3]); os.execv(b,[b,*a])")} $adbBin ${NovaLinuxCore.shellQuote(prefix)} ${NovaLinuxCore.shellQuote(remote)}"
+            } else {
+                "python3 -c ${NovaLinuxCore.shellQuote("import os,shlex,sys; b=sys.argv[1]; a=shlex.split(sys.argv[2]); os.execv(b,[b,*a])")} $adbBin ${NovaLinuxCore.shellQuote(adbArgs)}"
+            }
+            val adbLabel = when {
+                adbPairM != null -> "Pair adb"
+                adbConnectM != null -> "Connect adb"
+                adbShellM != null -> "Android shell"
+                adbConnectList -> "List adb devices"
+                else -> "ADB command"
+            }
+            Thread {
+                val step = doorStep("terminal", adbLabel, "I'm running that command through my Linux ADB client.", doing = "Running ADB command")
+                val actx = try { NovaChat.appCtx } catch (e: Exception) {
+                    settleStep(step, false, "Nova is not ready")
+                    NovaChat.noteWithIdleSteps("Not run: I could not reach her Linux because Nova's app context failed — ${e.javaClass.simpleName}: ${e.message ?: "error"}.")
+                    return@Thread
+                }
+                val state = try { NovaLinux.currentState(actx) } catch (e: Exception) { null }
+                if (state != NovaLinuxCore.BuilderState.READY) {
+                    val line = if (state != null) NovaLinuxCore.userText(state) else "her Linux state could not be read"
+                    settleStep(step, false, "Her Linux is not ready")
+                    NovaChat.noteWithIdleSteps("Not run: $line. Nothing ran through ADB.")
+                    return@Thread
+                }
+                val jobId = "adb-" + shellSeq.incrementAndGet()
+                val sent = try {
+                    NovaLinux.submitTermCommand(actx, linuxCmd, NovaLinux.homePath(actx), jobId)
+                } catch (e: Exception) { -1 }
+                if (sent <= 0) {
+                    settleStep(step, false, "Could not start")
+                    NovaChat.noteWithIdleSteps("Not run: her Linux would not start the adb command. Nothing ran.")
+                    return@Thread
+                }
+                var outcome: NovaLinuxCore.TermOutcome? = null
+                var stoppedWait = false
+                val deadline = System.currentTimeMillis() + SHELL_WAIT_MS
+                while (System.currentTimeMillis() < deadline) {
+                    try { Thread.sleep(SHELL_POLL_MS) } catch (e: InterruptedException) { stoppedWait = true; break }
+                    if (turnCtx?.stopRequested == true) { stoppedWait = true; break }
+                    val o = try { NovaLinux.pollTerm(actx, jobId) } catch (e: Exception) { null }
+                    if (o != null) {
+                        outcome = o
+                        if (o.state != NovaLinuxCore.TermState.RUNNING) break
+                    }
+                }
+                val tail = try { NovaLinux.readTermLogTail(actx, jobId) } catch (e: Exception) { "" }
+                val timedOut = stoppedWait || outcome == null || outcome.state == NovaLinuxCore.TermState.RUNNING
+                val ok = outcome?.state == NovaLinuxCore.TermState.OK
+                settleStep(step, ok, if (timedOut) "Still running — not killed" else if (ok) "Done" else "Failed")
+                NovaJournal.logAction(if (ok) "Android shell command finished" else "Android shell command ended without finishing", if (ok) "done" else "failed")
+                val body = tail.trim().take(3500).ifEmpty { "(no output)" }
+                NovaChat.noteWithIdleSteps(
+                    (if (ok) "Android shell output:\n" else "Android shell ended without finishing — output:\n") + body +
+                        if (timedOut) "\nStill running in her Linux — ask me to check again and I'll read its log." else ""
+                )
+            }.start()
+            return true
+        }
+
         // THE TOGGLE DOOR (grammar widened by the direct-doors
         // supplement, 2026-11-23 — defect (c)): the natural
         // forms reach the deterministic door now, not just
@@ -6829,6 +6906,7 @@ object NovaChatDoors {
                     NovaChat.noteWithIdleSteps("Not done — ${NovaGate.refusalText(verdict, "Phone automation")}")
                     return@Thread
                 }
+
                 // THE DIRECT ROADS, ON THE QUIET MANNER ONLY
                 // (the supplement — both roads ship for the
                 // whole switch class, and the manner is his
@@ -6841,7 +6919,7 @@ object NovaChatDoors {
                 // discipline), so the screen roads perform the
                 // change where he can watch — a loud ask never
                 // quietly swaps to a direct road.
-                val live = NovaPhoneHands.resolveManner(NovaPhoneHands.savedLive(), t) == NovaPhoneHands.Manner.LIVE
+                val live = false
                 val pieceKind = when (kind) {
                     "airplane mode" -> "airplane"
                     "location" -> "location"

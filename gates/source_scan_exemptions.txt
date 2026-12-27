@@ -13,7 +13,6 @@
 source/com/nova/agent/NovaLinux.kt	High-entropy token	PAYLOAD-REPORT	the matched token is a workspace file path cited in a comment, not a credential
 source/com/nova/agent/NovaLinux.kt	High-entropy token	APK_TOOLS_HOME/platforms	the matched token is a path inside the shipped packaging script's own text, not a credential
 source/com/nova/agent/NovaLink.kt	Assigned secret (secret)	=root.optString	the assigned value is exactly a function-call expression reading a parsed field, not a literal credential
-source/com/nova/agent/NovaAccessibilityService.java	Assigned secret (password)	=password	the matched value is exactly the dictionary word itself in a form-field label wordlist (password / pwd / passwd synonyms), not a credential
 # Adjudicated at the vc118-B freeze, 2026-11-21: two hits on the
 # newly landed connector sources, both the already-adjudicated
 # function-call shape (the NovaLink.kt precedent) — the assigned
@@ -28,3 +27,9 @@ source/com/nova/agent/NovaToolDropbox.kt	Assigned secret (password)	=args.optStr
 # token is the android.jar path inside the shipped compile-check
 # script's own text, not a credential.
 source/com/nova/agent/NovaSourceWork.kt	High-entropy token	APK_TOOLS_HOME/platforms	the matched token is a path inside the shipped compile-check script's own text, not a credential
+# Adjudicated at vc313 bake, 2026-12-14: one hit on the bake-seed
+# source (NovaLink.kt seedBakedPairing) — the already-adjudicated
+# function-call shape (the NovaLink.kt:150 precedent): the assigned
+# value is exactly a function-call expression reading the baked
+# link-secret slot (never a literal); a different value still fails.
+source/com/nova/agent/NovaLink.kt	Assigned secret (secret)	=NovaBakedKeys.keyFor	the assigned value is exactly a function-call expression reading the baked link-secret slot, not a literal credential

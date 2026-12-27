@@ -6,7 +6,7 @@ import android.widget.LinearLayout
 /**
  * NovaSettingsInstagram — vc118-B (Track C6): the Instagram
  * connector's registration door. A STATE door in one small
- * file, in the AgentMail pattern's shape but NOT its kind:
+ * file, in the connect-door pattern's shape but NOT its kind:
  *
  *  - SLOT-LESS. Instagram's road on this phone is Nova driving
  *    the Instagram app itself (design §5.7, Track E §6.5) —
@@ -51,13 +51,13 @@ object NovaSettingsInstagram {
     fun statusLine(appInstalled: Boolean, accessibilityOn: Boolean): String = when {
         appInstalled && accessibilityOn -> "Connected — Nova drives Instagram in its own app"
         !appInstalled -> "Not connected — Instagram is not installed"
-        else -> "Not connected — accessibility is off; the setup card turns it on"
+        else -> "Not connected — ADB is disconnected; reconnect through Wireless debugging"
     }
 
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
     private fun accessibilityOn(): Boolean = try {
-        NovaAccessibilityService.isEnabled()
+        NovaAdbUi.connected(NovaChat.appCtx)
     } catch (e: Exception) {
         false
     }
@@ -83,13 +83,7 @@ object NovaSettingsInstagram {
      *  (Settings.ACTION_ACCESSIBILITY_SETTINGS, the same
      *  action NovaBridge.openSettingsScreen("accessibility")
      *  fires). */
-    fun openAccessibilitySettings(act: NovaMainActivity) {
-        try {
-            act.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        } catch (e: Exception) {
-            NovaChat.surfaceNote("Could not open accessibility settings: ${e.message}")
-        }
-    }
+
 
     /** Open Instagram itself, through the bridge (resolved
      *  package when known, the spoken name otherwise — the
@@ -107,48 +101,6 @@ object NovaSettingsInstagram {
         }
     }
 
-    /** Fire the generic connector setup card for this door
-     *  (the platform's NovaConnectorCard, by connector id;
-     *  the card renders this door's standing state from
-     *  [CARD_SPEC] through the platform's spec table). */
-    fun postSetupCard() {
-        NovaConnectorCard.postCard("instagram")
-    }
-
-    /** The card spec (the platform's top-level CardSpec,
-     *  NovaConnectorCard.kt): the generic card reads this
-     *  door's state through these lambdas — no fields, nothing
-     *  is pasted on this road. Connect drives the one missing
-     *  piece: already live → the card settles connected; the
-     *  app missing → the honest failure line; accessibility
-     *  off → it opens Accessibility settings and the card
-     *  stays actionable with the plain reason, so a second
-     *  Connect tap verifies the road live once he is back. */
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = "instagram",
-        title = "Instagram",
-        subtitle = "Nova drives Instagram in its own app — no API key, no password, nothing to paste",
-        steps = listOf(
-            "Install/open Instagram and sign in yourself — Nova never types passwords",
-            "Turn on Nova's accessibility service",
-            "Nova verifies the road live"
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { act, _ ->
-            when {
-                doorState() == "CONNECTED" -> NovaConnectorCard.markConnected()
-                !NovaInstagram.appInstalled() ->
-                    NovaConnectorCard.markFailed("Instagram is not installed — install it, sign in yourself there, then tap Connect again.")
-                !accessibilityOn() -> {
-                    openAccessibilitySettings(act)
-                    NovaConnectorCard.markFailed("accessibility is off — I opened Accessibility settings; turn Nova on there, come back and tap Connect again, and I'll verify the road live.")
-                }
-                else -> NovaConnectorCard.markConnected()
-            }
-        }
-    )
-
     // ---------- the page (Connectors detail dispatch renders this) ----------
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
@@ -159,7 +111,8 @@ object NovaSettingsInstagram {
         }
         val acc = accessibilityOn()
         NovaScreens.section(act, inner, "Status")
-        NovaScreens.bodyText(act, inner, statusText())
+        val statusView = NovaUi.text(act, statusText(), 13.5f, act.theme.text)
+        inner.addView(statusView)
         NovaScreens.section(act, inner, "How this road works")
         NovaScreens.mutedText(
             act, inner,
@@ -171,19 +124,31 @@ object NovaSettingsInstagram {
             "Foreground only: every read and post happens with Instagram open on screen — there are no background reads and no sync. Visible only: Nova sees what a screen shows — paged, ranked and cut off by the app itself — so there are no complete exports, no full history and no analytics; the numbers on your profile are read as shown, nothing more. If Instagram is signed out or asks for an identity check, that is a stop: sign in yourself (Nova never types passwords or codes), then she picks up from there. She works at a human pace, one thing at a time — no bulk liking, following or commenting. Creating a post is the fragile leg: the create flow changes between app versions, and a step she cannot confirm stops the post with a named failure rather than a guess."
         )
         NovaScreens.section(act, inner, "Set up")
-        if (!acc) {
-            NovaScreens.secondaryButton(act, inner, "Open accessibility settings") {
-                openAccessibilitySettings(act)
-            }
-        }
+
         if (installed) {
             NovaScreens.secondaryButton(act, inner, "Open Instagram") {
                 openApp(act)
             }
         }
-        NovaScreens.secondaryButton(act, inner, "Set up in chat") {
-            postSetupCard()
-            act.show("chat")
+        var checkAttempts = 0
+        NovaScreens.mutedText(act, inner, "The connection is the app, signed in on this phone, plus ADB phone control connected — nothing to paste.")
+        NovaScreens.actionButton(act, inner, "Check connection") {
+            checkAttempts++
+            val installedNow = try { NovaInstagram.appInstalled() } catch (e: Exception) { false }
+            val accNow = accessibilityOn()
+            val ok = doorState() == "CONNECTED"
+            statusView.text = when {
+                ok -> statusText()
+                !installedNow -> "Not connected — Instagram is not installed — install it, sign in yourself there, then tap Check connection again."
+                !accNow -> "Not connected — ADB is disconnected — reconnect through Wireless debugging, then tap Check connection again."
+                else -> statusText()
+            }
+            NovaConfirm.postConnect(
+                "connect:instagram:$checkAttempts:${if (ok) "ok" else "fail"}",
+                "Instagram",
+                if (ok) "Instagram — driven in its app" else "",
+                ok, statusView.text.toString().removePrefix("Not connected — ")
+            )
         }
     }
 }

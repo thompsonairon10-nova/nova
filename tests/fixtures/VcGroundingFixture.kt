@@ -82,7 +82,9 @@ object VcGroundingFixture {
         val srcDir = File(lane, "project/src/com/nova/agent")
         val contextSrc = File(srcDir, "NovaContext.kt").readText(Charsets.UTF_8)
         val answerSrc = File(srcDir, "NovaAnswerStraight.kt").readText(Charsets.UTF_8)
-        val fallbackSrc = File(srcDir, "NovaFallback.kt").readText(Charsets.UTF_8)
+        // vc212: NovaFallback left with the local brain — G3's
+        // LOCAL_SCOPE seam is retired; its compact grounding sentence
+        // stands in the retirement pin below.
         val groundingSrc = File(srcDir, "NovaGrounding.kt").readText(Charsets.UTF_8)
         val loopSrc = File(srcDir, "NovaLoop.kt").readText(Charsets.UTF_8)
         val chatSrc = File(srcDir, "NovaChat.kt").readText(Charsets.UTF_8)
@@ -107,8 +109,12 @@ object VcGroundingFixture {
                 contextSrc.split("Your computer face: connected").size == 2
         )
         check(
-            "G3 NovaFallback LOCAL_SCOPE carries the compact grounding sentence",
-            NovaFallback.LOCAL_SCOPE.contains("Claim only what a record in front of you shows")
+            // vc212: the local brain's scope left with the brain —
+            // the grounding claim rule lives in the standing prompt
+            // block (GROUNDING_BLOCK) only.
+            "G3 the local brain's LOCAL_SCOPE seam is retired (vc212); the claim-only rule stands in the standing prompt block",
+            !File(srcDir, "NovaFallback.kt").isFile() &&
+                NovaAnswerStraight.GROUNDING_BLOCK.contains("A claim with no record behind it is a guess")
         )
         check(
             "G4 NovaGrounding is pure (no Android imports)",

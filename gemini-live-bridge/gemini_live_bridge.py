@@ -27,6 +27,7 @@ import os
 import queue
 import subprocess
 import threading
+import time
 
 import numpy as np
 import sounddevice as sd
@@ -38,20 +39,29 @@ NOVA_ENV = os.path.join(HOME, "nova", ".env")
 SOUL = os.path.join(HOME, ".nova-cli", "skills", "soul", "SKILL.md")
 FACTS = os.path.join(HOME, ".nova-cli", "memory", "facts.json")
 SKILLS_DIR = os.path.join(HOME, "skills")
-MODEL = "gemini-2.0-flash-exp"  # native-audio live model; swap to
-# "gemini-2.5-flash-native-audio-preview" when your key has access.
+def _env_val(name: str) -> str:
+    if os.environ.get(name):
+        return os.environ[name]
+    try:
+        for line in open(NOVA_ENV):
+            if line.startswith(name + "="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    except Exception:
+        pass
+    return ""
+
+
+MODEL = _env_val("GEMINI_LIVE_MODEL") or "gemini-2.0-flash-exp"  # native-audio live model
 SR_IN, SR_OUT, BLOCK = 16000, 24000, 2048
 
 
 def load_key() -> str:
-    if os.environ.get("GEMINI_API_KEY"):
-        return os.environ["GEMINI_API_KEY"]
-    for line in open(NOVA_ENV):
-        if line.startswith("GEMINI_API_KEY="):
-            return line.split("=", 1)[1].strip().strip('"').strip("'")
-    raise SystemExit(
-        "No GEMINI_API_KEY. Get one free at https://aistudio.google.com/app/apikey "
-        "then: printf 'GEMINI_API_KEY=...\\n' >> ~/nova/.env")
+    key = _env_val("GEMINI_API_KEY")
+    if not key:
+        raise SystemExit(
+            "No GEMINI_API_KEY. Get one free at https://aistudio.google.com/app/apikey "
+            "then add GEMINI_API_KEY=... to ~/nova/.env")
+    return key
 
 
 def build_system_instruction() -> str:
@@ -81,7 +91,24 @@ def build_system_instruction() -> str:
 
 # ---------------- tool implementations (run locally) ----------------
 def memory_search(query: str) -> str:
-    facts = json.load(open(FACTS))
+    # Hybrid RAG on the Mac (Adaptive Engine Phase A): exact BM25 over
+    # Obsidian/skills/memory/experience fused with fuzzy recall, via
+    # the node retriever. Falls back to facts substring on any error.
+    try:
+        out = subprocess.run(
+            ["node", os.path.join(HOME, "Nova-Powers-CLI", "nova-rag-cli.mjs"), query],
+            capture_output=True, text=True, timeout=45,
+            cwd=os.path.join(HOME, "Nova-Powers-CLI"),
+        )
+        text = (out.stdout or "").strip()
+        if out.returncode == 0 and text and "No matches" not in text:
+            return text[:3500]
+    except Exception as e:
+        print(f"rag fallback ({e})", flush=True)
+    try:
+        facts = json.load(open(FACTS))
+    except Exception:
+        return "No matching memory facts."
     q = query.lower()
     hits = [f"- {k}: {v['value'][:300]}" for k, v in facts.items()
             if isinstance(v, dict) and v.get("value")
@@ -204,6 +231,11 @@ async def main():
     print("🔴 Gemini Live bridge — soul, memory, skills, tools loaded. Ctrl-C to end.",
           flush=True)
     async with client.aio.live.connect(model=MODEL, config=config) as session:
+        try:
+            with open("/tmp/nova-live-status.json", "w") as fh:
+                json.dump({"local": False, "gemini": True, "pid": os.getpid(), "at": int(time.time())}, fh)
+        except Exception:
+            pass
         async def send_mic():
             while True:
                 pcm = await asyncio.to_thread(to_api.get, True, 0.2) \
@@ -223,7 +255,14 @@ async def main():
                     responses = []
                     for fc in msg.tool_call.function_calls:
                         print(f"🔧 tool call: {fc.name}({dict(fc.args)})", flush=True)
-                        result = HANDLERS[fc.name](**dict(fc.args))
+                        handler = HANDLERS.get(fc.name)
+                        if handler is None:
+                            result = f"Unknown tool {fc.name}."
+                        else:
+                            # Event loop must stay free for audio: run the
+                            # (possibly blocking, e.g. run_command confirm)
+                            # handler on a thread.
+                            result = await asyncio.to_thread(handler, **dict(fc.args))
                         responses.append(types.FunctionResponse(
                             name=fc.name, id=fc.id,
                             response={"result": result}))

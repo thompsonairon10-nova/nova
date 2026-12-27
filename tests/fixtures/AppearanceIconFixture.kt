@@ -526,7 +526,7 @@ object AppearanceIconFixture {
         // its message (negative space — conversations run the
         // regular way).
         fun openingInput(msgs: List<NovaChatListModel.MsgSnap>) = NovaChatListModel.Input(
-            "chat-open", msgs, emptyList(), emptyList(), null, null, 0L, false, 0L, 0L, 0L
+            "chat-open", msgs, false, 0L, 0L, 0L
         )
         check(
             "opening model: an empty chat builds an empty item list — nothing comes up in the chat",

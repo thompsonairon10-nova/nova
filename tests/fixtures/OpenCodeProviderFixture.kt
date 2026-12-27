@@ -361,12 +361,12 @@ object OpenCodeProviderFixture {
         ok(!providerText.contains("\"/shell\"") && !providerText.contains("\"/command\"") && !providerText.contains("\"/revert\""),
             "the fenced verbs stay absent on the provider road")
         val chatText = File(src, "NovaChat.kt").readText()
-        ok(chatText.contains("fun runOpenCodeProviderTurn("), "NovaChat carries the provider turn's shell")
-        ok(chatText.contains("if (chatProviderOpenCode(ctx.chatId))"), "NovaChat branches its turns on the chat's provider pick")
-        ok(chatText.contains("NovaOpenCodeProvider.servedLine("), "NovaChat journals the served line from the provider's record")
+        ok(!chatText.contains("fun runOpenCodeProviderTurn("), "NovaChat does not serve main-chat turns through an OpenCode model provider")
+        ok(!chatText.contains("if (chatProviderOpenCode(ctx.chatId))"), "NovaChat does not branch main-chat turns on an OpenCode provider pick")
         val mainText = File(src, "NovaMainActivity.kt").readText()
-        ok(mainText.contains("NovaOpenCodeProvider.probeLiveAsync"), "the seat dropdown probes liveness at list-build (presence)")
-        ok(mainText.contains("NovaChat.setChatProvider(activeId, true)"), "the provider row writes the active chat's pick")
-        ok(mainText.contains("NovaChat.setChatProvider(activeId, false)"), "a model seat tap clears the chat's provider pick")
+        ok(mainText.contains("NovaOpenCodeProvider.probeLiveAsync"), "group DM presence still probes the paired OpenCode session")
+        ok(!mainText.contains("NovaChat.setChatProvider(activeId, true)"), "the model dropdown does not pick a chat to OpenCode")
+        ok(!mainText.contains("NovaOpenCodeConsole"), "the model dropdown carries no OpenCode Console catalog")
+        ok(!File(src, "NovaOpenCodeConsole.kt").exists(), "the OpenCode Console model catalog is removed")
     }
 }

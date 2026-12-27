@@ -206,6 +206,8 @@ object NovaVaultNotes {
             writeFile(f, content)
             val rel = f.relativeTo(vaultDir).path.replace(File.separatorChar, '/')
             ledger.put(rel, sha(body))
+            NovaMemoryVault.requestIndexRefresh(storeDir)
+            NovaBus.requestAutoSync()
             return Filed(Outcome.CREATED, rel)
         }
         val filedSha = ledger.optString(existing.relPath, "")
@@ -226,6 +228,8 @@ object NovaVaultNotes {
         }
         writeFile(existing.file, content)
         ledger.put(existing.relPath, sha(body))
+        NovaMemoryVault.requestIndexRefresh(storeDir)
+        NovaBus.requestAutoSync()
         return Filed(Outcome.UPDATED, existing.relPath)
     }
 }

@@ -336,52 +336,105 @@ object NovaEngineWiring {
     // ---------- F1 core: the chat tool door ----------
 
     fun engineByName(raw: String): NovaEngines.EngineId? {
-        val norm = raw.trim().uppercase().replace('-', '_').replace(' ', '_')
+        val cleaned = raw.trim().lowercase()
+            .replace("'", "")
+            .replace("’", "")
+            .replace('-', ' ')
+            .replace('_', ' ')
+            .replace(Regex("\\s+"), " ")
+        val alias = when (cleaned) {
+            "debugging", "debug", "debugger" -> NovaEngines.EngineId.DEBUGGER
+            "self heal", "selfheal" -> NovaEngines.EngineId.RECOVERY
+            "ui harness", "native ui harness", "harness", "mika" -> NovaEngines.EngineId.UI_HARNESS
+            else -> null
+        }
+        if (alias != null) return alias
+        val norm = cleaned.uppercase().replace(' ', '_')
         return NovaEngines.EngineId.values().firstOrNull { it.name == norm }
+    }
+
+    /** Blank operation defaults to the first allowlisted
+     *  operation for the Powers engines and the three brain
+     *  cores. Other engines still require a named operation. */
+    fun defaultOperation(engine: NovaEngines.EngineId): String {
+        val ops = operationsFor(engine)
+        return when (engine) {
+            NovaEngines.EngineId.PLANNING,
+            NovaEngines.EngineId.REASONING,
+            NovaEngines.EngineId.UI_HARNESS -> ops.firstOrNull().orEmpty()
+            else -> ""
+        }
+    }
+
+    fun taskOptional(engine: NovaEngines.EngineId, operation: String): Boolean {
+        if (engine == NovaEngines.EngineId.DEBUGGER) return false
+        return operation in setOf(
+            "status", "list", "crossings", "discover", "powers",
+            "read", "doctor"
+        )
     }
 
     /** The task operations the workshop may offer. Kept beside
      *  the route table so the UI cannot advertise an unconnected
      *  action. Scheduler and router remain loop services. */
     fun operationsFor(engine: NovaEngines.EngineId): List<String> = when (engine) {
-        NovaEngines.EngineId.CREATIVE -> listOf("design")
         NovaEngines.EngineId.REASONING -> listOf("reason")
         NovaEngines.EngineId.PLANNING -> listOf("plan")
-        NovaEngines.EngineId.CODEGEN -> listOf("inspect", "prepare", "build")
-        NovaEngines.EngineId.TOOL_FACTORY -> listOf("list", "create", "invoke")
         NovaEngines.EngineId.DEBUGGER -> listOf("diagnose")
         NovaEngines.EngineId.EXECUTION -> listOf("shell")
-        NovaEngines.EngineId.BROWSER -> listOf("job", "search", "fetch")
         NovaEngines.EngineId.SCREEN -> listOf("phone", "drive", "view")
         NovaEngines.EngineId.API -> listOf("call", "read", "list")
         NovaEngines.EngineId.MEMORY -> listOf("save", "files")
-        NovaEngines.EngineId.LEARNING -> listOf("skills")
-        NovaEngines.EngineId.MULTI_AGENT -> listOf("invoke", "swarm", "workflow", "define", "manage")
-        NovaEngines.EngineId.SCHEDULER, NovaEngines.EngineId.ROUTER -> emptyList()
-        NovaEngines.EngineId.DEPLOYMENT -> listOf("project", "app", "verify")
-        NovaEngines.EngineId.RECOVERY -> listOf("maintain", "evolve", "fetch", "install", "status", "cancel")
+        NovaEngines.EngineId.ROUTER -> emptyList()
+        NovaEngines.EngineId.RECOVERY -> listOf("maintain", "fetch", "install", "status", "cancel")
         NovaEngines.EngineId.PLUGIN -> listOf("marketplace", "api", "resource")
+        NovaEngines.EngineId.UI_HARNESS -> listOf("status", "read", "powers")
     }
 
     /** Map one workshop operation to its existing tool door.
      *  Null means it is a direct core or an internal service. */
     fun toolFor(engine: NovaEngines.EngineId, operation: String): String? = when (engine) {
-        NovaEngines.EngineId.CODEGEN -> mapOf("inspect" to "self_maintain", "prepare" to "self_maintain", "build" to "self_maintain")[operation]
-        NovaEngines.EngineId.TOOL_FACTORY -> if (operation in setOf("list", "create", "invoke")) "snaga_bridge" else null
         NovaEngines.EngineId.DEBUGGER -> null
         NovaEngines.EngineId.EXECUTION -> if (operation == "shell") "shell" else null
-        NovaEngines.EngineId.BROWSER -> mapOf("job" to "browser_job", "search" to "web_search", "fetch" to "web_fetch")[operation]
         NovaEngines.EngineId.SCREEN -> mapOf("phone" to "phone_hands", "drive" to "self_drive", "view" to "self_view")[operation]
         NovaEngines.EngineId.API -> mapOf("call" to "call_mcp_tool", "read" to "read_resource", "list" to "list_resources")[operation]
         NovaEngines.EngineId.MEMORY -> mapOf("save" to "nova_tabs", "files" to "device_files")[operation]
-        NovaEngines.EngineId.LEARNING -> if (operation == "skills") "skill_shelf" else null
-        NovaEngines.EngineId.MULTI_AGENT -> mapOf("invoke" to "invoke_subagent", "swarm" to "swarm", "workflow" to "run_workflow", "define" to "define_subagent", "manage" to "manage_subagents")[operation]
-        NovaEngines.EngineId.DEPLOYMENT -> mapOf("project" to "build_project", "app" to "build_app", "verify" to "verify_signed_app")[operation]
-        NovaEngines.EngineId.RECOVERY -> mapOf("maintain" to "self_maintain", "evolve" to "self_evolve", "fetch" to "nova_update", "install" to "nova_update", "status" to "nova_update", "cancel" to "nova_update")[operation]
+        NovaEngines.EngineId.RECOVERY -> mapOf("maintain" to "self_maintain", "fetch" to "nova_update", "install" to "nova_update", "status" to "nova_update", "cancel" to "nova_update")[operation]
         NovaEngines.EngineId.PLUGIN -> mapOf("marketplace" to "search_marketplace", "api" to "call_mcp_tool", "resource" to "read_resource")[operation]
-        NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING,
-        NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.SCHEDULER,
+        NovaEngines.EngineId.UI_HARNESS -> if (operation == "powers") "call_mcp_tool" else null
+        NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING,
         NovaEngines.EngineId.ROUTER -> null
+    }
+
+    /** Fill the child-tool arguments for a Powers or phone
+     *  engine route. Existing explicit fields stay. */
+    fun prepareChildArgs(
+        engine: NovaEngines.EngineId,
+        operation: String,
+        task: String,
+        childArgs: JSONObject
+    ) {
+        when (engine) {
+            NovaEngines.EngineId.API -> if (operation == "call" && childArgs.optString("server", "").isBlank()) {
+                childArgs.put("server", NovaMcp.SISTER_SERVER)
+            }
+            NovaEngines.EngineId.UI_HARNESS -> if (operation == "powers") {
+                if (childArgs.optString("server", "").isBlank()) childArgs.put("server", NovaMcp.SISTER_SERVER)
+                if (childArgs.optString("tool", "").isBlank()) childArgs.put("tool", "nova_powers_interaction")
+                val mcp = JSONObject().put("action", "ui-status").put("objective", task)
+                val existing = childArgs.optJSONObject("arguments")
+                if (existing == null) {
+                    childArgs.put("arguments", mcp)
+                } else {
+                    val keys = mcp.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        if (!existing.has(key)) existing.put(key, mcp.get(key))
+                    }
+                }
+            }
+            else -> { }
+        }
     }
 
     /** The shared workshop census records real use as it happens;
@@ -402,7 +455,7 @@ object NovaEngineWiring {
     fun toolCore(action: String, engineName: String, jobId: String, ledger: NovaEngines.EngineLedger, nowMs: Long): String {
         return when (action.trim().lowercase()) {
             "list" -> {
-                val sb = StringBuilder("Her engines — the registry of record (18):\n")
+                val sb = StringBuilder("Her engines — the registry of record (${NovaEngines.DESCRIPTORS.size}):\n")
                 for (d in NovaEngines.DESCRIPTORS) {
                     val jobs = ledger.jobsFor(d.id)
                     val live = jobs.count { it.state == NovaEngines.JobState.RUNNING || it.state == NovaEngines.JobState.QUEUED }
@@ -469,11 +522,6 @@ object NovaEngineWiring {
         val cleanBrief = brief.trim()
         if (cleanBrief.isEmpty()) return "Creative engine refused: give it a brief to design from."
         if (!NovaBrains.routerCanRun()) return "Creative engine unavailable: Nova's model router is not ready."
-        val engineLedger = ledger()
-        val job = engineLedger.admit(NovaEngines.EngineId.CREATIVE, System.currentTimeMillis())
-            ?: return "Creative engine is at its job cap; no design was started."
-        engineLedger.transition(job.jobId, NovaEngines.JobState.RUNNING, System.currentTimeMillis(), "design request")
-        saveLedger()
         val port = routerPort(stopRequested)
         val result = try {
             if (stopRequested()) NovaEngineBrains.DesignOutcome.Failed("stopped before design")
@@ -481,57 +529,39 @@ object NovaEngineWiring {
         } catch (e: Exception) {
             NovaEngineBrains.DesignOutcome.Failed(e.message ?: "design failed")
         }
-        val finishedAt = System.currentTimeMillis()
-        if (engineLedger.job(job.jobId)?.state == NovaEngines.JobState.STOPPED) {
-            saveLedger()
-            return "Creative engine stopped; its result was not returned as a completed design."
-        }
-        val response = when (result) {
+        return when (result) {
             is NovaEngineBrains.DesignOutcome.Designed -> {
                 if (stopRequested()) {
-                    engineLedger.transition(job.jobId, NovaEngines.JobState.STOPPED, finishedAt, "stopped before the design was returned")
-                    "Creative engine stopped before returning its design."
+                    "Creative design stopped before returning its design."
                 } else if (fileAsBot) {
                     val root = storeDir
                     if (root == null) {
-                        engineLedger.transition(job.jobId, NovaEngines.JobState.BLOCKED, finishedAt, "no local bot store was available")
                         "Bot creation failed: Nova's local bot store is unavailable; nothing was filed."
                     } else {
                         val design = result.design
                         val problems = NovaBotRegistry.validateChatCreatedBot(design, design.script, design.trigger)
                         if (problems.isNotEmpty()) {
-                            engineLedger.transition(job.jobId, NovaEngines.JobState.BLOCKED, finishedAt, problems.joinToString("; "))
                             "Bot creation refused: ${problems.joinToString("; ")}. Nothing was filed."
                         } else {
                             val id = NovaBotRegistry.slugOf(design.name)
                             if (id.isEmpty() || NovaBotRegistry.bot(root, id) != null) {
-                                engineLedger.transition(job.jobId, NovaEngines.JobState.BLOCKED, finishedAt, "bot id is empty or already exists")
                                 "Bot creation refused: its name has no usable id or a bot with that id already exists. Nothing was overwritten."
                             } else {
-                                val saved = NovaBotRegistry.fileBot(root, design, design.script, design.trigger, finishedAt)
+                                val saved = NovaBotRegistry.fileBot(root, design, design.script, design.trigger, System.currentTimeMillis())
                                 if (saved == null) {
-                                    engineLedger.transition(job.jobId, NovaEngines.JobState.BLOCKED, finishedAt, "validated bot could not be filed")
                                     "Bot creation failed while saving the validated design; no completed bot is claimed."
                                 } else {
-                                    engineLedger.transition(job.jobId, NovaEngines.JobState.DONE, finishedAt, "bot definition and script saved locally")
                                     "Created and saved ${saved.name} (id ${saved.id}, version ${saved.version}, state DEFINED) in Nova's local bot registry. Its source is stored for review; it has not been run."
                                 }
                             }
                         }
                     }
                 } else {
-                    engineLedger.transition(job.jobId, NovaEngines.JobState.DONE, finishedAt, "validated design returned")
                     NovaEngineBrains.botDefinitionJson(result.design).toString(2)
                 }
             }
-            is NovaEngineBrains.DesignOutcome.Failed -> {
-                val target = if (stopRequested()) NovaEngines.JobState.STOPPED else NovaEngines.JobState.BLOCKED
-                engineLedger.transition(job.jobId, target, finishedAt, result.why)
-                "Creative engine refused the design: ${result.why}"
-            }
+            is NovaEngineBrains.DesignOutcome.Failed -> "Creative design refused: ${result.why}"
         }
-        saveLedger()
-        return response
     }
 
     /** The tool shell: run the core over the shared ledger,
@@ -581,7 +611,7 @@ object NovaEngineWiring {
      *  reserved for calls that change state or execute work. */
     fun needsPlan(toolName: String): Boolean = toolName !in setOf(
         "web_search", "web_fetch", "read_file", "list_files", "search_files",
-        "nova_tabs", "skill_shelf", "email_list", "email_read", "email_search",
+        "nova_tabs", "skill_shelf",
         "contacts", "device_calendar", "notifications", "sms", "download_file"
     )
 
@@ -590,11 +620,14 @@ object NovaEngineWiring {
     /** The failure read the loop's own daemon uses — the same
      *  markers, so the wiring's record never disagrees with
      *  the turn's other records about what failed. */
-    fun outcomeOk(resultText: String): Boolean =
-        !(resultText.contains(" failed — ") || resultText.contains(" failed: ") ||
+    fun outcomeOk(resultText: String): Boolean {
+        // Structured execution state (JSON command results) decides first.
+        NovaToolStatus.read(resultText)?.let { return it.state == NovaToolStatus.State.SUCCESS }
+        return !(resultText.contains(" failed — ") || resultText.contains(" failed: ") ||
             resultText.contains("not made —") || resultText.contains(" is not connected") ||
             resultText.startsWith("Unknown ") || resultText.contains(" refused") ||
             resultText.contains("not opened") || resultText.contains("not found"))
+    }
 
     /** Seam 1 (NovaChat, at the work-call funnel): the turn's
      *  first work call runs the plan gate; every work call is

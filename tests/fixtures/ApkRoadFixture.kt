@@ -21,14 +21,25 @@ import java.io.File
 //     carries the full-road gates with the shipped defaults
 //     untouched, the Linux job script composes the full-road
 //     rung, both tools are registered on every surface, and
-//     the payload pin stands at v10.
+//     the payload pin stands at v11 (vc218 EAR LANE).
 //
 // RED ON BASE (vc188): NovaApkRoad does not exist there, so
 // this fixture does not compile against the base tree at
 // all — that is the red. Every source pin below also names
 // a token the base tree lacks (the v2 script gates, the
-// apkRoadBuildScript, the two tools, PAYLOAD_VERSION v10).
+// apkRoadBuildScript, the two tools, PAYLOAD_VERSION v11).
 
+/*
+ * SIGNER RE-PIN (2026-12-22): the workshop fingerprint of record is
+ * 88ab6132... — verified with apksigner against the INSTALLED LINEAGE
+ * APK of record (~/workshop/installed-218.apk, versionCode 310 /
+ * 15.5.218): "Signer #1 certificate SHA-256 digest: 88ab6132...". The
+ * 0c18ffe6... fingerprint this fixture pinned before is the pre-build-185
+ * base-tree value; commit e7dbc24 ("Add Build 185 source from installed
+ * APK") aligned NovaRecovery.LINEAGE_CERT_SHA256 to the real installed
+ * lineage, and NovaApkRoad.WORKSHOP_SIGNER_SHA256 delegates there. The
+ * pins below carry the verified identity.
+ */
 object ApkRoadFixture {
 
 private var failures = 0
@@ -58,17 +69,17 @@ fun main(args: Array<String>) {
     root = args.getOrElse(1) { "." }
     // ---------- fingerprints ----------
     eq("fingerprint: colon form normalizes",
-        NovaApkRoad.normalizeFingerprint("0C:18:FF:E6:35:BB:FD:B6:CF:69:F1:4D:94:2B:74:20:70:C3:70:47:E2:0F:CC:69:72:25:B8:84:C9:DE:60:E6"),
-        "0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6")
+        NovaApkRoad.normalizeFingerprint("88:AB:61:32:95:79:4B:99:2E:F2:D2:16:07:E0:99:84:5E:ED:BB:96:DB:14:C1:B5:16:EF:FA:BE:EA:22:AA:ED"),
+        "88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed")
     eq("fingerprint: bare form passes through",
-        NovaApkRoad.normalizeFingerprint("0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6"),
-        "0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6")
+        NovaApkRoad.normalizeFingerprint("88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed"),
+        "88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed")
     eq("fingerprint: short form refused", NovaApkRoad.normalizeFingerprint("0c18ffe6"), "")
     eq("fingerprint: non-hex refused", NovaApkRoad.normalizeFingerprint("z".repeat(64)), "")
     eq("fingerprint: blank refused", NovaApkRoad.normalizeFingerprint(""), "")
     eq("signer of record is the identity constant",
         NovaApkRoad.WORKSHOP_SIGNER_SHA256,
-        "0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6")
+        "88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed")
 
     // ---------- stamps and output names ----------
     eq("stamp: unsigned output name", NovaApkRoad.unsignedName("Lantern"), "Lantern-UNSIGNED.apk")
@@ -144,10 +155,10 @@ fun main(args: Array<String>) {
 
     // ---------- the return verdict ----------
     eq("verdict: the signer of record verifies",
-        NovaApkRoad.verdictFor("0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6"),
+        NovaApkRoad.verdictFor("88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed"),
         NovaApkRoad.Verdict.WORKSHOP_SIGNED)
     eq("verdict: the colon form verifies too",
-        NovaApkRoad.verdictFor("0C:18:FF:E6:35:BB:FD:B6:CF:69:F1:4D:94:2B:74:20:70:C3:70:47:E2:0F:CC:69:72:25:B8:84:C9:DE:60:E6"),
+        NovaApkRoad.verdictFor("88:AB:61:32:95:79:4B:99:2E:F2:D2:16:07:E0:99:84:5E:ED:BB:96:DB:14:C1:B5:16:EF:FA:BE:EA:22:AA:ED"),
         NovaApkRoad.Verdict.WORKSHOP_SIGNED)
     eq("verdict: any other signer refuses",
         NovaApkRoad.verdictFor("f".repeat(64)), NovaApkRoad.Verdict.WRONG_SIGNER)
@@ -156,7 +167,7 @@ fun main(args: Array<String>) {
     eq("verdict: an unreadable digest refuses as no signature",
         NovaApkRoad.verdictFor("not a digest"), NovaApkRoad.Verdict.NOT_SIGNED)
     check("verdict: workshop line says verified",
-        NovaApkRoad.verdictLine(NovaApkRoad.Verdict.WORKSHOP_SIGNED, "Lantern.apk", "0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6")
+        NovaApkRoad.verdictLine(NovaApkRoad.Verdict.WORKSHOP_SIGNED, "Lantern.apk", "88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed")
             .contains("is back and verified"))
     check("verdict: wrong-signer line never calls it signed",
         NovaApkRoad.verdictLine(NovaApkRoad.Verdict.WRONG_SIGNER, "Lantern.apk", "f".repeat(64))
@@ -172,12 +183,12 @@ fun main(args: Array<String>) {
     // ---------- tool-output parsing ----------
     val verifyOut = """
         Signer #1 certificate DN: CN=Workshop
-        Signer #1 certificate SHA-256 digest: 0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6
+        Signer #1 certificate SHA-256 digest: 88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed
         Signer #1 certificate SHA-1 digest: 00112233445566778899aabbccddeeff00112233
         package: name='com.example.lantern' versionCode='7' versionName='2.1' platformBuildVersionName='15'
     """.trimIndent()
     eq("parse: signer digest read", NovaApkRoad.signerDigestFromVerifyOutput(verifyOut),
-        "0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6")
+        "88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed")
     eq("parse: badging read", NovaApkRoad.badgingFromOutput(verifyOut), Pair("com.example.lantern", "7"))
     eq("parse: no signer line is empty", NovaApkRoad.signerDigestFromVerifyOutput("DOES NOT VERIFY"), "")
     eq("parse: no badging is empty", NovaApkRoad.badgingFromOutput("no badging here"), Pair("", ""))
@@ -188,7 +199,7 @@ fun main(args: Array<String>) {
     check("core: the signer comes from the identity record constant",
         core.contains("NovaRecovery.LINEAGE_CERT_SHA256"))
     check("core: the fingerprint hex is never re-typed in the core",
-        !core.contains("0c18ffe635bbfdb6cf69f14d942b742070c37047e20fcc697225b884c9de60e6"))
+        !core.contains("88ab613295794b992ef2d21607e099845eedbb96db14c1b516effabeea22aaed"))
 
     // ---------- source pins: the job script + glue ----------
     val linux = src("NovaLinux.kt")
@@ -198,7 +209,9 @@ fun main(args: Array<String>) {
     check("linux: the rung calls the shipped pipeline script",
         linux.contains("APK_TOOLS_HOME/apk-build.sh"))
     check("linux: the submit door stands", linux.contains("fun submitApkRoadBuild("))
-    check("linux: the payload pin stands at v10", linux.contains("PAYLOAD_VERSION: String = \"v10\""))
+    // vc218 EAR LANE (2026-12-02): payload v11 — the whisper model
+    // rides aboard (four usr/ entries join v10, census 12,917 -> 12,921).
+    check("linux: the payload pin stands at v11", linux.contains("PAYLOAD_VERSION: String = \"v11\""))
 
     // ---------- source pins: the tools ----------
     val doors = src("NovaChatDoors.kt")

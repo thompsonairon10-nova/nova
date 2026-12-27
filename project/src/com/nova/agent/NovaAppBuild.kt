@@ -32,8 +32,7 @@ import java.io.File
  *  [isDirectBuildAsk] keeps build asks on her own road (she
  *  builds them herself; a build ask is never delegated, by
  *  the owner's standing rule), and the PINPOINT RULE —
- *  [workerMailAllowed] +
- *  [PINPOINT_WORKER_TEXT] — governs any agent on a job, in
+ *   *  [PINPOINT_WORKER_TEXT] — governs any agent on a job, in
  *  the owner's refined order (2026-11-23 07:44 EST): (1) the
  *  vault first; (2) not there → create it / start the job;
  *  (3) then the web, for reference. Storage, email and
@@ -120,7 +119,6 @@ object NovaAppBuild {
 
     /** Mail words in a JOB text: the job itself is a mail
      *  job, so mail tools are its work, not its fishing. */
-    private val MAIL_WORD: Regex = Regex("""\b(e-mail|email|mail|inbox)\b""")
 
     /**
      * Whether a roster worker on this job may touch the mail
@@ -134,8 +132,6 @@ object NovaAppBuild {
      * NovaChat.executeWorkerTool consults this for every
      * email_* branch.
      */
-    fun workerMailAllowed(jobText: String): Boolean =
-        MAIL_WORD.containsMatchIn(jobText.lowercase())
 
     /**
      * The pinpoint rule as the worker's standing text —
@@ -235,7 +231,7 @@ object NovaAppBuild {
      * everything"): the pieces an app delivery must have,
      * named for whichever are missing — an empty list is a
      * complete delivery. [apkVerified] is a VERIFIED
-     * NovaDeliver receipt for the APK; [installCardShown] is
+     * NovaDeliver receipt for the APK; [apkNoteShown] is
      * the app shown in chat (the delivery's install card);
      * [projectPresent] is [projectFilesPresent] over the
      * project the build ran; [deliveryText] is the chat text
@@ -243,13 +239,13 @@ object NovaAppBuild {
      */
     fun deliveryGaps(
         apkVerified: Boolean,
-        installCardShown: Boolean,
+        apkNoteShown: Boolean,
         projectPresent: Boolean,
         deliveryText: String
     ): List<String> {
         val gaps = ArrayList<String>()
         if (!apkVerified) gaps.add("the installable APK, verified from the file itself")
-        if (!installCardShown) gaps.add("the app shown in chat (the install card) — he should never have to ask “let me see it”")
+        if (!apkNoteShown) gaps.add("the app named in chat with how to install it — he should never have to ask “let me see it”")
         if (!projectPresent) gaps.add("the full project kept as files with the build")
         if (chatCodeFindings(deliveryText).isNotEmpty()) gaps.add("the no-code rule: code text stands in the chat, and on a build it belongs in the project files unless he asks for it")
         return gaps

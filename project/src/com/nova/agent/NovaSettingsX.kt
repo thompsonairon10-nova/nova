@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /**
  * NovaSettingsX — vc206 (Section C): the X door,
- * in the AgentMail pattern over the shared platform
+ * in the connect-door pattern over the shared platform
  * (NovaConnectorDoor) and the vc206 OAuth door engine
  * (NovaOAuthDoorEngine). HER door to HIS X account through X's own API (OAuth 2.0 with PKCE — the public-client road, no secret).
  *
@@ -54,12 +54,6 @@ object NovaSettingsX {
         notConfiguredText = NOT_CONFIGURED_TEXT,
         disconnectNote = DISCONNECT_NOTE,
         intro = "One door: X — HIS X account, through X's own API. Connect it and Nova reads his timeline and posts, searches, posts, replies and likes in chat through her x tool. Sign-in happens in his browser, on X's own page; Nova never sees his X password, and Connected is shown only after X itself answers and names the account. X's own gates stand: some reads are limited by the API plan the account's app carries, and X says so when it refuses.",
-        cardSubtitle = "His X — timeline, posts, search, replies and likes",
-        cardSteps = listOf(
-            "Sign in to X in your browser",
-            "Approve Nova",
-            "Nova verifies the account live"
-        )
     )
 
     // ---------- the pure verify parser (fixture-driven) ----------
@@ -93,8 +87,6 @@ object NovaSettingsX {
     fun verifiedIdentity(): String = NovaOAuthDoorEngine.verifiedIdentity(SPEC)
     fun disconnect() = NovaOAuthDoorEngine.disconnect(SPEC)
 
-    val CARD_SPEC: CardSpec
-        get() = NovaOAuthDoorEngine.cardSpec(SPEC)
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) =
         NovaOAuthDoorEngine.page(SPEC, act, inner, refresh)

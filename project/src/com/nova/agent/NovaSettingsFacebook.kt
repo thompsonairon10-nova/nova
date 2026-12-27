@@ -6,7 +6,7 @@ import android.widget.LinearLayout
 /**
  * NovaSettingsFacebook — vc118-B (Track C6): the Facebook
  * connector's registration door. A STATE door in one small
- * file, in the AgentMail pattern's shape but NOT its kind:
+ * file, in the connect-door pattern's shape but NOT its kind:
  *
  *  - SLOT-LESS. This build ships the DRIVING road only
  *    (design §5.7, Track E §6.5): Nova works Facebook by
@@ -54,13 +54,13 @@ object NovaSettingsFacebook {
     fun statusLine(appInstalled: Boolean, accessibilityOn: Boolean): String = when {
         appInstalled && accessibilityOn -> "Connected — Nova drives Facebook in its own app"
         !appInstalled -> "Not connected — Facebook is not installed"
-        else -> "Not connected — accessibility is off; the setup card turns it on"
+        else -> "Not connected — ADB is disconnected; reconnect through Wireless debugging"
     }
 
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
     private fun accessibilityOn(): Boolean = try {
-        NovaAccessibilityService.isEnabled()
+        NovaAdbUi.connected(NovaChat.appCtx)
     } catch (e: Exception) {
         false
     }
@@ -86,13 +86,7 @@ object NovaSettingsFacebook {
      *  (Settings.ACTION_ACCESSIBILITY_SETTINGS, the same
      *  action NovaBridge.openSettingsScreen("accessibility")
      *  fires). */
-    fun openAccessibilitySettings(act: NovaMainActivity) {
-        try {
-            act.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        } catch (e: Exception) {
-            NovaChat.surfaceNote("Could not open accessibility settings: ${e.message}")
-        }
-    }
+
 
     /** Open Facebook itself, through the bridge (resolved
      *  package when known, the spoken name otherwise — the
@@ -110,48 +104,6 @@ object NovaSettingsFacebook {
         }
     }
 
-    /** Fire the generic connector setup card for this door
-     *  (the platform's NovaConnectorCard, by connector id;
-     *  the card renders this door's standing state from
-     *  [CARD_SPEC] through the platform's spec table). */
-    fun postSetupCard() {
-        NovaConnectorCard.postCard("facebook")
-    }
-
-    /** The card spec (the platform's top-level CardSpec,
-     *  NovaConnectorCard.kt): the generic card reads this
-     *  door's state through these lambdas — no fields, nothing
-     *  is pasted on this road. Connect drives the one missing
-     *  piece: already live → the card settles connected; the
-     *  app missing → the honest failure line; accessibility
-     *  off → it opens Accessibility settings and the card
-     *  stays actionable with the plain reason, so a second
-     *  Connect tap verifies the road live once he is back. */
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = "facebook",
-        title = "Facebook",
-        subtitle = "Nova drives Facebook in its own app — no API key, no password, nothing to paste",
-        steps = listOf(
-            "Install/open Facebook and sign in yourself — Nova never types passwords",
-            "Turn on Nova's accessibility service",
-            "Nova verifies the road live"
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { act, _ ->
-            when {
-                doorState() == "CONNECTED" -> NovaConnectorCard.markConnected()
-                !NovaFacebook.appInstalled() ->
-                    NovaConnectorCard.markFailed("Facebook is not installed — install it, sign in yourself there, then tap Connect again.")
-                !accessibilityOn() -> {
-                    openAccessibilitySettings(act)
-                    NovaConnectorCard.markFailed("accessibility is off — I opened Accessibility settings; turn Nova on there, come back and tap Connect again, and I'll verify the road live.")
-                }
-                else -> NovaConnectorCard.markConnected()
-            }
-        }
-    )
-
     // ---------- the page (Connectors detail dispatch renders this) ----------
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
@@ -162,7 +114,8 @@ object NovaSettingsFacebook {
         }
         val acc = accessibilityOn()
         NovaScreens.section(act, inner, "Status")
-        NovaScreens.bodyText(act, inner, statusText())
+        val statusView = NovaUi.text(act, statusText(), 13.5f, act.theme.text)
+        inner.addView(statusView)
         NovaScreens.section(act, inner, "How this road works")
         NovaScreens.mutedText(
             act, inner,
@@ -174,19 +127,31 @@ object NovaSettingsFacebook {
             "Foreground only: every read and post happens with Facebook open on screen — there are no background reads and no sync. Visible only: Nova sees what a screen shows — paged, ranked and cut off by the app itself. The feed she reads is a sample of what the app chose to show, never your whole feed, and there are no complete exports and no analytics. If Facebook is signed out or asks for an identity check, that is a stop: sign in yourself (Nova never types passwords or codes), then she picks up from there. She works at a human pace, one thing at a time — no bulk posting, liking or commenting. Reactions are Like only: the other reactions need a long-press this road does not claim."
         )
         NovaScreens.section(act, inner, "Set up")
-        if (!acc) {
-            NovaScreens.secondaryButton(act, inner, "Open accessibility settings") {
-                openAccessibilitySettings(act)
-            }
-        }
+
         if (installed) {
             NovaScreens.secondaryButton(act, inner, "Open Facebook") {
                 openApp(act)
             }
         }
-        NovaScreens.secondaryButton(act, inner, "Set up in chat") {
-            postSetupCard()
-            act.show("chat")
+        var checkAttempts = 0
+        NovaScreens.mutedText(act, inner, "The connection is the app, signed in on this phone, plus ADB phone control connected — nothing to paste.")
+        NovaScreens.actionButton(act, inner, "Check connection") {
+            checkAttempts++
+            val installedNow = try { NovaFacebook.appInstalled() } catch (e: Exception) { false }
+            val accNow = accessibilityOn()
+            val ok = doorState() == "CONNECTED"
+            statusView.text = when {
+                ok -> statusText()
+                !installedNow -> "Not connected — Facebook is not installed — install it, sign in yourself there, then tap Check connection again."
+                !accNow -> "Not connected — ADB is disconnected — reconnect through Wireless debugging, then tap Check connection again."
+                else -> statusText()
+            }
+            NovaConfirm.postConnect(
+                "connect:facebook:$checkAttempts:${if (ok) "ok" else "fail"}",
+                "Facebook",
+                if (ok) "Facebook — driven in its app" else "",
+                ok, statusView.text.toString().removePrefix("Not connected — ")
+            )
         }
     }
 }

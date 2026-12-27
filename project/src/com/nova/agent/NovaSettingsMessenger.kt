@@ -53,13 +53,13 @@ object NovaSettingsMessenger {
     fun statusLine(appInstalled: Boolean, accessibilityOn: Boolean): String = when {
         appInstalled && accessibilityOn -> "Connected — Nova drives Messenger in its own app"
         !appInstalled -> "Not connected — Messenger is not installed"
-        else -> "Not connected — accessibility is off; the setup card turns it on"
+        else -> "Not connected — ADB is disconnected; reconnect through Wireless debugging"
     }
 
     // ---------- live state (fail-safe: any exception → NOT_CONNECTED) ----------
 
     private fun accessibilityOn(): Boolean = try {
-        NovaAccessibilityService.isEnabled()
+        NovaAdbUi.connected(NovaChat.appCtx)
     } catch (e: Exception) {
         false
     }
@@ -112,13 +112,7 @@ object NovaSettingsMessenger {
      *  (Settings.ACTION_ACCESSIBILITY_SETTINGS, the same
      *  action NovaBridge.openSettingsScreen("accessibility")
      *  fires). */
-    fun openAccessibilitySettings(act: NovaMainActivity) {
-        try {
-            act.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        } catch (e: Exception) {
-            NovaChat.surfaceNote("Could not open accessibility settings: ${e.message}")
-        }
-    }
+
 
     /** Open Messenger itself, through the bridge, by its
      *  shipped package constant. */
@@ -133,55 +127,14 @@ object NovaSettingsMessenger {
         }
     }
 
-    /** Fire the generic connector setup card for this door
-     *  (the platform's NovaConnectorCard, by connector id;
-     *  the card renders this door's standing state from
-     *  [CARD_SPEC] through the platform's spec table). */
-    fun postSetupCard() {
-        NovaConnectorCard.postCard("messenger")
-    }
-
-    /** The card spec (the platform's top-level CardSpec,
-     *  NovaConnectorCard.kt): the generic card reads this
-     *  door's state through these lambdas — no fields, nothing
-     *  is pasted on this road. Connect drives the one missing
-     *  piece: already live → the card settles connected; the
-     *  app missing → the honest failure line; accessibility
-     *  off → it opens Accessibility settings and the card
-     *  stays actionable with the plain reason, so a second
-     *  Connect tap verifies the road live once he is back. */
-    val CARD_SPEC: CardSpec = CardSpec(
-        connectorId = "messenger",
-        title = "Messenger",
-        subtitle = "Nova drives Messenger in its own app — no API key, no password, nothing to paste",
-        steps = listOf(
-            "Install/open Messenger and sign in yourself — Nova never types passwords",
-            "Turn on Nova's accessibility service",
-            "Nova verifies the road live"
-        ),
-        doorState = { doorState() },
-        statusText = { statusText() },
-        onConnect = { act, _ ->
-            when {
-                doorState() == "CONNECTED" -> NovaConnectorCard.markConnected()
-                !appInstalled() ->
-                    NovaConnectorCard.markFailed("Messenger is not installed — install it, sign in yourself there, then tap Connect again.")
-                !accessibilityOn() -> {
-                    openAccessibilitySettings(act)
-                    NovaConnectorCard.markFailed("accessibility is off — I opened Accessibility settings; turn Nova on there, come back and tap Connect again, and I'll verify the road live.")
-                }
-                else -> NovaConnectorCard.markConnected()
-            }
-        }
-    )
-
     // ---------- the page (Connectors detail dispatch renders this) ----------
 
     fun page(act: NovaMainActivity, inner: LinearLayout, refresh: () -> Unit) {
         val installed = appInstalled()
         val acc = accessibilityOn()
         NovaScreens.section(act, inner, "Status")
-        NovaScreens.bodyText(act, inner, statusText())
+        val statusView = NovaUi.text(act, statusText(), 13.5f, act.theme.text)
+        inner.addView(statusView)
         NovaScreens.mutedText(act, inner, machineryLine())
         NovaScreens.section(act, inner, "How this road works")
         NovaScreens.mutedText(
@@ -194,19 +147,31 @@ object NovaSettingsMessenger {
             "Foreground only: reads and sends happen with Messenger open on screen — there are no background reads and no sync. Visible only: she reads what a screen shows, with a bounded number of scrolls for older messages — no complete history export and no analytics. The unread view is the phone's captured notification record, not a read of Messenger itself. If Messenger is signed out or asks for an identity check, that is a stop: sign in yourself (Nova never types passwords or codes), then she picks up from there. Sends happen one at a time, at a human pace."
         )
         NovaScreens.section(act, inner, "Set up")
-        if (!acc) {
-            NovaScreens.secondaryButton(act, inner, "Open accessibility settings") {
-                openAccessibilitySettings(act)
-            }
-        }
+
         if (installed) {
             NovaScreens.secondaryButton(act, inner, "Open Messenger") {
                 openApp(act)
             }
         }
-        NovaScreens.secondaryButton(act, inner, "Set up in chat") {
-            postSetupCard()
-            act.show("chat")
+        var checkAttempts = 0
+        NovaScreens.mutedText(act, inner, "The connection is the app, signed in on this phone, plus ADB phone control connected — nothing to paste.")
+        NovaScreens.actionButton(act, inner, "Check connection") {
+            checkAttempts++
+            val installedNow = try { appInstalled() } catch (e: Exception) { false }
+            val accNow = accessibilityOn()
+            val ok = doorState() == "CONNECTED"
+            statusView.text = when {
+                ok -> statusText()
+                !installedNow -> "Not connected — Messenger is not installed — install it, sign in yourself there, then tap Check connection again."
+                !accNow -> "Not connected — ADB is disconnected — reconnect through Wireless debugging, then tap Check connection again."
+                else -> statusText()
+            }
+            NovaConfirm.postConnect(
+                "connect:messenger:$checkAttempts:${if (ok) "ok" else "fail"}",
+                "Messenger",
+                if (ok) "Messenger — driven in its app" else "",
+                ok, statusView.text.toString().removePrefix("Not connected — ")
+            )
         }
     }
 }

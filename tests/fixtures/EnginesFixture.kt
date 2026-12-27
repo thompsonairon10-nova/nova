@@ -68,16 +68,41 @@ object EnginesFixture {
         val tree = File(args[1])
 
         // ---------- the registry ----------
-        check("registry carries exactly 18 engines",
-            NovaEngines.DESCRIPTORS.size == 18)
+        check("registry carries the 10 main Nova engines plus UI harness",
+            NovaEngines.DESCRIPTORS.size == NovaEngines.EngineId.values().size &&
+                NovaEngines.DESCRIPTORS.size == 11)
+        check("the main engine titles and UI harness stand in the registry",
+            listOf(
+                "Model router", "Planning engine", "Reasoning engine", "Execution engine",
+                "Screen engine", "Memory engine", "API engine", "Debugger",
+                "Recovery engine", "Plugin engine", "Native UI harness"
+            ).all { title -> NovaEngines.DESCRIPTORS.any { it.title == title } })
+        check("removed engine names are gone",
+            listOf(
+                "Creative engine", "Code generator", "Reverse API Engine",
+                "Building engine", "Cloning engine",
+                "Reverse Engineering Engine", "Universal Interaction Engine",
+                "Grandmaster Engine", "God's Eye View", "Omega Consciousness Engine",
+                "Adaptive Intelligence Engine", "Autonomous CLI Build Engine",
+                "Autonomous Skill Factory", "Proactive ambient daemon",
+                "Recursive self-evolution", "Adversarial swarm", "Shared consciousness bus"
+            ).none { title -> NovaEngines.DESCRIPTORS.any { it.title == title } })
+        check("API and execution name Powers as server and Linux as the down fallback",
+            NovaEngines.descriptor(NovaEngines.EngineId.API).backing.contains("Nova-Powers PC") &&
+                NovaEngines.descriptor(NovaEngines.EngineId.API).backing.contains("falls back to Linux") &&
+                NovaEngines.descriptor(NovaEngines.EngineId.EXECUTION).backing.contains("Linux is the fallback"))
+        check("the eight browser engines are gone",
+            listOf(
+                "Chromium browser engine", "Firefox browser engine", "WebKit browser engine",
+                "Chrome browser engine", "Edge browser engine", "Brave browser engine",
+                "Opera browser engine", "System Firefox browser engine"
+            ).none { title -> NovaEngines.DESCRIPTORS.any { it.title == title } })
         check("every EngineId has a descriptor",
             NovaEngines.EngineId.values().all { id ->
                 NovaEngines.DESCRIPTORS.any { it.id == id }
             })
-        check("the four new cores are marked standalone",
-            listOf(NovaEngines.EngineId.CREATIVE, NovaEngines.EngineId.REASONING,
-                NovaEngines.EngineId.PLANNING, NovaEngines.EngineId.CODEGEN,
-                NovaEngines.EngineId.DEPLOYMENT).all {
+        check("planning and reasoning are marked standalone",
+            listOf(NovaEngines.EngineId.REASONING, NovaEngines.EngineId.PLANNING).all {
                 NovaEngines.descriptor(it).standaloneCore
             })
 
@@ -117,7 +142,7 @@ object EnginesFixture {
         // STOP supremacy.
         val stop = NovaEngines.EngineLedger()
         val s1 = stop.admit(NovaEngines.EngineId.EXECUTION, 0L)!!
-        val s2 = stop.admit(NovaEngines.EngineId.BROWSER, 0L)!!
+        val s2 = stop.admit(NovaEngines.EngineId.PLUGIN, 0L)!!
         stop.transition(s1.jobId, NovaEngines.JobState.RUNNING, 5L)
         val stoppedCount = stop.stopAll(9L)
         check("stopAll stops queued and running alike",
@@ -130,6 +155,16 @@ object EnginesFixture {
         check("ledger survives a JSON round-trip",
             restored.job(j1.jobId)!!.state == NovaEngines.JobState.DONE &&
                 restored.job(j1.jobId)!!.engine == NovaEngines.EngineId.PLANNING)
+        val legacy = org.json.JSONObject()
+            .put("seq", 2)
+            .put("jobs", org.json.JSONArray()
+                .put(org.json.JSONObject().put("jobId", "eng-1").put("engine", "PLANNING")
+                    .put("state", "DONE").put("admittedAtMs", 1).put("settledAtMs", 2).put("note", ""))
+                .put(org.json.JSONObject().put("jobId", "eng-2").put("engine", "CREATIVE")
+                    .put("state", "DONE").put("admittedAtMs", 1).put("settledAtMs", 2).put("note", "")))
+        val skipped = NovaEngines.EngineLedger.fromJson(legacy)
+        check("ledger restore skips removed engine names",
+            skipped.job("eng-1")?.engine == NovaEngines.EngineId.PLANNING && skipped.job("eng-2") == null)
 
         // ---------- PLANNING engine ----------
         val goodPlan = listOf(
@@ -207,7 +242,7 @@ object EnginesFixture {
             val def = NovaEngineBrains.botDefinitionJson(designed.design)
             check("the design files as bot-definition JSON for the registry",
                 def.getString("kind") == "bot" && def.getString("name") == "SiteSmith" &&
-                    def.getString("authoredBy") == "NovaCreativeEngine")
+                    def.getString("authoredBy") == "NovaEngineBrains.designBot")
         }
         val fluff = NovaEngineBrains.designBot("x",
             NovaEngineBrains.BrainPort {
@@ -286,19 +321,15 @@ object EnginesFixture {
         // ---------- module-backed engines: backing stands in the tree ----------
         val srcRoot = File(tree, "project/src/com/nova/agent")
         val backingFiles = mapOf(
-            NovaEngines.EngineId.TOOL_FACTORY to "NovaSnaga.kt",
             NovaEngines.EngineId.DEBUGGER to "NovaDiagnose.kt",
             NovaEngines.EngineId.EXECUTION to "NovaLinux.kt",
-            NovaEngines.EngineId.BROWSER to "NovaAgentBrowser.kt",
             NovaEngines.EngineId.SCREEN to "NovaPhoneHands.kt",
             NovaEngines.EngineId.API to "NovaMcp.kt",
             NovaEngines.EngineId.MEMORY to "NovaMemoryVault.kt",
-            NovaEngines.EngineId.LEARNING to "NovaLearning.kt",
-            NovaEngines.EngineId.MULTI_AGENT to "NovaSubAgents.kt",
-            NovaEngines.EngineId.SCHEDULER to "NovaCron.kt",
             NovaEngines.EngineId.RECOVERY to "NovaRecovery.kt",
             NovaEngines.EngineId.ROUTER to "NovaBrains.kt",
-            NovaEngines.EngineId.PLUGIN to "NovaSkills.kt"
+            NovaEngines.EngineId.PLUGIN to "NovaSkills.kt",
+            NovaEngines.EngineId.UI_HARNESS to "NovaUiHarness.kt"
         )
         for ((id, file) in backingFiles) {
             check("engine $id is backed by real shipped machinery ($file)",
