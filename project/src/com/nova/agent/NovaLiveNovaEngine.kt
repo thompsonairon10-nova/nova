@@ -1,284 +1,212 @@
 package com.nova.agent
 
 import android.content.Context
-import org.json.JSONObject
+import android.content.Intent
+import android.os.*
+import android.speech.*
 import java.io.File
+import com.nova.agent.LiveTurnGate.Phase
 
-/**
- * Nova-brain live engine — Mode 2 of the phone live loop.
- * The same engine seam as the ElevenLabs mode, a different
- * brain: mic → VAD segments → her existing hearing leg
- * (`NovaVoiceStack.transcribe`, on-device Whisper) → a real
- * Nova chat turn (`NovaChat.sendUser`, full memory + tools)
- * → her existing TTS road (`NovaVoiceStack.speak`, sentence
- * chunked). Barge-in: energy in the mic while she speaks
- * stops playback through the standing stop pair and cancels
- * the rest of the reply — a running chat job is never
- * cancelled by interruption.
- *
- * The turn pipeline is a pure core ([Pipeline]) over injected
- * lambdas so fixtures drive it host-side; the Android engine
- * wires the real roads.
- */
-object NovaLivePipeline {
-
-    /**
-     * One spoken turn: segment WAV in, reply spoken.
-     * Returns true when a reply was produced and spoken.
-     * Blank transcript = no speech, no turn, no error.
-     * Hear failure = false with [lastError] naming it —
-     * never a fabricated reply.
-     */
-    class Pipeline(
-        private val transcribe: (File) -> String?,
-        private val askNova: (String) -> String?,
-        private val speak: (String) -> Boolean,
-        private val stopSpeaking: () -> Unit
-    ) {
-        @Volatile var lastError: String? = null
-            private set
-        @Volatile var cancelled: Boolean = false
-            private set
-
-        fun cancel() {
-            cancelled = true
-            try { stopSpeaking() } catch (ignored: Exception) { }
-        }
-
-        /**
-         * Handle one VAD segment. [onUserLine] fires with the
-         * final transcript; [onNovaLine] fires per spoken
-         * sentence (interim) and once more final with the full
-         * reply. [bargeIn] is polled between sentences: when
-         * it fires, remaining sentences are dropped.
-         */
-        fun handleSegment(
-            wav: File,
-            onUserLine: (String) -> Unit,
-            onNovaLine: (String, Boolean) -> Unit,
-            bargeIn: () -> Boolean
-        ): Boolean {
-            cancelled = false
-            lastError = null
-            val transcript = try { transcribe(wav) } catch (e: Exception) { null }
-            if (transcript.isNullOrBlank()) {
-                lastError = "no speech heard in that segment"
-                return false
-            }
-            val text = transcript.trim()
-            try { onUserLine(text) } catch (ignored: Exception) { }
-            val reply = try { askNova(text) } catch (e: Exception) { null }
-            if (reply.isNullOrBlank()) {
-                lastError = "Nova did not answer that turn"
-                return false
-            }
-            val sentences = NovaElevenLabs.sentenceChunks(reply)
-            val shown = StringBuilder()
-            var spoken = false
-            for (sentence in sentences) {
-                if (cancelled || bargeIn()) {
-                    try { stopSpeaking() } catch (ignored: Exception) { }
-                    break
-                }
-                if (shown.isNotEmpty()) shown.append(' ')
-                shown.append(sentence)
-                try { onNovaLine(shown.toString(), false) } catch (ignored: Exception) { }
-                val ok = try { speak(sentence) } catch (e: Exception) { false }
-                if (ok) spoken = true
-            }
-            try { onNovaLine(reply, true) } catch (ignored: Exception) { }
-            return spoken
-        }
-    }
-}
-
-class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
-
+/** Local, hands-free turn taking. NovaChat alone persists both sides of the turn.
+ * Audio capture is suspended during thinking and playback to prevent speaker echo. */
+class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
     override var onOwnerTranscript: ((String, Boolean) -> Unit)? = null
     override var onNovaTranscript: ((String, Boolean) -> Unit)? = null
     override var onInterrupted: (() -> Unit)? = null
     override var onDropped: (() -> Unit)? = null
     override var onError: ((String) -> Unit)? = null
+    private val main=Handler(Looper.getMainLooper())
+    private val gate=LiveTurnGate()
+    private val chat=NovaChat.activeChat().optString("id")
+    private var enabled=true
+    private var useAndroid=false
+    private var retries=0
+    private var capture:NovaLiveAudio.Capture?=null
+    private var recognizer:SpeechRecognizer?=null
+    private fun whisper()=runCatching { NovaVoiceStack.record(ctx).hearReady }.getOrDefault(false)
+    private fun sameChat()=NovaChat.activeChat().optString("id")==chat
+    private fun status(s:String){ NovaLiveService.instance?.localStatus(s) }
 
-    private val vad = NovaLiveAudio.Vad()
-    private val pipeline = NovaLivePipeline.Pipeline(
-        transcribe = { wav -> NovaVoiceStack.transcribe(ctx, wav) },
-        askNova = { text -> askNovaTurn(text) },
-        speak = { sentence -> NovaVoiceStack.speak(ctx, sentence) != null },
-        stopSpeaking = { try { NovaVoiceStack.stopPlayback() } catch (ignored: Exception) { } }
-    )
-    private var capture: NovaLiveAudio.Capture? = null
-    @Volatile private var closed = false
-    @Volatile private var micEnabled = true
-    @Volatile private var speaking = false
-    @Volatile private var ownerSpeechDuringPlayback = false
-    private var segmentFile: File? = null
-    private var worker: Thread? = null
-    @Volatile private var turnBusy = false
-
-    override fun createOffer(): String {
-        // Local pipeline: readiness = her ear is up. If Whisper
-        // is not ready the session refuses honestly here rather
-        // than opening a pill that cannot hear.
-        val earReady = try {
-            val rec = NovaVoiceStack.record(ctx)
-            rec.hearReady
-        } catch (e: Exception) { false }
-        if (!earReady) {
-            throw IllegalStateException(
-                "her ear (Whisper in her Linux) is not ready yet — open Nova once and let the voice stack finish setting up, then go live"
-            )
+    override fun createOffer():String {
+        check(chat.isNotEmpty()) { "Open a conversation first." }
+        useAndroid=Build.VERSION.SDK_INT>=31 && runCatching {
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)
+        }.getOrDefault(false)
+        if(!useAndroid && !whisper()) {
+            runCatching { NovaVoiceStack.ensureSetupKicked(ctx,"live voice") }
+            error("Install an offline speech language on the phone or wait for Whisper setup and retry Live.")
         }
-        closed = false
-        vad.reset()
-        val cap = NovaLiveAudio.Capture { block -> onMicBlock(block) }
-        capture = cap
-        cap.muted = !micEnabled
-        cap.start()
-        return "nova-local-pipeline"
+        return "nova-local"
     }
-
-    override fun setRemoteAnswer(sdp: String) {
-        // Local handshake completed in createOffer.
+    override fun setRemoteAnswer(sdp:String) {}
+    override fun sendDataChannel(text:String) {}
+    override fun setMicEnabled(enabled:Boolean) {
+        this.enabled=enabled
+        if(!enabled){gate.mute();releaseMic()} else schedule(0)
     }
-
-    override fun setMicEnabled(enabled: Boolean) {
-        micEnabled = enabled
-        capture?.muted = !enabled
+    private fun releaseMic(){
+        val r=recognizer
+        recognizer=null
+        runCatching { r?.cancel() }
+        runCatching { r?.destroy() }
+        capture?.stop()
+        capture=null
     }
-
-    override fun sendDataChannel(text: String) {
-        // No data-channel semantics in the local pipeline.
+    override fun truncateResponse(){
+        if(gate.phase==Phase.SPEAK) NovaVoiceStack.stopPlayback()
     }
-
-    override fun truncateResponse() {
-        pipeline.cancel()
+    override fun close(){
+        val talking=gate.phase==Phase.SPEAK
+        gate.close()
+        main.removeCallbacksAndMessages(null)
+        releaseMic()
+        if(talking) NovaVoiceStack.stopPlayback()
     }
-
-    override fun close() {
-        closed = true
-        try { pipeline.cancel() } catch (ignored: Exception) { }
-        try { capture?.stop() } catch (ignored: Exception) { }
-        capture = null
+    private fun fail(reason:String){
+        if(gate.phase==Phase.CLOSED) return
+        onError?.invoke(reason)
     }
-
-    private fun onMicBlock(block: ByteArray) {
-        if (closed || !micEnabled) return
-        val ev = vad.accept(block)
-        when (ev) {
-            NovaLiveAudio.VadEvent.SPEECH_START -> {
-                if (speaking) ownerSpeechDuringPlayback = true
-            }
-            NovaLiveAudio.VadEvent.SEGMENT_READY -> {
-                val pcm = vad.lastSegment
-                val continued = vad.lastSegmentContinued
-                if (pcm.isNotEmpty()) {
-                    dispatchSegment(pcm, continued)
-                }
-            }
-            NovaLiveAudio.VadEvent.SILENCE -> { }
+    private fun schedule(delay:Long=350){
+        main.postDelayed({
+            if(!enabled || gate.phase!=Phase.IDLE) return@postDelayed
+            if(!sameChat()){fail("Conversation changed. Start Live in the new chat.");return@postDelayed}
+            val id=gate.listen()
+            if(id<0) return@postDelayed
+            status("Live — listening")
+            try { if(useAndroid) androidEar(id) else linuxEar(id) }
+            catch(e:Exception){ inputError(id,"Microphone unavailable: "+e.javaClass.simpleName) }
+        },delay)
+    }
+    private fun inputError(id:Long,reason:String){
+        if(!gate.move(id,Phase.LISTEN,Phase.IDLE)) return
+        releaseMic()
+        if(useAndroid && whisper()){ useAndroid=false;schedule() }
+        else {
+            if(useAndroid) runCatching { NovaVoiceStack.ensureSetupKicked(ctx,"live voice") }
+            fail(reason)
         }
     }
-
-    private fun dispatchSegment(pcm: ByteArray, continued: Boolean) {
-        if (turnBusy) {
-            // A turn is already running: queue by replacing only
-            // when idle — simplest honest behavior is to drop
-            // with a named note rather than stack turns.
-            try { onError?.invoke("still answering the last line — that segment was not taken") } catch (ignored: Exception) { }
-            return
-        }
-        turnBusy = true
-        val dir = try { ctx.cacheDir } catch (e: Exception) { null } ?: return
-        val file = File(dir, "nova-live-segment-${System.currentTimeMillis()}.wav")
-        try {
-            file.writeBytes(NovaLiveAudio.wavBytes(pcm))
-        } catch (e: Exception) {
-            turnBusy = false
-            try { onError?.invoke("could not stage the recording: ${e.message}") } catch (ignored: Exception) { }
-            return
-        }
-        segmentFile = file
-        worker = Thread({
-            try {
-                val prefix = if (continued) "" else ""
-                val ok = pipeline.handleSegment(
-                    file,
-                    onUserLine = { text ->
-                        try { onOwnerTranscript?.invoke(text, true) } catch (ignored: Exception) { }
-                    },
-                    onNovaLine = { text, isFinal ->
-                        try { onNovaTranscript?.invoke(text, isFinal) } catch (ignored: Exception) { }
-                    },
-                    bargeIn = {
-                        val hit = ownerSpeechDuringPlayback
-                        if (hit) {
-                            ownerSpeechDuringPlayback = false
-                            try { onInterrupted?.invoke() } catch (ignored: Exception) { }
-                        }
-                        hit
+    private fun androidEar(id:Long){
+        check(Build.VERSION.SDK_INT>=31)
+        val r=SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
+        recognizer=r
+        r.setRecognitionListener(object:RecognitionListener{
+            override fun onReadyForSpeech(params:Bundle?){}
+            override fun onBeginningOfSpeech(){}
+            override fun onRmsChanged(rmsdB:Float){}
+            override fun onBufferReceived(buffer:ByteArray?){}
+            override fun onEndOfSpeech(){}
+            override fun onPartialResults(partialResults:Bundle?){}
+            override fun onEvent(eventType:Int,params:Bundle?){}
+            override fun onError(error:Int){
+                if(!gate.current(id) || gate.phase!=Phase.LISTEN) return
+                val quiet=error==SpeechRecognizer.ERROR_NO_MATCH || error==SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                if(quiet || (error==SpeechRecognizer.ERROR_RECOGNIZER_BUSY && ++retries<=3)){
+                    if(gate.move(id,Phase.LISTEN,Phase.IDLE)){
+                        releaseMic()
+                        schedule(if(quiet) 300L else 900L)
                     }
-                )
-                if (!ok && pipeline.lastError != null && pipeline.lastError != "no speech heard in that segment") {
-                    try { onError?.invoke(pipeline.lastError!!) } catch (ignored: Exception) { }
-                }
-                try { if (continued) { /* continuation segments join by transcript order in the thread */ } } catch (ignored: Exception) { }
-            } finally {
-                try { file.delete() } catch (ignored: Exception) { }
-                speaking = false
-                turnBusy = false
+                } else inputError(id,"On-device speech failed ($error). Check microphone access and the offline speech language.")
             }
-        }, "nova-live-turn").apply { isDaemon = true }
-        speaking = true
-        worker?.start()
+            override fun onResults(results:Bundle?){
+                if(!gate.move(id,Phase.LISTEN,Phase.HEAR)) return
+                releaseMic()
+                retries=0
+                submit(id,results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty())
+            }
+        })
+        r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true))
     }
-
-    /**
-     * One real Nova turn: send the transcript through the
-     * standing chat road, then watch the thread for her new
-     * reply (changed text on the latest nova message), waiting
-     * until it settles. Returns the full reply text, or null
-     * on timeout (named by the caller, never fabricated).
-     */
-    private fun askNovaTurn(text: String): String? {
-        val baseline = latestNovaText()
-        try {
-            NovaChat.sendUser(text)
-        } catch (e: Exception) {
-            return null
-        }
-        var last = baseline
-        var stablePolls = 0
-        val deadline = System.currentTimeMillis() + 180_000L
-        while (System.currentTimeMillis() < deadline && !closed) {
-            try { Thread.sleep(500) } catch (e: InterruptedException) { break }
-            val now = latestNovaText()
-            if (now.isNotBlank() && now != baseline) {
-                if (now == last) {
-                    stablePolls++
-                    if (stablePolls >= 3) return now
-                } else {
-                    stablePolls = 0
-                    last = now
+    private fun linuxEar(id:Long){
+        val vad=NovaLiveAudio.Vad()
+        val cap=NovaLiveAudio.Capture { block ->
+            if(gate.current(id) && gate.phase==Phase.LISTEN &&
+                vad.accept(block)==NovaLiveAudio.VadEvent.SEGMENT_READY &&
+                vad.lastSegment.isNotEmpty() && gate.move(id,Phase.LISTEN,Phase.HEAR)){
+                val pcm=vad.lastSegment
+                main.post {
+                    if(!gate.current(id)) return@post
+                    releaseMic()
+                    status("Live — transcribing")
+                    Thread({
+                        var file:File?=null
+                        val text=try {
+                            val wav=File.createTempFile("live-", ".wav",ctx.cacheDir)
+                            file=wav
+                            wav.writeBytes(NovaLiveAudio.wavBytes(pcm))
+                            NovaVoiceStack.transcribe(ctx,wav)
+                        } catch(_:Exception){ null } finally { file?.delete() }
+                        val problem=if(text==null) runCatching { NovaVoiceStack.lastHearError(ctx) }.getOrNull() else null
+                        main.post done@{
+                            if(!gate.current(id)) return@done
+                            if(problem!=null) fail("Whisper could not transcribe. Check voice setup.")
+                            else submit(id,text.orEmpty())
+                        }
+                    },"NovaLiveHear").start()
                 }
             }
         }
-        return if (last != baseline && last.isNotBlank()) last else null
+        capture=cap
+        cap.start()
     }
-
-    private fun latestNovaText(): String {
-        return try {
-            val msgs = NovaChat.visibleThreadMessages()
-            for (i in msgs.length() - 1 downTo 0) {
-                val m: JSONObject = msgs.optJSONObject(i) ?: continue
-                if (m.optString("kind", "") == "nova") {
-                    val t = m.optString("text", "")
-                    if (t.isNotBlank()) return t
+    private fun submit(id:Long,raw:String){
+        if(!gate.move(id,Phase.HEAR,Phase.WAIT)) return
+        if(!sameChat()){fail("Conversation changed. Restart Live.");return}
+        val text=raw.trim()
+        if(text.isEmpty()){resume(id,Phase.WAIT);return}
+        if(NovaChat.visibleChatBusy()){
+            NovaChat.surfaceNote("Live skipped a turn while the chat was busy. Please repeat it.")
+            resume(id,Phase.WAIT);return
+        }
+        val start=NovaChat.messages().length()
+        status("Live — thinking")
+        try { NovaChat.sendUser(text) } catch(_:Exception){fail("Could not submit the voice message.");return}
+        val messages=NovaChat.messages()
+        val owner=(start until messages.length()).mapNotNull { messages.optJSONObject(it) }
+            .firstOrNull { it.optString("kind")=="user" }?.optString("id").orEmpty()
+        if(owner.isEmpty()){resume(id,Phase.WAIT);return}
+        waitForReply(id,owner,start,SystemClock.elapsedRealtime()+180000L)
+    }
+    private fun waitForReply(id:Long,owner:String,start:Int,until:Long){
+        main.postDelayed({
+            if(!gate.current(id)) return@postDelayed
+            if(!sameChat()){fail("Conversation changed. Restart Live.");return@postDelayed}
+            val m=NovaChat.messages()
+            val rows=(start until m.length()).map {
+                val row=m.optJSONObject(it)
+                row?.optString("id").orEmpty() to row?.optString("kind").orEmpty()
+            }
+            val index=gate.replyIndex(owner,rows)
+            val answer=if(index>=0) m.optJSONObject(start+index)?.optString("text").orEmpty() else ""
+            when {
+                rows.lastOrNull { it.second=="user" }?.first!=owner -> resume(id,Phase.WAIT)
+                answer.isNotBlank() && !NovaChat.visibleChatBusy() -> speak(id,answer)
+                SystemClock.elapsedRealtime()>=until -> {NovaChat.surfaceNote("Live timed out waiting for a reply.");resume(id,Phase.WAIT)}
+                else -> waitForReply(id,owner,start,until)
+            }
+        },250)
+    }
+    private fun speak(id:Long,reply:String){
+        if(!gate.move(id,Phase.WAIT,Phase.SPEAK)) return
+        onNovaTranscript?.invoke(reply,false)
+        Thread({
+            val ok=runCatching {
+                NovaVoiceStack.speakLive(ctx,reply){gate.current(id)}
+            }.getOrDefault(false)
+            main.post {
+                if(gate.current(id)){
+                    onNovaTranscript?.invoke(reply,true)
+                    if(!ok) NovaChat.surfaceNote("Live could not play the ElevenLabs reply. Check voice settings.")
+                    resume(id,Phase.SPEAK)
                 }
             }
-            ""
-        } catch (e: Exception) {
-            ""
+        },"NovaLiveSpeak").start()
+    }
+    private fun resume(id:Long,from:Phase){
+        if(gate.move(id,from,Phase.IDLE)){
+            if(enabled) schedule() else status("Live — muted")
         }
     }
 }

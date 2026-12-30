@@ -2,8 +2,8 @@
 <!-- Nova 15.5.252 (vc344): computer viewer resize and next-build engines. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="350"
-    android:versionName="15.5.258">
+    android:versionCode="355"
+    android:versionName="15.5.263">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
@@ -17,6 +17,7 @@
          hidden from the MAIN+LAUNCHER query.
          QUERY_ALL_PACKAGES is deliberately NOT requested. -->
     <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

@@ -132,7 +132,12 @@ class NovaLiveService : Service() {
 
     private var audioManager: AudioManager? = null
     private var prevAudioMode: Int = AudioManager.MODE_NORMAL
-    private var prevMicMute: Boolean = false
+    private var localSession = false
+    internal fun localStatus(text:String) {
+        lastStateText=text
+        updateNotification()
+    }
+    internal fun ownsSpeech(chatId:String)=localSession && isLive() && sessionConversationId==chatId
     private var sessionConversationId: String = ""
     private var pendingUserMsg: JSONObject? = null
     private var pendingNovaMsg: JSONObject? = null
@@ -153,10 +158,14 @@ class NovaLiveService : Service() {
         }
 
         override fun onTranscript(role: String, text: String, isFinal: Boolean) {
-            landLiveLine(role, text, isFinal)
+            if (!localSession) landLiveLine(role, text, isFinal)
         }
 
         override fun onError(message: String) {
+            if (localSession && NovaRealtimeClient.state == NovaRealtimeClient.State.ERROR) {
+                NovaChat.surfaceNote(message)
+                stopSelf()
+            }
             try {
                 NovaJournal.logAction("Live session error: $message", "failed")
             } catch (e: Exception) { }
@@ -181,11 +190,11 @@ class NovaLiveService : Service() {
             }
             ACTION_MUTE_TOGGLE -> {
                 toggleMute()
-                return START_STICKY
+                return START_NOT_STICKY
             }
             else -> {
                 startSession()
-                return START_STICKY
+                return START_NOT_STICKY
             }
         }
     }
@@ -195,6 +204,7 @@ class NovaLiveService : Service() {
      *  available, or when the client refuses the start —
      *  each refusal is named in the journal, never silent. */
     private fun startSession() {
+        if (isLive()) return
         val granted = try {
             checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -230,9 +240,7 @@ class NovaLiveService : Service() {
             val am = audioManager
             if (am != null) {
                 prevAudioMode = am.mode
-                prevMicMute = am.isMicrophoneMute
                 am.mode = AudioManager.MODE_IN_COMMUNICATION
-                am.isMicrophoneMute = false
             }
         } catch (e: Exception) { }
         // Barge-in stops real playback: register the standing
@@ -246,31 +254,11 @@ class NovaLiveService : Service() {
             ""
         }
         val loopback = loopbackTestOn(this)
+        localSession = !loopback
         val started = if (loopback) {
             NovaRealtimeClient.startLoopback(sessionConversationId) != null
         } else {
-            val engine = EngineProvider.nativeEngine()
-            if (engine == null) {
-                NovaJournal.logAction(
-                    "Live session refused: no WebRTC engine is bundled in this build — the native engine " +
-                        "vendoring step + your provider realtime enablement are still to come. " +
-                        "Turn on the loopback self-test in call settings to see the pill + transcript flow.",
-                    "failed"
-                )
-                restoreAudio()
-                stopSelf()
-                return
-            }
-            val backendUrl = NovaLiveStream.backendUrl()
-            val deviceToken = NovaCallSession.deviceToken(this)
-            NovaRealtimeClient.start(
-                NovaRealtimeClient.LiveConfig(
-                    backendUrl = backendUrl,
-                    deviceToken = deviceToken,
-                    conversationId = sessionConversationId
-                ),
-                engine
-            )
+            NovaRealtimeClient.startLocalEngine(EngineProvider.nativeEngine(this), sessionConversationId, "Nova")
         }
         if (!started) {
             NovaJournal.logAction(
@@ -294,6 +282,7 @@ class NovaLiveService : Service() {
     /** Hang up: end the client session, release the mic,
      *  restore audio, clear the probes, stop the service. */
     fun stopSession() {
+        localSession=false
         NovaRealtimeClient.stop()
         clearVoiceProbes()
         restoreAudio()
@@ -359,7 +348,6 @@ class NovaLiveService : Service() {
         try {
             val am = audioManager
             if (am != null) {
-                am.isMicrophoneMute = prevMicMute
                 am.mode = prevAudioMode
             }
         } catch (e: Exception) { }
@@ -415,15 +403,7 @@ class NovaLiveService : Service() {
         super.onDestroy()
     }
 
-    /**
-     * The native-engine provider. Today there is no native
-     * WebRTC engine bundled (see NovaRealtimeClient's engine
-     * seam note): this returns null, and the service refuses
-     * a provider session plainly. When the org.webrtc AAR is
-     * vendored, this is the ONE place that gains the engine
-     * — nothing else in the live road changes.
-     */
     object EngineProvider {
-        fun nativeEngine(): NovaRealtimeClient.Engine? = null
+        fun nativeEngine(ctx: Context): NovaRealtimeClient.Engine = NovaLiveNovaEngine(ctx)
     }
 }

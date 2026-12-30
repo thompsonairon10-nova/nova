@@ -94,31 +94,76 @@ internal class NovaMouth {
 @Suppress("DEPRECATION")
 internal class NovaAvatarView(context:Context): ImageView(context) {
     private val face by lazy { runCatching { context.assets.open("avatar-chat.png").use { BitmapFactory.decodeStream(it) } }.getOrNull() }
-    private fun movie(asset:String) = runCatching { context.assets.open(asset).use { Movie.decodeStream(it) } }.getOrNull()
+    private class Clip(bytes:ByteArray) {
+        val movie = runCatching { Movie.decodeByteArray(bytes,0,bytes.size) }.getOrNull()
+            ?.takeIf { it.width()>0 && it.height()>0 && it.duration()>0 }
+        val still = if(movie==null) BitmapFactory.decodeByteArray(bytes,0,bytes.size) else null
+    }
+    private fun movie(asset:String) = runCatching {
+        context.assets.open(asset).use { Clip(it.readBytes()) }
+    }.getOrNull()
+    private val thinking by lazy { movie("avatar-thinking.gif") }
+    private val paint by lazy { movie("avatar-paint.gif") }
     private val work by lazy { movie("avatar-work.gif") }
-    private val debug by lazy { movie("avatar-debug.gif") }
     private val brush=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val path=Path()
     private val src=Rect(0,0,416,416)
     private val dst=RectF()
     private var mode="idle"
     fun update(next:String) {
-        if(mode==next) return
+        if(mode==next) {
+            if(next=="chat" && NovaMouth.active!=null) invalidate()
+            return
+        }
         mode=next
-        setLayerType(if(next=="work" || next=="debug") LAYER_TYPE_SOFTWARE else LAYER_TYPE_NONE,null)
+        setLayerType(if(next=="work" || next=="paint" || next=="thinking") LAYER_TYPE_SOFTWARE else LAYER_TYPE_NONE,null)
         contentDescription=when(next) {
+            "thinking" -> "Nova thinking — open cabinet"
+            "paint" -> "Nova painting — open cabinet"
             "work" -> "Nova working — open cabinet"
-            "debug" -> "Nova debugging — open cabinet"
             "chat" -> "Nova chatting — open cabinet"
             else -> "Nova — her cabinet"
         }
         invalidate()
     }
+    // Eye positions in a 200-unit portrait. Render last so blinking and speech remain visible.
+    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private fun glasses(c: Canvas, state: String, size: Float) {
+        val save = c.save()
+        c.scale(size / 200f, size / 200f)
+        when (state) {
+            "chat" -> { c.translate(98f, 87f); c.rotate(-6f) }
+            "thinking" -> { c.translate(95f, 84f); c.rotate(-16f) }
+            "work" -> { c.translate(87f, 83f); c.rotate(-19f); c.scale(.83f,.9f) }
+            "paint" -> { c.translate(118f, 83f); c.rotate(-14f); c.scale(.84f,.91f) }
+            else -> { c.restoreToCount(save); return }
+        }
+        rim.color = 0xff20152e.toInt()
+        rim.strokeWidth = 3.4f
+        c.drawLine(-40f,-5f,-46f,-8f,rim)
+        c.drawLine(40f,-5f,if(state=="work" || state=="paint") 58f else 46f,-10f,rim)
+        c.drawArc(-6f,-4f,6f,6f,195f,150f,false,rim)
+        for (side in -1..1 step 2) {
+            val x = side * 22f
+            rim.color = 0xff20152e.toInt()
+            rim.strokeWidth = 3.4f
+            c.drawRoundRect(x-17.5f,-12f,x+17.5f,14f,12f,12f,rim)
+            rim.color = if (side < 0) 0xff83dded.toInt() else 0xffd4afff.toInt()
+            rim.strokeWidth = 1.1f
+            c.drawLine(x-10f,-12f,x+7f,-12f,rim)
+            c.drawLine(x-12f,-5f,x-9f,-8f,rim)
+        }
+        c.restoreToCount(save)
+    }
     override fun onDraw(c:Canvas) {
         val speech=NovaMouth.active
-        val state=if(speech!=null) "chat" else mode
-        val clip=when(state) { "work"->work; "debug"->debug; else->null }
-        val head=if(state=="chat") face else null
+        val state=mode
+        val art=when(state) { "paint"->paint; "work"->work; "thinking"->thinking; else->null }
+        val clip=art?.movie
+        val head=if(state=="chat") face else art?.still
         if(clip==null && head==null) { super.onDraw(c);return }
         val size=minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat()
         val checkpoint=c.save()
@@ -126,14 +171,35 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
         path.reset()
         path.addCircle(size/2,size/2,size/2,Path.Direction.CW)
         c.clipPath(path)
+        val portrait=c.save()
         if(clip!=null) {
             c.scale(size/clip.width(),size/clip.height())
             clip.setTime((SystemClock.uptimeMillis()%clip.duration().coerceAtLeast(1)).toInt())
             clip.draw(c,0f,0f)
+            // Keep typing during spoken narration. The working portrait is angled.
+            if(state=="work" && speech!=null && speech.opening>0.04f) {
+                val lift=13f*speech.opening
+                val save=c.save()
+                c.translate(208f,239f)
+                c.rotate(-16f)
+                path.reset()
+                path.moveTo(-21f,-1f)
+                path.quadTo(0f,2f,21f,-1f)
+                path.quadTo(0f,2f+lift*1.8f,-21f,-1f)
+                path.close()
+                brush.color=0xff481824.toInt()
+                c.drawPath(path,brush)
+                if(lift>4f) {
+                    c.clipPath(path)
+                    brush.color=0xffedcaba.toInt()
+                    c.drawRect(-16f,0f,16f,3f,brush)
+                }
+                c.restoreToCount(save)
+            }
         } else if(head!=null) {
             c.scale(size/416f,size/416f)
             c.drawBitmap(head,0f,0f,brush)
-            val gap=(speech?.opening ?: 0f)*16f
+            val gap=if(state=="chat") (speech?.opening ?: 0f)*16f else 0f
             if(gap>0.6f) {
                 // Move the original lower lip down, tapering at both corners.
                 for(x in -31..31) {
@@ -153,8 +219,10 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
                 }
             }
         }
+        c.restoreToCount(portrait)
+        glasses(c,state,size)
         c.restoreToCount(checkpoint)
         if(isShown && windowVisibility==VISIBLE && (clip!=null || speech!=null))
-            postInvalidateDelayed(if(clip!=null) 85L else 32L)
+            postInvalidateDelayed(if(speech!=null) 32L else 85L)
     }
 }

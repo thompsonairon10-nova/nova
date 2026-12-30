@@ -535,6 +535,7 @@ open class NovaMainActivity : Activity() {
      *  else wears it. */
     private var underLogoGlow: View? = null
     private var underLogoShownText: String = ""
+    private var avatarDesignLabel = ""
     // BUILD 149 §UPTOP-SPECIFIC: whether the standing
     // up-top line is a step's OWN line (stepLineText of
     // its record) as opposed to the thinking feeder's
@@ -851,7 +852,7 @@ open class NovaMainActivity : Activity() {
                 openCallPill()
             } else {
                 val why = NovaRealtimeClient.lastError()
-                    ?: "no WebRTC engine is bundled in this build yet"
+                    ?: "check microphone permission and on-device speech availability"
                 NovaChat.surfaceNote("Live voice did not start: $why")
             }
         }, 800)
@@ -5942,6 +5943,9 @@ open class NovaMainActivity : Activity() {
             // home) keeps its shipped behaviour in every
             // state: on the chat the seat stands (VISIBLE or
             // INVISIBLE), off the chat it does not.
+            var avatarHint = ""
+            var avatarTarget = ""
+            var avatarThinking = false
             val logoUp = headerMarkImg?.visibility != View.GONE
             var runningLine = ""
             var runningStepLine = false
@@ -6003,11 +6007,12 @@ open class NovaMainActivity : Activity() {
                         it.state == "running" && NovaStepsView.stepRendersInThread(it.type)
                     }
                 val stepLine = stepStep?.let { NovaStepsView.stepLineText(it.toJson()) } ?: ""
-                val avatarHint = stepStep?.let { it.type + " " + it.icon + " " + stepLine } ?: ""
-                (headerMarkImg as? NovaAvatarView)?.update(NovaAvatarMode.choose(
-                    NovaMouth.active != null, NovaChat.visibleChatBusy() || NovaSteps.remoteActive || NovaChat.workOpen,
-                    avatarHint))
                 val feederStep = if (stepStep == null) NovaChat.zoneThinkingStepFor(zoneChatId) else null
+                avatarTarget = stepStep?.target.orEmpty()
+                avatarThinking = feederStep != null || NovaSteps.isThinkingPhase()
+                avatarHint = stepStep?.let {
+                    listOf(it.type, it.icon, it.title, it.doing, stepLine).joinToString(" ").ifBlank { "tool" }
+                }.orEmpty()
                 val feederLine = feederStep?.let {
                     NovaUnderLogo.lineFor(it.doing, it.title, it.type, it.icon)
                 } ?: ""
@@ -6291,6 +6296,28 @@ open class NovaMainActivity : Activity() {
                         )
                     }
                 }
+            }
+            // Read the final label after gapLine, swapDue and visibility have settled.
+            // A short edit may finish before the held editing label disappears.
+            if (logoUp && screen == "chat") {
+                val shown = show && zone.visibility == View.VISIBLE
+                if (!shown || avatarHint.isNotBlank() || avatarDesignLabel != underLogoShownText) {
+                    avatarDesignLabel = if (shown && runningStepLine && underLogoShownText == runningLine &&
+                        NovaAvatarMode.designing(avatarHint, avatarTarget)) underLogoShownText else ""
+                }
+                (headerMarkImg as? NovaAvatarView)?.update(NovaAvatarMode.choose(
+                    speaking = NovaMouth.active != null,
+                    busy = NovaChat.visibleChatBusy(),
+                    step = avatarHint,
+                    thinking = avatarThinking,
+                    streaming = NovaChat.streamingText.isNotBlank(),
+                    remote = NovaSteps.remoteActive,
+                    visibleLine = if (shown) underLogoShownText else "",
+                    visibleTool = shown && underLogoShownStepLine,
+                    target = avatarTarget,
+                    heldDesign = shown && avatarDesignLabel.isNotEmpty(),
+                    editing = NovaLiveDiff.active?.let { NovaChat.busy || !it.isDone(System.currentTimeMillis()) } == true
+                ))
             }
         }
         // STEP LIST drive (step-list lane): while the list

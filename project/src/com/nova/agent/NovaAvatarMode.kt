@@ -1,15 +1,31 @@
 package com.nova.agent
 
 internal object NovaAvatarMode {
-    private val debug = Regex("""\b(debug\w*|troubleshoot\w*|diagnos\w*|stacktrace|traceback|fixing|repair\w*|failed tests?)\b""")
-    private val work = Regex("""\b(terminal|shell|run command|command|coding|code|compil\w*|build\w*|test\w*|patch\w*|edit file|write file|writing|executing|bash|gradle|git)\b""")
-    fun choose(speaking:Boolean,busy:Boolean,step:String):String {
-        if(speaking) return "chat"
-        val hint=step.lowercase().replace('_',' ').trim()
+    // Match activity labels only, never the contents of a user's message.
+    private val task = Regex("""\b(edit\w*|cod(e|ing)|diff\w*|writ(ing|e)|patch\w*|read\w*|build\w*|running|search\w*|test\w*|compil\w*|terminal|execut\w*|shell|command\w*|tools?|automat\w*|debug\w*|troubleshoot\w*|diagnos\w*|stacktrace|traceback|fixing|repair\w*|working)\b""", RegexOption.IGNORE_CASE)
+    private val art = Regex("""\b((re)?design(ing|s|ed)?|paint(ing)?|illustrat\w*|drawing|mockups?|wireframes?|artwork|figma|graphics?|logo|poster|banner|canvas|layout|ui|ux|typography|wallpaper|image gen\w*)\b""",RegexOption.IGNORE_CASE)
+    private val media = Regex("""\b(images?|pictures?|photos?|icons?|portraits?|art|visuals?)\b""",RegexOption.IGNORE_CASE)
+    private val modifies = Regex("""\b(edit\w*|generat\w*|creat\w*|mak\w*|retouch\w*|render\w*|crop\w*|resiz\w*|recolor\w*|draw\w*|updat\w*|modify\w*)\b""",RegexOption.IGNORE_CASE)
+    private val fileArt = Regex("""\.(png|jpe?g|gif|webp|svg|psd|fig|avif|xcf|kra|sketch|ai|css|scss)([?#].*)?$""",RegexOption.IGNORE_CASE)
+    private val technical = Regex("""\b(terminal|shell|command|debug\w*|test\w*|compil\w*|automation|stacktrace|git|diff)\b""",RegexOption.IGNORE_CASE)
+    fun designing(label:String, target:String=""):Boolean {
+        val words=label.replace('_',' ').replace('-',' ')
+        if(technical.containsMatchIn(words)) return false
+        return art.containsMatchIn(words) || (modifies.containsMatchIn(words) &&
+            (media.containsMatchIn(words) || fileArt.containsMatchIn(target) || fileArt.containsMatchIn(words)))
+    }
+
+    fun choose(speaking:Boolean, busy:Boolean, step:String, thinking:Boolean=false,
+               streaming:Boolean=false, remote:Boolean=false,
+               visibleLine:String="", visibleTool:Boolean=false, editing:Boolean=false,
+               target:String="", heldDesign:Boolean=false):String {
         return when {
-            debug.containsMatchIn(hint) -> "debug"
-            work.containsMatchIn(hint) -> "work"
-            busy || hint.isNotEmpty() -> "chat"
+            step.isNotBlank() -> if(designing(step,target)) "paint" else "work"
+            designing(visibleLine,target) || (heldDesign && visibleLine.isNotBlank()) -> "paint"
+            visibleTool || editing || remote -> "work"
+            task.containsMatchIn(visibleLine.replace('_',' ')) -> "work"
+            speaking || streaming -> "chat"
+            thinking || busy -> "thinking"
             else -> "idle"
         }
     }

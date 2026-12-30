@@ -605,6 +605,9 @@ object NovaVoiceStack {
      *  playbacks can never sound at once. */
     private val speakLock = Any()
 
+    internal fun speakLive(ctx:Context,text:String,current:()->Boolean):Boolean =
+        synchronized(speakLock) { current() && NovaElevenLabs.speak(ctx,stripTags(text)) }
+
     fun speak(ctx: Context, text: String): String? {
         synchronized(speakLock) {
             return if (NovaElevenLabs.speak(ctx, stripTags(text))) "elevenlabs" else null

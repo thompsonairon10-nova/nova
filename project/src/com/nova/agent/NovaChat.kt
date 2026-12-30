@@ -8340,7 +8340,7 @@ object NovaChat {
         // is inert while it is off. The delivery notes above
         // are separate note rows, not her reply — only the
         // settled reply text speaks.
-        try { NovaMessageRead.onReplyLanded(appCtx, shipText) } catch (e: Exception) { }
+        try { if (NovaLiveService.instance?.ownsSpeech(ctx.chatId) != true) NovaMessageRead.onReplyLanded(appCtx, shipText) } catch (e: Exception) { }
     }
 
     // ---------- tools ----------

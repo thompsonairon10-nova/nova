@@ -615,7 +615,7 @@ class NovaPhoneTermBridge(
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             if (!NovaLiveService.isLive()) {
                 val why = NovaRealtimeClient.lastError()
-                    ?: "no WebRTC engine is bundled in this build yet"
+                    ?: "check microphone permission and on-device speech availability"
                 NovaChat.surfaceNote("Live voice did not start: $why")
             }
             pushLoad()

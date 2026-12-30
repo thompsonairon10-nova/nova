@@ -116,7 +116,7 @@ object NovaLiveAudio {
         private fun speechOk(): Boolean {
             // A segment is kept only when it held real speech
             // (speechMs already counts loud+quiet tail blocks).
-            return seg.size() >= BLOCK_BYTES
+            return speechMs - quietMs >= minSpeechMs && seg.size() >= BLOCK_BYTES
         }
 
         /** True while a speech segment is open (barge-in probe). */
@@ -151,6 +151,7 @@ object NovaLiveAudio {
             recorder = rec
             running = true
             rec.startRecording()
+            check(rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone could not record" }
             thread = Thread({
                 val buf = ByteArray(BLOCK_BYTES)
                 while (running) {
