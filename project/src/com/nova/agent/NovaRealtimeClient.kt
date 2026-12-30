@@ -282,6 +282,28 @@ object NovaRealtimeClient {
             listener?.onError("a live session is already ${state.name.lowercase()} — stop it first")
             return false
         }
+        if (engine is NovaLiveNovaEngine) {
+            config = cfg
+            this.engine = engine
+            state = State.CONNECTING
+            listener?.onState(state, "starting local live session")
+            wireEngine(engine)
+            val offer = try {
+                engine.createOffer()
+            } catch (e: Exception) {
+                fail(e.message ?: "local voice engine would not start")
+                return false
+            }
+            try {
+                engine.setRemoteAnswer(offer)
+            } catch (e: Exception) {
+                fail("local voice engine handshake failed: ${e.message}")
+                return false
+            }
+            engine.setMicEnabled(!muted)
+            transition(State.LISTENING, "local live session open")
+            return true
+        }
         if (cfg.backendUrl.isBlank()) {
             fail("live backend not configured — set the private backend URL first")
             return false
