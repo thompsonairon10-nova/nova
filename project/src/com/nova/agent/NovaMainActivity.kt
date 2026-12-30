@@ -3815,7 +3815,7 @@ open class NovaMainActivity : Activity() {
         // the under-logo zone's seat (buildFace +
         // applyWindowInsetsToChrome: inset + 84 + the gap)
         // and the chat menu card's under-header seat.
-        val headerMark = android.widget.ImageView(this)
+        val headerMark = NovaAvatarView(this)
         headerMark.setPadding(0, 0, 0, NovaUi.dp(this, 14))
         headerMark.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         headerMarkBitmap()?.let { headerMark.setImageBitmap(it) }
@@ -6003,6 +6003,10 @@ open class NovaMainActivity : Activity() {
                         it.state == "running" && NovaStepsView.stepRendersInThread(it.type)
                     }
                 val stepLine = stepStep?.let { NovaStepsView.stepLineText(it.toJson()) } ?: ""
+                val avatarHint = stepStep?.let { it.type + " " + it.icon + " " + stepLine } ?: ""
+                (headerMarkImg as? NovaAvatarView)?.update(NovaAvatarMode.choose(
+                    NovaMouth.active != null, NovaChat.visibleChatBusy() || NovaSteps.remoteActive || NovaChat.workOpen,
+                    avatarHint))
                 val feederStep = if (stepStep == null) NovaChat.zoneThinkingStepFor(zoneChatId) else null
                 val feederLine = feederStep?.let {
                     NovaUnderLogo.lineFor(it.doing, it.title, it.type, it.icon)

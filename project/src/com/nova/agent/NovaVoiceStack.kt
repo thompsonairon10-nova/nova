@@ -535,6 +535,7 @@ object NovaVoiceStack {
      *  voice-communication switch is cut with the call. */
     private fun playWav(wav: File): Boolean {
         val player = MediaPlayer()
+        val mouth = NovaMouth()
         activePlayer = player
         return try {
             player.setDataSource(wav.absolutePath)
@@ -552,8 +553,14 @@ object NovaVoiceStack {
                 latch.countDown()
                 true
             }
+            runCatching { mouth.begin(wav.absolutePath) }
             player.start()
-            val signalled = latch.await(180, java.util.concurrent.TimeUnit.SECONDS)
+            val deadline = android.os.SystemClock.elapsedRealtime() + 180000L
+            while (android.os.SystemClock.elapsedRealtime() < deadline &&
+                !latch.await(25L, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                runCatching { mouth.sample(player.currentPosition) }
+            }
+            val signalled = latch.count == 0L
             val done = signalled && completed.get() && !failed.get()
             player.release()
             done
@@ -564,6 +571,7 @@ object NovaVoiceStack {
             }
             false
         } finally {
+            mouth.close()
             if (activePlayer === player) activePlayer = null
             activeLatch = null
         }
