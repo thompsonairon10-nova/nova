@@ -299,6 +299,7 @@ object NovaVault {
         return when (NovaStore.settings().optString("provider", "google")) {
             "google" -> plainKey("google")
             "openrouter" -> plainKey("openrouter")
+            "nvidia" -> plainKey("nvidia")
             // vc101: the current pick may be the Nova router —
             // its key is its own slot's.
             "nova-router" -> plainKey("nova-router")

@@ -126,7 +126,11 @@ def main():
         el = vault_get("elevenlabs_api_key")
     except Exception:
         el = ""
-    note(f"vault: openrouter loaded=yes lineage loaded=yes elevenlabs={'yes' if el else 'no'}")
+    try:
+        nvidia = vault_get("nvidia_api_key")
+    except Exception:
+        nvidia = ""
+    note(f"vault: openrouter loaded=yes lineage loaded=yes elevenlabs={'yes' if el else 'no'} nvidia={'yes' if nvidia else 'no'}")
 
     # 2) Pair-code inner secret (never the whole code string).
     code = open(PAIR_CODE, encoding="utf-8").read().strip()
@@ -155,6 +159,7 @@ def main():
         "JAVA_HOME": f"{TOOLCHAIN}/jdk17",
         "NOVA_BAKED_KEY_OPENROUTER": router,
         "NOVA_BAKED_KEY_ELEVENLABS": el,
+        **({"NOVA_BAKED_KEY_NVIDIA": nvidia} if nvidia else {}),
         "NOVA_BAKED_PAIR_HOST": "100.109.8.46",
         "NOVA_BAKED_LINK_SECRET": inner,
         "NOVA_SKIP_OPENCODE_BAKE": "1",

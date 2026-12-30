@@ -53,7 +53,7 @@ internal class NovaConnectionHeader(ctx: Context, ink: Int) : LinearLayout(ctx) 
         private fun recoveryOptions() {
             android.app.AlertDialog.Builder(context)
                 .setTitle("ADB recovery")
-                .setMessage("If ADB has stopped, open Developer options and enable Wireless debugging. Nova retries when you return.\n\nRepair once requests an ADB restart through an authorized local connection if port 5555 is closed. It can interrupt debugging and expose ADB on the network. Use only on trusted networks. Automatic retries never restart ADB.")
+                .setMessage("If ADB has stopped, open Developer options and enable Wireless debugging. Nova retries when you return.\n\nRepair once requests an ADB restart through an authorized local connection if port 5555 is closed. It can interrupt debugging and expose ADB on the network. Use only on trusted networks. After repeated failures, automatic recovery may re-enable the wireless listener through an authorized local connection.")
                 .setPositiveButton("Developer options") { _, _ ->
                     try {
                         context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))

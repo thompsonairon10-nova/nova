@@ -56,24 +56,65 @@ const entry = join(homedir(), 'Nova-Powers-CLI', 'nova-powers.mjs');
 const { callLLM, providerStatus } = await import(pathToFileURL(entry).href);
 const model = (() => { try { return providerStatus?.().model || ''; } catch { return ''; } })();
 
-async function attempt(useTools) {
-  const out = await callLLM(messages, maxTokens, { tools: useTools });
+let streamBuf = '';
+function emitSent(t) { const x = String(t || '').trim(); if (x) console.log(JSON.stringify({ type: 'sent', text: x })); }
+function onToken(tok) {
+  streamBuf += String(tok || '');
+  let m;
+  // Clause-first flush (low latency): don't wait for a full sentence.
+  while ((m = streamBuf.match(/^[\s\S]*?[.!?]["')\]]?(?=\s|$)/))) {
+    emitSent(m[0]); streamBuf = streamBuf.slice(m[0].length);
+  }
+  while (streamBuf.length >= 24 && (m = streamBuf.match(/^[\s\S]*?[,;:—]["')\]]?(?=\s)/))) {
+    if (m[0].trim().length < 18) break;
+    emitSent(m[0]); streamBuf = streamBuf.slice(m[0].length);
+  }
+  if (streamBuf.length > 90) {
+    const cut = streamBuf.lastIndexOf(' ', 90);
+    if (cut > 40) { emitSent(streamBuf.slice(0, cut)); streamBuf = streamBuf.slice(cut); }
+  }
+}
+async function attempt(useTools, streaming) {
+  const out = await callLLM(messages, maxTokens, { tools: useTools, ...(streaming ? { onToken } : {}) });
   if (typeof out === 'string') return { text: out, toolCalls: [] };
   return { text: String(out?.text || ''), toolCalls: out?.toolCalls || [] };
+}
+
+// Cloud blocked (402 no-credits / 403 model gate) → answer from the local
+// Ollama brain so voice turns never die on account balance.
+async function localFallback() {
+  const body = JSON.stringify({ model: 'qwen3:4b', messages, max_tokens: maxTokens });
+  const r = await fetch('http://127.0.0.1:11434/v1/chat/completions', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body,
+  });
+  const j = await r.json();
+  const text = String(j?.choices?.[0]?.message?.content || '').trim();
+  if (!text) throw new Error(`local fallback empty (HTTP ${r.status})`);
+  return { text, toolCalls: [], localFallback: true };
 }
 
 try {
   let res;
   try {
-    res = await attempt(tools);
+    const streaming = !!req.stream;
+    res = await attempt(tools, streaming);
   } catch (e) {
-    // Last-resort: if the provider still rejects the tool payload, answer
-    // without tools rather than failing the whole voice turn.
-    if (!tools) throw e;
-    console.error(`[llm_runner] tools attempt failed (${String(e?.message || e).slice(0, 160)}) — retrying without tools`);
-    res = await attempt(undefined);
-    res.degradedNoTools = true;
+    const msg = String(e?.message || e);
+    if (/402|insufficient_credits|403|model_not_granted/.test(msg)) {
+      console.error(`[llm_runner] cloud unavailable (${msg.slice(0, 120)}) — local fallback`);
+      res = await localFallback();
+    } else if (!tools) {
+      throw e;
+    } else {
+      // Last-resort: if the provider still rejects the tool payload, answer
+      // without tools rather than failing the whole voice turn.
+      console.error(`[llm_runner] tools attempt failed (${msg.slice(0, 160)}) — retrying without tools`);
+      streamBuf = '';
+      res = await attempt(undefined, false);
+      res.degradedNoTools = true;
+    }
   }
+  if (req.stream) emitSent(streamBuf);
   console.log(JSON.stringify({ ...res, model }));
 } catch (e) {
   console.log(JSON.stringify({ error: String(e?.message || e).slice(0, 500), model }));

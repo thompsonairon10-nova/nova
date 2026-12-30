@@ -6690,7 +6690,21 @@ open class NovaMainActivity : Activity() {
         try { applyChatHostBound() } catch (e: Exception) { }
     }
 
+    private val instantStopGesture = NovaStopGesture()
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+                instantStopGesture.reset()
+            } else if (instantStopGesture.press(event.eventTime, screen == "chat" && NovaChat.visibleChatBusy())) {
+                NovaChat.requestStop()
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onPause() {
+        instantStopGesture.reset()
         // vc93 A4-9: the chrome tick loop PAUSES with the face —
         // it no longer wakes every 150 ms while the activity is
         // backgrounded (its marker heartbeat is faceResumed-

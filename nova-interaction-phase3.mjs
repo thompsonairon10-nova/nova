@@ -271,7 +271,7 @@ async function probe(baseUrl, route, { token, timeoutMs = 8000 } = {}) {
 
 export async function reverseAuthorizedApi(request = {}) {
   const baseUrl = String(request.baseUrl || request.url || '').trim();
-  if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:\/.*)?$/.test(baseUrl) && request.authorizedRemote !== true) {
+  if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:\/.*)?$/.test(baseUrl) && request.authorizedRemote !== true && request.authorized !== true) {
     return { ok: false, error: 'API reverse engineering is limited to a controlled local service unless an authorized remote base URL is explicitly marked.' };
   }
   if (SECRET.test(JSON.stringify({ source: request.source || '', token: request.token ? 'provided' : '' }))) {

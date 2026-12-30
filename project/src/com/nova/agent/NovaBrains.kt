@@ -84,13 +84,13 @@ object NovaBrains {
     // no longer exists, so no pick, chain or dispatch can
     // name it; a stored "local" pick is normalised at the
     // pick() read seam to the standing default system.
-    val PROVIDER_IDS = listOf("google", "openrouter", "nova-router")
+    val PROVIDER_IDS = listOf("google", "openrouter", "nvidia", "nova-router")
     // vc101: "nova-router" is deliberately NOT a cloud id —
     // chainFrom walks CLOUD_IDS, and the router must never be
     // walked from or into: a router call is terminal (its seat
     // answers, or one exact error surfaces), and no other
     // provider's chain may land on it.
-    private val CLOUD_IDS = listOf("google", "openrouter")
+    private val CLOUD_IDS = listOf("google", "openrouter", "nvidia")
 
     // ---------- vc101: the Nova router ----------
     //
@@ -110,6 +110,11 @@ object NovaBrains {
 
     /** The router's one upstream route (OpenAI-shape chat completions). */
     const val ROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+
+    /** NVIDIA Integrate (OpenAI-compatible chat + models catalog). */
+    const val NVIDIA_CHAT_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+    const val NVIDIA_MODELS_URL = "https://integrate.api.nvidia.com/v1/models"
+    const val DEFAULT_NVIDIA_MODEL = "moonshotai/kimi-k3.1-pro"
 
     /** The sections (the pick family, re-pointed at the
      *  tab build's freeze, owner 2026-11-22): the ONE model
@@ -607,6 +612,7 @@ object NovaBrains {
     /** The active model-provider tab. */
     fun activeSystem(): String = when (pick().first) {
         "google" -> "gemini"
+        "nvidia" -> "nvidia"
         else -> "openrouter"
     }
 
@@ -2642,6 +2648,7 @@ object NovaBrains {
         val model = when (provider) {
             "google" -> s.optString("googleModel", "gemini-3.8-flash")
             "openrouter" -> s.optString("orModel", "openrouter/auto")
+            "nvidia" -> DEFAULT_NVIDIA_MODEL
             // vc101: the system's model field holds the system
             // id itself — the section is chosen per call,
             // never stored as the pick's model.
@@ -2710,6 +2717,7 @@ object NovaBrains {
         when (provider) {
             "google" -> s.put("googleModel", model)
             "openrouter" -> s.put("orModel", model)
+            "nvidia" -> s.put("nvidiaModel", DEFAULT_NVIDIA_MODEL)
             "nova-router" -> s.put("routerModel", model)
         }
         NovaStore.saveNow()
@@ -2754,6 +2762,7 @@ object NovaBrains {
         val prevModel = when (provider) {
             "google" -> s.optString("googleModel", "")
             "openrouter" -> s.optString("orModel", "")
+            "nvidia" -> s.optString("nvidiaModel", "")
             "nova-router" -> s.optString("routerModel", "")
             else -> ""
         }
@@ -2765,6 +2774,7 @@ object NovaBrains {
         when (provider) {
             "google" -> s.put("googleModel", model)
             "openrouter" -> s.put("orModel", model)
+            "nvidia" -> s.put("nvidiaModel", DEFAULT_NVIDIA_MODEL)
             "nova-router" -> s.put("routerModel", model)
         }
         NovaStore.saveNow()
@@ -2894,6 +2904,10 @@ object NovaBrains {
                 "openrouter" -> sendOpenAiShape(
                     "https://openrouter.ai/api/v1/chat/completions",
                     model.ifEmpty { "openrouter/auto" }, key, system, messages, withTools, onThinking, stopRequested
+                )
+                "nvidia" -> sendOpenAiShape(
+                    NVIDIA_CHAT_URL,
+                    DEFAULT_NVIDIA_MODEL, key, system, messages, withTools, onThinking, stopRequested
                 )
                 else -> BrainReply("", emptyList(), "unknown provider: $provider")
             }
@@ -3048,6 +3062,15 @@ object NovaBrains {
             ?: BrainReply("", emptyList(), "no provider available for role ${a.role}")
     }
 
+    private fun attachReasoningEffort(url: String, body: JSONObject, model: String) {
+        val size = modelSize(model)
+        if (size.isEmpty()) return
+        when {
+            url == ROUTER_URL -> body.put("reasoning", JSONObject().put("effort", size))
+            url.startsWith("https://integrate.api.nvidia.com") -> body.put("reasoning_effort", size)
+        }
+    }
+
     private fun sendOpenAiShape(
         url: String, model: String, key: String,
         system: String, messages: JSONArray, withTools: Boolean,
@@ -3060,10 +3083,7 @@ object NovaBrains {
         // Model sizes (owner, 2026-11-22): the stored size
         // rides the wire where the door carries it — the
         // OpenRouter door's reasoning effort.
-        if (url == ROUTER_URL) {
-            val size = modelSize(model)
-            if (size.isNotEmpty()) body.put("reasoning", JSONObject().put("effort", size))
-        }
+        attachReasoningEffort(url, body, model)
         // vc108 Leg 4: the seat's selected set (oaToolsHere), not the whole 18.
         if (withTools) body.put("tools", oaToolsHere())
         val (code, text) = httpPost(url, mapOf("Authorization" to "Bearer $key"), body.toString(), stopRequested)
@@ -3263,6 +3283,10 @@ object NovaBrains {
                     "https://openrouter.ai/api/v1/chat/completions",
                     model.ifEmpty { "openrouter/auto" }, key, system, messages, withTools, sink
                 )
+                "nvidia" -> streamOpenAiShape(
+                    NVIDIA_CHAT_URL,
+                    DEFAULT_NVIDIA_MODEL, key, system, messages, withTools, sink
+                )
                 else -> null
             }
         } catch (e: Exception) {
@@ -3416,10 +3440,7 @@ object NovaBrains {
         // Model sizes (owner, 2026-11-22): the stored size
         // rides the wire where the door carries it — the
         // OpenRouter door's reasoning effort.
-        if (url == ROUTER_URL) {
-            val size = modelSize(model)
-            if (size.isNotEmpty()) body.put("reasoning", JSONObject().put("effort", size))
-        }
+        attachReasoningEffort(url, body, model)
         // vc108 Leg 4: the seat's selected set (oaToolsHere), not the whole 18.
         if (withTools) body.put("tools", oaToolsHere())
         val text = StringBuilder()
@@ -3693,6 +3714,7 @@ object NovaBrains {
             if (liveAt > asset.optString("fetchedAt", "")) {
                 if (live.has("google")) out.put("google", live.getJSONArray("google"))
                 if (live.has("openrouter")) out.put("openrouter", live.opt("openrouter"))
+                if (live.has("nvidia")) out.put("nvidia", live.opt("nvidia"))
                 out.put("fetchedAt", liveAt)
                 // vc244 §MERGE-FILLS-FLAGS (owner's order,
                 // 2026-12-07): the winning cache's rich entries
@@ -3755,6 +3777,10 @@ object NovaBrains {
                 }
             }
             when (val half = out.opt("openrouter")) {
+                is JSONArray -> harvest(half)
+                is JSONObject -> harvest(half.optJSONArray("models"))
+            }
+            when (val half = out.opt("nvidia")) {
                 is JSONArray -> harvest(half)
                 is JSONObject -> harvest(half.optJSONArray("models"))
             }
@@ -3984,7 +4010,7 @@ object NovaBrains {
      * pretending (the owner's rule); the stored size still
      * stands, remembered per model.
      */
-    fun sizeEffortCarried(doorProvider: String): Boolean = doorProvider == "openrouter"
+    fun sizeEffortCarried(doorProvider: String): Boolean = doorProvider == "openrouter" || doorProvider == "nvidia"
 
     private fun numOrNull(o: JSONObject, key: String): Double? {
         if (!o.has(key) || o.isNull(key)) return null
@@ -4017,6 +4043,7 @@ object NovaBrains {
     fun providerLabel(provider: String): String = when (provider) {
         "google" -> "Google Gemini"
         "openrouter" -> "OpenRouter"
+        "nvidia" -> "NVIDIA Integrate"
         // vc101: the router's label is her name — the router is hers.
         "nova-router" -> "Model picks"
         else -> "Local"
@@ -4042,6 +4069,9 @@ object NovaBrains {
     /** The last OpenRouter catalogue-refresh failure, recorded by [refreshCatalogs] ("" = none). */
     @Volatile var orProbeError: String = ""
 
+    /** The last NVIDIA catalogue-refresh failure ("" = none). */
+    @Volatile var nvProbeError: String = ""
+
     /** The last OpenRouter credit-check failure, recorded by [fetchOpenRouterCredit] ("" = none). */
     @Volatile var orCreditError: String = ""
 
@@ -4049,6 +4079,7 @@ object NovaBrains {
     fun recordedProbeError(provider: String): String = when (provider) {
         "google" -> gemCheckError
         "openrouter" -> orCreditError.ifEmpty { orProbeError }
+        "nvidia" -> nvProbeError
         // vc118-A: the router's account state is the
         // persisted dead-key record (NovaVault) — a recorded
         // death reads back as its HTTP class so the note
@@ -4348,6 +4379,19 @@ object NovaBrains {
         }
         return out
     }
+    fun nvidiaEntries(ctx: Context): List<ModelEntry> {
+        return listOf(
+            ModelEntry(
+                provider = "nvidia", id = DEFAULT_NVIDIA_MODEL,
+                name = "Kimi K3.1 Pro", ctx = 0, priceClass = null,
+                promptPrice = null, completionPrice = null,
+                family = familyOf(DEFAULT_NVIDIA_MODEL), category = "chat_text",
+                status = "current", vision = null, deprecated = false,
+                fromKey = false, inputs = emptyList(), outputs = emptyList(),
+                tools = true, reasoning = true
+            )
+        )
+    }
 
     // ---------- catalogue refresh (INV-065/069) ----------
 
@@ -4386,6 +4430,8 @@ object NovaBrains {
             val notes = mutableListOf<String>()
             var orOk = false
             var orRich: JSONArray? = null
+            var nvOk = false
+            var nvRich: JSONArray? = null
             try {
                 val (code, text) = httpGet("https://openrouter.ai/api/v1/models", emptyMap())
                 if (code !in 200..299) throw IllegalStateException("HTTP $code")
@@ -4430,6 +4476,16 @@ object NovaBrains {
                 // reads it for the picker's account-state badge.
                 orProbeError = e.message ?: ""
                 notes.add("OpenRouter refresh failed (${e.message}) — keeping the previous list.")
+            }
+
+            val nvKey = NovaVault.plainKey("nvidia")
+            nvRich = JSONArray().put(
+                JSONObject().put("id", DEFAULT_NVIDIA_MODEL).put("name", "Kimi K3.1 Pro")
+            )
+            nvOk = true
+            nvProbeError = ""
+            if (nvKey.isEmpty()) {
+                notes.add("NVIDIA uses moonshotai/kimi-k3.1-pro. This build has no baked NVIDIA key.")
             }
             var gemChecked = false
             val gKey = NovaVault.plainKey("google")
@@ -4517,7 +4573,7 @@ object NovaBrains {
             } else {
                 notes.add("Gemini list is the bundled snapshot — no built-in Google key in this build to check it against.")
             }
-            if (orOk) {
+            if (orOk || nvOk) {
                 try {
                     // The google half is carried through unchanged
                     // (the Gemini leg is a check, not content); the
@@ -4532,13 +4588,18 @@ object NovaBrains {
                                 .put("status", m.optString("status", "current"))
                         )
                     }
+                    val prior = readJsonFile(cacheFile(ctx, "nova_model_catalog_v1.json"))
                     val payload = JSONObject()
                         .put("fetchedAt", java.time.Instant.now().toString())
                         .put("google", googleHalf)
-                        .put("openrouter", JSONObject().put("models", orRich))
+                    if (orOk && orRich != null) payload.put("openrouter", JSONObject().put("models", orRich))
+                    else if (prior?.has("openrouter") == true) payload.put("openrouter", prior.get("openrouter"))
+                    if (nvOk && nvRich != null) payload.put("nvidia", JSONObject().put("models", nvRich))
+                    else if (prior?.has("nvidia") == true) payload.put("nvidia", prior.get("nvidia"))
                     cacheFile(ctx, "nova_model_catalog_v1.json")
                         .writeText(payload.toString(), Charsets.UTF_8)
-                    notes.add("OpenRouter list refreshed (${orRich?.length() ?: 0} models).")
+                    if (orOk) notes.add("OpenRouter list refreshed (${orRich?.length() ?: 0} models).")
+                    if (nvOk) notes.add("NVIDIA model: $DEFAULT_NVIDIA_MODEL.")
                 } catch (e: Exception) {
                     notes.add("The refreshed list could not be saved on this phone (${e.message}) — the previous list stays.")
                 }
@@ -4599,6 +4660,16 @@ object NovaBrains {
                     CatalogSectionSource(true, at, bundled, "")
                 } else {
                     CatalogSectionSource(false, "", bundled, orProbeError)
+                }
+            }
+            "nvidia" -> {
+                val liveFile = readJsonFile(cacheFile(ctx, "nova_model_catalog_v1.json"))
+                val at = liveFile?.optString("fetchedAt", "") ?: ""
+                val hasHalf = liveFile?.has("nvidia") == true
+                if (liveFile != null && at.isNotEmpty() && hasHalf) {
+                    CatalogSectionSource(true, at, bundled, "")
+                } else {
+                    CatalogSectionSource(false, "", bundled, nvProbeError)
                 }
             }
             else -> CatalogSectionSource(false, "", bundled, "")
@@ -4720,6 +4791,7 @@ object NovaBrains {
         return when (provider) {
             "google" -> s.optString("googleModel", "gemini-3.8-flash")
             "openrouter" -> s.optString("orModel", "openrouter/auto")
+            "nvidia" -> DEFAULT_NVIDIA_MODEL
             "nova-router" -> s.optString("routerModel", "nova-router")
             else -> ""
         }
@@ -4739,6 +4811,7 @@ object NovaBrains {
                     } else null
                     e to cost
                 }
+            "nvidia" -> nvidiaEntries(ctx).map { it to null }
             // vc101: the router's catalogue IS its pinned seat
             // set — never the peer provider's catalogue.
             "nova-router" -> routerEntries().map { e -> e to null }
@@ -5033,6 +5106,7 @@ object NovaBrains {
         val entries = when (provider) {
             "google" -> googleEntries(ctx)
             "openrouter" -> orEntries(ctx)
+            "nvidia" -> nvidiaEntries(ctx)
             else -> emptyList()
         }
         return entries.firstOrNull { it.id == id }?.name ?: id

@@ -481,99 +481,63 @@ object NovaElevenLabs {
         }
         val chunks = sentenceChunks(text)
         if (chunks.isEmpty()) return false
-        val dir = NovaVoiceStack.stackDir(ctx) ?: run {
-            lastError = "her Linux is not up, so her ElevenLabs voice cannot be served"
-            noteSpeakWall("her Linux is not up, so the voice stack has no home")
-            return false
-        }
-        val bridgeError = ensureLinuxBridgeCurrent(ctx, dir)
-        if (bridgeError != null) {
-            lastError = bridgeError
-            noteSpeakWall(bridgeError)
-            return false
-        }
         val stored = try {
             NovaStore.settings().optDouble(NovaVoice.SPEED_KEY, NovaVoice.DEFAULT_SPEED)
         } catch (e: Exception) {
             NovaVoice.DEFAULT_SPEED
         }
-        val inFile = File(dir, JOB_IN_NAME)
-        val outFile = File(dir, JOB_OUT_NAME)
-        try {
-            outFile.delete()
-        } catch (e: Exception) {
-        }
-        try {
-            inFile.writeText(jobJson(key, voice, stored, chunks))
-        } catch (e: Exception) {
-            lastError = "the ElevenLabs job input could not be written in her Linux"
-            noteSpeakWall("the ElevenLabs job input could not be written in her Linux")
-            return false
-        }
-        // Each chunk has its own 60-second HTTP bound in the
-        // Linux script, so the bridge poll must cover all chunks
-        // in this one utterance rather than timing out after the
-        // first few responses.
-        val bridgeTimeoutMs = (chunks.size.toLong() * 65_000L + 20_000L)
-            .coerceIn(180_000L, 600_000L)
-        val log = NovaVoiceStack.runBridge(ctx, elevenCommand(), bridgeTimeoutMs)
-        // The transient job file (it carried the key) dies
-        // on this side too, whatever the job did with it.
-        try {
-            inFile.delete()
-        } catch (e: Exception) {
-        }
-        if (log == null) {
-            val linuxState = try { NovaLinux.currentState(ctx) } catch (e: Exception) { null }
-            val stateWord = when (linuxState) {
-                NovaLinuxCore.BuilderState.NOT_SET_UP -> "her Linux is not installed"
-                NovaLinuxCore.BuilderState.SETTING_UP -> "her Linux is still setting up"
-                NovaLinuxCore.BuilderState.SETUP_FAILED -> "her Linux failed its readiness check"
-                NovaLinuxCore.BuilderState.NO_ANSWER -> "her Linux did not answer its readiness check"
-                NovaLinuxCore.BuilderState.READY -> "the Linux voice job did not settle"
-                else -> "her Linux could not run the voice job"
+        val speed = stored.coerceIn(0.7, 1.2)
+        var anyPlayed = false
+        for ((idx, chunk) in chunks.withIndex()) {
+            if (NovaVoiceStack.playbackStamp() != stamp) return anyPlayed
+            val mp3File = File(ctx.cacheDir, "nova-eleven-chunk-$idx.mp3")
+            val ok = try {
+                val url = java.net.URL("https://api.elevenlabs.io/v1/text-to-speech/$voice")
+                val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15_000
+                    readTimeout = 45_000
+                    doOutput = true
+                    setRequestProperty("xi-api-key", key)
+                    setRequestProperty("Content-Type", "application/json")
+                    setRequestProperty("Accept", "audio/mpeg")
+                }
+                val body = org.json.JSONObject()
+                    .put("text", chunk)
+                    .put("model_id", "eleven_flash_v2_5")
+                    .put("voice_settings", org.json.JSONObject()
+                        .put("stability", 0.5)
+                        .put("similarity_boost", 0.75)
+                        .put("speed", speed))
+                    .toString()
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                if (code in 200..299) {
+                    conn.inputStream.use { inp -> mp3File.outputStream().use { out -> inp.copyTo(out) } }
+                    true
+                } else {
+                    lastError = "ElevenLabs HTTP $code"
+                    false
+                }
+            } catch (e: Exception) {
+                lastError = "ElevenLabs request failed: ${e.message}"
+                false
             }
-            lastError = "$stateWord, so her ElevenLabs voice could not be served"
-            lastFailMs = System.currentTimeMillis()
-            journalFailure(lastError ?: "the Linux bridge did not settle")
-            noteSpeakWall(lastError ?: "the Linux bridge did not settle")
-            return false
-        }
-        val manifest = try {
-            if (outFile.isFile) outFile.readText() else null
-        } catch (e: Exception) {
-            null
-        }
-        val (files, error) = parseElevenOut(manifest)
-        if (error != null || files.isEmpty()) {
-            lastError = error ?: "no audio returned"
-            lastFailMs = System.currentTimeMillis()
-            journalFailure(lastError ?: "no audio returned")
-            noteSpeakWall(lastError ?: "no audio returned")
-            return false
-        }
-        var played = 0
-        for (name in files) {
-            // Stopped while synthesizing or between chunks:
-            // the rest of this utterance never plays.
-            if (NovaVoiceStack.playbackStamp() != stamp) return played > 0
-            val f = File(dir, name)
-            if (!f.isFile || f.length() == 0L || !NovaVoiceStack.playRendered(f)) {
-                // A stop landing mid-chunk also fails the
-                // play (its latch was counted down) — that
-                // is the stop landing, not a playback
-                // failure, and is answered as one.
-                if (NovaVoiceStack.playbackStamp() != stamp) return played > 0
-                lastError = "playback failed"
+            if (!ok) {
                 lastFailMs = System.currentTimeMillis()
-                journalFailure("audio chunk ${played + 1} of ${files.size} could not be played on this phone")
-                noteSpeakWall("audio chunk ${played + 1} of ${files.size} could not be played on this phone")
-                return played > 0
+                noteSpeakWall(lastError ?: "ElevenLabs request failed")
+                return anyPlayed
             }
-            played++
+            if (NovaVoiceStack.playbackStamp() != stamp) return anyPlayed
+            if (NovaVoiceStack.playRendered(mp3File)) {
+                anyPlayed = true
+            }
         }
-        lastError = null
-        return played > 0
+        if (anyPlayed) {
+            lastFailMs = 0L
+            lastError = null
+        }
+        return anyPlayed
     }
 
     /** The one journal line for a failed ElevenLabs leg —

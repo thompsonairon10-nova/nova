@@ -56,14 +56,40 @@ object NovaAdbUi {
         fi
     """.trimIndent()
 
-    // Scope automatic selection to simple, untargeted phone commands.
+    // Scope automatic selection to phone ADB commands.
     // Never replay a command after it has been dispatched.
+    // The local 5555 listener also appears as emulator-5554, so a bare
+    // `adb shell` must still target this handset.
     internal fun phoneShell(command: String): String {
         val line = command.trim()
-        if (!Regex("""adb[ \t]+(?:shell|exec-out|get-state)(?:[ \t]+[^\r\n;&|`$<>]*)?""").matches(line)) return command
-        val args = line.removePrefix("adb").trimStart()
-        return "(\n" + selectPhone(true, false) + "\n" + "adb -s \"\$target\" $args\n)"
+        if (!Regex("""\badb\b""").containsMatchIn(command)) return command
+        if (Regex("""adb[ \t]+(?:shell|exec-out|get-state)(?:[ \t]+[^\r\n;&|`$<>]*)?""").matches(line)) {
+            val args = line.removePrefix("adb").trimStart()
+            return "(\n" + selectPhone(true, false) + "\n" + "adb -s \"\$target\" $args\n)"
+        }
+        return bindPhone(command)
     }
+
+    // Select this phone when it is already reachable, then run the original
+    // command with ANDROID_SERIAL set. A failed selection leaves the command
+    // unchanged so discovery and connect can still report the real blocker.
+    private fun bindPhone(command: String): String = """
+        (
+          __nova_target=""
+          __nova_file="${'$'}{TMPDIR:-/tmp}/nova-adb-target-${'$'}${'$'}"
+          if (
+        ${selectPhone(true, false)}
+            printf '%s' "${'$'}target" > "${'$'}__nova_file"
+          ); then
+            __nova_target=${'$'}(cat "${'$'}__nova_file")
+          fi
+          rm -f "${'$'}__nova_file"
+          if [ -n "${'$'}__nova_target" ]; then
+            export ANDROID_SERIAL="${'$'}__nova_target"
+          fi
+        $command
+        )
+    """.trimIndent()
 
     // Only an explicit confirmation in the header may start a repair.
     private val repairing = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -117,6 +143,7 @@ object NovaAdbUi {
 
     private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var lastCheck = -60000L
+    @Volatile private var lastRestore = -600000L
 
     fun reconnectAsync(ctx: Context, forceCheck: Boolean = false) {
         if (!checking.compareAndSet(false, true)) return
@@ -127,10 +154,22 @@ object NovaAdbUi {
                 if ((forceCheck || now - lastCheck >= 60000L) &&
                     NovaLinux.currentState(app) == NovaLinuxCore.BuilderState.READY) {
                     lastCheck = now
-                    // Retry transport only. Never restart adbd or replay an action.
+                    // Retry transport first. Never replay a dispatched action.
+                    var up = false
                     for (delay in listOf(0L, 5000L, 15000L)) {
                         if (delay > 0) Thread.sleep(delay)
-                        if (headerState(app, true) != -1) break
+                        if (headerState(app, true) != -1) { up = true; break }
+                    }
+                    // Transport retries exhausted: restore the wireless listener
+                    // through the authorized local connection automatically
+                    // (10-minute cooldown) instead of waiting for a manual tap.
+                    if (!up && now - lastRestore >= 600000L &&
+                        repairing.compareAndSet(false, true)) {
+                        lastRestore = now
+                        try { restoreListener(app) }
+                        catch (_: Exception) {
+                            android.util.Log.w("NovaAdb", "Automatic restore failed")
+                        } finally { repairing.set(false) }
                     }
                 }
             } catch (_: Exception) {

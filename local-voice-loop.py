@@ -19,6 +19,7 @@ import re
 import subprocess
 import sys
 import threading
+import tempfile
 import time
 import wave
 
@@ -26,19 +27,26 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import sounddevice as sd
 from nova_client_tools import run_client_tool
+from nova_voice_gate import VoiceGate
 
 HOME = os.path.expanduser("~")
 SR = 16000
 BLOCK_MS = 100
 BLOCK = SR * BLOCK_MS // 1000
 WHISPER_BIN = os.path.join(HOME, "whisper.cpp/build/bin/whisper-cli")
-WHISPER_MODEL = os.path.join(HOME, "whisper.cpp/models/ggml-base.en.bin")
+WHISPER_MODEL = os.path.join(HOME, "whisper.cpp/models/ggml-base.en-q5_1.bin")
 NODE = os.path.expanduser("~/.local/bin/node")
 RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "llm_runner.mjs")
 STOP_FILE = "/tmp/nova-live-stopped"
 STATUS_FILE = "/tmp/nova-live-status.json"
 LOCK_FD = None
 stop = threading.Event()
+# Barge-in (true 2-way): while Nova speaks, the mic stays open on a monitor
+# thread-chunk queue. Sustained loud speech (well above echo level) stops
+# playback immediately; the captured user speech becomes the next turn.
+BARGE_IN_IDX = None
+PENDING_WAV = None
+BARGE_RMS = float(os.environ.get("NOVA_BARGE_RMS", "700"))  # owner speech while speaking; echo via earbuds stays well below this
 
 PERSONA = (
     "VOICE PERSONALITY (highest style priority): You are Nova, Harlem's live voice companion on this Mac, "
@@ -96,45 +104,80 @@ TOOLS = [
 
 
 def brain(messages):
-    """One Muse turn (with tool loop, max 8 rounds) via llm_runner."""
+    """One Muse turn (tool loop, max 8 rounds). Streams finished sentences
+    to the speaker thread as they are generated, so Nova starts talking
+    after the first sentence instead of waiting for the full reply."""
     node = NODE if os.path.exists(NODE) else "node"
     convo = list(messages)
-    for _ in range(8):
-        proc = subprocess.run(
-            [node, RUNNER],
-            input=json.dumps({"messages": convo, "tools": TOOLS, "max_tokens": 700}),
-            capture_output=True, text=True, timeout=120, cwd=HOME,
-        )
-        lines = [l for l in (proc.stdout or "").splitlines() if l.strip()]
-        try:
-            out = json.loads(lines[-1]) if lines else {}
-        except Exception:
-            out = {"error": (proc.stderr or "runner parse failed")[:300]}
-        if out.get("error") and not out.get("text"):
-            return f"Sorry — my brain hit an error: {out['error'][:200]}"
-        calls = out.get("toolCalls") or []
-        if not calls:
-            return str(out.get("text") or "").strip()
-        convo.append({"role": "assistant", "content": out.get("text") or "", "tool_calls": [
-            {"id": str(c.get("id") or f"call_{i}"), "type": "function",
-             "function": {"name": c.get("name"), "arguments": c.get("arguments") if isinstance(c.get("arguments"), str) else json.dumps(c.get("arguments") or {})}}
-            for i, c in enumerate(calls)]})
-        for c in calls:
-            name = c.get("name")
-            args = c.get("arguments") or {}
-            if isinstance(args, str):
-                try:
-                    args = json.loads(args or "{}")
-                except Exception:
-                    args = {}
-            log(f"🔧 tool {name} {str(args)[:160]}")
+    speak_q: "queue.Queue" = queue.Queue()
+    def _speaker():
+        while True:
+            item = speak_q.get()
             try:
-                result = run_client_tool(name, args if isinstance(args, dict) else {})
-            except Exception as e:
-                result = f"tool error: {e}"
-            log(f"🔧 result: {str(result)[:200]}")
-            convo.append({"role": "tool", "tool_call_id": str(c.get("id") or ""), "content": str(result)[:4000]})
-    return "I ran those tools but ran out of steps reporting back."
+                if item is None:
+                    return
+                speak(item)
+                if PENDING_WAV is not None:  # barge-in: drop queued sentences
+                    while True:
+                        try:
+                            speak_q.get_nowait(); speak_q.task_done()
+                        except queue.Empty:
+                            break
+            finally:
+                speak_q.task_done()
+    th = threading.Thread(target=_speaker, daemon=True); th.start()
+    try:
+        for _ in range(8):
+            proc = subprocess.Popen(
+                [node, RUNNER],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, bufsize=1, cwd=HOME,
+            )
+            try:
+                proc.stdin.write(json.dumps({"messages": convo, "tools": TOOLS, "max_tokens": 700, "stream": True}))
+                proc.stdin.close()
+            except Exception:
+                pass
+            out = {}
+            for line in proc.stdout:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    obj = json.loads(line)
+                except Exception:
+                    continue
+                if obj.get("type") == "sent" and obj.get("text"):
+                    log(f"🔊 stream: {obj['text'][:120]}")
+                    speak_q.put(obj["text"])
+                else:
+                    out = obj
+            proc.wait(timeout=30)
+            if out.get("error") and not out.get("text"):
+                return f"Sorry — my brain hit an error: {out['error'][:200]}"
+            calls = out.get("toolCalls") or []
+            if not calls:
+                speak_q.join()  # let speech finish before listening again
+                return str(out.get("text") or "").strip()
+            convo.append({"role": "assistant", "content": out.get("text") or "", "tool_calls": [
+                {"id": str(c.get("id") or f"call_{i}"), "type": "function",
+                 "function": {"name": c.get("name"), "arguments": c.get("arguments") if isinstance(c.get("arguments"), str) else json.dumps(c.get("arguments") or {})}}
+                for i, c in enumerate(calls)]})
+            for c in calls:
+                name = c.get("name"); args = c.get("arguments") or {}
+                if isinstance(args, str):
+                    try: args = json.loads(args or "{}")
+                    except Exception: args = {}
+                log(f"🔧 tool {name} {str(args)[:160]}")
+                try:
+                    result = run_client_tool(name, args if isinstance(args, dict) else {})
+                except Exception as e:
+                    result = f"tool error: {e}"
+                log(f"🔧 result: {str(result)[:200]}")
+                convo.append({"role": "tool", "tool_call_id": str(c.get("id") or ""), "content": str(result)[:4000]})
+        return "I ran those tools but ran out of steps reporting back."
+    finally:
+        speak_q.put(None); th.join(timeout=5)
 
 
 def _piper_bin():
@@ -157,9 +200,86 @@ def _piper_model():
     return ""
 
 
+def _write_wav(frames):
+    if not frames:
+        return None
+    fd, path = tempfile.mkstemp(prefix="nova-local-turn-", suffix=".wav")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            with wave.open(out, "wb") as wf:
+                wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR)
+                wf.writeframes(b"".join(frames))
+        return path
+    except Exception:
+        try: os.unlink(path)
+        except OSError: pass
+        raise
+
+
+def barge_monitor(in_idx, speaking_event):
+    """While Nova speaks, listen. Sustained loud speech (>BARGE_RMS for
+    ~300ms) = owner interrupting: stop playback (sd.stop) and save the
+    captured speech as PENDING_WAV for the next turn. Echo from earbuds
+    is well below BARGE_RMS, so Nova won't interrupt herself."""
+    global PENDING_WAV
+    if in_idx is None:
+        return
+    q = queue.Queue(maxsize=400)
+    def cb(indata, frames, time_info, status):
+        try: q.put_nowait(bytes(indata))
+        except queue.Full:
+            try: q.get_nowait()
+            except queue.Empty: pass
+            try: q.put_nowait(bytes(indata))
+            except queue.Full: pass
+    frames = []
+    loud = 0
+    started_at = None
+    try:
+        with sd.InputStream(device=in_idx, samplerate=SR, channels=1, dtype="int16", blocksize=BLOCK, callback=cb):
+            while speaking_event.is_set() and not stop.is_set():
+                try: chunk = q.get(timeout=0.2)
+                except queue.Empty: continue
+                arr = np.frombuffer(chunk, dtype=np.int16)
+                rms = float(np.sqrt(np.mean(arr.astype(np.float64) ** 2))) if arr.size else 0.0
+                if rms > BARGE_RMS:
+                    if started_at is None:
+                        started_at = time.time(); frames = []
+                    frames.append(chunk); loud += 1
+                    if loud >= 2 and PENDING_WAV is None:  # ~300ms sustained = real speech, not a click/echo spike
+                        print("✋ barge-in — you cut Nova off, listening now", flush=True)
+                        try: sd.stop()
+                        except Exception: pass
+                        speaking_event.clear()
+                        # Keep recording the rest of the owner's sentence
+                        # (playback is stopped, so no echo) until ~500ms quiet.
+                        tail = 0
+                        while not stop.is_set() and tail < 3:
+                            try: chunk2 = q.get(timeout=2)
+                            except queue.Empty: break
+                            frames.append(chunk2)
+                            arr2 = np.frombuffer(chunk2, dtype=np.int16)
+                            rms2 = float(np.sqrt(np.mean(arr2.astype(np.float64) ** 2))) if arr2.size else 0.0
+                            tail = tail + 1 if rms2 <= 350 else 0
+                            if len(frames) >= 300: break
+                        PENDING_WAV = _write_wav(frames)
+                        return
+                else:
+                    loud = 0
+                    if started_at is not None and time.time() - started_at < 0.3 and len(frames) < 3:
+                        started_at = None; frames = []
+    except Exception as e:
+        print(f"[barge] monitor ended: {e}", flush=True)
+
+
 def play_wav(path):
     # Bluetooth headsets in hands-free mode run 8kHz mono and chop playback.
     # Pick the highest-quality output device (earbuds in stereo > built-in > anything).
+    speaking = threading.Event(); speaking.set()
+    mon = None
+    if BARGE_IN_IDX is not None:
+        mon = threading.Thread(target=barge_monitor, args=(BARGE_IN_IDX, speaking), daemon=True)
+        mon.start()
     try:
         import numpy as _np
         _w = wave.open(path)
@@ -169,9 +289,21 @@ def play_wav(path):
         outs = [(i, d) for i, d in enumerate(sd.query_devices()) if d["max_output_channels"] > 0]
         dev = max(outs, key=lambda t: (t[1]["default_samplerate"], "JLab" in t[1]["name"]))[0]
         sd.play(_audio, _sr, device=dev)
-        sd.wait()
+        # Poll instead of one blocking wait(): barge_monitor calls sd.stop(),
+        # which ends playback; never wait forever.
+        while speaking.is_set() and not stop.is_set():
+            if not sd.playing():
+                break
+            time.sleep(0.05)
     except Exception:
+        try: sd.stop()
+        except Exception: pass
         subprocess.run(["afplay", path], timeout=300)
+    finally:
+        speaking.clear()
+        if mon is not None:
+            mon.join(timeout=1.0)
+    return PENDING_WAV is not None
 
 
 def speak(text):
@@ -274,7 +406,9 @@ def speak(text):
                     except OSError:
                         pass
                     pending = _synth(parts[i + 1], pending_out)
-                play_wav(out)
+                if play_wav(out):
+                    print("[barge] interrupted — stopping remaining chunks", flush=True)
+                    return
             if ok:
                 return
             print("[kokoro] server unavailable — falling back to say", flush=True)
@@ -331,8 +465,13 @@ def record_turn(in_idx):
             except queue.Full:
                 pass
     frames = []
+    preroll = []  # last ~500ms before trigger so soft first syllables aren't clipped
     started = False
     silence = 0
+    end_silence = int(float(os.environ.get("NOVA_END_SILENCE_MS", "1400")) // BLOCK_MS)
+    vad_rms = float(os.environ.get("NOVA_VAD_RMS", "250"))  # quieter than old 350 so soft speech triggers
+    listen_started = time.monotonic()
+    last_beat = listen_started
     with sd.InputStream(device=in_idx, samplerate=SR, channels=1, dtype="int16", blocksize=BLOCK, callback=cb):
         while not stop.is_set():
             try:
@@ -340,31 +479,61 @@ def record_turn(in_idx):
             except queue.Empty:
                 if started:
                     break
+                now = time.monotonic()
+                if now - last_beat >= 10:
+                    last_beat = now
+                    log("[listen] waiting for speech (mic stream alive)")
+                if now - listen_started >= 30:
+                    # Reopen a stuck/silent stream instead of hanging forever deaf.
+                    log("[listen] 30s with no speech trigger — reopening mic stream")
+                    break
                 continue
             arr = np.frombuffer(chunk, dtype=np.int16)
             rms = float(np.sqrt(np.mean(arr.astype(np.float64) ** 2))) if arr.size else 0.0
-            if rms > 350:
-                started = True
+            if not started:
+                now = time.monotonic()
+                if rms <= vad_rms:
+                    preroll.append(chunk)
+                    if len(preroll) > 5:
+                        preroll.pop(0)
+                    if now - last_beat >= 10:
+                        last_beat = now
+                        log(f"[listen] waiting for speech, mic alive (rms={rms:.0f})")
+                    if now - listen_started >= 30:
+                        log("[listen] 30s no speech trigger — reopening mic stream")
+                        break
+                    continue
+            if rms > vad_rms:
+                if not started:
+                    started = True
+                    frames.extend(preroll)
+                    preroll = []
+                    log("[listen] speech detected — recording turn")
                 silence = 0
             elif started:
                 silence += 1
             if started:
                 frames.append(chunk)
-                if silence >= 9:  # ~900ms quiet ends the turn
+                if silence >= end_silence or len(frames) >= 300:  # ~1.4s pause ends turn (was 900ms, cut Harlem off mid-thought)
                     break
     if not frames:
         return None
-    path = f"/tmp/nova-local-turn-{int(time.time()*1000)}.wav"
-    with wave.open(path, "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(SR)
-        wf.writeframes(b"".join(frames))
-    return path
+    fd, path = tempfile.mkstemp(prefix="nova-local-turn-", suffix=".wav")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            with wave.open(out, "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(SR)
+                wf.writeframes(b"".join(frames))
+        return path
+    except Exception:
+        os.unlink(path)
+        raise
 
 
 def main():
-    global LOCK_FD
+    global LOCK_FD, BARGE_IN_IDX, PENDING_WAV
     try:
         LOCK_FD = open("/tmp/nova-local-voice.lock", "w")
         fcntl.flock(LOCK_FD, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -372,7 +541,13 @@ def main():
     except OSError:
         print("⚠ another local voice loop is already running — exiting.", flush=True)
         return
+    try:
+        gate = VoiceGate.from_env()
+    except Exception as exc:
+        log("Configured voice gate unavailable; local voice loop stopped. " + type(exc).__name__)
+        raise SystemExit(2)
     in_idx, in_name = pick_input()
+    BARGE_IN_IDX = in_idx  # same mic stays open while Nova speaks
     log(f"🎧 local voice (quota-free) in=[{in_idx}] {in_name} | whisper=base.en | brain=Muse Ember | tts=local")
     log("🔴 LOCAL LIVE — talk after the short beep-free pause; pause to end your turn. Ctrl-C to stop.")
     try:
@@ -384,14 +559,38 @@ def main():
     history = [{"role": "system", "content": build_system()}]
     speak("Local voice online. I'm Nova, running fully local — no ElevenLabs quota. Talk to me.")
     while not stop.is_set():
-        wav_path = record_turn(in_idx)
-        if not wav_path:
-            continue
-        text = transcribe(wav_path)
+        is_barge = PENDING_WAV is not None
+        if is_barge:
+            wav_path = PENDING_WAV
+            PENDING_WAV = None
+            log("[barge] using interrupted-turn audio as next turn")
+        else:
+            try:
+                wav_path = record_turn(in_idx)
+            except Exception as e:
+                log(f"[listen] record error {type(e).__name__}: {e} — reopening mic")
+                try:
+                    in_idx, in_name = pick_input(); BARGE_IN_IDX = in_idx
+                    log(f"[listen] mic re-picked [{in_idx}] {in_name}")
+                except Exception:
+                    pass
+                time.sleep(0.5)
+                continue
         try:
-            os.remove(wav_path)
+            with open(STATUS_FILE, "w") as f:
+                json.dump({"harness": 2, "local": True, "pid": os.getpid(),
+                           "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "quota_blocked_until": 0, "state": "listening"}, f)
         except Exception:
             pass
+        if not wav_path:
+            continue
+        try:
+            text = gate.admit(wav_path, transcribe(wav_path), barge=is_barge)
+        finally:
+            try:
+                os.remove(wav_path)
+            except OSError:
+                pass
         if not text:
             continue
         log(f"👤 {text}")
@@ -403,8 +602,8 @@ def main():
         log(f"🤖 {reply}")
         history.append({"role": "assistant", "content": reply})
         history = history[:1] + history[-12:]
-        speak(reply)
-        time.sleep(0.4)
+        # brain() streams speech live; nothing to re-speak here
+        time.sleep(0.05)
 
 
 if __name__ == "__main__":

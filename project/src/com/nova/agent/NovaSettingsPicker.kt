@@ -124,6 +124,7 @@ object NovaSettingsPicker {
         "nova-router" -> "nova-router"
         "google" -> "google"
         "openrouter" -> "openrouter"
+        "nvidia" -> "nvidia"
         else -> null
     }
 
@@ -133,6 +134,7 @@ object NovaSettingsPicker {
         "nova-router" -> "Nova"
         "google" -> "Gemini"
         "openrouter" -> "OpenRouter"
+        "nvidia" -> "NVIDIA"
         else -> "On this phone"
     }
 
@@ -142,6 +144,7 @@ object NovaSettingsPicker {
         "nova-router" -> "Her router — seats below"
         "google" -> "Google"
         "openrouter" -> "all providers"
+        "nvidia" -> "NVIDIA Integrate"
         else -> "offline"
     }
 
@@ -163,6 +166,7 @@ object NovaSettingsPicker {
         if ("nova-router" in bakedSlots || "openrouter" in bakedSlots) out.add("nova-router")
         if ("google" in bakedSlots) out.add("google")
         if ("openrouter" in bakedSlots) out.add("openrouter")
+        if ("nvidia" in bakedSlots) out.add("nvidia")
         return out
     }
 
@@ -344,10 +348,12 @@ object NovaSettingsPicker {
      *  to "" — no tab claims it, honestly. */
     const val TAB_OPENROUTER = "openrouter"
     const val TAB_GOOGLE = "google"
+    const val TAB_NVIDIA = "nvidia"
 
     /** The tab a running system opens on: the one system (and every cloud door) lives on the OpenRouter page — the only tab now. (vc212: the Local tab leaves with the local brain; before it there were two tabs only, owner 2026-11-22. A stored "local" system normalises to the cloud pick in NovaBrains.pick, so no running system maps anywhere else.) */
     fun tabForSystem(system: String): String = when (system) {
         "google", "gemini" -> TAB_GOOGLE
+        "nvidia" -> TAB_NVIDIA
         else -> TAB_OPENROUTER
     }
 
@@ -823,7 +829,7 @@ object NovaSettingsPicker {
         // on. A running system with no tab here (tabForSystem
         // == "") marks none — no tab claims a system it is
         // not.
-        if (pageTab !in listOf(TAB_OPENROUTER, TAB_GOOGLE)) {
+        if (pageTab !in listOf(TAB_OPENROUTER, TAB_GOOGLE, TAB_NVIDIA)) {
             pageTab = tabForSystem(NovaBrains.activeSystem()).ifEmpty { TAB_OPENROUTER }
         }
         val runningTab = tabForSystem(NovaBrains.activeSystem())
@@ -831,7 +837,8 @@ object NovaSettingsPicker {
         tabRow.orientation = LinearLayout.HORIZONTAL
         for ((key, label) in listOf(
             TAB_OPENROUTER to "OpenRouter",
-            TAB_GOOGLE to "Google"
+            TAB_GOOGLE to "Google",
+            TAB_NVIDIA to "NVIDIA"
         )) {
             val mark = when {
                 key == runningTab -> " · ON"
@@ -877,6 +884,7 @@ object NovaSettingsPicker {
         // picker's one page now.
         when (pageTab) {
             TAB_GOOGLE -> directProviderPage(act, inner, "google", refresh)
+            TAB_NVIDIA -> directProviderPage(act, inner, "nvidia", refresh)
             else -> providerPage(act, inner, refresh)
         }
 
@@ -1126,8 +1134,15 @@ object NovaSettingsPicker {
     private fun directProviderPage(
         act: NovaMainActivity, inner: LinearLayout, provider: String, refresh: () -> Unit
     ) {
-        NovaScreens.mutedText(act, inner, "Google Gemini models available to Nova. Models that support chat are shown here.")
-        val entries = NovaBrains.googleEntries(act).filter { it.category == "chat_text" && it.status != "shutdown" }
+        val entries = when (provider) {
+            "nvidia" -> NovaBrains.nvidiaEntries(act)
+            else -> NovaBrains.googleEntries(act).filter { it.category == "chat_text" && it.status != "shutdown" }
+        }
+        val intro = when (provider) {
+            "nvidia" -> "NVIDIA Integrate: moonshotai/kimi-k3.1-pro."
+            else -> "Google Gemini models available to Nova. Models that support chat are shown here."
+        }
+        NovaScreens.mutedText(act, inner, intro)
         val keyPresent = NovaVault.plainKey(provider).isNotBlank()
         if (!keyPresent) NovaScreens.mutedText(act, inner,
             "Google's API key isn't baked into this build; its models can't answer yet.")
@@ -1140,7 +1155,7 @@ object NovaSettingsPicker {
         for (entry in entries) {
             val checked = pickedProvider == provider && pickedModel == entry.id
             modelRow(act, inner, entry.name + if (checked) " · ON" else "",
-                "Google Gemini",
+                if (provider == "nvidia") "NVIDIA Integrate" else "Google Gemini",
                 if (entry.priceClass != null) listOf(priceChip(entry) ?: "") else emptyList(),
                 checked = checked, enabled = keyPresent) {
                 if (keyPresent) {
