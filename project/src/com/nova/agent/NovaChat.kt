@@ -5356,7 +5356,7 @@ object NovaChat {
         if (hygieneFires || isCompacting(sortChatId)) {
             NovaTurnRegistry.create(
                 sortChatId, genAtStart, scopeAtStart, sendOrigin,
-                intake.textToStore, turnVoice, attachment
+                intake.textToStore, turnVoice, attachment, voiceConversation = liveInput
             ).also { it.doorNote = doorNote }
             appendMessage("note", "This chat has grown heavy — I'm compacting it first, and your message will be picked up as soon as the fold lands.")
             if (hygieneFires) {
@@ -5382,7 +5382,7 @@ object NovaChat {
             if (machine) {
                 NovaTurnRegistry.create(
                     sortChatId, genAtStart, scopeAtStart, sendOrigin,
-                    intake.textToStore, turnVoice, attachment
+                    intake.textToStore, turnVoice, attachment, voiceConversation = liveInput
                 ).also {
                     it.doorNote = doorNote
                     // Multi-job lane: a machine send waiting
@@ -5539,7 +5539,7 @@ object NovaChat {
                 NovaAnswerStraight.ConcurrentSort.TALK -> {
                     val talkCtx = NovaTurnRegistry.create(
                         sortChatId, genAtStart, scopeAtStart, sendOrigin,
-                        intake.textToStore, turnVoice, attachment,
+                        intake.textToStore, turnVoice, attachment, voiceConversation = liveInput,
                         sendClassOverride = NovaLoop.SendClass.SEND_READ_ONLY
                     )
                     talkCtx.doorNote = doorNote
@@ -5597,7 +5597,7 @@ object NovaChat {
                     }
                     val jobCtx = NovaTurnRegistry.create(
                         sortChatId, genAtStart, scopeAtStart, sendOrigin,
-                        intake.textToStore, turnVoice, attachment
+                        intake.textToStore, turnVoice, attachment, voiceConversation = liveInput
                     )
                     jobCtx.doorNote = doorNote
                     jobCtx.concurrentRole = ConcurrentRole.JOB
@@ -5714,7 +5714,7 @@ object NovaChat {
         }
         val freshCtx = NovaTurnRegistry.create(
             sortChatId, genAtStart, scopeAtStart, sendOrigin,
-            resumeText, turnVoice, attachment
+            resumeText, turnVoice, attachment, voiceConversation = liveInput
         )
         freshCtx.doorNote = doorNote
         if (resumePickup != null) {

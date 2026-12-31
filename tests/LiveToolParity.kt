@@ -4,6 +4,8 @@ fun main(){
     val roster=b.ALL_TOOL_NAMES
     check(roster.isNotEmpty() && roster.distinct()==roster)
     val voice=NovaBrains.ToolSeat.VOICE
+    check(NovaBrains.callShapeFor(true,false,false,NovaBrains.TurnClass.TALK)==NovaBrains.CallShape.VOICE)
+    check(NovaBrains.callShapeFor(false,false,false,NovaBrains.TurnClass.TALK)==NovaBrains.CallShape.TALK)
     fun verify(full:Boolean, expected:List<String>){
         val oa=b.oaToolsForSeat(voice,full)
         val g=b.gToolsForSeat(voice,full)

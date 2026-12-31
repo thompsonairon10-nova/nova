@@ -761,7 +761,8 @@ object NovaTurnRegistry {
         userText: String,
         spokenInput: Boolean,
         attachment: JSONObject?,
-        sendClassOverride: NovaLoop.SendClass? = null
+        sendClassOverride: NovaLoop.SendClass? = null,
+        voiceConversation: Boolean = false
     ): NovaTurnContext {
         val ctx = NovaTurnContext(
             turnId = "turn-" + seq.incrementAndGet(),
@@ -789,6 +790,7 @@ object NovaTurnRegistry {
                 machine = origin != TurnOrigin.OWNER
             )
         )
+        ctx.voiceConversation = voiceConversation
         // vc140: consume this chat's door-set valve arm, if
         // one stands — the created turn starts with the
         // full tool set latched (see toolValveArms above).
