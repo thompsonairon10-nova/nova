@@ -4311,6 +4311,14 @@ object NovaLinux {
      *  version under her environment, bounded by
      *  [NovaLinuxCore.PROBE_TIMEOUT_MS]. The result is
      *  recorded with its freshness clocks. */
+    fun execCommand(ctx: Context, cmd: String, timeoutMs: Long): NovaLinuxCore.LinuxResult =
+        runCapture(
+            ctx,
+            listOf(bashPath(ctx).absolutePath, "-c", cmd),
+            null,
+            timeoutMs
+        )
+
     fun execProbe(ctx: Context): NovaLinuxCore.LinuxResult {
         lastProbeSentAtMs = System.currentTimeMillis()
         val r = runCapture(

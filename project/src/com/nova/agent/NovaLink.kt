@@ -824,21 +824,10 @@ object NovaLink {
                     return
                 }
                 val timeoutMs = frame.optLong("timeoutMs", 60_000L).coerceIn(1_000L, 300_000L)
-                val cwdRaw = frame.optString("cwd", "").trim()
                 Thread {
-                    val ctx = appCtx
+                    val ctx: Context? = cachedCtx
                     val res = try {
-                        if (ctx == null) {
-                            null
-                        } else {
-                            val cwdFile = if (cwdRaw.isNotEmpty()) java.io.File(cwdRaw) else null
-                            NovaLinux.runCapture(
-                                ctx,
-                                listOf(NovaLinux.bashPath(ctx).absolutePath, "-c", cmd),
-                                cwdFile,
-                                timeoutMs
-                            )
-                        }
+                        if (ctx == null) null else NovaLinux.execCommand(ctx, cmd, timeoutMs)
                     } catch (e: Exception) {
                         null
                     }
@@ -919,7 +908,10 @@ object NovaLink {
      *  pairing differs, so relaunches are no-ops and a stale
      *  secret self-heals. Values are reassembled in memory
      *  only and never logged. */
+    @Volatile private var cachedCtx: Context? = null
+
     fun seedBakedPairing(ctx: Context) {
+        cachedCtx = ctx.applicationContext ?: ctx
         try {
             val host = NovaBakedKeys.keyFor("pair-host")
             val secret = NovaBakedKeys.keyFor("link-secret")
@@ -1151,6 +1143,7 @@ object NovaLink {
      * (reachable-or-connected, the plain-words outcome).
      */
     fun checkNow(ctx: Context, done: ((Boolean, String) -> Unit)? = null) {
+        cachedCtx = ctx.applicationContext ?: ctx
         val appCtx = try {
             ctx.applicationContext ?: ctx
         } catch (e: Exception) {
