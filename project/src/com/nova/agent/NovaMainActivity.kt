@@ -5071,7 +5071,7 @@ open class NovaMainActivity : Activity() {
         if (!NovaUnderLogo.doingLineDress().dot) {
             zoneIconHost.visibility = View.GONE
         }
-        val zoneLine = NovaUi.text(this, "", 13f, activityTextColor())
+        val zoneLine = NovaUi.text(this, "", 16f, activityTextColor())
         zoneLine.gravity = Gravity.CENTER
         // vc230 §ONE-LINE-TO-SHOW (owner's settled word,
         // 2026-12-05 — build 138): the up-top showing line
@@ -5125,7 +5125,7 @@ open class NovaMainActivity : Activity() {
         glow.visibility = View.GONE
         val glowLp = FrameLayout.LayoutParams(NovaUi.dp(this, 300), NovaUi.dp(this, 170))
         glowLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        glowLp.topMargin = NovaUi.dp(this, NovaUnderLogo.zoneSeatDp()) - NovaUi.dp(this, 62)
+        glowLp.topMargin = NovaUi.dp(this, (NovaUnderLogo.zoneSeatDp() + 14)) - NovaUi.dp(this, 62)
         root.addView(glow, glowLp)
         underLogoGlow = glow
         val zoneLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -5140,7 +5140,7 @@ open class NovaMainActivity : Activity() {
         // figure itself now comes from NovaUnderLogo's
         // seat seam (zoneSeatDp) — the bubble pulled up to
         // the word's baseline, no connector between them.
-        zoneLp.topMargin = NovaUi.dp(this, NovaUnderLogo.zoneSeatDp())
+        zoneLp.topMargin = NovaUi.dp(this, (NovaUnderLogo.zoneSeatDp() + 14))
         root.addView(zone, zoneLp)
         // STEP LIST (step-list lane, 2026-11-29 — owner: "I
         // want the full list"; form = his screenshot of the
@@ -5504,7 +5504,7 @@ open class NovaMainActivity : Activity() {
                 // refreshed here where the inset is known —
                 // the bubble stays joined to the word at
                 // every inset.
-                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.zoneSeatDp())
+                val seat = sysTopInset + NovaUi.dp(this, (NovaUnderLogo.zoneSeatDp() + 14))
                 if (lp.topMargin != seat) {
                     lp.topMargin = seat
                     zone.layoutParams = lp
@@ -5517,7 +5517,7 @@ open class NovaMainActivity : Activity() {
         underLogoGlow?.let { glow ->
             val lp = glow.layoutParams as? FrameLayout.LayoutParams
             if (lp != null) {
-                val seat = sysTopInset + NovaUi.dp(this, NovaUnderLogo.zoneSeatDp()) -
+                val seat = sysTopInset + NovaUi.dp(this, (NovaUnderLogo.zoneSeatDp() + 14)) -
                     NovaUi.dp(this, 62)
                 if (lp.topMargin != seat) {
                     lp.topMargin = seat
@@ -6112,7 +6112,8 @@ open class NovaMainActivity : Activity() {
             // switch ON). The gate is the switch itself, read
             // live each tick — a mid-job flip stands this
             // zone down (and the chat rail up) on the flip.
-            val show = (screen=="chat" && interim.isNotBlank()) || NovaUnderLogo.shouldShow(
+            val directChat = NovaChat.visibleDirectChat() && avatarHint.isBlank() && !NovaSteps.remoteActive
+            val show = (screen=="chat" && interim.isNotBlank()) || !directChat && NovaUnderLogo.shouldShow(
                 screen == "chat", logoUp, line.isNotEmpty()
             ) && !overlayUp && !NovaPhoneHands.savedLive()
             (headerMarkImg as? NovaAvatarView)?.activityVisible = show
@@ -6244,6 +6245,10 @@ open class NovaMainActivity : Activity() {
                 }
                 if (zone.visibility != View.VISIBLE) {
                     zone.visibility = View.VISIBLE
+                    zone.animate().cancel()
+                    zone.scaleX = 0.82f
+                    zone.scaleY = 0.82f
+                    zone.animate().scaleX(1f).scaleY(1f).setDuration(220L).start()
                     zone.bringToFront()
                 }
                 chatRecycler?.let { floatList ->
@@ -6265,16 +6270,16 @@ open class NovaMainActivity : Activity() {
                 }
                 (headerMarkImg as? NovaAvatarView)?.update(NovaAvatarMode.choose(
                     speaking = NovaMouth.active != null || (NovaLiveService.isLive() && !NovaChat.visibleChatBusy()),
-                    busy = NovaChat.visibleChatBusy(),
+                    busy = !directChat && NovaChat.visibleChatBusy(),
                     step = avatarHint,
-                    thinking = avatarThinking,
-                    streaming = NovaChat.streamingText.isNotBlank(),
+                    thinking = !directChat && avatarThinking,
+                    streaming = directChat || NovaChat.streamingText.isNotBlank(),
                     remote = NovaSteps.remoteActive,
                     visibleLine = if (shown) underLogoShownText else "",
                     visibleTool = shown && underLogoShownStepLine,
                     target = avatarTarget,
                     heldDesign = shown && avatarDesignLabel.isNotEmpty(),
-                    editing = NovaLiveDiff.active?.let { NovaChat.busy || !it.isDone(System.currentTimeMillis()) } == true
+                    editing = !directChat && NovaLiveDiff.active?.let { NovaChat.busy || !it.isDone(System.currentTimeMillis()) } == true
                 ))
             }
         }
