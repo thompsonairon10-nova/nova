@@ -6611,6 +6611,11 @@ open class NovaMainActivity : Activity() {
         // The remove first keeps exactly one pending tick.
         if (::topBar.isInitialized) {
             chromeHandler.removeCallbacks(chromeTick)
+        try {
+            androidSpeechRecognizer?.destroy()
+            androidSpeechRecognizer = null
+            androidSpeechListening = false
+        } catch (_: Exception) { }
             chromeHandler.post(chromeTick)
         }
         // vc88 Change 14: persistent presence — start the
@@ -6711,6 +6716,11 @@ open class NovaMainActivity : Activity() {
         // gated already, so pausing loses nothing). onResume
         // reposts it.
         chromeHandler.removeCallbacks(chromeTick)
+        try {
+            androidSpeechRecognizer?.destroy()
+            androidSpeechRecognizer = null
+            androidSpeechListening = false
+        } catch (_: Exception) { }
         // vc92 Lane H (App lock): remember the face went to the
         // background, so the resume below can gate.
         try {
@@ -6759,6 +6769,11 @@ open class NovaMainActivity : Activity() {
             try { NovaSelfHeal.markCleanExit(filesDir) } catch (e: Exception) { NovaLog.w("NovaMainActivity:2421", e) }
         }
         chromeHandler.removeCallbacks(chromeTick)
+        try {
+            androidSpeechRecognizer?.destroy()
+            androidSpeechRecognizer = null
+            androidSpeechListening = false
+        } catch (_: Exception) { }
         // Release everything this instance registered or holds:
         // the process-static event listener, pending renders,
         // the voice ticker and the voice-note player.
@@ -8062,6 +8077,10 @@ open class NovaMainActivity : Activity() {
     /** The mic's dictation door, routed. A tap while her ear
      *  is recording stops it and transcribes. */
     private fun startDictationRouted() {
+        if (androidSpeechListening) {
+            startAndroidSpeechFallback()
+            return
+        }
         if (hearRecording) {
             hearRecording = false
             paintHearState(null)
