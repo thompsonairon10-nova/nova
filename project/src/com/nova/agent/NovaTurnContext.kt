@@ -187,6 +187,22 @@ class NovaTurnContext(
      *  context itself. */
     @Volatile var doorNote: String? = null
 
+    /** LINK-TASK RETURN (Powers order, 2026-12-27): the PC
+     *  link's phone-task job id this turn answers to, when the
+     *  turn was minted by a NovaLink envelope job. Set by
+     *  NovaChat's send path at every create site from the
+     *  send's carried id; null for every ordinary send. The
+     *  settled reply rides back under this id exactly once
+     *  ([linkJobReplied] is the one-shot latch) — see
+     *  NovaChat's settle append + markSettledAndNotify funnel
+     *  and NovaLink.reportLinkTaskSettled. */
+    @Volatile var linkJobId: String? = null
+
+    /** One-shot latch for the link-task return: set before the
+     *  settled reply frame is sent, so the append fire and the
+     *  settle-funnel fire can never both send. */
+    @Volatile var linkJobReplied: Boolean = false
+
     /** Build 91 (2026-11-27): a call-sight frame riding
      *  this turn BESIDE the §2.1 seal — deliberately NOT the
      *  sealed [attachment]. The seal's attachment feeds

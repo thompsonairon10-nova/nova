@@ -80,6 +80,8 @@ import kotlin.math.ceil
  */
 object NovaStepsView {
 
+    private val STEP_GRAY = Color.rgb(160, 160, 160)
+
     // vc105: the vc91 header const is DELETED — the header
     // renders NovaSteps.headerPhraseFor(steps), the current step's own
     // deed phrase (see the seams below). The header never
@@ -1171,7 +1173,7 @@ object NovaStepsView {
         val titleRow = LinearLayout(act)
         titleRow.orientation = LinearLayout.HORIZONTAL
         titleRow.gravity = Gravity.CENTER_VERTICAL
-        val titleColor = if (state == "done") t.muted else t.text
+        val titleColor = STEP_GRAY
         titleRow.addView(
             NovaUi.text(act, stepDisplayTitle(s.optString("title")), 13.5f, titleColor, bold = state == "running"),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -1195,13 +1197,13 @@ object NovaStepsView {
         texts.addView(titleRow)
         val tell = stepTell(s)
         if (tell.isNotEmpty()) {
-            val tv = NovaUi.text(act, tell, 13f, NovaTheme.vsTell())
+            val tv = NovaUi.text(act, tell, 13f, STEP_GRAY)
             tv.setPadding(0, NovaUi.dp(act, 2), 0, 0)
             texts.addView(tv)
         }
         val detail = NovaSteps.cleanStepText(s.optString("detail"))
         if (detail.isNotEmpty()) {
-            val dv = NovaUi.text(act, detail, 11.5f, if (state == "fail") t.danger else t.muted)
+            val dv = NovaUi.text(act, detail, 11.5f, STEP_GRAY)
             dv.typeface = Typeface.MONOSPACE
             dv.setSingleLine(false)
             dv.setPadding(0, NovaUi.dp(act, 2), 0, 0)
@@ -1209,7 +1211,7 @@ object NovaStepsView {
         }
         val target = NovaSteps.cleanStepText(s.optString("target"))
         if (target.isNotEmpty()) {
-            val pv = NovaUi.text(act, target, 11.5f, t.muted)
+            val pv = NovaUi.text(act, target, 11.5f, STEP_GRAY)
             pv.typeface = Typeface.MONOSPACE
             pv.setSingleLine(false)
             pv.setPadding(0, NovaUi.dp(act, 2), 0, 0)
@@ -1224,11 +1226,11 @@ object NovaStepsView {
                 line.gravity = Gravity.CENTER_VERTICAL
                 line.setPadding(0, NovaUi.dp(act, 2), 0, 0)
                 if (siteKey.isNotEmpty()) {
-                    val nameTv = NovaUi.text(act, siteDisplayName(siteKey) + " · ", 11.5f, t.muted)
+                    val nameTv = NovaUi.text(act, siteDisplayName(siteKey) + " · ", 11.5f, STEP_GRAY)
                     nameTv.typeface = Typeface.MONOSPACE
                     line.addView(nameTv)
                 }
-                val entryTv = NovaUi.text(act, sites.optString(idx), 11.5f, NovaTheme.vsLink())
+                val entryTv = NovaUi.text(act, sites.optString(idx), 11.5f, STEP_GRAY)
                 entryTv.typeface = Typeface.MONOSPACE
                 entryTv.setSingleLine(false)
                 line.addView(entryTv)
@@ -1245,12 +1247,12 @@ object NovaStepsView {
                 val fileIcon = NovaUi.lineIcon(act, "ic_step_file", 12, t.faint)
                 if (fileIcon != null) {
                     line.addView(fileIcon)
-                    val txt = NovaUi.text(act, docs.optString(idx), 11.5f, t.muted)
+                    val txt = NovaUi.text(act, docs.optString(idx), 11.5f, STEP_GRAY)
                     txt.typeface = Typeface.MONOSPACE
                     txt.setPadding(NovaUi.dp(act, 4), 0, 0, 0)
                     line.addView(txt)
                 } else {
-                    line.addView(NovaUi.text(act, "📄 ${docs.optString(idx)}", 11.5f, t.muted))
+                    line.addView(NovaUi.text(act, "📄 ${docs.optString(idx)}", 11.5f, STEP_GRAY))
                 }
                 texts.addView(line)
             }
@@ -3626,6 +3628,11 @@ object NovaStepsView {
 
     private fun railLineRecords(episodes: JSONArray): List<RailRecord> {
         val out = ArrayList<RailRecord>()
+        fun isHousekeeping(e: JSONObject): Boolean {
+            if (e.optString("kind").equals("housekeeping", ignoreCase = true)) return true
+            val marker = (e.optString("type") + " " + e.optString("title")).lowercase()
+            return marker.contains("housekeeping")
+        }
         // §RESEARCH-PROGRESS: the turn's web-research members,
         // gathered before the walk — two or more fold into the
         // ONE progress section ([researchGroupLine]) standing
@@ -3634,6 +3641,7 @@ object NovaStepsView {
         val researchIdx = ArrayList<Int>()
         for (j in 0 until episodes.length()) {
             val e = episodes.optJSONObject(j) ?: continue
+            if (isHousekeeping(e)) continue
             if (e.optString("kind") == "step" &&
                 stepRendersInThread(e.optString("type")) &&
                 isWebResearchStep(e)
@@ -3646,6 +3654,10 @@ object NovaStepsView {
         while (i < episodes.length()) {
             val e = episodes.optJSONObject(i)
             if (e == null) {
+                i++
+                continue
+            }
+            if (isHousekeeping(e)) {
                 i++
                 continue
             }

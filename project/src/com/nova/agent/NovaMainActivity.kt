@@ -10708,7 +10708,7 @@ open class NovaMainActivity : Activity() {
                 // account.
                 val hisBody = selectableBody(
                     m.optString("text"), 16f,
-                    NovaBubbleColourLogic.hisInk(hisAcct, if (hisFill != null) NovaUserIconLogic.inkOn(hisFill) else NovaTheme.hisInk()),
+                    android.graphics.Color.WHITE,
                     1.5f
                 )
                 val fullUserText = m.optString("text")
@@ -10995,7 +10995,7 @@ open class NovaMainActivity : Activity() {
                 val sisTag = NovaUi.text(this, "Sister", 12f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237), bold = true)
                 sisTag.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                 wrap.addView(sisTag)
-                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")), 16f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149), 1.5f, markedUp = true)
+                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")), 16f, android.graphics.Color.WHITE, 1.5f, markedUp = true)
                 sisBody.setOnLongClickListener {
                     val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", NovaChat.displayTextFor(m.optString("text"))))
@@ -11086,7 +11086,7 @@ open class NovaMainActivity : Activity() {
                 // the moment the turn settles.
                 val herFill = novaMessageFill(herAcct)
                 val herInk = novaMessageInk(herAcct, herFill)
-                val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
+                val herBody = selectableBody(herText, 16f, android.graphics.Color.WHITE, 1.5f, markedUp = true)
                 // Owner order 2026-12-13: long-press her message
                 // copies it whole (gate-cleaned plain text) — the
                 // tap-and-hold way, with a visible "Copied" toast.

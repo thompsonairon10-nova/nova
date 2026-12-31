@@ -1244,6 +1244,18 @@ object NovaLink {
         } catch (e: Exception) { }
     }
 
+    /** LINK-TASK RETURN (Powers order, 2026-12-27): the settled
+     *  reply for a phone-task envelope job rides back over the
+     *  held session under the job's own id, so the PC waiter
+     *  receives Nova's real answer — never the queued ack.
+     *  Called once per job from NovaChat's settle (the append
+     *  seam, or the markSettledAndNotify funnel for a turn that
+     *  settled without an append); the context's linkJobReplied
+     *  latch keeps it to exactly one frame. */
+    fun reportLinkTaskSettled(jobId: String, ok: Boolean, text: String) {
+        sendLinkResult(jobId, ok, "phone-task", text.take(12000))
+    }
+
     /**
      * One post-hello frame from the PC. Envelope jobs are the PC link's
      * work road: a phone-task becomes a queued machine turn in chat
@@ -1265,12 +1277,23 @@ object NovaLink {
                 NovaJournal.logAction("PC link task received: ${task.take(120)}", "done")
                 val deliver = {
                     try {
-                        NovaChat.sendUserQueued("PC task via Nova Powers link: $task", false)
-                    } catch (e: Exception) { }
+                        NovaChat.sendUserQueued(
+                            "PC task via Nova Powers link: $task", false,
+                            if (jobId.isEmpty()) null else jobId
+                        )
+                    } catch (e: Exception) {
+                        if (jobId.isNotEmpty()) {
+                            sendLinkResult(jobId, false, "phone-task", "Nova could not queue that PC task: ${e.message ?: "unknown error"}")
+                        }
+                    }
                 }
                 val act = NovaMainActivity.current
                 if (act != null) act.runOnUiThread { deliver() } else deliver()
-                sendLinkResult(jobId, true, "phone-task", "Queued in Nova chat; task execution is pending")
+                // LINK-TASK RETURN (2026-12-27): NO ack frame here.
+                // The job id rides the turn context and the settled
+                // reply fires under it exactly once at settle (see
+                // NovaChat's stamp sites + reportLinkTaskSettled),
+                // so the PC waiter gets Nova's real answer.
             }
             "phone-tap" -> {
                 val x = job.optInt("x", -1); val y = job.optInt("y", -1)
