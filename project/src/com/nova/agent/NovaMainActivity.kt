@@ -535,7 +535,6 @@ open class NovaMainActivity : Activity() {
      *  else wears it. */
     private var underLogoGlow: View? = null
     private var underLogoShownText: String = ""
-    private var avatarDesignLabel = ""
     // BUILD 149 §UPTOP-SPECIFIC: whether the standing
     // up-top line is a step's OWN line (stepLineText of
     // its record) as opposed to the thinking feeder's
@@ -852,7 +851,7 @@ open class NovaMainActivity : Activity() {
                 openCallPill()
             } else {
                 val why = NovaRealtimeClient.lastError()
-                    ?: "check microphone permission and on-device speech availability"
+                    ?: "no WebRTC engine is bundled in this build yet"
                 NovaChat.surfaceNote("Live voice did not start: $why")
             }
         }, 800)
@@ -3816,7 +3815,7 @@ open class NovaMainActivity : Activity() {
         // the under-logo zone's seat (buildFace +
         // applyWindowInsetsToChrome: inset + 84 + the gap)
         // and the chat menu card's under-header seat.
-        val headerMark = NovaAvatarView(this)
+        val headerMark = android.widget.ImageView(this)
         headerMark.setPadding(0, 0, 0, NovaUi.dp(this, 14))
         headerMark.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         headerMarkBitmap()?.let { headerMark.setImageBitmap(it) }
@@ -5943,9 +5942,6 @@ open class NovaMainActivity : Activity() {
             // home) keeps its shipped behaviour in every
             // state: on the chat the seat stands (VISIBLE or
             // INVISIBLE), off the chat it does not.
-            var avatarHint = ""
-            var avatarTarget = ""
-            var avatarThinking = false
             val logoUp = headerMarkImg?.visibility != View.GONE
             var runningLine = ""
             var runningStepLine = false
@@ -6008,11 +6004,6 @@ open class NovaMainActivity : Activity() {
                     }
                 val stepLine = stepStep?.let { NovaStepsView.stepLineText(it.toJson()) } ?: ""
                 val feederStep = if (stepStep == null) NovaChat.zoneThinkingStepFor(zoneChatId) else null
-                avatarTarget = stepStep?.target.orEmpty()
-                avatarThinking = feederStep != null || NovaSteps.isThinkingPhase()
-                avatarHint = stepStep?.let {
-                    listOf(it.type, it.icon, it.title, it.doing, stepLine).joinToString(" ").ifBlank { "tool" }
-                }.orEmpty()
                 val feederLine = feederStep?.let {
                     NovaUnderLogo.lineFor(it.doing, it.title, it.type, it.icon)
                 } ?: ""
@@ -6296,28 +6287,6 @@ open class NovaMainActivity : Activity() {
                         )
                     }
                 }
-            }
-            // Read the final label after gapLine, swapDue and visibility have settled.
-            // A short edit may finish before the held editing label disappears.
-            if (logoUp && screen == "chat") {
-                val shown = show && zone.visibility == View.VISIBLE
-                if (!shown || avatarHint.isNotBlank() || avatarDesignLabel != underLogoShownText) {
-                    avatarDesignLabel = if (shown && runningStepLine && underLogoShownText == runningLine &&
-                        NovaAvatarMode.designing(avatarHint, avatarTarget)) underLogoShownText else ""
-                }
-                (headerMarkImg as? NovaAvatarView)?.update(NovaAvatarMode.choose(
-                    speaking = NovaMouth.active != null,
-                    busy = NovaChat.visibleChatBusy(),
-                    step = avatarHint,
-                    thinking = avatarThinking,
-                    streaming = NovaChat.streamingText.isNotBlank(),
-                    remote = NovaSteps.remoteActive,
-                    visibleLine = if (shown) underLogoShownText else "",
-                    visibleTool = shown && underLogoShownStepLine,
-                    target = avatarTarget,
-                    heldDesign = shown && avatarDesignLabel.isNotEmpty(),
-                    editing = NovaLiveDiff.active?.let { NovaChat.busy || !it.isDone(System.currentTimeMillis()) } == true
-                ))
             }
         }
         // STEP LIST drive (step-list lane): while the list
@@ -6611,11 +6580,6 @@ open class NovaMainActivity : Activity() {
         // The remove first keeps exactly one pending tick.
         if (::topBar.isInitialized) {
             chromeHandler.removeCallbacks(chromeTick)
-        try {
-            androidSpeechRecognizer?.destroy()
-            androidSpeechRecognizer = null
-            androidSpeechListening = false
-        } catch (_: Exception) { }
             chromeHandler.post(chromeTick)
         }
         // vc88 Change 14: persistent presence — start the
@@ -6695,32 +6659,13 @@ open class NovaMainActivity : Activity() {
         try { applyChatHostBound() } catch (e: Exception) { }
     }
 
-    private val instantStopGesture = NovaStopGesture()
-
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            if (event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
-                instantStopGesture.reset()
-            } else if (instantStopGesture.press(event.eventTime, screen == "chat" && NovaChat.visibleChatBusy())) {
-                NovaChat.requestStop()
-            }
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
     override fun onPause() {
-        instantStopGesture.reset()
         // vc93 A4-9: the chrome tick loop PAUSES with the face —
         // it no longer wakes every 150 ms while the activity is
         // backgrounded (its marker heartbeat is faceResumed-
         // gated already, so pausing loses nothing). onResume
         // reposts it.
         chromeHandler.removeCallbacks(chromeTick)
-        try {
-            androidSpeechRecognizer?.destroy()
-            androidSpeechRecognizer = null
-            androidSpeechListening = false
-        } catch (_: Exception) { }
         // vc92 Lane H (App lock): remember the face went to the
         // background, so the resume below can gate.
         try {
@@ -6769,11 +6714,6 @@ open class NovaMainActivity : Activity() {
             try { NovaSelfHeal.markCleanExit(filesDir) } catch (e: Exception) { NovaLog.w("NovaMainActivity:2421", e) }
         }
         chromeHandler.removeCallbacks(chromeTick)
-        try {
-            androidSpeechRecognizer?.destroy()
-            androidSpeechRecognizer = null
-            androidSpeechListening = false
-        } catch (_: Exception) { }
         // Release everything this instance registered or holds:
         // the process-static event listener, pending renders,
         // the voice ticker and the voice-note player.
@@ -10753,7 +10693,7 @@ open class NovaMainActivity : Activity() {
                 // account.
                 val hisBody = selectableBody(
                     m.optString("text"), 16f,
-                    NovaBubbleColourLogic.hisInk(hisAcct, if (hisFill != null) NovaUserIconLogic.inkOn(hisFill) else NovaTheme.hisInk()),
+                    android.graphics.Color.WHITE,
                     1.5f
                 )
                 val fullUserText = m.optString("text")
@@ -11040,7 +10980,7 @@ open class NovaMainActivity : Activity() {
                 val sisTag = NovaUi.text(this, "Sister", 12f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237), bold = true)
                 sisTag.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                 wrap.addView(sisTag)
-                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")), 16f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149), 1.5f, markedUp = true)
+                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")), 16f, android.graphics.Color.WHITE, 1.5f, markedUp = true)
                 sisBody.setOnLongClickListener {
                     val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", NovaChat.displayTextFor(m.optString("text"))))
@@ -11131,7 +11071,7 @@ open class NovaMainActivity : Activity() {
                 // the moment the turn settles.
                 val herFill = novaMessageFill(herAcct)
                 val herInk = novaMessageInk(herAcct, herFill)
-                val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
+                val herBody = selectableBody(herText, 16f, android.graphics.Color.WHITE, 1.5f, markedUp = true)
                 // Owner order 2026-12-13: long-press her message
                 // copies it whole (gate-cleaned plain text) — the
                 // tap-and-hold way, with a visible "Copied" toast.
