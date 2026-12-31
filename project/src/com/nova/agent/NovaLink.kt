@@ -813,6 +813,46 @@ object NovaLink {
         val type = frame.optString("type", "")
         val jobId = frame.optString("jobId", "").ifEmpty { frame.optString("id", "") }
         when (type) {
+            "linux-exec" -> {
+                val cmd = frame.optString("command", "").trim()
+                val reqId = jobId.ifEmpty { "linux-${System.currentTimeMillis()}" }
+                if (cmd.isEmpty()) {
+                    session.sendTextFrame(
+                        JSONObject().put("type", "linux-exec-result").put("id", reqId)
+                            .put("ok", false).put("exitCode", -1).put("stderr", "empty command").toString()
+                    )
+                    return
+                }
+                val timeoutMs = frame.optLong("timeoutMs", 60_000L).coerceIn(1_000L, 300_000L)
+                val cwdRaw = frame.optString("cwd", "").trim()
+                Thread {
+                    val ctx = appCtx
+                    val res = try {
+                        if (ctx == null) {
+                            null
+                        } else {
+                            val cwdFile = if (cwdRaw.isNotEmpty()) java.io.File(cwdRaw) else null
+                            NovaLinux.runCapture(
+                                ctx,
+                                listOf(NovaLinux.bashPath(ctx).absolutePath, "-c", cmd),
+                                cwdFile,
+                                timeoutMs
+                            )
+                        }
+                    } catch (e: Exception) {
+                        null
+                    }
+                    val out = JSONObject()
+                        .put("type", "linux-exec-result")
+                        .put("id", reqId)
+                        .put("ok", res != null && !res.internalError && res.exitCode == 0)
+                        .put("exitCode", res?.exitCode ?: -1)
+                        .put("stdout", res?.stdout ?: "")
+                        .put("stderr", res?.stderr ?: (if (res == null) "NovaLinux execution failed" else ""))
+                        .put("internalError", res?.internalError ?: true)
+                    session.sendTextFrame(out.toString())
+                }.start()
+            }
             "ack" -> {
                 // Transport acknowledgement is internal state, not chat content.
             }
