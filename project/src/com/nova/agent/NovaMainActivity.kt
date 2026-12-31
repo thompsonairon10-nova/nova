@@ -827,7 +827,24 @@ open class NovaMainActivity : Activity() {
      *  with a live session opens/closes the pill without
      *  touching the session — hang-up is the only way the
      *  pill ends a session. */
-    fun toggleCallPill() = requestVoice(false)
+    fun toggleCallPill() {
+        if(screen!="chat") show("chat")
+        requestVoice(false)
+    }
+    private var livePortrait: LivePortrait?=null
+    private fun refreshLivePortrait(){
+        val svc=NovaLiveService.instance
+        if(svc==null || svc.oneQuestion || !NovaLiveService.isLive() || screen!="chat"){
+            livePortrait?.let { root.removeView(it) }
+            livePortrait=null
+            return
+        }
+        val portrait=livePortrait ?: LivePortrait(this){endVoice()}.also {
+            livePortrait=it
+            root.addView(it,FrameLayout.LayoutParams(-1,-1))
+        }
+        portrait.render(svc)
+    }
     private fun requestVoice(once:Boolean){
         if(NovaLiveService.isLive()){endVoice();return}
         pendingOnce=once
@@ -893,6 +910,7 @@ open class NovaMainActivity : Activity() {
         return row
     }
     private fun refreshVoiceDock(){
+        refreshLivePortrait()
         val row=voiceBar?:return
         val live=NovaLiveService.isLive() && screen=="chat"
         typingCard?.let { card ->
@@ -6315,7 +6333,7 @@ open class NovaMainActivity : Activity() {
                         NovaAvatarMode.designing(avatarHint, avatarTarget)) underLogoShownText else ""
                 }
                 (headerMarkImg as? NovaAvatarView)?.update(NovaAvatarMode.choose(
-                    speaking = NovaMouth.active != null || NovaLiveService.isLive(),
+                    speaking = NovaMouth.active != null || (NovaLiveService.isLive() && !NovaChat.visibleChatBusy()),
                     busy = NovaChat.visibleChatBusy(),
                     step = avatarHint,
                     thinking = avatarThinking,

@@ -535,7 +535,7 @@ class NovaTurnContext(
      *  turn's head — the latch is per-turn, never carried
      *  across turns. (Shipped resetToolValve, NovaChat.kt.) */
     fun resetToolValve() {
-        toolValveOpen = false
+        toolValveOpen = spokenInput && origin == TurnOrigin.OWNER
         synchronized(sentToolNames) { sentToolNames.clear() }
         toolRequestCount = 0
     }
@@ -792,7 +792,7 @@ object NovaTurnRegistry {
         // vc140: consume this chat's door-set valve arm, if
         // one stands — the created turn starts with the
         // full tool set latched (see toolValveArms above).
-        if (toolValveArms.remove(chatId) == true) {
+        if (toolValveArms.remove(chatId) == true || (spokenInput && origin == TurnOrigin.OWNER)) {
             ctx.toolValveOpen = true
         }
         byId[ctx.turnId] = ctx

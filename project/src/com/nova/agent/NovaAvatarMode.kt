@@ -29,5 +29,10 @@ internal object NovaAvatarMode {
             else -> "idle"
         }
     }
+    fun atPlayback(levels:FloatArray,ms:Int):Float {
+        if(ms<0 || ms/10 !in levels.indices) return 0f
+        val i=ms/10
+        return (levels[maxOf(0,i-1)]+2*levels[i]+levels[minOf(i+1,levels.lastIndex)])/4
+    }
     fun level(rms:Double) = ((rms-170.0)/5600.0).coerceIn(0.0,1.0).toFloat()
 }

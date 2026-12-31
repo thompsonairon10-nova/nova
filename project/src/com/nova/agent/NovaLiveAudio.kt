@@ -36,6 +36,24 @@ object NovaLiveAudio {
         return kotlin.math.sqrt(sum / n).toInt()
     }
 
+    class Interruption {
+        var speech=0
+            private set
+        private var quiet=0
+        fun reset(){ speech=0; quiet=0 }
+        fun feed(rms:Int,ms:Int,held:Boolean){
+            if(rms >= if(held) 350 else 1200){
+                quiet=0
+                speech+=ms
+            } else {
+                quiet+=ms
+                if(quiet>=160) speech=0
+            }
+        }
+        fun pause()=speech>=96
+        fun interrupt()=speech>=400
+    }
+
     enum class VadEvent { SILENCE, SPEECH_START, SEGMENT_READY }
 
     /**
@@ -128,10 +146,12 @@ object NovaLiveAudio {
 
     /** 16 kHz mic capture on a daemon thread, delivering
      *  ~64 ms blocks. Muted blocks are dropped, not queued. */
-    class Capture(private val failed: () -> Unit = {}, private val onBlock: (ByteArray) -> Unit) {
+    class Capture(private val blockBytes:Int=BLOCK_BYTES, private val failed: () -> Unit = {}, private val onBlock: (ByteArray) -> Unit) {
         @Volatile var muted: Boolean = false
         @Volatile private var running = false
         private var recorder: AudioRecord? = null
+        private var echo: android.media.audiofx.AcousticEchoCanceler? = null
+        val echoEnabled get() = runCatching { echo?.enabled == true }.getOrDefault(false)
         private var thread: Thread? = null
 
         fun start() {
@@ -140,7 +160,7 @@ object NovaLiveAudio {
                 CAPTURE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
             )
             val rec = AudioRecord(
-                MediaRecorder.AudioSource.MIC, CAPTURE_RATE,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION, CAPTURE_RATE,
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
                 maxOf(minBuf, BLOCK_BYTES * 2)
             )
@@ -149,11 +169,13 @@ object NovaLiveAudio {
                 throw IllegalStateException("microphone could not be opened (AudioRecord not initialized)")
             }
             recorder = rec
+            echo = runCatching { android.media.audiofx.AcousticEchoCanceler.create(rec.audioSessionId) }.getOrNull()
+            runCatching { echo?.enabled = true }
             running = true
             rec.startRecording()
             check(rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone could not record" }
             thread = Thread({
-                val buf = ByteArray(BLOCK_BYTES)
+                val buf = ByteArray(blockBytes)
                 while (running) {
                     val n = try { rec.read(buf, 0, buf.size) } catch (e: Exception) { -1 }
                     if (n <= 0) {
@@ -171,6 +193,8 @@ object NovaLiveAudio {
 
         fun stop() {
             running = false
+            runCatching { echo?.release() }
+            echo = null
             try { recorder?.stop() } catch (ignored: Exception) { }
             try { recorder?.release() } catch (ignored: Exception) { }
             recorder = null

@@ -383,7 +383,7 @@ object NovaVoiceStack {
      * back through [lastHearError]; a leg that heard no
      * speech leaves no error word.
      */
-    fun transcribe(ctx: Context, wav: File): String? {
+    @Synchronized fun transcribe(ctx: Context, wav: File): String? {
         latestHearFailure = null
         val rec = record(ctx)
         if (!rec.hearReady) return hearFailure(
@@ -516,7 +516,23 @@ object NovaVoiceStack {
      *  platform engine's registry, now unregistered by
      *  design — see NovaVoice) with this stop, so the pair
      *  still silences the one voice there is. */
+    @Volatile private var heldLive: MediaPlayer? = null
+    internal fun holdLive(hold:Boolean) {
+        val player=activePlayer
+        runCatching {
+            if(hold && player!=null && player.isPlaying){
+                player.pause()
+                heldLive=player
+                NovaMouth.active?.sample(-1)
+            } else if(!hold){
+                val held=heldLive
+                heldLive=null
+                if(held!=null && held===player) held.start()
+            }
+        }
+    }
     fun stopPlayback() {
+        heldLive=null
         stopStamp++
         try {
             activePlayer?.stop()
@@ -558,7 +574,7 @@ object NovaVoiceStack {
             val deadline = android.os.SystemClock.elapsedRealtime() + 180000L
             while (android.os.SystemClock.elapsedRealtime() < deadline &&
                 !latch.await(25L, java.util.concurrent.TimeUnit.MILLISECONDS)) {
-                runCatching { mouth.sample(player.currentPosition) }
+                runCatching { mouth.sample(if(player===heldLive || !player.isPlaying) -1 else player.currentPosition) }
             }
             val signalled = latch.count == 0L
             val done = signalled && completed.get() && !failed.get()

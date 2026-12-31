@@ -4765,15 +4765,20 @@ object NovaChat {
         sendInternal(text, null, machine = true, cronOrigin = cronOrigin)
     }
 
-    private fun sendInternal(text: String, attachment: JSONObject?, machine: Boolean, cronOrigin: Boolean) {
+    // Live uses owner chat routing without consuming a pending dictated draft.
+    fun sendLiveUser(text: String) {
+        sendInternal(text, null, machine = false, cronOrigin = false, liveInput = true)
+    }
+
+    private fun sendInternal(text: String, attachment: JSONObject?, machine: Boolean, cronOrigin: Boolean, liveInput: Boolean = false) {
         // vc101: consume the dictation marker — this send's
         // turn is a voice-conversation turn when the draft it
         // sends was dictated. The marker clears on EVERY send,
         // whatever door the send takes. (vc111: the marker lands
         // on the turn's context as spokenInput — classification-
         // neutral evidence, per the amended voice boundary.)
-        val turnVoice = voiceDraftArmed
-        voiceDraftArmed = false
+        val turnVoice = liveInput || voiceDraftArmed
+        if (!liveInput) voiceDraftArmed = false
         if (!machine && attachment == null && text.trim().startsWith("/job ")) {
             val parts = text.trim().split(Regex("\\s+"), limit = 3)
             val action = parts.getOrNull(1)
@@ -5141,7 +5146,7 @@ object NovaChat {
                             // in plain words. The expanded text
                             // never starts with "/", so this seat
                             // cannot re-fire on the re-entry.
-                            sendInternal(outcome.text, attachment, machine, cronOrigin)
+                            sendInternal(outcome.text, attachment, machine, cronOrigin, liveInput)
                             return
                         }
                         is NovaSlashDispatch.Outcome.AskArgs -> {

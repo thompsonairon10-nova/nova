@@ -74,7 +74,7 @@ object NovaGate {
     }
 
     private fun announceAsk(ask: PendingAsk) {
-        postPlain("nova", approvalRequestText(ask.label))
+        NovaChat.appendMessage("nova", approvalRequestText(ask.label), org.json.JSONObject().put("liveApprovalId",ask.id))
     }
 
     /** A typed plain-chat reply answers the oldest waiting ask. */

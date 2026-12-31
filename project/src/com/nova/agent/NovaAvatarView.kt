@@ -79,9 +79,7 @@ internal class NovaMouth {
     }
     @Volatile private var ready = false
     fun sample(ms:Int) {
-        if(!ready || stopped) return
-        val i=(ms/10).coerceIn(1,levels.size-2)
-        opening = (levels[i-1]+2*levels[i]+levels[i+1])/4
+        opening = if(!ready || stopped) 0f else NovaAvatarMode.atPlayback(levels,ms)
     }
     fun close() {
         stopped=true
@@ -109,6 +107,7 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
     private val path=Path()
     private val src=Rect(0,0,416,416)
     private val dst=RectF()
+    var fullscreen=false
     private var mode="idle"
     fun update(next:String) {
         if(mode==next) {
@@ -165,12 +164,12 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
         val clip=art?.movie
         val head=if(state=="chat") face else art?.still
         if(clip==null && head==null) { super.onDraw(c);return }
-        val size=minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat()
+        val size=if(fullscreen) maxOf(width,height).toFloat() else minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat()
         val checkpoint=c.save()
-        c.translate((width-size)/2,paddingTop.toFloat())
+        c.translate((width-size)/2,if(fullscreen) (height-size)/2 else paddingTop.toFloat())
         path.reset()
         path.addCircle(size/2,size/2,size/2,Path.Direction.CW)
-        c.clipPath(path)
+        if(!fullscreen) c.clipPath(path)
         val portrait=c.save()
         if(clip!=null) {
             c.scale(size/clip.width(),size/clip.height())
