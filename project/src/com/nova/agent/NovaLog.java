@@ -104,6 +104,9 @@ public final class NovaLog {
         }
         try {
             journalAppend(where, t);
+            if (where != null && !where.startsWith("NovaRepairHistory")) {
+                NovaRepairHistory.INSTANCE.observe(where);
+            }
         } catch (Throwable ignored) {
             /* the journal must never throw either */
         }

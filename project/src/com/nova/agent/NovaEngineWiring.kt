@@ -91,6 +91,14 @@ object NovaEngineWiring {
     // ---------- the shared ledger (persisted in her settings) ----------
 
     private const val LEDGER_KEY = "enginesLedger.v1"
+    private fun decodeLedger(raw:String): NovaEngines.EngineLedger {
+        val obj = JSONObject(raw)
+        val jobs = obj.getJSONArray("jobs")
+        require(obj.getInt("seq") >= 0)
+        val ledger = NovaEngines.EngineLedger.fromJson(obj)
+        require(ledger.toJson().getJSONArray("jobs").length() == jobs.length())
+        return ledger
+    }
 
     @Volatile
     private var ledgerCache: NovaEngines.EngineLedger? = null
@@ -102,29 +110,36 @@ object NovaEngineWiring {
     @Synchronized
     fun ledger(): NovaEngines.EngineLedger {
         ledgerCache?.let { return it }
+        var restored = false
         val loaded = try {
-            val raw = NovaStore.settings().optString(LEDGER_KEY, "")
-            if (raw.isEmpty()) NovaEngines.EngineLedger()
-            else NovaEngines.EngineLedger.fromJson(JSONObject(raw))
+            val settings = NovaStore.settings()
+            val raw = settings.optString(LEDGER_KEY, "")
+            if (!settings.has(LEDGER_KEY) && !settings.has("$LEDGER_KEY.backup")) NovaEngines.EngineLedger()
+            else try { decodeLedger(raw) } catch (invalid: Exception) {
+                settings.put("$LEDGER_KEY.invalid", raw)
+                NovaStore.saveSoon()
+                decodeLedger(settings.getString("$LEDGER_KEY.backup")).also { restored = true }
+            }
         } catch (e: Exception) {
+            NovaLog.w("NovaEngineWiring:ledger",e)
             NovaEngines.EngineLedger()
         }
         // Older builds let the chat door mark a registry-only
         // admission RUNNING with this exact note, without ever
         // invoking the named engine. Close those stale records
         // so the corrected ledger does not keep claiming live work.
-        var migrated = false
+        var migrated = restored
         val nowMs = System.currentTimeMillis()
         for (id in NovaEngines.EngineId.values()) {
             for (job in loaded.jobsFor(id)) {
-                if (job.note == "started from chat" &&
+                if ((restored || job.note == "started from chat") &&
                     (job.state == NovaEngines.JobState.QUEUED || job.state == NovaEngines.JobState.RUNNING)
                 ) {
                     loaded.transition(
                         job.jobId,
                         NovaEngines.JobState.STOPPED,
                         nowMs,
-                        "closed during registry fix: the old start action recorded a job but did not run the engine"
+                        if (restored) "Recovered history only. Job was not resumed." else "Closed stale registry job"
                     )
                     migrated = true
                 }
@@ -138,7 +153,15 @@ object NovaEngineWiring {
     @Synchronized
     fun saveLedger() {
         try {
-            NovaStore.settings().put(LEDGER_KEY, ledger().toJson().toString())
+            val snapshot = ledger().toJson().toString()
+            decodeLedger(snapshot)
+            val settings = NovaStore.settings()
+            val previous = settings.optString(LEDGER_KEY, "")
+            val backup = NovaReviewGate.previous(previous,snapshot,settings.optString("$LEDGER_KEY.backup","")) {
+                runCatching { decodeLedger(it) }.isSuccess
+            }
+            if (backup != null) settings.put("$LEDGER_KEY.backup",backup)
+            settings.put(LEDGER_KEY,snapshot)
             NovaStore.saveSoon()
         } catch (e: Exception) { }
     }

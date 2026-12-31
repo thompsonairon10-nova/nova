@@ -79,9 +79,7 @@ internal class NovaMouth {
     }
     @Volatile private var ready = false
     fun sample(ms:Int) {
-        if(!ready || stopped) return
-        val i=(ms/10).coerceIn(1,levels.size-2)
-        opening = (levels[i-1]+2*levels[i]+levels[i+1])/4
+        opening = if(!ready || stopped) 0f else NovaAvatarMode.atPlayback(levels,ms)
     }
     fun close() {
         stopped=true
@@ -109,14 +107,26 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
     private val path=Path()
     private val src=Rect(0,0,416,416)
     private val dst=RectF()
-    private var mode="idle"
+    private val poses=arrayOf("chat","thinking","work","paint")
+    private val weights=floatArrayOf(1f,0f,0f,0f)
+    private val start=weights.copyOf()
+    private var target=0
+    private var changedAt=0L
+    private val edge=Paint().apply { xfermode=PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private var maskSize=0f
+    private val blend=Paint().apply { xfermode=PorterDuffXfermode(PorterDuff.Mode.ADD) }
+    init { setLayerType(LAYER_TYPE_SOFTWARE,null) }
+
     fun update(next:String) {
-        if(mode==next) {
-            if(next=="chat" && NovaMouth.active!=null) invalidate()
+        val index=poses.indexOf(next).coerceAtLeast(0)
+        if(target==index) {
+            if(index==0 && NovaMouth.active!=null) invalidate()
             return
         }
-        mode=next
-        setLayerType(if(next=="work" || next=="paint" || next=="thinking") LAYER_TYPE_SOFTWARE else LAYER_TYPE_NONE,null)
+        weights.copyInto(start)
+        target=index
+        changedAt=if(android.os.Build.VERSION.SDK_INT>=26 && !android.animation.ValueAnimator.areAnimatorsEnabled())
+            0L else SystemClock.uptimeMillis()
         contentDescription=when(next) {
             "thinking" -> "Nova thinking — open cabinet"
             "paint" -> "Nova painting — open cabinet"
@@ -158,19 +168,96 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
         }
         c.restoreToCount(save)
     }
+    private var expansion = 0f
+    private var resize: android.animation.ValueAnimator? = null
+    var activityVisible = false
+        set(value) {
+            if (field == value) return
+            field = value
+            resize?.cancel()
+            resize = android.animation.ValueAnimator.ofFloat(expansion, if (value) 1f else 0f).apply {
+                duration = 220L
+                addUpdateListener {
+                    expansion = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+            invalidate()
+        }
+
+    // Draw in the existing footer so activity changes never shift the portrait.
+    private val letters = Path().apply {
+        moveTo(2f, 21f); lineTo(2f, 4f); lineTo(32f, 20f); lineTo(32f, 3f)
+        addRoundRect(44f, 4f, 76f, 20f, 6f, 6f, Path.Direction.CW)
+        moveTo(87f, 3f); lineTo(102f, 20f); lineTo(106f, 20f); lineTo(121f, 3f)
+        moveTo(128f, 21f); lineTo(144f, 3f); lineTo(160f, 21f)
+    }
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 4.6f
+        strokeJoin = Paint.Join.ROUND
+        shader = LinearGradient(0f, 1f, 0f, 24f,
+            intArrayOf(0xffc4c6ff.toInt(), Color.WHITE, 0xff888cff.toInt()),
+            null, Shader.TileMode.CLAMP)
+    }
+    private val spark = Path().apply {
+        moveTo(139f, 22f); lineTo(144f, 15f); lineTo(149f, 22f); close()
+    }
+    private val cyan = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff36dcff.toInt() }
+
+    private fun drawWordmark(c: Canvas) {
+        if (activityVisible || expansion > 0f || paddingBottom <= 0) return
+        val scale = minOf(width * .94f / 162f, paddingBottom * .85f / 24f)
+        val checkpoint = c.save()
+        c.translate(width / 2f - 81f * scale, height - paddingBottom / 2f - 12f * scale)
+        c.scale(scale, scale)
+        c.drawPath(letters, ink)
+        c.drawPath(spark, cyan)
+        c.restoreToCount(checkpoint)
+    }
+
     override fun onDraw(c:Canvas) {
+        drawWordmark(c)
+        val size=minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat() + minOf(paddingBottom, (width-paddingLeft-paddingRight-height+paddingTop+paddingBottom).coerceAtLeast(0))*expansion
+        if(size<=0f) return
+        if(size!=maskSize) {
+            maskSize=size
+            // Fade to transparent before the baked neon rim of the source portraits.
+            edge.shader=RadialGradient(size/2,size/2,size*.475f,
+                intArrayOf(Color.BLACK,Color.BLACK,Color.TRANSPARENT),
+                floatArrayOf(0f,.76f,1f),Shader.TileMode.CLAMP)
+        }
+        val t=if(changedAt==0L) 1f else ((SystemClock.uptimeMillis()-changedAt)/260f).coerceIn(0f,1f)
+        val eased=t*t*(3f-2f*t)
+        val save=c.save()
+        c.translate((width-size)/2,paddingTop.toFloat())
+        val group=c.saveLayer(0f,0f,size,size,null)
+        for(i in poses.indices) {
+            val weight=start[i]*(1f-eased)+if(i==target) eased else 0f
+            weights[i]=weight
+            if(weight<=0f) continue
+            if(weight>=1f) drawPose(c,poses[i],size)
+            else {
+                // Add weighted premultiplied layers so rapid changes never flash dark.
+                blend.alpha=(weight*255f+.5f).toInt()
+                val layer=c.saveLayer(0f,0f,size,size,blend)
+                drawPose(c,poses[i],size)
+                c.restoreToCount(layer)
+            }
+        }
+        c.drawRect(0f,0f,size,size,edge)
+        c.restoreToCount(group)
+        c.restoreToCount(save)
+        if(t<1f) postInvalidateOnAnimation()
+    }
+
+    private fun drawPose(c:Canvas,state:String,size:Float) {
         val speech=NovaMouth.active
-        val state=mode
         val art=when(state) { "paint"->paint; "work"->work; "thinking"->thinking; else->null }
         val clip=art?.movie
-        val head=if(state=="chat") face else art?.still
+        val head=if(clip==null) art?.still ?: face else null
         if(clip==null && head==null) { super.onDraw(c);return }
-        val size=minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat()
-        val checkpoint=c.save()
-        c.translate((width-size)/2,paddingTop.toFloat())
-        path.reset()
-        path.addCircle(size/2,size/2,size/2,Path.Direction.CW)
-        c.clipPath(path)
         val portrait=c.save()
         if(clip!=null) {
             c.scale(size/clip.width(),size/clip.height())
@@ -221,7 +308,6 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
         }
         c.restoreToCount(portrait)
         glasses(c,state,size)
-        c.restoreToCount(checkpoint)
         if(isShown && windowVisibility==VISIBLE && (clip!=null || speech!=null))
             postInvalidateDelayed(if(speech!=null) 32L else 85L)
     }

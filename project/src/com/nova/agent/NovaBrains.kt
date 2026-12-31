@@ -1325,11 +1325,7 @@ object NovaBrains {
         // the shipped order of the existing 63 names untouched
         // (the standing append rule). 64 tools in all on this
         // tree (63 + 1).
-        "engines",
-        // JARVIS / God's Eye View (2026-12-21): appended at the
-        // END — the shipped order of the existing 64 names is
-        // untouched (the standing append rule).
-        "jarvis"
+        "engines"
     )
 
     /** The shell tool's call aliases (executeTool's dispatch spells them): they resolve to "shell" for sent-set membership, so an alias never false-fires the valve on a seat carrying shell. */
@@ -1448,9 +1444,7 @@ object NovaBrains {
                 // sealed read-only set, never on this one.
                 "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
-                "engines",
-                // JARVIS: God's Eye View globe control + live briefs ride the deciding seats.
-                "jarvis"
+                "engines"
             )
             ToolSeat.WORKING -> TOOL_CORE + setOf(
                 "download_file", "nova_update", "nova_calendar", "nova_tabs", "skill_shelf", "contacts", "notifications", "sms", "generate_image",
@@ -1471,32 +1465,19 @@ object NovaBrains {
                 // as on PLANNING above.
                 "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
-                "engines",
-                // JARVIS: God's Eye View globe control + live briefs ride the deciding seats.
-                "jarvis"
+                "engines"
             )
             // vc118 Track B §2.4 named first cut, applied on the
             ToolSeat.PHONE -> setOf(
                 "web_search", "device_files", "speak", "edit_chat_message",
                 "phone_batch", "phone_settings", "phone_hands", "apps", "notifications", "contacts", "sms", "call_phone", "device_calendar",
-                "jarvis",
                 // vc129 §6.2: PHONE carries book explicitly —
                 // an automation round that files or reads the
                 // book obeys in-round.
                 "book"
             )
-            ToolSeat.VOICE -> setOf(
-                "speak", "web_search", "web_fetch", "nova_calendar", "device_calendar", "contacts",
-                "call_phone", "sms", "notifications", "phone_settings", "phone_hands", "nova_tabs", "edit_chat_message",
-                "jarvis",
-                // self-drive build: a spoken "open the video tab
-                // and…" lands in-session.
-                "self_drive",
-                // vc129 §6.2: VOICE carries book explicitly —
-                // a spoken "log that call with Maria" lands in
-                // a voice session.
-                "book"
-            )
+            ToolSeat.VOICE -> ALL_TOOL_NAMES.toSet()
+
             // vc212: the LOCAL seat's set leaves with the
             // local brain (see the ToolSeat note above).
             ToolSeat.WORKER -> setOf(
@@ -1534,7 +1515,6 @@ object NovaBrains {
         "web_fetch" -> NovaWeb.toolOaWebFetch()
         "web_search" -> NovaWeb.toolOaWebSearch()
         "speak" -> NovaVoiceStack.toolOaSpeak()
-        "jarvis" -> NovaJarvis.toolOaJarvis()
         "generate_image" -> NovaImage.toolOaGenerateImage()
         "edit_chat_message" -> NovaChatEdit.toolOaEditChatMessage()
         // vc129 §6.1: the book tool's declaration lives in
@@ -1611,7 +1591,6 @@ object NovaBrains {
         "web_fetch" -> NovaWeb.toolGWebFetch()
         "web_search" -> NovaWeb.toolGWebSearch()
         "speak" -> NovaVoiceStack.toolGSpeak()
-        "jarvis" -> NovaJarvis.toolGJarvis()
         "generate_image" -> NovaImage.toolGGenerateImage()
         "edit_chat_message" -> NovaChatEdit.toolGEditChatMessage()
         "book" -> NovaBook.gBookTool()
@@ -1659,164 +1638,14 @@ object NovaBrains {
     }
 
     /** The full OpenAI-form tools array — all 34 in the shipped order. This is what the valve latch sends, and what every route sent on every call before this leg. */
-    fun allOaTools(): JSONArray = JSONArray()
-        .put(toolOaDownload())
-        .put(NovaChatDoors.toolOaBatch())
-        .put(NovaChatDoors.toolOaShell())
-        .put(NovaChatDoors.toolOaCalendar())
-        .put(toolOaTabs())
-        .put(toolOaSkillShelf())
-        .put(NovaMessenger.toolOaMessenger())
-        .put(NovaPhoneTools.toolOaSms())
-        .put(NovaPhoneTools.toolOaCallPhone())
-        .put(NovaPhoneTools.toolOaContacts())
-        .put(NovaPhoneTools.toolOaDeviceCalendar())
-        .put(NovaPhoneTools.toolOaNotifications())
-        .put(NovaPhoneTools.toolOaPhoneSettings())
-        .put(NovaPhoneTools.toolOaApps())
-        .put(NovaPhoneTools.toolOaDeviceFiles())
-        .put(NovaWeb.toolOaWebFetch())
-        .put(NovaWeb.toolOaWebSearch())
-        .put(NovaVoiceStack.toolOaSpeak())
-        .put(NovaImage.toolOaGenerateImage())
-        .put(NovaChatEdit.toolOaEditChatMessage())
-        .put(NovaBook.oaBookTool())
-        .put(NovaToolGithub.toolOaGithub())
-        .put(NovaToolPlaid.toolOaPlaid())
-        .put(NovaToolSpotify.toolOaSpotify())
-        .put(NovaToolDropbox.toolOaDropbox())
-        .put(NovaToolZoom.toolOaZoom())
-        .put(NovaInstagram.toolOaInstagram())
-        .put(NovaFacebook.toolOaFacebook())
-        // vc206 (Section C): the new connector tools'
-        // OA forms join the full array at the connector
-        // block, in ALL_TOOL_NAMES order — the latch's full
-        // set carries them like every other tool (their
-        // per-name oaToolFor branches stood from the start;
-        // this hardcoded full array is the seat the Vc108
-        // census caught them missing from). vc210 amendment:
-        // the three Google tools' forms are out with them.
-        .put(NovaToolYouTube.toolOaYouTube())
-        .put(NovaToolX.toolOaX())
-        .put(NovaToolLinkedIn.toolOaLinkedIn())
-        .put(NovaToolSlack.toolOaSlack())
-        .put(NovaToolNotion.toolOaNotion())
-        .put(NovaPhoneHands.toolOaPhoneHands())
-        .put(NovaSelfView.toolOaSelfView())
-        .put(NovaCliHub.oaCliHubTool())
-        .put(NovaSnaga.oaSnagaTool())
-        .put(NovaDocRewriteDoor.oaRewriteDocTool())
-        .put(NovaSelfDrive.oaSelfDriveTool())
-        .put(NovaChatDoors.toolOaBuildProject())
-        .put(NovaSelfMaintainDoor.oaSelfMaintainTool())
-        .put(toolOaNovaUpdate())
-        .put(NovaBrowserJobTool.oaBrowserJobTool())
-        .put(NovaChatDoors.toolOaBuildApp())
-        .put(NovaChatDoors.toolOaVerifySignedApp())
-        // SISTER SET Lane A (2026-11-29): appended at the END,
-        // the shipped order untouched (the standing rule).
-        .put(NovaSubAgents.oaInvokeTool())
-        .put(NovaSubAgents.oaDefineTool())
-        .put(NovaSubAgents.oaManageTool())
-        .put(NovaSubAgents.oaSwarmTool())
-        .put(NovaSubAgents.oaWorkflowTool())
-        // SISTER SET Lane B (2026-11-29): appended at the END,
-        // the shipped order untouched (the standing rule).
-        .put(NovaMcp.toolOaCallMcpTool())
-        .put(NovaMcp.toolOaReadResource())
-        .put(NovaMcp.toolOaListResources())
-        .put(NovaMarketplace.toolOaSearchMarketplace())
-        // SELF-EVOLUTION Lane G (2026-11-29): appended at the END,
-        // the shipped order untouched (the standing rule).
-        .put(NovaSelfEvolveDoor.oaSelfEvolveTool())
-        // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): appended at the END,
-        // the shipped order untouched (the standing rule).
-        .put(NovaBus.oaBusTool())
-        // MARKETING ENGINE (build 109 freeze, owner order
-        // 2026-11-29): appended at the END, the shipped order
-        // untouched (the standing rule).
-        // vc211 §J + §F-REVISED: the marketing + diff tool
-        // puts are OUT with their tools (RP-211-8/9); the
-        // array's tail returns to the bus.
-        // vc218 §ENGINE-WIRING (F1): the engines door —
-        // appended at the END, the shipped order untouched
-        // (the standing rule), as in ALL_TOOL_NAMES.
-        .put(toolOaEngines())
+    fun allOaTools(): JSONArray = JSONArray().apply {
+        for (name in ALL_TOOL_NAMES) put(checkNotNull(oaToolFor(name)) { name })
+    }
 
-    /** The full Gemini-form declarations array — all 43 in the shipped order (the functionDeclarations payload, before its wrapper object). */
-    fun allGTools(): JSONArray = JSONArray()
-        .put(toolGDownload())
-        .put(NovaChatDoors.toolGBatch())
-        .put(NovaChatDoors.toolGShell())
-        .put(NovaChatDoors.toolGCalendar())
-        .put(toolGTabs())
-        .put(toolGSkillShelf())
-        .put(NovaMessenger.toolGMessenger())
-        .put(NovaPhoneTools.toolGSms())
-        .put(NovaPhoneTools.toolGCallPhone())
-        .put(NovaPhoneTools.toolGContacts())
-        .put(NovaPhoneTools.toolGDeviceCalendar())
-        .put(NovaPhoneTools.toolGNotifications())
-        .put(NovaPhoneTools.toolGPhoneSettings())
-        .put(NovaPhoneTools.toolGApps())
-        .put(NovaPhoneTools.toolGDeviceFiles())
-        .put(NovaWeb.toolGWebFetch())
-        .put(NovaWeb.toolGWebSearch())
-        .put(NovaVoiceStack.toolGSpeak())
-        .put(NovaImage.toolGGenerateImage())
-        .put(NovaChatEdit.toolGEditChatMessage())
-        .put(NovaBook.gBookTool())
-        .put(NovaToolGithub.toolGGithub())
-        .put(NovaToolPlaid.toolGPlaid())
-        .put(NovaToolSpotify.toolGSpotify())
-        .put(NovaToolDropbox.toolGDropbox())
-        .put(NovaToolZoom.toolGZoom())
-        .put(NovaInstagram.toolGInstagram())
-        .put(NovaFacebook.toolGFacebook())
-        // vc206 (Section C): the newcomers' Gemini forms join
-        // the full array at the same seat as their OA forms
-        // above (vc210 amendment: the Google three are out).
-        .put(NovaToolYouTube.toolGYouTube())
-        .put(NovaToolX.toolGX())
-        .put(NovaToolLinkedIn.toolGLinkedIn())
-        .put(NovaToolSlack.toolGSlack())
-        .put(NovaToolNotion.toolGNotion())
-        .put(NovaPhoneHands.toolGPhoneHands())
-        .put(NovaSelfView.toolGSelfView())
-        .put(NovaCliHub.gCliHubTool())
-        .put(NovaSnaga.gSnagaTool())
-        .put(NovaDocRewriteDoor.gRewriteDocTool())
-        .put(NovaSelfDrive.gSelfDriveTool())
-        .put(NovaChatDoors.toolGBuildProject())
-        .put(NovaSelfMaintainDoor.gSelfMaintainTool())
-        .put(toolGNovaUpdate())
-        .put(NovaBrowserJobTool.gBrowserJobTool())
-        .put(NovaChatDoors.toolGBuildApp())
-        .put(NovaChatDoors.toolGVerifySignedApp())
-        // SISTER SET Lane A (2026-11-29): as the OA form above.
-        .put(NovaSubAgents.gInvokeTool())
-        .put(NovaSubAgents.gDefineTool())
-        .put(NovaSubAgents.gManageTool())
-        .put(NovaSubAgents.gSwarmTool())
-        .put(NovaSubAgents.gWorkflowTool())
-        // SISTER SET Lane B (2026-11-29): appended at the END,
-        // the shipped order untouched (the standing rule).
-        .put(NovaMcp.toolGCallMcpTool())
-        .put(NovaMcp.toolGReadResource())
-        .put(NovaMcp.toolGListResources())
-        .put(NovaMarketplace.toolGSearchMarketplace())
-        // SELF-EVOLUTION Lane G (2026-11-29): appended at the END,
-        // the shipped order untouched (the standing rule).
-        .put(NovaSelfEvolveDoor.gSelfEvolveTool())
-        // LEVEL 5 Lane F (build 107 freeze, 2026-11-30): as the OA form above.
-        .put(NovaBus.gBusTool())
-        // MARKETING ENGINE (build 109 freeze, owner order
-        // 2026-11-29): as the OA form above.
-        // vc211 §J + §F-REVISED: as the OA form above.
-        // vc218 §ENGINE-WIRING (F1): as the OA form above.
-        .put(toolGEngines())
+    fun allGTools(): JSONArray = JSONArray().apply {
+        for (name in ALL_TOOL_NAMES) put(checkNotNull(gToolFor(name)) { name })
+    }
 
-    /** The OpenAI-form tools array a seat sends: the seat's set, or all 35 with the valve latch open. */
     private val heldTools = ThreadLocal<Set<String>>()
 
     fun <T> withHeldTools(names: Set<String>, request: () -> T): T {
@@ -3063,7 +2892,7 @@ object NovaBrains {
     }
 
     private fun attachReasoningEffort(url: String, body: JSONObject, model: String) {
-        val size = modelSize(model)
+        val size = if (directReply.get() == true) "" else modelSize(model)
         if (size.isEmpty()) return
         when {
             url == ROUTER_URL -> body.put("reasoning", JSONObject().put("effort", size))
@@ -3936,6 +3765,16 @@ object NovaBrains {
     fun modelHasSizes(e: ModelEntry): Boolean = e.reasoning == true
 
     /** The owner's stored size for [modelId] ("" = none set). */
+    private val directReply = ThreadLocal<Boolean>()
+
+    fun <T> withChatEffort(direct: Boolean, block: () -> T): T {
+        val previous = directReply.get()
+        directReply.set(direct)
+        return try { block() } finally {
+            if (previous == null) directReply.remove() else directReply.set(previous)
+        }
+    }
+
     fun modelSize(modelId: String): String {
         return try {
             NovaStore.settings().optJSONObject("modelSizes")?.optString(modelId, "") ?: ""

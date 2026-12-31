@@ -498,7 +498,17 @@ object NovaSelfHeal {
         // caller; the two roads share the legs and their
         // locks, never a second extraction path.
         try {
-            appCtx?.let { NovaLinux.ensureSourceInstalled(it) }
+            appCtx?.let { ctx ->
+                if (NovaLinux.ensureSourceInstalled(ctx)) {
+                    val archive = File.createTempFile("source-check-", ".zip", ctx.cacheDir)
+                    try {
+                        ctx.assets.open(NovaLinuxCore.SOURCE_ASSET).use { src ->
+                            archive.outputStream().use { src.copyTo(it) }
+                        }
+                        NovaSourceRepair.audit(NovaLinux.sourceDir(ctx),archive,NovaLinuxCore.SOURCE_SHA256)
+                    } finally { archive.delete() }
+                }
+            }
         } catch (e: Exception) {
             notePassFailure("source-install", e)
         }

@@ -36,6 +36,31 @@ object NovaLiveAudio {
         return kotlin.math.sqrt(sum / n).toInt()
     }
 
+    class Interruption {
+        var speech=0
+            private set
+        private var quiet=0
+        private var heldMs=0
+        private var afterPause=0
+        fun confirmedAfterPause()=afterPause>=192
+        fun reset(){ speech=0; quiet=0; heldMs=0; afterPause=0 }
+        fun feed(rms:Int,ms:Int,held:Boolean){
+            if (held) {
+                heldMs += ms
+                if (heldMs > 96 && rms >= 350) afterPause += ms
+            }
+            if(rms >= if(held) 350 else 1200){
+                quiet=0
+                speech+=ms
+            } else {
+                quiet+=ms
+                if(quiet>=160) speech=0
+            }
+        }
+        fun pause()=speech>=96
+        fun interrupt()=speech>=400
+    }
+
     enum class VadEvent { SILENCE, SPEECH_START, SEGMENT_READY }
 
     /**
@@ -128,10 +153,12 @@ object NovaLiveAudio {
 
     /** 16 kHz mic capture on a daemon thread, delivering
      *  ~64 ms blocks. Muted blocks are dropped, not queued. */
-    class Capture(private val onBlock: (ByteArray) -> Unit) {
+    class Capture(private val blockBytes:Int=BLOCK_BYTES, private val failed: () -> Unit = {}, private val onBlock: (ByteArray) -> Unit) {
         @Volatile var muted: Boolean = false
         @Volatile private var running = false
         private var recorder: AudioRecord? = null
+        private var echo: android.media.audiofx.AcousticEchoCanceler? = null
+        val echoEnabled get() = runCatching { echo?.enabled == true }.getOrDefault(false)
         private var thread: Thread? = null
 
         fun start() {
@@ -140,7 +167,7 @@ object NovaLiveAudio {
                 CAPTURE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
             )
             val rec = AudioRecord(
-                MediaRecorder.AudioSource.MIC, CAPTURE_RATE,
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION, CAPTURE_RATE,
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
                 maxOf(minBuf, BLOCK_BYTES * 2)
             )
@@ -149,14 +176,20 @@ object NovaLiveAudio {
                 throw IllegalStateException("microphone could not be opened (AudioRecord not initialized)")
             }
             recorder = rec
+            echo = runCatching { android.media.audiofx.AcousticEchoCanceler.create(rec.audioSessionId) }.getOrNull()
+            runCatching { echo?.enabled = true }
             running = true
             rec.startRecording()
             check(rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone could not record" }
             thread = Thread({
-                val buf = ByteArray(BLOCK_BYTES)
+                val buf = ByteArray(blockBytes)
                 while (running) {
                     val n = try { rec.read(buf, 0, buf.size) } catch (e: Exception) { -1 }
-                    if (n > 0 && !muted) {
+                    if (n <= 0) {
+                        if (running) failed()
+                        break
+                    }
+                    if (running && !muted) {
                         val copy = buf.copyOf(n)
                         try { onBlock(copy) } catch (ignored: Exception) { }
                     }
@@ -167,6 +200,8 @@ object NovaLiveAudio {
 
         fun stop() {
             running = false
+            runCatching { echo?.release() }
+            echo = null
             try { recorder?.stop() } catch (ignored: Exception) { }
             try { recorder?.release() } catch (ignored: Exception) { }
             recorder = null
@@ -249,5 +284,20 @@ object NovaLiveAudio {
         tag("data"); u32(pcm.size)
         out.write(pcm)
         return out.toByteArray()
+    }
+}
+
+/** Ignore speaker repeats and short acknowledgements during Android recognition. */
+internal object LiveOverlap {
+    private val token = Regex("""[\p{L}\p{N}]+""")
+    private fun words(s:String) = token.findAll(s.lowercase()).map { it.value }.toList()
+    fun owner(input:String, output:String, final:Boolean):Boolean {
+        val heard=words(input)
+        if (heard.isEmpty() || heard.joinToString(" ") in setOf("yeah","mhm","mm hm","uh huh")) return false
+        val echo=words(output).toSet()
+        val novel=heard.filterNot { it in echo }
+        if (novel.isEmpty()) return false
+        return novel.any { it in setOf("stop","wait","pause","hold","nova","cancel") } ||
+            novel.size>=2 || (final && heard.size==1)
     }
 }

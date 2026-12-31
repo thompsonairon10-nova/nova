@@ -383,7 +383,7 @@ object NovaVoiceStack {
      * back through [lastHearError]; a leg that heard no
      * speech leaves no error word.
      */
-    fun transcribe(ctx: Context, wav: File): String? {
+    @Synchronized fun transcribe(ctx: Context, wav: File): String? {
         latestHearFailure = null
         val rec = record(ctx)
         if (!rec.hearReady) return hearFailure(
@@ -516,7 +516,24 @@ object NovaVoiceStack {
      *  platform engine's registry, now unregistered by
      *  design — see NovaVoice) with this stop, so the pair
      *  still silences the one voice there is. */
+    @Volatile private var heldLive: MediaPlayer? = null
+    internal fun liveHeld():Boolean = heldLive != null
+    internal fun holdLive(hold:Boolean) {
+        val player=activePlayer
+        runCatching {
+            if(hold && player!=null && player.isPlaying){
+                player.pause()
+                heldLive=player
+                NovaMouth.active?.sample(-1)
+            } else if(!hold){
+                val held=heldLive
+                heldLive=null
+                if(held!=null && held===player) held.start()
+            }
+        }
+    }
     fun stopPlayback() {
+        heldLive=null
         stopStamp++
         try {
             activePlayer?.stop()
@@ -558,7 +575,7 @@ object NovaVoiceStack {
             val deadline = android.os.SystemClock.elapsedRealtime() + 180000L
             while (android.os.SystemClock.elapsedRealtime() < deadline &&
                 !latch.await(25L, java.util.concurrent.TimeUnit.MILLISECONDS)) {
-                runCatching { mouth.sample(player.currentPosition) }
+                runCatching { mouth.sample(if(player===heldLive || !player.isPlaying) -1 else player.currentPosition) }
             }
             val signalled = latch.count == 0L
             val done = signalled && completed.get() && !failed.get()
@@ -606,11 +623,11 @@ object NovaVoiceStack {
     private val speakLock = Any()
 
     internal fun speakLive(ctx:Context,text:String,current:()->Boolean):Boolean =
-        synchronized(speakLock) { current() && NovaElevenLabs.speak(ctx,stripTags(text)) }
+        synchronized(speakLock) { current() && NovaElevenLabs.speak(ctx,spokenText(text)) }
 
     fun speak(ctx: Context, text: String): String? {
         synchronized(speakLock) {
-            return if (NovaElevenLabs.speak(ctx, stripTags(text))) "elevenlabs" else null
+            return if (NovaElevenLabs.speak(ctx, spokenText(text))) "elevenlabs" else null
         }
     }
 
@@ -624,7 +641,7 @@ object NovaVoiceStack {
      * no substitute voice ever covers a failed sample.
      */
     fun speakInVoice(ctx: Context, text: String, voiceId: String): String? {
-        return if (NovaElevenLabs.speakAs(ctx, stripTags(text), voiceId)) "elevenlabs" else null
+        return if (NovaElevenLabs.speakAs(ctx, spokenText(text), voiceId)) "elevenlabs" else null
     }
 
     // ---------- the speak tool's declarations ----------
@@ -672,6 +689,17 @@ object NovaVoiceStack {
 
     /** The performance tags ([pause], [laugh], …) removed for
      *  an engine that would read them aloud. Pure. */
+    fun spokenText(text: String): String {
+        val noCode = text
+            .replace(Regex("(?s)```.*?```"), " The code is in the chat. ")
+            .replace(Regex("(?s)`+([^`]*)`+"), " $1 ")
+            .replace(Regex("https?://\\S+", RegexOption.IGNORE_CASE), " the link ")
+        return stripTags(noCode)
+            .replace(Regex("[\\p{P}\\p{S}&&[^’']]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
     fun stripTags(text: String): String =
         text.replace(Regex("\\[(pause|laugh|sigh|gasp|whisper|breath|chuckle|clear throat)]", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("\\s+"), " ")

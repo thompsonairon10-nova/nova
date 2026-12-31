@@ -21,7 +21,7 @@ import sys
 import time
 
 HOME = os.path.expanduser("~")
-NOVA = f"{HOME}/nova"
+NOVA = os.path.dirname(os.path.abspath(__file__))
 TOOLCHAIN = f"{HOME}/workspace/nova-apk/toolchain"
 MANIFEST = f"{NOVA}/project/AndroidManifest.xml"
 FINAL = f"{NOVA}/build/Nova-parity-dev.apk"
@@ -114,6 +114,10 @@ def main():
     else:
         note("terminal history contract test: skipped (NovaMainActivity.kt unchanged)")
 
+    checks = subprocess.run([sys.executable, "tests/release-recovery.py"], cwd=NOVA)
+    if checks.returncode:
+        fatal("Recovery regressions failed before signing")
+    note("Recovery regression checks passed")
     # 1) Vault secrets in-process (values never printed).
     try:
         router = vault_get("openrouter_api_key")

@@ -101,29 +101,7 @@ chmod -R u+w "$OUT" 2>/dev/null || true
 rm -rf "$OUT" || { echo "FATAL: could not clean $OUT (root-owned artifacts?) — remove build-out manually and rebuild." >&2; exit 1; }
 mkdir -p "$OUT/classes" "$OUT/classes-kotlin" "$OUT/dex" "$OUT/gen" "$OUT/res-compiled" "$OUT/aar-classes" "$OUT/r-classes" "$OUT/r-src" "$(dirname "$FINAL")"
 
-# vc118-A (Track A §3 + F10): the baked provider keys. The
-# real key values reach the build ONLY through the
-# environment (NOVA_BAKED_KEY_*), are turned into a generated
-# Kotlin source under build-out/ ONLY (never the tree, never
-# a log), and a build with no router key injected FAILS
-# here — a keyless "baked" build never ships by accident.
-# NOVA_BAKED_KEY_OPENROUTER is required (it backs both the
-# nova-router and openrouter slots); NOVA_BAKED_KEY_GOOGLE
-# bakes the Gemini section when supplied; OpenCode Console
-# model keys are not baked. The paired-session origin and
-# token stay on their own bake doors.
-# NOVA_BAKED_KEY_OPENROUTER_PEER optionally gives the
-# router slot a distinct OpenRouter key;
-# NOVA_BAKED_KEY_ELEVENLABS optionally bakes her ElevenLabs
-# voice key (the "elevenlabs" slot — NovaElevenLabs reads
-# "" and falls back honestly in a build without it). (vc130: the
-# OpenAI / Anthropic / Abliteration bake doors are REMOVED
-# with those providers — no env name can bake a slot the
-# build no longer carries.)
-if [ -z "${NOVA_BAKED_KEY_OPENROUTER:-}" ]; then
-  echo "FATAL: NOVA_BAKED_KEY_OPENROUTER is not set in the build environment — vc118-A bakes the provider keys in at build time, and a build with no router key injected must fail here rather than ship a keyless 'baked' build (Track A F10). Inject the key through the build environment (never the tree) and rebuild."
-  exit 1
-fi
+# Provider keys are supplied only at runtime.
 # Signing preflight (fix-all): fail in seconds on a bad/missing
 # keystore instead of after a full compile. Vars defined here
 # once and reused at the sign step.
@@ -140,31 +118,7 @@ if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || { echo "FATAL: could not generate the explicitly-allowed new keystore." >&2; exit 1; }
 fi
 keytool -list -keystore "$KEYSTORE" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1 || { echo "FATAL: keystore preflight failed (password/alias mismatch for $KEYSTORE) — fix the signing env before building." >&2; exit 1; }
-# NovaLink's existing pairing remains required. OpenCode's optional
-# auto-seed can be omitted explicitly when no valid saved OpenCode token
-# exists; the app's normal OpenCode link flow remains available.
-if [ -z "${NOVA_BAKED_PAIR_HOST:-}" ] || [ -z "${NOVA_BAKED_LINK_SECRET:-}" ]; then
-  echo "FATAL: NovaLink baked pairing env incomplete (NOVA_BAKED_PAIR_HOST and NOVA_BAKED_LINK_SECRET are required)." >&2
-  exit 1
-fi
-if [ -z "${NOVA_BAKED_OPENCODE_ORIGIN:-}" ] && [ -z "${NOVA_BAKED_OPENCODE_TOKEN:-}" ]; then
-  if [ "${NOVA_SKIP_OPENCODE_BAKE:-}" != "1" ]; then
-    echo "FATAL: OpenCode auto-seed is absent. Set NOVA_SKIP_OPENCODE_BAKE=1 to intentionally build without pre-seeding OpenCode; the phone can still pair through its normal link flow." >&2
-    exit 1
-  fi
-  echo "OpenCode auto-seed: intentionally omitted; normal in-app link flow remains available."
-elif [ -z "${NOVA_BAKED_OPENCODE_ORIGIN:-}" ] || [ -z "${NOVA_BAKED_OPENCODE_TOKEN:-}" ]; then
-  echo "FATAL: partial OpenCode auto-seed; provide both origin and token or omit both with NOVA_SKIP_OPENCODE_BAKE=1." >&2
-  exit 1
-fi
-if [ "${#NOVA_BAKED_LINK_SECRET}" -lt 16 ]; then
-  echo "FATAL: NOVA_BAKED_LINK_SECRET is shorter than 16 chars — the app would silently never seed." >&2
-  exit 1
-fi
-echo "=== baked keys: generate NovaBakedKeyData under build-out/ only ==="
-# Value scan first: an injected value must never already sit
-# in the shipped sources — values live in the environment
-# and the generated build-out source, nowhere else.
+# Check source for accidental credential inclusion.
 for envname in NOVA_BAKED_KEY_OPENROUTER NOVA_BAKED_KEY_OPENROUTER_PEER NOVA_BAKED_KEY_GOOGLE NOVA_BAKED_KEY_NVIDIA NOVA_BAKED_KEY_ELEVENLABS NOVA_BAKED_PAIR_HOST NOVA_BAKED_LINK_SECRET NOVA_BAKED_OPENCODE_ORIGIN NOVA_BAKED_OPENCODE_TOKEN; do
   eval "bakedval=\${$envname:-}"
   if [ -n "$bakedval" ]; then
@@ -175,58 +129,14 @@ for envname in NOVA_BAKED_KEY_OPENROUTER NOVA_BAKED_KEY_OPENROUTER_PEER NOVA_BAK
   fi
 done
 echo "baked-key value scan: no injected value under project/src or project/assets: PASS"
-# The mask is build-random (fresh every build); each value is
-# XOR-masked with it and split into three fragments. Slot
-# NAMES are printed below — never a value.
-NOVA_BAKED_MASK_HEX=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
-export NOVA_BAKED_MASK_HEX
-python3 - "$OUT/gen/NovaBakedKeyData.kt" <<'PYEOF'
-import os, sys
-out_path = sys.argv[1]
-mask = bytes.fromhex(os.environ["NOVA_BAKED_MASK_HEX"])
-def barr(bs):
-    return "byteArrayOf(" + ", ".join(str(b if b < 128 else b - 256) for b in bs) + ")"
-slots = []
-def emit(slot, env_name):
-    v = os.environ.get(env_name, "")
-    if not v:
-        return
-    raw = v.encode("utf-8")
-    masked = bytes(b ^ mask[i % len(mask)] for i, b in enumerate(raw))
-    n = len(masked)
-    cuts = [0, (n + 2) // 3, (2 * n + 2) // 3, n]
-    frags = [masked[cuts[i]:cuts[i + 1]] for i in range(3)]
-    slots.append('        "%s" to arrayOf(%s)' % (slot, ", ".join(barr(f) for f in frags)))
-    print("baked slot generated: " + slot)
-emit("openrouter", "NOVA_BAKED_KEY_OPENROUTER")
-emit("nova-router", "NOVA_BAKED_KEY_OPENROUTER_PEER")
-emit("google", "NOVA_BAKED_KEY_GOOGLE")
-emit("nvidia", "NOVA_BAKED_KEY_NVIDIA")
-emit("elevenlabs", "NOVA_BAKED_KEY_ELEVENLABS")
-emit("pair-host", "NOVA_BAKED_PAIR_HOST")
-emit("link-secret", "NOVA_BAKED_LINK_SECRET")
-emit("opencode-origin", "NOVA_BAKED_OPENCODE_ORIGIN")
-emit("opencode-token", "NOVA_BAKED_OPENCODE_TOKEN")
-body = """package com.nova.agent
+cat > "$OUT/gen/NovaBakedKeyData.kt" <<'KT'
+package com.nova.agent
 
-/**
- * GENERATED by build.sh from the build environment - this
- * file exists only under build-out/ and is never part of
- * the tree. Each baked value is stored XOR-masked with a
- * build-random mask, split into fragments; NovaBakedKeys
- * reassembles a value only at call time. No value is
- * printed or logged anywhere.
- */
 internal object NovaBakedKeyData {
-    val MASK: ByteArray = %s
-    val SLOTS: Map<String, Array<ByteArray>> = mapOf(
-%s
-    )
+    val MASK: ByteArray = byteArrayOf()
+    val SLOTS: Map<String, Array<ByteArray>> = emptyMap()
 }
-""" % (barr(mask), ",\n".join(slots))
-with open(out_path, "w") as f:
-    f.write(body)
-PYEOF
+KT
 [ -f "$OUT/gen/NovaBakedKeyData.kt" ] || { echo "FATAL: baked-key generation produced no NovaBakedKeyData.kt"; exit 1; }
 if [ -e "$PROJ/src/com/nova/agent/NovaBakedKeyData.kt" ]; then
   echo "FATAL: NovaBakedKeyData.kt exists under project/src — the generated key source lives only under build-out/ (Track A F10)"
@@ -686,6 +596,27 @@ LOCAL_APK_SCRIPT_SHA=$(sha256sum "$PROJ/assets/apk-build.sh" | cut -d' ' -f1)
 [ "$LOCAL_APK_SCRIPT_SHA" = "$APK_BUILD_SCRIPT_SHA" ] || { echo "FATAL: project/assets/apk-build.sh sha256 differs from the pinned runtime script"; exit 1; }
 cp "$PROJ/assets/apk-build.sh" "$OUT/assetstage/assets/apk-build.sh"
 cd "$OUT/assetstage" && zip -0 -X "$OUT/with-dex.apk" assets/apk-build.sh
+# Assemble only curated tool directories, never a developer's Gradle home.
+if [ -n "${NOVA_GRADLE_KIT:-}" ]; then
+  python3 - "$NOVA_GRADLE_KIT" "$OUT/assetstage/assets/nova-gradle.zip" <<'PY'
+from pathlib import Path
+import sys,zipfile
+root=Path(sys.argv[1]).resolve(strict=True)
+for name in ('gradle/bin/gradle','sdk/platforms','sdk/build-tools'):
+    if not (root/name).exists(): sys.exit('Incomplete Gradle kit: '+name)
+if not list(root.glob('sdk/platforms/*/android.jar')): sys.exit('Missing Android platform')
+with zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED) as out:
+    for name in ('gradle','sdk/platforms','sdk/build-tools','jdk21','modules-2'):
+        for file in sorted((root/name).rglob('*')):
+            if file.is_symlink() or not file.resolve().is_relative_to(root):
+                sys.exit('Kit must contain standalone regular files')
+            if not file.is_file(): continue
+            if file.name in ('gradle.properties','local.properties','.env','config') or file.suffix.lower() in ('.pem','.key','.jks','.p12','.keystore','.apk'):
+                sys.exit('Unexpected local material in kit')
+            if file.suffix != '.lock': out.write(file,file.relative_to(root))
+PY
+  (cd "$OUT/assetstage" && zip -0 -X "$OUT/with-dex.apk" assets/nova-gradle.zip)
+fi
 cd -
 # vc125: the source bundle rides beside the payload jar,
 # STORED (zip -0): it is already deflated inside, and the

@@ -72,6 +72,38 @@ class SteerEntry(val text: String, val receivedAtMs: Long) {
  * and side-effect free, so fixtures drive them directly.
  */
 object NovaTurnClassifier {
+    // Require a complete social utterance. A greeting before a request is still a request.
+    private val greeting = Regex("""^(?:hi+|hey+|hello+|yo+|good (?:morning|afternoon|evening)) (?:nova )?""")
+    private val punctuation = Regex("""[^\p{L}\p{N}/]+""")
+    private val social = listOf(
+        """hi+|hey+|hello+|yo+|sup|wassup|what s up|whats up|what s new|good (?:morning|afternoon|evening|night)""",
+        """how (?:are |r )?(?:you|u)(?: doing| feeling| been)?(?: today| tonight| this morning)?""",
+        """how(?: s|s| is) (?:it going|your day(?: going)?|everything|life)|how have you been|how was your day""",
+        """what (?:are )?(?:you|u) (?:doing|up to)|how about (?:you|u)|and you|what about you""",
+        """(?:i m |im |i am |doing |feeling )?(?:doing |feeling )?(?:good|great|fine|okay|tired|happy|sad|bored|alright)(?: today| too| thanks)?""",
+        """i (?:love|miss) you(?: too)?|thanks(?: a lot)?|thank you(?: so much)?|you re welcome|nice to meet you|good to see you""",
+        """tell me a joke|let s (?:chat|talk)|can we (?:talk|chat)|talk to me|see you later|bye+|goodbye|lol|haha+"""
+    ).map { Regex(it) }
+
+    // Conversation is the default. Keep tools available for ambiguous follow-ups.
+    private val analysisRequest = Regex(
+        """(?i)\b(?:analy[sz]e|diagnose|debug|troubleshoot|compare|evaluate|calculate|prove|derive|investigate|audit|reason through|think (?:hard|deeply|through)|step by step|trade[ -]?offs|root cause|in depth|pros and cons)\b""")
+    private val taskRequest = Regex(
+        """(?i)^(?:(?:hey|hi|hello|nova|please|can you|could you|would you|can u|i need you to|i want you to)[, :]+)*(?:build|rebuild|make|create|write|run|fix|download|install|update|pull|clone|repair|design|paint|draw|edit|code|deploy|push|send|open|check|search|find|schedule|remind|call|delete|remove|test|review|look up|set up)\b""")
+
+    fun requiresWork(text: String): Boolean {
+        val request = text.trim()
+        return request.startsWith("/") || request.contains("```") ||
+            analysisRequest.containsMatchIn(request) || taskRequest.containsMatchIn(request)
+    }
+
+    fun isSmallTalk(text: String): Boolean {
+        if (text.length > 160) return false
+        val words = text.lowercase().replace(punctuation, " ").trim()
+        val body = words.removePrefix("nova ").removeSuffix(" nova")
+        val afterGreeting = body.replaceFirst(greeting, "")
+        return social.any { it.matches(body) || it.matches(afterGreeting) }
+    }
 
     /**
      * The scheduled-job origin marker: the literal prefix built
@@ -124,6 +156,10 @@ class NovaTurnContext(
     val sendClass: NovaLoop.SendClass = NovaLoop.SendClass.WORK,
     val createdAtMs: Long = System.currentTimeMillis()
 ) {
+    val socialOnly = NovaTurnClassifier.isSmallTalk(userText)
+    @Volatile var directChat = origin == TurnOrigin.OWNER && attachment == null &&
+        !NovaTurnClassifier.isCronOrigin(userText) && (socialOnly || !NovaTurnClassifier.requiresWork(userText))
+
     /** vc111 (B1): true when a drain (the hygiene fold's
      *  post-fold drain, the settle drain, the fallback drain)
      *  claimed this context out of the pending queue, whatever
@@ -535,7 +571,7 @@ class NovaTurnContext(
      *  turn's head — the latch is per-turn, never carried
      *  across turns. (Shipped resetToolValve, NovaChat.kt.) */
     fun resetToolValve() {
-        toolValveOpen = false
+        toolValveOpen = spokenInput && origin == TurnOrigin.OWNER
         synchronized(sentToolNames) { sentToolNames.clear() }
         toolRequestCount = 0
     }
@@ -761,7 +797,8 @@ object NovaTurnRegistry {
         userText: String,
         spokenInput: Boolean,
         attachment: JSONObject?,
-        sendClassOverride: NovaLoop.SendClass? = null
+        sendClassOverride: NovaLoop.SendClass? = null,
+        voiceConversation: Boolean = false
     ): NovaTurnContext {
         val ctx = NovaTurnContext(
             turnId = "turn-" + seq.incrementAndGet(),
@@ -789,10 +826,11 @@ object NovaTurnRegistry {
                 machine = origin != TurnOrigin.OWNER
             )
         )
+        ctx.voiceConversation = voiceConversation
         // vc140: consume this chat's door-set valve arm, if
         // one stands — the created turn starts with the
         // full tool set latched (see toolValveArms above).
-        if (toolValveArms.remove(chatId) == true) {
+        if (toolValveArms.remove(chatId) == true || (spokenInput && origin == TurnOrigin.OWNER)) {
             ctx.toolValveOpen = true
         }
         byId[ctx.turnId] = ctx

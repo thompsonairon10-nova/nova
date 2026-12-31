@@ -205,11 +205,7 @@ object NovaSelfEvolve {
      *  signer-shape / name-rule findings; the coherence leg
      *  is her change-coherence census. */
     fun legsFor(rec: NovaSelfMaintain.Record): Legs {
-        val compileLeg = when (rec.compileVerdict) {
-            "CLOSED_SET", "CLOSED_PASS" -> "PASS"
-            "OPEN_WALL" -> "OPEN_WALL"
-            else -> rec.compileVerdict
-        }
+        val compileLeg = if (NovaReviewGate.passed(rec.compileVerdict)) "PASS" else "BLOCKED"
         val unresolved = rec.compileUnresolved
             .map { it.first.substringAfterLast('.') }
             .distinct().sorted()
@@ -265,19 +261,7 @@ object NovaSelfEvolve {
         if (legs.coherenceLeg != "PASS") {
             out.add("the coherence leg is not clean: " + rec.censusProblems.joinToString("; "))
         }
-        if (legs.compileLeg != "PASS" && legs.compileLeg != "OPEN_WALL") {
-            out.add("the compile leg stands at ${rec.compileVerdict} — only a passed compile or an honest open wall may cross")
-        }
-        if (legs.compileLeg == "OPEN_WALL") {
-            val outside = legs.unresolvedNames.filter { it !in KNOWN_RESIDENTS }
-            if (outside.isNotEmpty()) {
-                out.add(
-                    "the open wall names references outside the desk's known residents (" +
-                        outside.joinToString(", ") +
-                        ") — the desk refuses those at its red check, so this crossing is not composed"
-                )
-            }
-        }
+        if (legs.compileLeg != "PASS") out.add("A successful closed compilation is required.")
         for (c in rec.changes) {
             if (layerFor(c.path) == Layer.IN_PLACE) {
                 out.add(
@@ -1021,7 +1005,7 @@ object NovaSelfEvolve {
                 !settled || legs == null -> PipelineStage("TEST", "STANDING", "the diagnostics judge a settled run")
                 legs.gatesLeg != "PASS" -> PipelineStage("TEST", "BLOCKED", "the gates leg is not clean")
                 legs.coherenceLeg != "PASS" -> PipelineStage("TEST", "BLOCKED", "the coherence leg is not clean")
-                legs.compileLeg != "PASS" && legs.compileLeg != "OPEN_WALL" ->
+                legs.compileLeg != "PASS" ->
                     PipelineStage("TEST", "BLOCKED", "the compile leg stands at ${legs.compileLeg}")
                 else -> PipelineStage(
                     "TEST", "DONE",

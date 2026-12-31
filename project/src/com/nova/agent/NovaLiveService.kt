@@ -86,8 +86,8 @@ class NovaLiveService : Service() {
         fun isMuted(): Boolean = NovaRealtimeClient.muted
 
         /** Start a live session from the owner's tap. */
-        fun start(ctx: Context) {
-            val i = Intent(ctx, NovaLiveService::class.java).setAction(ACTION_START)
+        fun start(ctx: Context, once:Boolean=false) {
+            val i = Intent(ctx, NovaLiveService::class.java).setAction(ACTION_START).putExtra("oneQuestion",once)
             try {
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
             } catch (e: Exception) {
@@ -130,9 +130,17 @@ class NovaLiveService : Service() {
         }
     }
 
-    private var audioManager: AudioManager? = null
-    private var prevAudioMode: Int = AudioManager.MODE_NORMAL
-    private var prevMicMute: Boolean = false
+    var oneQuestion=false
+        private set
+    var interim=""
+    internal val meter = LiveInputMeter()
+    val dockStatus get()=lastStateText.removePrefix("Live — ")
+    private var localSession = false
+    internal fun localStatus(text:String) {
+        lastStateText=text
+        updateNotification()
+    }
+    internal fun ownsSpeech(chatId:String)=localSession && isLive() && sessionConversationId==chatId
     private var sessionConversationId: String = ""
     private var pendingUserMsg: JSONObject? = null
     private var pendingNovaMsg: JSONObject? = null
@@ -153,10 +161,14 @@ class NovaLiveService : Service() {
         }
 
         override fun onTranscript(role: String, text: String, isFinal: Boolean) {
-            landLiveLine(role, text, isFinal)
+            if (!localSession) landLiveLine(role, text, isFinal)
         }
 
         override fun onError(message: String) {
+            if (localSession && NovaRealtimeClient.state == NovaRealtimeClient.State.ERROR) {
+                NovaChat.surfaceNote(message)
+                stopSelf()
+            }
             try {
                 NovaJournal.logAction("Live session error: $message", "failed")
             } catch (e: Exception) { }
@@ -168,7 +180,6 @@ class NovaLiveService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         NovaRealtimeClient.listener = clientListener
     }
 
@@ -181,11 +192,13 @@ class NovaLiveService : Service() {
             }
             ACTION_MUTE_TOGGLE -> {
                 toggleMute()
-                return START_STICKY
+                return START_NOT_STICKY
             }
             else -> {
+                if(isLive()) return START_NOT_STICKY
+                oneQuestion=intent?.getBooleanExtra("oneQuestion",false)==true
                 startSession()
-                return START_STICKY
+                return START_NOT_STICKY
             }
         }
     }
@@ -195,6 +208,7 @@ class NovaLiveService : Service() {
      *  available, or when the client refuses the start —
      *  each refusal is named in the journal, never silent. */
     private fun startSession() {
+        if (isLive()) return
         val granted = try {
             checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -225,16 +239,7 @@ class NovaLiveService : Service() {
             @Suppress("DEPRECATION")
             startForeground(NOTIFICATION_ID, buildNotification("Live — connecting"))
         }
-        // Audio mode for the session only; restored on stop.
-        try {
-            val am = audioManager
-            if (am != null) {
-                prevAudioMode = am.mode
-                prevMicMute = am.isMicrophoneMute
-                am.mode = AudioManager.MODE_IN_COMMUNICATION
-                am.isMicrophoneMute = false
-            }
-        } catch (e: Exception) { }
+        // Leave call routing to Android so Live can detect interruptions.
         // Barge-in stops real playback: register the standing
         // pair (NovaVoice probe + NovaVoiceStack stop) for the
         // session, and clear it when the session ends.
@@ -246,31 +251,11 @@ class NovaLiveService : Service() {
             ""
         }
         val loopback = loopbackTestOn(this)
+        localSession = !loopback
         val started = if (loopback) {
             NovaRealtimeClient.startLoopback(sessionConversationId) != null
         } else {
-            val engine = EngineProvider.nativeEngine(this)
-            if (engine == null) {
-                NovaJournal.logAction(
-                    "Live session refused: no WebRTC engine is bundled in this build — the native engine " +
-                        "vendoring step + your provider realtime enablement are still to come. " +
-                        "Turn on the loopback self-test in call settings to see the pill + transcript flow.",
-                    "failed"
-                )
-                restoreAudio()
-                stopSelf()
-                return
-            }
-            val backendUrl = NovaLiveStream.backendUrl()
-            val deviceToken = NovaCallSession.deviceToken(this)
-            NovaRealtimeClient.start(
-                NovaRealtimeClient.LiveConfig(
-                    backendUrl = backendUrl,
-                    deviceToken = deviceToken,
-                    conversationId = sessionConversationId
-                ),
-                engine
-            )
+            NovaRealtimeClient.startLocalEngine(EngineProvider.nativeEngine(this), sessionConversationId, "Nova")
         }
         if (!started) {
             NovaJournal.logAction(
@@ -278,7 +263,6 @@ class NovaLiveService : Service() {
                 "failed"
             )
             clearVoiceProbes()
-            restoreAudio()
             stopSelf()
             return
         }
@@ -294,9 +278,11 @@ class NovaLiveService : Service() {
     /** Hang up: end the client session, release the mic,
      *  restore audio, clear the probes, stop the service. */
     fun stopSession() {
+        meter.reset()
+        interim=""
+        localSession=false
         NovaRealtimeClient.stop()
         clearVoiceProbes()
-        restoreAudio()
         pendingUserMsg = null
         pendingNovaMsg = null
         try {
@@ -311,21 +297,6 @@ class NovaLiveService : Service() {
             updateNotification()
         }
         return ok
-    }
-
-    /** TALK-BACK seam (vc212 §TALK): true while a live session
-     *  is up and this chat is the one it speaks for — the
-     *  session owns the speech, so the standing auto-read road
-     *  must not double-speak the same reply. Inert when no
-     *  session is running. */
-    fun ownsSpeech(chatId: String): Boolean {
-        if (!isLive()) return false
-        return try {
-            val active = NovaChat.activeChat().optString("id", "")
-            chatId.isNotEmpty() && chatId == active
-        } catch (e: Exception) {
-            false
-        }
     }
 
     /** Land one spoken line in the ORIGINAL thread, in
@@ -368,16 +339,6 @@ class NovaLiveService : Service() {
     private fun clearVoiceProbes() {
         NovaVoice.stopper = null
         NovaVoice.speakingProbe = null
-    }
-
-    private fun restoreAudio() {
-        try {
-            val am = audioManager
-            if (am != null) {
-                am.isMicrophoneMute = prevMicMute
-                am.mode = prevAudioMode
-            }
-        } catch (e: Exception) { }
     }
 
     private fun ensureChannel() {
@@ -430,14 +391,6 @@ class NovaLiveService : Service() {
         super.onDestroy()
     }
 
-    /**
-     * The native-engine provider. Today there is no native
-     * WebRTC engine bundled (see NovaRealtimeClient's engine
-     * seam note): this returns null, and the service refuses
-     * a provider session plainly. When the org.webrtc AAR is
-     * vendored, this is the ONE place that gains the engine
-     * — nothing else in the live road changes.
-     */
     object EngineProvider {
         fun nativeEngine(ctx: Context): NovaRealtimeClient.Engine = NovaLiveNovaEngine(ctx)
     }

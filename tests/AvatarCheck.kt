@@ -10,7 +10,7 @@ fun main() {
         check(NovaAvatarMode.choose(speaking,false,"",remote=true)=="work")
     }
     check(NovaAvatarMode.choose(false,false,"")=="idle")
-    check(NovaAvatarMode.choose(false,true,"")=="thinking")
+    check(NovaAvatarMode.choose(false,true,"")=="chat")
     check(NovaAvatarMode.choose(false,false,"",thinking=true)=="thinking")
     check(NovaAvatarMode.choose(false,true,"",thinking=true,streaming=true)=="chat")
     check(NovaAvatarMode.choose(true,false,"")=="chat")
