@@ -171,7 +171,7 @@ object NovaSelfMaintainDoor {
      *  compile script expects. Changed files come from the isolated
      *  working copy; unchanged dependencies come from the carried
      *  library. The runtime library itself is never modified. */
-    private fun stageCompileInputs(lib: File, work: File, files: List<String>): String? {
+    private fun stageCompileInputs(lib: File, work: File, files: List<String>, edits: Set<String>): String? {
         if (files.isEmpty()) return "the compile closure is empty"
         val srcRoot = File(work, "src")
         val canonicalLib = try { lib.canonicalFile } catch (e: Exception) { return "the source library path is unreadable" }
@@ -192,7 +192,8 @@ object NovaSelfMaintainDoor {
                 val changed = File(work, rel).canonicalFile
                 val original = File(lib, rel).canonicalFile
                 val source = when {
-                    changed.isFile && changed.toPath().startsWith(canonicalWork.toPath()) -> changed
+                    rel in edits && changed.isFile && changed.toPath().startsWith(canonicalWork.toPath()) -> changed
+                    rel in edits -> return "declared edit unavailable"
                     original.isFile && original.toPath().startsWith(canonicalLib.toPath()) -> original
                     else -> return "compile input is missing: $rel"
                 }
@@ -223,9 +224,10 @@ object NovaSelfMaintainDoor {
     // ---------- inspect (ungated read) ----------
 
     private fun inspect(ctx: android.content.Context): String {
+        val findings = NovaSourceRepair.summary + NovaRepairHistory.report()
         val lib = library(ctx)
         if (!lib.isDirectory) {
-            return "Her carried source library is not installed on this phone yet — it lands with her Linux setup, and the self-maintenance workflow opens from it. Nothing was read."
+            return findings + "Her carried source library is not installed on this phone yet — it lands with her Linux setup, and the self-maintenance workflow opens from it. Nothing was read."
         }
         val files = lib.walkTopDown().filter { it.isFile }.toList()
         val hash = try {
@@ -235,6 +237,7 @@ object NovaSelfMaintainDoor {
         }
         val recs = recordsDir(ctx).listFiles()?.filter { it.isDirectory }?.size ?: 0
         return buildString {
+            append(findings)
             append("Her carried source library stands at ").append(lib.absolutePath)
             append(" — ").append(files.size).append(" files, tree hash ").append(hash).append(".")
             val m = markerText(ctx)
@@ -269,6 +272,8 @@ object NovaSelfMaintainDoor {
             if (path.startsWith("/") || path.split('/').any { it == ".." || it.isEmpty() }) {
                 return "SelfMaintain: the change path “$path” is not a safe library-relative path — nothing was filed."
             }
+            if (!NovaSourceRepair.allowed(lib,path,newText) || parsed.any { it.first == path })
+                return "SelfMaintain: protected, unsafe or duplicate change. Nothing staged."
             parsed.add(path to newText)
         }
         gate("prepare a self-maintenance change set (${parsed.size} file(s))")?.let { return it }
@@ -405,25 +410,16 @@ object NovaSelfMaintainDoor {
         val lib = library(ctx)
         val work = File(workRoot(ctx), buildId)
 
-        if (rec.compileVerdict == "OPEN_WALL") {
-            // The source package is the deliverable.
-            val zip = File(File(recordsDir(ctx), buildId), "candidate-source.zip")
-            zipWork(work, zip)
-            rec = rec.copy(
-                settledAt = nowText(),
-                libraryHashAtSettle = NovaSelfMaintain.treeHash(lib),
-                candidateKind = "SOURCE_PACKAGE",
-                candidatePath = zip.absolutePath,
-                candidateSha = NovaSelfMaintain.sha256File(zip),
-                status = "CANDIDATE_SOURCE_ONLY"
-            )
-            saveRecord(ctx, rec)
-            return settleText(rec)
-        }
-
+        if (NovaSelfMaintain.changeCoherenceProblems(lib,work,rec.changes).isNotEmpty() ||
+            rec.changes.any { !NovaSourceRepair.allowed(lib,it.path,File(work,it.path).readText()) })
+            return "SelfMaintain: changed or protected source. Prepare a fresh candidate."
+        if (rec.compileVerdict == "OPEN_WALL" || rec.compileUnresolved.isNotEmpty())
+            return "SelfMaintain: resolve the missing dependencies before compiling."
         // CLOSED set: run the core's composed compile script
         // as a Linux job and read back its DONE grammar.
-        stageCompileInputs(lib, work, rec.compileFiles)?.let { why ->
+        val edits = rec.changes.map { it.path }.toSet()
+        if (!rec.compileFiles.containsAll(edits)) return "SelfMaintain: compile inputs omit a declared edit."
+        stageCompileInputs(lib, work, rec.compileFiles, edits)?.let { why ->
             rec = rec.copy(
                 settledAt = nowText(),
                 libraryHashAtSettle = NovaSelfMaintain.treeHash(lib),
@@ -436,7 +432,7 @@ object NovaSelfMaintainDoor {
         val script = NovaSelfMaintain.compileScript(buildId, work.absolutePath)
         val scriptFile = File(work, "compile.sh")
         scriptFile.writeText(script)
-        val jobId = "selfmaintain-$buildId"
+        val jobId = "selfmaintain-$buildId-${System.nanoTime()}"
         val sent = try {
             NovaLinux.submitTermCommand(ctx, "bash compile.sh", work.absolutePath, jobId)
         } catch (e: Exception) {
@@ -468,7 +464,7 @@ object NovaSelfMaintainDoor {
                 } catch (e: Exception) {
                     ""
                 }
-                doneOk = tail.lineSequence().any { it.trim() == "DONE exit=0" }
+                doneOk = NovaReviewGate.completed(outcome.state == NovaLinuxCore.TermState.OK, outcome.exitCode, tail)
                 break
             }
         }
@@ -487,10 +483,14 @@ object NovaSelfMaintainDoor {
             return "SelfMaintain: run $buildId failed its compile — $stepLine. The full log rides with the run's record; the running app and the library are untouched."
         }
 
+        if (!NovaRuntimeRecovery.verifyInputs(lib,work,rec.compileFiles,edits) ||
+            NovaSelfMaintain.changeCoherenceProblems(lib,work,rec.changes).isNotEmpty())
+            return "SelfMaintain: source changed during compilation. Discarding the verdict."
         // Compile passed. Deliver only the changed source set;
         // the old harness APK path did not contain those sources.
         val zip = File(File(recordsDir(ctx), buildId), "candidate-source.zip")
-        zipWork(work, zip)
+        if (!NovaSourceRepair.packageChanges(lib,work,zip,rec.changes.map { it.path to it.afterSha }))
+                return "SelfMaintain: package verification failed. Prepare a fresh change set."
         rec = rec.copy(
             settledAt = nowText(),
             libraryHashAtSettle = NovaSelfMaintain.treeHash(lib),
@@ -513,22 +513,6 @@ object NovaSelfMaintainDoor {
             text
         } else {
             "Self-maintenance build ${rec.buildId} settled as ${rec.candidateKind} (status ${rec.status}); its delivery text was held by the no-code guard, so the plain summary stands: the full report is in the run's record."
-        }
-    }
-
-    private fun zipWork(work: File, zip: File) {
-        zip.parentFile?.mkdirs()
-        ZipOutputStream(zip.outputStream().buffered()).use { out ->
-            work.walkTopDown().filter { f ->
-                if (!f.isFile) return@filter false
-                val rel = f.relativeTo(work).path.replace('\\', '/')
-                rel != "compile.sh" && rel != "compile-list.txt" && rel != "compile-list-abs.txt" &&
-                    !rel.startsWith("src/") && !rel.startsWith("compile-out/")
-            }.forEach { f ->
-                out.putNextEntry(ZipEntry(f.relativeTo(work).path))
-                f.inputStream().use { it.copyTo(out) }
-                out.closeEntry()
-            }
         }
     }
 

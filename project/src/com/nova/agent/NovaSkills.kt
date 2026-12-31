@@ -1155,12 +1155,20 @@ object NovaSkillsStore {
         "skills/${rec.category}/${rec.name}/SKILL.md"
 
     /** Full stored text (frontmatter + body), or null. */
+    private fun learnedText(rec: NovaSkills.Record): String? {
+        val file = skillFileFor(rec) ?: return null
+        val root = skillsDir() ?: return null
+        runCatching { NovaRuntimeRecovery.check(root,file,rec.bodySha256) }
+            .onFailure { NovaLog.w("NovaSkills:restore",it) }
+        return file.takeIf { it.isFile }?.readText(Charsets.UTF_8)
+    }
+
     private fun fullTextOf(rec: NovaSkills.Record): String? {
         return if (rec.source == "library") {
             assetTextOrNull(libraryPath(rec))
         } else {
             try {
-                skillFileFor(rec)?.takeIf { it.exists() }?.readText(Charsets.UTF_8)
+                learnedText(rec)
             } catch (e: Exception) {
                 null
             }
@@ -1180,8 +1188,7 @@ object NovaSkillsStore {
                     ?: assetTextOrNull(libraryPath(rec)) ?: return null
                 bodyOf(text)
             } else {
-                val text = skillFileFor(rec)?.takeIf { it.exists() }
-                    ?.readText(Charsets.UTF_8) ?: return null
+                val text = learnedText(rec) ?: return null
                 bodyOf(text)
             }
         } catch (e: Exception) {
@@ -1951,7 +1958,11 @@ object NovaSkillsStore {
         try {
             val dir = skillsDir() ?: return
             if (!dir.exists()) return
-            val known = learnedRecords().map { it.name }.toSet()
+            val indexed = learnedRecords()
+            indexed.filter { it.source == "learned" }.forEach { rec ->
+                runCatching { learnedText(rec) }
+            }
+            val known = indexed.map { it.name }.toSet()
             var changed = false
 
             fun scanFolder(folder: File, pathCategory: String) {

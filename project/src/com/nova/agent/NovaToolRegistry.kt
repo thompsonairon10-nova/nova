@@ -98,7 +98,7 @@ object NovaToolRegistry {
         val handler: (JSONObject, ToolContext) -> ToolResult
     )
 
-    private val registry = LinkedHashMap<String, Registration>()
+    private val registry = java.util.Collections.synchronizedMap(LinkedHashMap<String, Registration>())
 
     /** The sensitive side effects: approval is mandatory. */
     private val NEEDS_APPROVAL = setOf(
@@ -112,7 +112,7 @@ object NovaToolRegistry {
 
     fun registered(name: String): Registration? = registry[name]
 
-    fun names(): List<String> = registry.keys.toList()
+    fun names(): List<String> = synchronized(registry) { registry.keys.toList() }
 
     fun clearForTests() {
         registry.clear()
@@ -195,6 +195,9 @@ object NovaToolRegistry {
      * never a crash in the caller.
      */
     fun dispatch(name: String, args: JSONObject, ctx: ToolContext): ToolResult {
+        if (registry[name] == null && name in setOf("files.list","memory.search","calls.list","live.capture")) {
+            registerBuiltins()
+        }
         val reg = registry[name]
             ?: return ToolResult(false, 3, "", error = "unknown tool: $name")
         validateArgs(reg.inputSchema, args)?.let { problem ->
@@ -257,7 +260,10 @@ object NovaToolRegistry {
      * with no executor. Call once at boot (and once in fixtures
      * after [clearForTests]).
      */
-    fun registerBuiltins() {
+    @Synchronized fun registerBuiltins() {
+        fun register(reg: Registration) {
+            registry.putIfAbsent(reg.name,reg)
+        }
         register(
             Registration(
                 name = "files.list",

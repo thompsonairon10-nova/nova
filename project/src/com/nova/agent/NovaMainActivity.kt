@@ -535,6 +535,7 @@ open class NovaMainActivity : Activity() {
      *  else wears it. */
     private var underLogoGlow: View? = null
     private var underLogoShownText: String = ""
+    private var avatarDesignLabel = ""
     // BUILD 149 §UPTOP-SPECIFIC: whether the standing
     // up-top line is a step's OWN line (stepLineText of
     // its record) as opposed to the thinking feeder's
@@ -630,8 +631,13 @@ open class NovaMainActivity : Activity() {
     // a live session is actually running; the tick closes
     // it the moment the session is gone, so it can never
     // pose as live.
-    private var callPill: LinearLayout? = null
-    private var callPillOpen: Boolean = false
+    private var typingCard:LinearLayout?=null
+    private var voiceBar:LinearLayout?=null
+    private var voiceStatus:TextView?=null
+    private var voicePulse:android.animation.ObjectAnimator?=null
+    private var voiceEnd: TextView? = null
+    private val inputBars = mutableListOf<View>()
+    private var pendingOnce=false
     private var callPillMuteIcon: android.widget.ImageView? = null
     private var groupPopPrimed: Boolean = false
     private var groupWatchGroupVersion: Long = -1L
@@ -821,123 +827,96 @@ open class NovaMainActivity : Activity() {
      *  with a live session opens/closes the pill without
      *  touching the session — hang-up is the only way the
      *  pill ends a session. */
-    fun toggleCallPill() {
-        if (callPillOpen) {
-            closeCallPill()
-            return
-        }
-        if (NovaLiveService.isLive()) {
-            openCallPill()
-            return
-        }
-        val granted = checkSelfPermission(NovaMicRoad.PERMISSION) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!granted) {
-            requestPermissions(arrayOf(NovaMicRoad.PERMISSION), 9102)
+    fun toggleCallPill() = requestVoice(false)
+    private fun requestVoice(once:Boolean){
+        if(NovaLiveService.isLive()){endVoice();return}
+        pendingOnce=once
+        if(checkSelfPermission(NovaMicRoad.PERMISSION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(arrayOf(NovaMicRoad.PERMISSION),9102)
             return
         }
         startLiveSessionAndPill()
     }
-
-    /** Start the service, then open the pill only once
-     *  the session is actually live — a refused start
-     *  (no engine, no backend, no token) never opens a
-     *  pill that poses as live; the refusal is named in
-     *  the thread instead. */
-    private fun startLiveSessionAndPill() {
-        NovaLiveService.start(this)
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            if (NovaLiveService.isLive()) {
-                openCallPill()
-            } else {
-                val why = NovaRealtimeClient.lastError()
-                    ?: "no WebRTC engine is bundled in this build yet"
-                NovaChat.surfaceNote("Live voice did not start: $why")
-            }
-        }, 800)
+    private fun startLiveSessionAndPill(){
+        NovaLiveService.start(this,pendingOnce)
+        pendingOnce=false
     }
-
-    private fun openCallPill() {
-        val host = overlayHost ?: return
-        var pill = callPill
-        if (pill == null) {
-            pill = buildCallPill()
-            callPill = pill
-            val lp = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            lp.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            lp.leftMargin = NovaUi.dp(this, 16)
-            host.addView(pill, lp)
-        }
-        refreshCallPillMute()
-        pill.visibility = View.VISIBLE
-        callPillOpen = true
+    private fun endVoice(){
+        NovaLiveService.stop(this)
+        refreshVoiceDock()
     }
-
-    private fun closeCallPill() {
-        callPillOpen = false
-        callPill?.visibility = View.GONE
+    private fun interruptVoice():Boolean {
+        if(!NovaLiveService.isLive())return false
+        if(NovaRealtimeClient.state!=NovaRealtimeClient.State.RESPONDING && NovaMouth.active==null)return false
+        NovaRealtimeClient.onBargeIn()
+        return true
     }
-
-    /** The pill itself: a vertical pill, rounded dark,
-     *  with EXACTLY TWO controls — hang up (red handset,
-     *  top) and mute (mic, below). No expand button, no
-     *  extra controls, no labels drawn (the names live in
-     *  the contentDescriptions, as on the panel rows). */
-    private fun buildCallPill(): LinearLayout {
-        val pill = LinearLayout(this)
-        pill.orientation = LinearLayout.VERTICAL
-        pill.gravity = Gravity.CENTER
-        pill.background = NovaUi.rounded(NovaTheme.surfaceElevated(), 32, this, NovaTheme.hairline())
-        pill.clipToOutline = true
-        pill.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 16), NovaUi.dp(this, 12), NovaUi.dp(this, 16))
-        // HANG UP — ends the call (the session + the mic).
-        val hang = LinearLayout(this)
-        hang.orientation = LinearLayout.HORIZONTAL
-        hang.gravity = Gravity.CENTER
-        NovaUi.pressClean(hang)
-        hang.contentDescription = "Hang up"
-        NovaUi.lineIcon(this, "ic_line_phone", 28, NovaTheme.danger())?.let { iv ->
-            iv.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(this, 28), NovaUi.dp(this, 28))
-            hang.addView(iv)
+    private fun createVoiceDock():LinearLayout {
+        val row=LinearLayout(this)
+        row.gravity=Gravity.CENTER_VERTICAL
+        row.visibility=View.GONE
+        row.background=NovaUi.flatInput(this,29)
+        val pad=NovaUi.dp(this,12)
+        row.setPadding(pad,0,pad,0)
+        val dot=NovaUi.text(this,"● ",18f,0xff5bdbd2.toInt())
+        row.addView(dot)
+        inputBars.clear()
+        repeat(5) {
+            val bar = View(this)
+            bar.setBackgroundColor(0xff7dd3fc.toInt())
+            val params = LinearLayout.LayoutParams(NovaUi.dp(this,3),NovaUi.dp(this,22))
+            params.rightMargin = NovaUi.dp(this,2)
+            bar.scaleY = 0.15f
+            row.addView(bar,params)
+            inputBars.add(bar)
         }
-        hang.setOnClickListener {
-            NovaLiveService.stop(this)
-            closeCallPill()
+        voicePulse=android.animation.ObjectAnimator.ofFloat(dot,View.ALPHA,0.35f,1f).apply{
+            duration=800
+            repeatMode=android.animation.ValueAnimator.REVERSE
+            repeatCount=android.animation.ValueAnimator.INFINITE
         }
-        pill.addView(hang)
-        pill.addView(NovaUi.spacer(this, 14))
-        // MUTE — the owner's microphone, mute/unmute.
-        val mute = LinearLayout(this)
-        mute.orientation = LinearLayout.HORIZONTAL
-        mute.gravity = Gravity.CENTER
-        NovaUi.pressClean(mute)
-        mute.contentDescription = "Mute"
-        val mic = NovaUi.lineIcon(this, "ic_line_mic", 28, NovaTheme.text())
-        if (mic != null) {
-            mic.layoutParams = LinearLayout.LayoutParams(NovaUi.dp(this, 28), NovaUi.dp(this, 28))
-            mute.addView(mic)
-            callPillMuteIcon = mic
+        val label=NovaUi.text(this,"Starting…",14f,NovaTheme.text())
+        voiceStatus=label
+        row.addView(label,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        val mute=NovaUi.lineIcon(this,"ic_line_mic",24,NovaTheme.text())
+        if(mute!=null){
+            callPillMuteIcon=mute
+            mute.setOnClickListener{NovaLiveService.toggleMute();refreshVoiceDock()}
+            mute.setPadding(pad,pad,pad,pad)
+            row.addView(mute,LinearLayout.LayoutParams(4*pad,4*pad))
         }
-        mute.setOnClickListener {
-            if (NovaLiveService.toggleMute()) refreshCallPillMute()
-        }
-        pill.addView(mute)
-        return pill
+        val stop=NovaUi.text(this,"End voice mode",14f,NovaTheme.danger())
+        voiceEnd=stop
+        stop.setPadding(0,pad,0,pad)
+        stop.setOnClickListener{endVoice()}
+        row.addView(stop)
+        return row
     }
+    private fun refreshVoiceDock(){
+        val row=voiceBar?:return
+        val live=NovaLiveService.isLive() && screen=="chat"
+        typingCard?.let { card ->
+            if (card.parent == null) composerBar.addView(card,0)
+            if (row.parent == null) composerBar.addView(row)
+            val expected = if (live) View.GONE else View.VISIBLE
+            if (card.visibility != expected) card.visibility = expected
+        }
+        if(live!=(row.visibility==View.VISIBLE)){
+            row.visibility=if(live) View.VISIBLE else View.GONE
 
-    /** The mute control's state, from the real session:
-     *  muted wears the danger tint + "Unmute"; live wears
-     *  the plain ink + "Mute". */
-    private fun refreshCallPillMute() {
-        val icon = callPillMuteIcon ?: return
-        val muted = NovaLiveService.isMuted()
-        try {
-            icon.setColorFilter(if (muted) NovaTheme.danger() else NovaTheme.text())
-        } catch (e: Exception) { }
-        icon.contentDescription = if (muted) "Unmute" else "Mute"
+            if(live){voicePulse?.start();getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(row.windowToken,0)} else voicePulse?.cancel()
+        }
+        if(!live)return
+        val service=NovaLiveService.instance
+        val muted=NovaLiveService.isMuted()
+        voiceEnd?.text=if(service?.oneQuestion==true) "Cancel" else "End voice mode"
+        val now = android.os.SystemClock.elapsedRealtime()
+        inputBars.forEachIndexed { i, bar ->
+            bar.scaleY = if(muted) 0.15f else service?.meter?.height(i,now) ?: 0.15f
+        }
+        voiceStatus?.text=if(muted)"Muted" else service?.dockStatus?:"Starting…"
+        callPillMuteIcon?.contentDescription=if(muted)"Unmute" else "Mute"
+        callPillMuteIcon?.setColorFilter(if(muted)NovaTheme.danger() else NovaTheme.text())
     }
 
     /** BUILD 33 §GROUP-BUBBLE — the bubble's open: the
@@ -3495,7 +3474,15 @@ open class NovaMainActivity : Activity() {
         recreate()
     }
 
+    // Repair only detached structural controls, never reparent an active overlay.
+    private val fixedControls = mutableListOf<Triple<ViewGroup,View,Int>>()
+    private fun rememberControl(parent:ViewGroup, child:View) {
+        val index = parent.indexOfChild(child)
+        if (index >= 0) fixedControls.add(Triple(parent,child,index))
+    }
+
     private fun buildFace() {
+        fixedControls.clear()
         theme = NovaTheme.of(this)
         // vc99: the signed-in face's system bars wear the mode
         // ground (applyFromStore ran in proceedSignedIn before
@@ -3815,7 +3802,7 @@ open class NovaMainActivity : Activity() {
         // the under-logo zone's seat (buildFace +
         // applyWindowInsetsToChrome: inset + 84 + the gap)
         // and the chat menu card's under-header seat.
-        val headerMark = android.widget.ImageView(this)
+        val headerMark = NovaAvatarView(this)
         headerMark.setPadding(0, 0, 0, NovaUi.dp(this, 14))
         headerMark.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         headerMarkBitmap()?.let { headerMark.setImageBitmap(it) }
@@ -3825,7 +3812,7 @@ open class NovaMainActivity : Activity() {
         headerMarkLp.gravity = Gravity.CENTER
         centre.addView(headerMark, headerMarkLp)
         headerMarkImg = headerMark
-        headerMark.setOnClickListener { show("setpage", "cabinet") }
+        headerMark.setOnClickListener { if(!interruptVoice() && !NovaLiveService.isLive()) show("setpage", "cabinet") }
         headerCentre = centre
         top.addView(centre, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // Header-right: vc73 Amendment 9 (owner order
@@ -4424,7 +4411,9 @@ open class NovaMainActivity : Activity() {
         // (composerStackHeight) as it always has.
         composerCard.background = NovaUi.flatInput(this, 29)
         composerCard.setPadding(NovaUi.dp(this, 12), NovaUi.dp(this, 4), NovaUi.dp(this, 16), NovaUi.dp(this, 4))
+        typingCard = composerCard
         composerBar.addView(composerCard)
+        voiceBar=createVoiceDock().also { composerBar.addView(it) }
         // Defect-fix lane (defect 4, 2026-11-22): the bar is a
         // FOCUS DOOR — a tap on the card/bar that is not a
         // control focuses the field (children with their own
@@ -4720,6 +4709,10 @@ open class NovaMainActivity : Activity() {
         micControl.addView(voiceNoteBtn)
         NovaUi.pressClean(micControl)
         micControl.setOnClickListener { onMicTap() }
+        val handsFreeButton=NovaUi.text(this,"Voice mode",12f,theme.text)
+        handsFreeButton.setOnClickListener { requestVoice(false) }
+        handsFreeButton.gravity=Gravity.CENTER
+        inputRow.addView(handsFreeButton,LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,NovaUi.dp(this,48)))
         micControl.setOnLongClickListener { onMicLongPress() }
         // BUILD 69 (mic road): the mic's touch target is a
         // real box — 48dp tall, like the send button's box —
@@ -4935,6 +4928,16 @@ open class NovaMainActivity : Activity() {
         val topLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         topLp.gravity = Gravity.TOP
         root.addView(top, topLp)
+        rememberControl(root,column)
+        rememberControl(root,top)
+        rememberControl(centre,headerMark)
+        rememberControl(column,modelBar)
+        rememberControl(column,composerBar)
+        rememberControl(composerCard,inputRow)
+        rememberControl(inputRow,composerInput)
+        rememberControl(inputRow,handsFreeButton)
+        rememberControl(inputRow,micControl)
+        rememberControl(inputRow,sendBtn)
         root.viewTreeObserver.addOnGlobalLayoutListener {
             applyChatHostBound()
         }
@@ -5782,6 +5785,12 @@ open class NovaMainActivity : Activity() {
      * applyWindowInsetsToChrome).
      */
     private fun tickChrome() {
+        if (screen == "chat" && faceResumed && !isFinishing && !isDestroyed) {
+            for ((parent,child,index) in fixedControls) {
+                if (parent.isAttachedToWindow && child.parent == null && !parent.isInLayout)
+                    parent.addView(child,index.coerceAtMost(parent.childCount))
+            }
+        }
         // vc214 amendment §STEPS (restored in vc341 from vc332):
         // the under-composer toggle shows the ONE standing
         // setting — when the same setting is flipped at its
@@ -5911,7 +5920,7 @@ open class NovaMainActivity : Activity() {
         // for, and NovaLiveCapture admits the request only
         // while that consented session is capturing.
         try {
-            if (callPillOpen && (screen != "chat" || !NovaLiveService.isLive())) closeCallPill()
+            refreshVoiceDock()
             val pendingCapture = NovaLiveCapture.takePending()
             if (pendingCapture != null) {
                 if (pendingCapture.optString("kind", "") == "camera") startCameraCapture()
@@ -5942,6 +5951,9 @@ open class NovaMainActivity : Activity() {
             // home) keeps its shipped behaviour in every
             // state: on the chat the seat stands (VISIBLE or
             // INVISIBLE), off the chat it does not.
+            var avatarHint = ""
+            var avatarTarget = ""
+            var avatarThinking = false
             val logoUp = headerMarkImg?.visibility != View.GONE
             var runningLine = ""
             var runningStepLine = false
@@ -6004,6 +6016,11 @@ open class NovaMainActivity : Activity() {
                     }
                 val stepLine = stepStep?.let { NovaStepsView.stepLineText(it.toJson()) } ?: ""
                 val feederStep = if (stepStep == null) NovaChat.zoneThinkingStepFor(zoneChatId) else null
+                avatarTarget = stepStep?.target.orEmpty()
+                avatarThinking = feederStep != null || NovaSteps.isThinkingPhase()
+                avatarHint = stepStep?.let {
+                    listOf(it.type, it.icon, it.title, it.doing, stepLine).joinToString(" ").ifBlank { "tool" }
+                }.orEmpty()
                 val feederLine = feederStep?.let {
                     NovaUnderLogo.lineFor(it.doing, it.title, it.type, it.icon)
                 } ?: ""
@@ -6067,7 +6084,8 @@ open class NovaMainActivity : Activity() {
                 // message as the turn begins.
                 underLogoTurnAnchor = newestNovaId
             }
-            val line = NovaUnderLogo.zoneLine(
+            val interim=NovaLiveService.instance?.interim.orEmpty()
+            val line = if(interim.isNotBlank()) interim else NovaUnderLogo.zoneLine(
                 // nova-concurrent lane: the hold's live term is
                 // workOpen (any turn RUNNING or PENDING — the
                 // work display's terminal condition, SPEC-SLOT64
@@ -6106,7 +6124,7 @@ open class NovaMainActivity : Activity() {
             // switch ON). The gate is the switch itself, read
             // live each tick — a mid-job flip stands this
             // zone down (and the chat rail up) on the flip.
-            val show = NovaUnderLogo.shouldShow(
+            val show = (screen=="chat" && interim.isNotBlank()) || NovaUnderLogo.shouldShow(
                 screen == "chat", logoUp, line.isNotEmpty()
             ) && !overlayUp && !NovaPhoneHands.savedLive()
             if (!show) {
@@ -6287,6 +6305,28 @@ open class NovaMainActivity : Activity() {
                         )
                     }
                 }
+            }
+            // Read the final label after gapLine, swapDue and visibility have settled.
+            // A short edit may finish before the held editing label disappears.
+            if (logoUp && screen == "chat") {
+                val shown = show && zone.visibility == View.VISIBLE
+                if (!shown || avatarHint.isNotBlank() || avatarDesignLabel != underLogoShownText) {
+                    avatarDesignLabel = if (shown && runningStepLine && underLogoShownText == runningLine &&
+                        NovaAvatarMode.designing(avatarHint, avatarTarget)) underLogoShownText else ""
+                }
+                (headerMarkImg as? NovaAvatarView)?.update(NovaAvatarMode.choose(
+                    speaking = NovaMouth.active != null || NovaLiveService.isLive(),
+                    busy = NovaChat.visibleChatBusy(),
+                    step = avatarHint,
+                    thinking = avatarThinking,
+                    streaming = NovaChat.streamingText.isNotBlank(),
+                    remote = NovaSteps.remoteActive,
+                    visibleLine = if (shown) underLogoShownText else "",
+                    visibleTool = shown && underLogoShownStepLine,
+                    target = avatarTarget,
+                    heldDesign = shown && avatarDesignLabel.isNotEmpty(),
+                    editing = NovaLiveDiff.active?.let { NovaChat.busy || !it.isDone(System.currentTimeMillis()) } == true
+                ))
             }
         }
         // STEP LIST drive (step-list lane): while the list
@@ -6659,7 +6699,25 @@ open class NovaMainActivity : Activity() {
         try { applyChatHostBound() } catch (e: Exception) { }
     }
 
+    private val instantStopGesture = NovaStopGesture()
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if(event.keyCode==android.view.KeyEvent.KEYCODE_ESCAPE && NovaLiveService.isLive()){
+            if(event.action==android.view.KeyEvent.ACTION_DOWN && event.repeatCount==0 && !interruptVoice()) endVoice()
+            return true
+        }
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+                instantStopGesture.reset()
+            } else if (instantStopGesture.press(event.eventTime, screen == "chat" && NovaChat.visibleChatBusy())) {
+                NovaChat.requestStop()
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onPause() {
+        instantStopGesture.reset()
         // vc93 A4-9: the chrome tick loop PAUSES with the face —
         // it no longer wakes every 150 ms while the activity is
         // backgrounded (its marker heartbeat is faceResumed-
@@ -6705,6 +6763,7 @@ open class NovaMainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        voicePulse?.cancel()
         // Self-drive build: drop the live-face reference.
         if (faceRef?.get() === this) faceRef = null
         // vc90 Change 3a: the call shutdown that stood here is
@@ -8306,7 +8365,7 @@ open class NovaMainActivity : Activity() {
         // interrupt his hand can reach is the call-surface
         // tap; this leg covers speech with the composer
         // reachable, and any speaker that registers later.)
-        if (NovaVoice.stopSpeaking()) return
+        NovaVoice.stopSpeaking()
         when (NovaChat.voiceStateJson().optString("state")) {
             "RECORDING" -> NovaChat.stopVoiceNote()
             "READY" -> NovaChat.sendVoiceNote()
@@ -8314,7 +8373,7 @@ open class NovaMainActivity : Activity() {
                 // Defect-fix lane (defect 8): dictation is
                 // ROUTED — her Whisper ear is the only ear
                 // (build 93 strip; startDictationRouted).
-                startDictationRouted()
+                requestVoice(true)
                 return
             }
         }
@@ -10693,7 +10752,7 @@ open class NovaMainActivity : Activity() {
                 // account.
                 val hisBody = selectableBody(
                     m.optString("text"), 16f,
-                    android.graphics.Color.WHITE,
+                    NovaBubbleColourLogic.hisInk(hisAcct, if (hisFill != null) NovaUserIconLogic.inkOn(hisFill) else NovaTheme.hisInk()),
                     1.5f
                 )
                 val fullUserText = m.optString("text")
@@ -10980,7 +11039,7 @@ open class NovaMainActivity : Activity() {
                 val sisTag = NovaUi.text(this, "Sister", 12f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(124, 58, 237), bold = true)
                 sisTag.setPadding(NovaUi.dp(this, 4), 0, 0, NovaUi.dp(this, 3))
                 wrap.addView(sisTag)
-                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")), 16f, android.graphics.Color.WHITE, 1.5f, markedUp = true)
+                val sisBody = selectableBody(NovaChat.displayTextFor(m.optString("text")), 16f, if (NovaTheme.dark) android.graphics.Color.rgb(196, 181, 253) else android.graphics.Color.rgb(76, 29, 149), 1.5f, markedUp = true)
                 sisBody.setOnLongClickListener {
                     val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova message", NovaChat.displayTextFor(m.optString("text"))))
@@ -11071,7 +11130,7 @@ open class NovaMainActivity : Activity() {
                 // the moment the turn settles.
                 val herFill = novaMessageFill(herAcct)
                 val herInk = novaMessageInk(herAcct, herFill)
-                val herBody = selectableBody(herText, 16f, android.graphics.Color.WHITE, 1.5f, markedUp = true)
+                val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
                 // Owner order 2026-12-13: long-press her message
                 // copies it whole (gate-cleaned plain text) — the
                 // tap-and-hold way, with a visible "Copied" toast.

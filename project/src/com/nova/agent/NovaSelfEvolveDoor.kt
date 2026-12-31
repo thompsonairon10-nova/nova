@@ -228,11 +228,16 @@ object NovaSelfEvolveDoor {
      * folder standing. Returns the refusal text, or null when
      * the crossing may be composed.
      */
+    private fun safeChanges(lib:File,work:File,rec:NovaSelfMaintain.Record):Boolean =
+        NovaSelfMaintain.changeCoherenceProblems(lib,work,rec.changes).isEmpty() &&
+        rec.changes.all { NovaSourceRepair.allowed(lib,it.path,File(work,it.path).readText()) }
+
     private fun crossingFailure(
         rec: NovaSelfMaintain.Record,
         recordJson: JSONObject,
         work: File
     ): String? {
+        if (!NovaReviewGate.passed(rec.compileVerdict)) return "Compile the complete candidate first."
         val problems = NovaSelfEvolve.crossingProblems(rec, recordJson)
         if (problems.isNotEmpty()) {
             return "SelfEvolve: this run cannot cross:\n- " + problems.joinToString("\n- ")
@@ -265,6 +270,10 @@ object NovaSelfEvolveDoor {
         lastAssemblyProblems = emptyList()
         val lib = library(ctx)
         val work = workDir(ctx, buildId)
+        if (!safeChanges(lib,work,rec)) {
+            lastAssemblyProblems = listOf("Protected or stale source change")
+            return null
+        }
         val pkg = NovaSelfEvolve.resultingTreePackage(lib, work, rec.changes)
         val packageSha = NovaSelfEvolve.sha256Hex(pkg.zipBytes)
         val libraryHash = NovaSelfEvolve.libraryDeskHash(lib)
@@ -628,6 +637,7 @@ object NovaSelfEvolveDoor {
                 ?: return "SelfEvolve: the crossing did not stand after composing — the self-build has nothing to bind to."
         }
         val lib = library(ctx)
+        if (!safeChanges(lib,work,rec)) return "SelfEvolve: protected or stale source change."
         val proposedVc = rec.baseVersionCode + 1
         val proposedVn = rec.baseVersionName +
             NovaSelfEvolve.versionTailFor(NovaSelfEvolve.rebuildIdFor(buildId))

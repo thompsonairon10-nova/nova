@@ -32,3 +32,11 @@ internal class LiveTurnGate {
         return (rows.lastIndex downTo anchor+1).firstOrNull { rows[it].second=="nova" } ?: -1
     }
 }
+
+/** Voice may wait without a deadline while Nova is executing a chat task. */
+internal object LiveReplyWaitPolicy {
+    const val IDLE_TIMEOUT_MS=30L*60L*1000L
+    const val BUSY_EXTENSION_MS=5L*60L*1000L
+    fun deadline(now:Long, current:Long, chatBusy:Boolean):Long? =
+        if(chatBusy) now+BUSY_EXTENSION_MS else if(now>=current) null else current
+}

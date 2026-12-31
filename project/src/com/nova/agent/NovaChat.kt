@@ -10095,8 +10095,19 @@ object NovaChat {
                 NovaDaemon.flagMove((call.name + " " + call.argsJson).take(300))
             } catch (e: Exception) {
             }
-            val out = executeTool(ctx, call)
+            val out = try {
+                executeTool(ctx, call)
+            } catch (failure: Exception) {
+                if (!ctx.stopRequested && failure !is java.util.concurrent.CancellationException &&
+                    failure !is InterruptedException) runCatching { NovaRepairHistory.toolFailure(call.name) }
+                throw failure
+            }
             callOut = out
+            try {
+                NovaRepairHistory.toolResult(call.name, out)
+            } catch (e: Exception) {
+                NovaLog.w("NovaChat:repair-outcome",e)
+            }
             NovaActivityLedger.recordTool(call.name, call.argsJson, out)
             try {
                 recordContinuousAwareness(call.name, call.argsJson, out)

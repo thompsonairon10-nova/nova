@@ -128,7 +128,7 @@ object NovaLiveAudio {
 
     /** 16 kHz mic capture on a daemon thread, delivering
      *  ~64 ms blocks. Muted blocks are dropped, not queued. */
-    class Capture(private val onBlock: (ByteArray) -> Unit) {
+    class Capture(private val failed: () -> Unit = {}, private val onBlock: (ByteArray) -> Unit) {
         @Volatile var muted: Boolean = false
         @Volatile private var running = false
         private var recorder: AudioRecord? = null
@@ -156,7 +156,11 @@ object NovaLiveAudio {
                 val buf = ByteArray(BLOCK_BYTES)
                 while (running) {
                     val n = try { rec.read(buf, 0, buf.size) } catch (e: Exception) { -1 }
-                    if (n > 0 && !muted) {
+                    if (n <= 0) {
+                        if (running) failed()
+                        break
+                    }
+                    if (running && !muted) {
                         val copy = buf.copyOf(n)
                         try { onBlock(copy) } catch (ignored: Exception) { }
                     }

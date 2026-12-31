@@ -606,11 +606,11 @@ object NovaVoiceStack {
     private val speakLock = Any()
 
     internal fun speakLive(ctx:Context,text:String,current:()->Boolean):Boolean =
-        synchronized(speakLock) { current() && NovaElevenLabs.speak(ctx,stripTags(text)) }
+        synchronized(speakLock) { current() && NovaElevenLabs.speak(ctx,spokenText(text)) }
 
     fun speak(ctx: Context, text: String): String? {
         synchronized(speakLock) {
-            return if (NovaElevenLabs.speak(ctx, stripTags(text))) "elevenlabs" else null
+            return if (NovaElevenLabs.speak(ctx, spokenText(text))) "elevenlabs" else null
         }
     }
 
@@ -624,7 +624,7 @@ object NovaVoiceStack {
      * no substitute voice ever covers a failed sample.
      */
     fun speakInVoice(ctx: Context, text: String, voiceId: String): String? {
-        return if (NovaElevenLabs.speakAs(ctx, stripTags(text), voiceId)) "elevenlabs" else null
+        return if (NovaElevenLabs.speakAs(ctx, spokenText(text), voiceId)) "elevenlabs" else null
     }
 
     // ---------- the speak tool's declarations ----------
@@ -672,6 +672,17 @@ object NovaVoiceStack {
 
     /** The performance tags ([pause], [laugh], …) removed for
      *  an engine that would read them aloud. Pure. */
+    fun spokenText(text: String): String {
+        val noCode = text
+            .replace(Regex("(?s)```.*?```"), " The code is in the chat. ")
+            .replace(Regex("(?s)`+([^`]*)`+"), " $1 ")
+            .replace(Regex("https?://\\S+", RegexOption.IGNORE_CASE), " the link ")
+        return stripTags(noCode)
+            .replace(Regex("[\\p{P}\\p{S}&&[^’']]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
     fun stripTags(text: String): String =
         text.replace(Regex("\\[(pause|laugh|sigh|gasp|whisper|breath|chuckle|clear throat)]", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("\\s+"), " ")
