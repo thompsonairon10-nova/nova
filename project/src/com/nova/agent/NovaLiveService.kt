@@ -313,6 +313,21 @@ class NovaLiveService : Service() {
         return ok
     }
 
+    /** TALK-BACK seam (vc212 §TALK): true while a live session
+     *  is up and this chat is the one it speaks for — the
+     *  session owns the speech, so the standing auto-read road
+     *  must not double-speak the same reply. Inert when no
+     *  session is running. */
+    fun ownsSpeech(chatId: String): Boolean {
+        if (!isLive()) return false
+        return try {
+            val active = NovaChat.activeChat().optString("id", "")
+            chatId.isNotEmpty() && chatId == active
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /** Land one spoken line in the ORIGINAL thread, in
      *  order, in full. Interim text updates the same
      *  message in place; the final text settles it. A
