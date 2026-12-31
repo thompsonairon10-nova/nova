@@ -9,7 +9,7 @@ import android.speech.*
 import com.nova.agent.LiveTurnGate.Phase
 
 /** Local, hands-free turn taking. NovaChat alone persists both sides of the turn.
- * Local capture monitors interruptions when acoustic echo cancellation is active. */
+ * Local capture and Android speech recognition both monitor playback. */
 class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
     override var onOwnerTranscript: ((String, Boolean) -> Unit)? = null
     override var onNovaTranscript: ((String, Boolean) -> Unit)? = null
@@ -35,6 +35,37 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
     private var local = !once && NovaVoiceStack.record(ctx).hearReady
     private var capture:NovaLiveAudio.Capture?=null
     private var spoken=""
+    private var outputWords = ""
+
+    // Keep the same recognizer through the cut so the opening words are retained.
+    private fun armSpeech(id: Long, text: String) {
+        outputWords = text
+        if (once || !enabled || !gate.current(id) || capture != null || recognizer != null ||
+            gate.phase !in listOf(Phase.WAIT, Phase.SPEAK) || blocked()) return
+        try {
+            androidEar(id)
+            main.removeCallbacks(monitor)
+            main.postDelayed(monitor,500)
+        } catch (_: Exception) { retrySpeechEar(id) }
+    }
+
+    private fun retrySpeechEar(id: Long) {
+        releaseMic()
+        main.postDelayed({
+            if (gate.current(id) && enabled && (gate.phase == Phase.SPEAK || gate.phase == Phase.WAIT))
+                armSpeech(id, outputWords)
+        }, 450L)
+    }
+
+    private fun acceptOverlap(id: Long, words: String, final: Boolean): Boolean {
+        if (!enabled || !gate.current(id) || blocked()) return false
+        if (gate.phase == Phase.LISTEN) return true
+        if (gate.phase != Phase.SPEAK && gate.phase != Phase.WAIT) return false
+        if (!LiveOverlap.owner(words, outputWords, final)) return false
+        NovaRealtimeClient.onBargeIn()
+        return gate.phase == Phase.LISTEN && gate.current(id)
+    }
+
     private var readingAsk=""
     private var heardAsk=""
     private fun currentAsk():NovaGate.PendingAsk? {
@@ -85,6 +116,11 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
                 releaseMic()
             }
             readingAsk=ask.id
+            if (gate.phase==Phase.IDLE) {
+                val lease=gate.listen()
+                gate.move(lease,Phase.LISTEN,Phase.WAIT)
+            }
+            armSpeech(gate.ticket, "Please confirm. "+ask.label+". Say yes for this time or no to decline.")
             val token=generation
             Thread({
                 val ok=runCatching {
@@ -95,7 +131,7 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
                 main.post {
                     readingAsk=""
                     if(enabled && gate.phase==Phase.IDLE) schedule(0)
-                    if(enabled && !local && gate.phase==Phase.WAIT) resume(gate.ticket,Phase.WAIT)
+                    if(enabled && token==generation && !local && gate.phase==Phase.WAIT) resume(gate.ticket,Phase.WAIT)
                     if(ok && enabled && token==generation && currentAsk()===ask) heardAsk=ask.id
                 }
             },"LiveReadback").start()
@@ -118,18 +154,20 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
             if(capture===mic && gate.current(id)){
                 local=false
                 releaseMic()
-                if(gate.phase==Phase.LISTEN) recover(id)
+                if(gate.phase==Phase.LISTEN) recover(id) else armSpeech(id, outputWords)
             }
         } }) { bytes ->
             if(!pending && enabled && gate.current(id)){
                 val rms=NovaLiveAudio.rmsPcm16(bytes)
                 main.post { if(capture===mic && enabled) NovaLiveService.instance?.meter?.sample(rms/180f,clock) }
                 val playing=NovaMouth.active!=null
-                if(playing && !mic.echoEnabled){
+                // Without hardware AEC, require a louder onset and confirm continued
+                // speech after the speaker pauses. Never discard the entire reply window.
+                if(playing && !mic.echoEnabled && !held && !cut && !vad.inSpeech() && rms < 1800){
                     vad.reset(); voiced=0; overVoice=false; interruption.reset(); ownerTalking=false
                 } else {
                     if(!vad.inSpeech()) overVoice=playing
-                    if(overVoice) interruption.feed(rms,bytes.size/32,held)
+                    if(overVoice) interruption.feed(rms,bytes.size/32,held && (mic.echoEnabled || NovaVoiceStack.liveHeld()))
                     if(rms >= (if(playing) 1200 else 350)) voiced+=bytes.size/32
                     val event=vad.accept(bytes,bytes.size/32)
                     ownerTalking=vad.inSpeech()
@@ -137,7 +175,8 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
                         held=true
                         main.post { if(capture===mic && gate.current(id)) NovaVoiceStack.holdLive(true) }
                     }
-                    if(overVoice && !cut && interruption.interrupt()){
+                    if(overVoice && !cut && interruption.interrupt() &&
+                        (mic.echoEnabled || (NovaVoiceStack.liveHeld() && interruption.confirmedAfterPause()))){
                         cut=true
                         main.post { if(gate.current(id) && capture===mic) NovaRealtimeClient.onBargeIn() }
                     }
@@ -208,9 +247,9 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
     private fun blocked()=audio.mode!=AudioManager.MODE_NORMAL || audio.isMicrophoneMute
     private val monitor=object:Runnable {
         override fun run(){
-            if(!enabled || (gate.phase!=Phase.LISTEN && capture==null)) return
+            if(!enabled || (gate.phase!=Phase.LISTEN && capture==null && recognizer==null)) return
             when {
-                blocked() -> { if(capture!=null && gate.phase!=Phase.LISTEN) truncateResponse();pauseForCall() }
+                blocked() -> { if(gate.phase!=Phase.LISTEN) truncateResponse();pauseForCall() }
                 health?.stalled(clock)==true -> recover(gate.ticket)
                 else -> main.postDelayed(this,500)
             }
@@ -259,8 +298,14 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
         val phase=gate.phase
         if(phase==Phase.SPEAK || phase==Phase.WAIT){
             if(gate.move(id,phase,Phase.LISTEN)){
-                NovaChat.surfaceNote("Live playback interrupted.")
-                if(capture==null){gate.mute();schedule(0)} else status("Live — listening")
+                if(capture==null && recognizer==null){gate.mute();schedule(0)} else {
+                    status("Live — listening")
+                    if (recognizer != null) {
+                        health = LiveMicHealth(true,clock)
+                        main.removeCallbacks(monitor)
+                        main.postDelayed(monitor,500)
+                    }
+                }
             }
         }
     }
@@ -320,13 +365,20 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
             override fun onBufferReceived(buffer:ByteArray?){}
             override fun onEndOfSpeech(){ if(gate.current(id)) health?.end(clock) }
             override fun onPartialResults(partialResults:Bundle?){
-                if(gate.current(id) && gate.phase==Phase.LISTEN && recognizer===r)
-                    NovaLiveService.instance?.interim=partialResults?.getStringArrayList(
-                        SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if (recognizer !== r) return
+                val words = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if (acceptOverlap(id, words, false)) NovaLiveService.instance?.interim = words
             }
             override fun onEvent(eventType:Int,params:Bundle?){}
             override fun onError(error:Int){
-                if(!gate.current(id) || gate.phase!=Phase.LISTEN) return
+                if (!gate.current(id) || recognizer !== r) return
+                if (gate.phase == Phase.WAIT || gate.phase == Phase.SPEAK) {
+                    if (offline && error in listOf(12,13)) offline=false
+                    if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { releaseMic(); fail("Allow microphone access in Android Settings."); return }
+                    retrySpeechEar(id)
+                    return
+                }
+                if (gate.phase != Phase.LISTEN) return
                 if(blocked() || error==SpeechRecognizer.ERROR_AUDIO || error==SpeechRecognizer.ERROR_RECOGNIZER_BUSY){recover(id);return}
                 val quiet=error==SpeechRecognizer.ERROR_NO_MATCH || error==SpeechRecognizer.ERROR_SPEECH_TIMEOUT
                 if(quiet) recovery.reset()
@@ -354,11 +406,14 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
                 })
             }
             override fun onResults(results:Bundle?){
-                if(gate.current(id) && gate.phase==Phase.LISTEN && blocked()){pauseForCall();return}
+                if (recognizer !== r || !gate.current(id)) return
+                if (blocked()) { if(gate.phase!=Phase.LISTEN) truncateResponse(); pauseForCall(); return }
+                val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if (!acceptOverlap(id, words, true)) { retrySpeechEar(id); return }
                 if(!gate.move(id,Phase.LISTEN,Phase.HEAR)) return
                 releaseMic()
                 retries=0
-                submit(id,results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty())
+                submit(id,words)
             }
         })
         r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -426,6 +481,7 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
                         val part=rest.take(end.range.last+1)
                         val token=generation
                         sending=true
+                        armSpeech(id,part)
                         status("Live — speaking")
                         Thread({
                             val ok=runCatching { NovaVoiceStack.speakLive(ctx,part){
@@ -492,6 +548,7 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
         val token=generation
         val id=gate.ticket
         progressWorker=true
+        armSpeech(id,report)
         lastReport=clock
         Thread({
             val played=runCatching {
@@ -512,6 +569,7 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
         try { NovaVoiceStack.stopPlayback() } catch (_:Exception) { }
         status("Live — speaking")
         val token=generation
+        armSpeech(id,reply)
         onNovaTranscript?.invoke(reply,false)
         Thread({
             val ok=runCatching {

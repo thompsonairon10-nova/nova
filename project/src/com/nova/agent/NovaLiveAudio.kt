@@ -40,8 +40,15 @@ object NovaLiveAudio {
         var speech=0
             private set
         private var quiet=0
-        fun reset(){ speech=0; quiet=0 }
+        private var heldMs=0
+        private var afterPause=0
+        fun confirmedAfterPause()=afterPause>=192
+        fun reset(){ speech=0; quiet=0; heldMs=0; afterPause=0 }
         fun feed(rms:Int,ms:Int,held:Boolean){
+            if (held) {
+                heldMs += ms
+                if (heldMs > 96 && rms >= 350) afterPause += ms
+            }
             if(rms >= if(held) 350 else 1200){
                 quiet=0
                 speech+=ms
@@ -277,5 +284,20 @@ object NovaLiveAudio {
         tag("data"); u32(pcm.size)
         out.write(pcm)
         return out.toByteArray()
+    }
+}
+
+/** Ignore speaker repeats and short acknowledgements during Android recognition. */
+internal object LiveOverlap {
+    private val token = Regex("""[\p{L}\p{N}]+""")
+    private fun words(s:String) = token.findAll(s.lowercase()).map { it.value }.toList()
+    fun owner(input:String, output:String, final:Boolean):Boolean {
+        val heard=words(input)
+        if (heard.isEmpty() || heard.joinToString(" ") in setOf("yeah","mhm","mm hm","uh huh")) return false
+        val echo=words(output).toSet()
+        val novel=heard.filterNot { it in echo }
+        if (novel.isEmpty()) return false
+        return novel.any { it in setOf("stop","wait","pause","hold","nova","cancel") } ||
+            novel.size>=2 || (final && heard.size==1)
     }
 }

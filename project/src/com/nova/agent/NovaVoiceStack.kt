@@ -517,6 +517,7 @@ object NovaVoiceStack {
      *  design — see NovaVoice) with this stop, so the pair
      *  still silences the one voice there is. */
     @Volatile private var heldLive: MediaPlayer? = null
+    internal fun liveHeld():Boolean = heldLive != null
     internal fun holdLive(hold:Boolean) {
         val player=activePlayer
         runCatching {
