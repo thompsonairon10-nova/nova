@@ -1325,11 +1325,7 @@ object NovaBrains {
         // the shipped order of the existing 63 names untouched
         // (the standing append rule). 64 tools in all on this
         // tree (63 + 1).
-        "engines",
-        // JARVIS / God's Eye View (2026-12-21): appended at the
-        // END — the shipped order of the existing 64 names is
-        // untouched (the standing append rule).
-        "jarvis"
+        "engines"
     )
 
     /** The shell tool's call aliases (executeTool's dispatch spells them): they resolve to "shell" for sent-set membership, so an alias never false-fires the valve on a seat carrying shell. */
@@ -1448,9 +1444,7 @@ object NovaBrains {
                 // sealed read-only set, never on this one.
                 "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
-                "engines",
-                // JARVIS: God's Eye View globe control + live briefs ride the deciding seats.
-                "jarvis"
+                "engines"
             )
             ToolSeat.WORKING -> TOOL_CORE + setOf(
                 "download_file", "nova_update", "nova_calendar", "nova_tabs", "skill_shelf", "contacts", "notifications", "sms", "generate_image",
@@ -1471,15 +1465,12 @@ object NovaBrains {
                 // as on PLANNING above.
                 "bus_sync",
                 // vc218 §ENGINE-WIRING (F1): the engines door rides the deciding seats, as on the other seat above.
-                "engines",
-                // JARVIS: God's Eye View globe control + live briefs ride the deciding seats.
-                "jarvis"
+                "engines"
             )
             // vc118 Track B §2.4 named first cut, applied on the
             ToolSeat.PHONE -> setOf(
                 "web_search", "device_files", "speak", "edit_chat_message",
                 "phone_batch", "phone_settings", "phone_hands", "apps", "notifications", "contacts", "sms", "call_phone", "device_calendar",
-                "jarvis",
                 // vc129 §6.2: PHONE carries book explicitly —
                 // an automation round that files or reads the
                 // book obeys in-round.
@@ -1524,7 +1515,6 @@ object NovaBrains {
         "web_fetch" -> NovaWeb.toolOaWebFetch()
         "web_search" -> NovaWeb.toolOaWebSearch()
         "speak" -> NovaVoiceStack.toolOaSpeak()
-        "jarvis" -> NovaJarvis.toolOaJarvis()
         "generate_image" -> NovaImage.toolOaGenerateImage()
         "edit_chat_message" -> NovaChatEdit.toolOaEditChatMessage()
         // vc129 §6.1: the book tool's declaration lives in
@@ -1601,7 +1591,6 @@ object NovaBrains {
         "web_fetch" -> NovaWeb.toolGWebFetch()
         "web_search" -> NovaWeb.toolGWebSearch()
         "speak" -> NovaVoiceStack.toolGSpeak()
-        "jarvis" -> NovaJarvis.toolGJarvis()
         "generate_image" -> NovaImage.toolGGenerateImage()
         "edit_chat_message" -> NovaChatEdit.toolGEditChatMessage()
         "book" -> NovaBook.gBookTool()

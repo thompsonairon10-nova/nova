@@ -831,20 +831,6 @@ open class NovaMainActivity : Activity() {
         if(screen!="chat") show("chat")
         requestVoice(false)
     }
-    private var livePortrait: LivePortrait?=null
-    private fun refreshLivePortrait(){
-        val svc=NovaLiveService.instance
-        if(svc==null || svc.oneQuestion || !NovaLiveService.isLive() || screen!="chat"){
-            livePortrait?.let { root.removeView(it) }
-            livePortrait=null
-            return
-        }
-        val portrait=livePortrait ?: LivePortrait(this){endVoice()}.also {
-            livePortrait=it
-            root.addView(it,FrameLayout.LayoutParams(-1,-1))
-        }
-        portrait.render(svc)
-    }
     private fun requestVoice(once:Boolean){
         if(NovaLiveService.isLive()){endVoice();return}
         pendingOnce=once
@@ -910,7 +896,6 @@ open class NovaMainActivity : Activity() {
         return row
     }
     private fun refreshVoiceDock(){
-        refreshLivePortrait()
         val row=voiceBar?:return
         val live=NovaLiveService.isLive() && screen=="chat"
         typingCard?.let { card ->
@@ -1864,7 +1849,7 @@ open class NovaMainActivity : Activity() {
         // ink, single line). It carries the Mac terminal's live
         // step line while she works; tap expands the latest tools
         // group below. Built GONE; updatePcTermStepBubble drives it.
-        val stepBubble = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
+        val stepBubble = NovaUi.text(this, "", 13f, activityTextColor())
         stepBubble.gravity = Gravity.CENTER
         stepBubble.setSingleLine(true)
         stepBubble.maxLines = 1
@@ -3830,6 +3815,7 @@ open class NovaMainActivity : Activity() {
         headerMarkLp.gravity = Gravity.CENTER
         centre.addView(headerMark, headerMarkLp)
         headerMarkImg = headerMark
+        headerMark.setOnLongClickListener { toggleStepList(); true }
         headerMark.setOnClickListener { if(!interruptVoice() && !NovaLiveService.isLive()) show("setpage", "cabinet") }
         headerCentre = centre
         top.addView(centre, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -4727,10 +4713,6 @@ open class NovaMainActivity : Activity() {
         micControl.addView(voiceNoteBtn)
         NovaUi.pressClean(micControl)
         micControl.setOnClickListener { onMicTap() }
-        val handsFreeButton=NovaUi.text(this,"Voice mode",12f,theme.text)
-        handsFreeButton.setOnClickListener { requestVoice(false) }
-        handsFreeButton.gravity=Gravity.CENTER
-        inputRow.addView(handsFreeButton,LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,NovaUi.dp(this,48)))
         micControl.setOnLongClickListener { onMicLongPress() }
         // BUILD 69 (mic road): the mic's touch target is a
         // real box — 48dp tall, like the send button's box —
@@ -4953,7 +4935,6 @@ open class NovaMainActivity : Activity() {
         rememberControl(column,composerBar)
         rememberControl(composerCard,inputRow)
         rememberControl(inputRow,composerInput)
-        rememberControl(inputRow,handsFreeButton)
         rememberControl(inputRow,micControl)
         rememberControl(inputRow,sendBtn)
         root.viewTreeObserver.addOnGlobalLayoutListener {
@@ -5074,25 +5055,10 @@ open class NovaMainActivity : Activity() {
         zone.orientation = LinearLayout.HORIZONTAL
         zone.gravity = Gravity.CENTER_VERTICAL
         zone.visibility = View.GONE
-        // vc216 amendment 3 §TOP-BUBBLE: the dress, applied
-        // from the seam — while doingLineDress().bubble
-        // stands, the zone wears the pill (the step-list
-        // panel's own construction, below): the surfaceAlt
-        // fill rounded at BUBBLE_RADIUS_DP with the
-        // hairline edge, the line padded inside it by
-        // BUBBLE_PAD_H/V. The zone's measured height grows
-        // by the padding, and the band + the step-list seat
-        // both read zone.height measured — the taller zone
-        // flows into both reservations with no constant to
-        // re-derive. The bubble stands exactly while the
-        // zone stands and goes with it.
-        if (NovaUnderLogo.doingLineDress().bubble) {
-            zone.background = NovaUi.rounded(NovaTheme.surfaceAlt(), NovaUnderLogo.BUBBLE_RADIUS_DP, this, NovaTheme.hairline())
-            zone.setPadding(
-                NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_H_DP), NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_V_DP),
-                NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_H_DP), NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_V_DP)
-            )
-        }
+        zone.background = NovaUi.rounded(NovaTheme.surfaceAlt(), NovaUnderLogo.BUBBLE_RADIUS_DP, this, NovaTheme.hairline())
+        val padH = NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_H_DP)
+        val padV = NovaUi.dp(this, NovaUnderLogo.BUBBLE_PAD_V_DP)
+        zone.setPadding(padH, padV, padH, padV)
         val zoneIconHost = FrameLayout(this)
         zone.addView(zoneIconHost, LinearLayout.LayoutParams(NovaUi.dp(this, 15), NovaUi.dp(this, 15)))
         // vc233 §STEPS-STEADY (owner, 2026-12-06 — build
@@ -5105,7 +5071,7 @@ open class NovaMainActivity : Activity() {
         if (!NovaUnderLogo.doingLineDress().dot) {
             zoneIconHost.visibility = View.GONE
         }
-        val zoneLine = NovaUi.text(this, "", 13f, NovaUnderLogo.TEXT_ARGB)
+        val zoneLine = NovaUi.text(this, "", 13f, activityTextColor())
         zoneLine.gravity = Gravity.CENTER
         // vc230 §ONE-LINE-TO-SHOW (owner's settled word,
         // 2026-12-05 — build 138): the up-top showing line
@@ -5371,6 +5337,10 @@ open class NovaMainActivity : Activity() {
      *  at once. The card never opens itself: only his tap on
      *  the pill opens it (the vc73 work-panel auto-open stays
      *  deleted). */
+    private fun activityTextColor(): Int =
+        if (android.graphics.Color.luminance(NovaTheme.surfaceAlt()) > 0.5f)
+            0xff7027af.toInt() else 0xffc59aff.toInt()
+
     private fun toggleStepList() {
         if (stepListOpen) closeStepList() else {
             stepListOpen = true
@@ -6273,48 +6243,8 @@ open class NovaMainActivity : Activity() {
                 }
                 if (zone.visibility != View.VISIBLE) {
                     zone.visibility = View.VISIBLE
-                    // vc233 §STEPS-ATTACHED: the glow
-                    // stands with the zone — glow behind,
-                    // the bubble in front of it, joined to
-                    // the word above.
-                    underLogoGlow?.let { if (it.visibility != View.VISIBLE) it.visibility = View.VISIBLE }
-                    // vc215 (the 122 clipping defect): the
-                    // zone stands IN FRONT — brought to the
-                    // root's front as it shows, so no root
-                    // child seated after it can paint over
-                    // the line. vc233: the glow comes
-                    // forward in the same pass, just behind
-                    // the bubble, so the join paints whole
-                    // and the bubble still fronts it.
-                    val rootGroup = zone.parent as? ViewGroup
-                    if (rootGroup != null) {
-                        underLogoGlow?.let { rootGroup.bringChildToFront(it) }
-                        rootGroup.bringChildToFront(zone)
-                    }
+                    zone.bringToFront()
                 }
-                // vc218 §TOP-FLOAT (owner's tap, 2026-12-02
-                // 06:51 EST: "The messages have to flow
-                // underneath the steps up top as well —
-                // overlay like the messages"): THE BAND
-                // RESERVATION IS RETIRED. Through vc217 the
-                // list's top padding grew by the zone's band
-                // while the zone stood (the vc215 clipping
-                // law; vc217's RP-217-B1 kept the term
-                // standing as the zone's seat reservation).
-                // The owner's word supersedes that call: the
-                // steps bubble now FLOATS over the thread the
-                // way her logo does — the thread's geometry
-                // treats the zone as overlay, no reserved
-                // band holds the thread down for it, and
-                // messages scroll underneath the bubble while
-                // it stands. The clipping fear is answered by
-                // the bubble's own dress (the §TOP-BUBBLE
-                // pill, standing in front) + the standing
-                // fade scrim over the thread top — not by
-                // layout reservation. So while the zone
-                // stands, this branch asserts the SAME
-                // same logo clearance as the clear branch;
-                // the bubble never changes the resting inset.
                 chatRecycler?.let { floatList ->
                     if (floatList.paddingTop != chatTopInset()) {
                         floatList.setPadding(
@@ -6327,7 +6257,7 @@ open class NovaMainActivity : Activity() {
             // Read the final label after gapLine, swapDue and visibility have settled.
             // A short edit may finish before the held editing label disappears.
             if (logoUp && screen == "chat") {
-                val shown = show && zone.visibility == View.VISIBLE
+                val shown = show && interim.isBlank()
                 if (!shown || avatarHint.isNotBlank() || avatarDesignLabel != underLogoShownText) {
                     avatarDesignLabel = if (shown && runningStepLine && underLogoShownText == runningLine &&
                         NovaAvatarMode.designing(avatarHint, avatarTarget)) underLogoShownText else ""

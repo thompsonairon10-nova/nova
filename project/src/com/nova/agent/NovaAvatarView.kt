@@ -107,15 +107,26 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
     private val path=Path()
     private val src=Rect(0,0,416,416)
     private val dst=RectF()
-    var fullscreen=false
-    private var mode="idle"
+    private val poses=arrayOf("chat","thinking","work","paint")
+    private val weights=floatArrayOf(1f,0f,0f,0f)
+    private val start=weights.copyOf()
+    private var target=0
+    private var changedAt=0L
+    private val edge=Paint().apply { xfermode=PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private var maskSize=0f
+    private val blend=Paint().apply { xfermode=PorterDuffXfermode(PorterDuff.Mode.ADD) }
+    init { setLayerType(LAYER_TYPE_SOFTWARE,null) }
+
     fun update(next:String) {
-        if(mode==next) {
-            if(next=="chat" && NovaMouth.active!=null) invalidate()
+        val index=poses.indexOf(next).coerceAtLeast(0)
+        if(target==index) {
+            if(index==0 && NovaMouth.active!=null) invalidate()
             return
         }
-        mode=next
-        setLayerType(if(next=="work" || next=="paint" || next=="thinking") LAYER_TYPE_SOFTWARE else LAYER_TYPE_NONE,null)
+        weights.copyInto(start)
+        target=index
+        changedAt=if(android.os.Build.VERSION.SDK_INT>=26 && !android.animation.ValueAnimator.areAnimatorsEnabled())
+            0L else SystemClock.uptimeMillis()
         contentDescription=when(next) {
             "thinking" -> "Nova thinking — open cabinet"
             "paint" -> "Nova painting — open cabinet"
@@ -158,18 +169,45 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
         c.restoreToCount(save)
     }
     override fun onDraw(c:Canvas) {
+        val size=minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat()
+        if(size<=0f) return
+        if(size!=maskSize) {
+            maskSize=size
+            // Fade to transparent before the baked neon rim of the source portraits.
+            edge.shader=RadialGradient(size/2,size/2,size*.475f,
+                intArrayOf(Color.BLACK,Color.BLACK,Color.TRANSPARENT),
+                floatArrayOf(0f,.76f,1f),Shader.TileMode.CLAMP)
+        }
+        val t=if(changedAt==0L) 1f else ((SystemClock.uptimeMillis()-changedAt)/260f).coerceIn(0f,1f)
+        val eased=t*t*(3f-2f*t)
+        val save=c.save()
+        c.translate((width-size)/2,paddingTop.toFloat())
+        val group=c.saveLayer(0f,0f,size,size,null)
+        for(i in poses.indices) {
+            val weight=start[i]*(1f-eased)+if(i==target) eased else 0f
+            weights[i]=weight
+            if(weight<=0f) continue
+            if(weight>=1f) drawPose(c,poses[i],size)
+            else {
+                // Add weighted premultiplied layers so rapid changes never flash dark.
+                blend.alpha=(weight*255f+.5f).toInt()
+                val layer=c.saveLayer(0f,0f,size,size,blend)
+                drawPose(c,poses[i],size)
+                c.restoreToCount(layer)
+            }
+        }
+        c.drawRect(0f,0f,size,size,edge)
+        c.restoreToCount(group)
+        c.restoreToCount(save)
+        if(t<1f) postInvalidateOnAnimation()
+    }
+
+    private fun drawPose(c:Canvas,state:String,size:Float) {
         val speech=NovaMouth.active
-        val state=mode
         val art=when(state) { "paint"->paint; "work"->work; "thinking"->thinking; else->null }
         val clip=art?.movie
-        val head=if(state=="chat") face else art?.still
+        val head=if(clip==null) art?.still ?: face else null
         if(clip==null && head==null) { super.onDraw(c);return }
-        val size=if(fullscreen) maxOf(width,height).toFloat() else minOf(width-paddingLeft-paddingRight,height-paddingTop-paddingBottom).toFloat()
-        val checkpoint=c.save()
-        c.translate((width-size)/2,if(fullscreen) (height-size)/2 else paddingTop.toFloat())
-        path.reset()
-        path.addCircle(size/2,size/2,size/2,Path.Direction.CW)
-        if(!fullscreen) c.clipPath(path)
         val portrait=c.save()
         if(clip!=null) {
             c.scale(size/clip.width(),size/clip.height())
@@ -220,7 +258,6 @@ internal class NovaAvatarView(context:Context): ImageView(context) {
         }
         c.restoreToCount(portrait)
         glasses(c,state,size)
-        c.restoreToCount(checkpoint)
         if(isShown && windowVisibility==VISIBLE && (clip!=null || speech!=null))
             postInvalidateDelayed(if(speech!=null) 32L else 85L)
     }
