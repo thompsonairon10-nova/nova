@@ -2,8 +2,8 @@
 <!-- Nova 15.5.252 (vc344): computer viewer resize and next-build engines. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="352"
-    android:versionName="15.5.260">
+    android:versionCode="360"
+    android:versionName="15.5.268">
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null
          for installed apps, which v10 mis-reported as "not installed".
