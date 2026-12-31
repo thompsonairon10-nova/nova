@@ -102,7 +102,9 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
 
     private val vad = NovaLiveAudio.Vad()
     private val pipeline = NovaLivePipeline.Pipeline(
-        transcribe = { wav -> NovaVoiceStack.transcribe(ctx, wav) },
+        transcribe = { wav ->
+            NovaVoiceStack.transcribe(ctx, wav) ?: transcribeWithAndroidSpeech(ctx)
+        },
         askNova = { text -> askNovaTurn(text) },
         speak = { sentence -> NovaVoiceStack.speak(ctx, sentence) != null },
         stopSpeaking = { try { NovaVoiceStack.stopPlayback() } catch (ignored: Exception) { } }
@@ -281,5 +283,57 @@ class NovaLiveNovaEngine(private val ctx: Context) : NovaRealtimeClient.Engine {
         } catch (e: Exception) {
             ""
         }
+    }
+
+    /** Fallback to Android SpeechRecognizer when Whisper is unavailable or fails
+     *  during hands-free Live Voice. Runs on the main looper with a bounded latch. */
+    private fun transcribeWithAndroidSpeech(ctx: Context): String? {
+        if (closed || !micEnabled || speaking) return null
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(ctx)) return null
+        val latch = java.util.concurrent.CountDownLatch(1)
+        val resultRef = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        mainHandler.post {
+            val sr = try {
+                android.speech.SpeechRecognizer.createSpeechRecognizer(ctx.applicationContext)
+            } catch (_: Exception) {
+                latch.countDown()
+                return@post
+            }
+            sr.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onReadyForSpeech(params: android.os.Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onError(error: Int) {
+                    try { sr.destroy() } catch (_: Exception) { }
+                    latch.countDown()
+                }
+                override fun onResults(results: android.os.Bundle?) {
+                    val matches = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                    val text = matches?.firstOrNull()?.trim()
+                    if (!text.isNullOrBlank()) resultRef.set(text)
+                    try { sr.destroy() } catch (_: Exception) { }
+                    latch.countDown()
+                }
+                override fun onPartialResults(partialResults: android.os.Bundle?) {}
+                override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            })
+            try {
+                val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                }
+                sr.startListening(intent)
+            } catch (_: Exception) {
+                try { sr.destroy() } catch (_: Exception) { }
+                latch.countDown()
+            }
+        }
+        try {
+            latch.await(12, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (_: InterruptedException) { }
+        return resultRef.get()
     }
 }
