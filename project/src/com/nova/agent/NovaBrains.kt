@@ -2892,7 +2892,7 @@ object NovaBrains {
     }
 
     private fun attachReasoningEffort(url: String, body: JSONObject, model: String) {
-        val size = modelSize(model)
+        val size = if (directReply.get() == true) "" else modelSize(model)
         if (size.isEmpty()) return
         when {
             url == ROUTER_URL -> body.put("reasoning", JSONObject().put("effort", size))
@@ -3765,6 +3765,16 @@ object NovaBrains {
     fun modelHasSizes(e: ModelEntry): Boolean = e.reasoning == true
 
     /** The owner's stored size for [modelId] ("" = none set). */
+    private val directReply = ThreadLocal<Boolean>()
+
+    fun <T> withChatEffort(direct: Boolean, block: () -> T): T {
+        val previous = directReply.get()
+        directReply.set(direct)
+        return try { block() } finally {
+            if (previous == null) directReply.remove() else directReply.set(previous)
+        }
+    }
+
     fun modelSize(modelId: String): String {
         return try {
             NovaStore.settings().optJSONObject("modelSizes")?.optString(modelId, "") ?: ""
