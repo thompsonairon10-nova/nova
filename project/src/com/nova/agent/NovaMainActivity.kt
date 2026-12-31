@@ -6115,6 +6115,7 @@ open class NovaMainActivity : Activity() {
             val show = (screen=="chat" && interim.isNotBlank()) || NovaUnderLogo.shouldShow(
                 screen == "chat", logoUp, line.isNotEmpty()
             ) && !overlayUp && !NovaPhoneHands.savedLive()
+            (headerMarkImg as? NovaAvatarView)?.activityVisible = show
             if (!show) {
                 // The zone clears when zoneLine returns no
                 // line — no step running (Episode 60, build
@@ -7370,6 +7371,7 @@ open class NovaMainActivity : Activity() {
         // is untouched: the chrome tick restores it exactly
         // as it stood when the drawer closes.
         underLogoZone?.let { if (it.visibility != View.GONE) it.visibility = View.GONE }
+        (headerMarkImg as? NovaAvatarView)?.activityVisible = false
         // vc233 §STEPS-ATTACHED: the glow stands down
         // with the zone (the same no-flash stand-down;
         // tickChrome restores both together when the
@@ -9443,6 +9445,7 @@ open class NovaMainActivity : Activity() {
         val historySummary = if (historyCount > 0) summarizeOlderMessages(msgs, historyCount) else ""
         val historyExpanded = activeChatId in expandedHistoryChats
         historyCardState = HistoryCardState(historyCount, historySummary, historyExpanded)
+        if (!turnLive && !historyExpanded && historyCount > 0) NovaChat.foldOlderWhenIdle(activeChatId, historyCount)
         val thinkingVersion = if (turnLive) {
             val texts = NovaStepsView.thinkingTexts(NovaChat.liveThinkingEpisodes)
             if (texts.isEmpty()) {
