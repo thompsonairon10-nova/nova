@@ -1788,7 +1788,8 @@ object NovaLinuxCore {
         val home: String,
         val jobs: String,
         val tmp: String,
-        val exports: String
+        val exports: String,
+        val apk: String = ""
     )
 
     /** The shared prelude every composed script starts with:
@@ -1815,6 +1816,50 @@ object NovaLinuxCore {
         """.trimIndent()
     }
 
+    private fun gradleBuild(paths: LinuxPaths) = """
+            (
+              set -eu
+              export GRADLE_USER_HOME="${'$'}HOME/.gradle"
+              export NOVA_APK=${shellQuote(paths.apk)}
+              kit=${'$'}(python3 - <<'PY'
+            import os, zipfile, tempfile, shutil, pathlib
+            with zipfile.ZipFile(os.environ["NOVA_APK"]) as apk:
+                info = apk.getinfo("assets/nova-gradle.zip")
+                base = pathlib.Path.home() / ".nova-kits"
+                base.mkdir(exist_ok=True)
+                dest = base / ("%08x-%d" % (info.CRC,info.file_size))
+                if not dest.exists():
+                    with tempfile.TemporaryDirectory(dir=base) as tmp:
+                        archive = pathlib.Path(tmp) / "bundle.zip"
+                        with apk.open(info) as src, archive.open("wb") as stream:
+                            shutil.copyfileobj(src,stream)
+                        root = pathlib.Path(tmp) / "kit"
+                        with zipfile.ZipFile(archive) as bundle:
+                            for item in bundle.infolist():
+                                target = pathlib.Path(bundle.extract(item,root))
+                                if item.external_attr >> 16 & 0o111:
+                                    target.chmod(0o755)
+                        root.rename(dest)
+                print(dest)
+            PY
+              )
+              export ANDROID_HOME="${'$'}kit/sdk" ANDROID_SDK_ROOT="${'$'}kit/sdk"
+              mkdir -p "${'$'}GRADLE_USER_HOME"
+              if [ -d "${'$'}kit/modules-2" ]; then export GRADLE_RO_DEP_CACHE="${'$'}kit"; fi
+              if [ -d "${'$'}kit/jdk21" ]; then
+                export JAVA_HOME="${'$'}kit/jdk21"
+              fi
+              export PATH="${'$'}JAVA_HOME/bin:${'$'}PATH"
+              set -- --no-daemon --max-workers=2 "-Pandroid.aapt2FromMavenOverride=${'$'}APK_TOOLS_HOME/bin/aapt2"
+              if [ -f gradle/wrapper/gradle-wrapper.jar ] && [ -f gradlew ]; then
+                bash gradlew "${'$'}@" build
+              else
+                bash "${'$'}kit/gradle/bin/gradle" "${'$'}@" build
+              fi
+            )
+            RC=${'$'}?
+    """.trimIndent()
+
     enum class BuildType { DEBUG, RELEASE }
 
     /**
@@ -1836,12 +1881,7 @@ object NovaLinuxCore {
      *    itself, by name, before the script runs; every other
      *    shape goes to the script. The rung sits
      *    BEFORE the Gradle branch, so an Android project in
-     *    Gradle clothing packages instead of refusing. A
-     *    project whose only entry is Gradle gets an honest
-     *    refusal as its log line and DONE exit=1: with a
-     *    manifest but no marker the line offers the scaffold
-     *    step; without a manifest it keeps the Gradle refusal
-     *    with its tool list updated to the post-vc124 truth.
+     *    Gradle clothing packages instead of refusing. Gradle-only builds use the workshop kit.
      *    No entry at all is the same honest shape.
      *    (The npm rung was cut by the cleanup pass, owner
      *    order 2026-11-24: Node ships bare — no npm, npx or
@@ -1896,13 +1936,8 @@ object NovaLinuxCore {
                 bash "${'$'}APK_TOOLS_HOME/apk-build.sh" . "${'$'}BUILD_TYPE"
                 RC=${'$'}?
               fi
-            elif [ -f gradlew ]; then
-              if [ -f AndroidManifest.xml ]; then
-                echo "Nova: this project looks like an Android project, but it carries no nova-apk.project marker, so her on-phone packaging did not take it — nothing was built. She can add the marker by scaffolding the project from her Android template (the marker file nova-apk.project beside AndroidManifest.xml), and then it packages here; Gradle itself is not part of her Linux."
-              else
-                echo "Nova: this project builds with Gradle, and Gradle is not part of her Linux — nothing was built. Her Linux carries Python, Node, git, make and clang, and packages Android projects in the shapes her Linux document records; a project with a build.sh or a Makefile can be built here."
-              fi
-              RC=1
+            elif [ -f gradlew ] || [ -f build.gradle ] || [ -f build.gradle.kts ] || [ -f settings.gradle ] || [ -f settings.gradle.kts ]; then
+              ${gradleBuild(paths).prependIndent("            ")}
             else
               echo "Nova: no build entry was found in this project (no build.sh, no Makefile) — nothing was built."
               RC=1
@@ -1987,6 +2022,8 @@ object NovaLinuxCore {
             elif [ -f Makefile ] || [ -f makefile ]; then
               make
               RC=${'$'}?
+            elif [ -f gradlew ] || [ -f build.gradle ] || [ -f build.gradle.kts ] || [ -f settings.gradle ] || [ -f settings.gradle.kts ]; then
+              ${gradleBuild(paths).prependIndent("            ")}
             else
               echo "Nova: no Android project stands in this folder for the full APK road (no AndroidManifest.xml at its root and no app/src/main/AndroidManifest.xml), and no build.sh or Makefile either — nothing was built. The full road packages an Android project in her scaffold layout, a plain root layout, or a Gradle app-module layout."
               RC=1
@@ -2600,7 +2637,8 @@ object NovaLinux {
         home = homeDir(ctx).absolutePath,
         jobs = jobsDir(ctx).absolutePath,
         tmp = tmpDir(ctx).absolutePath,
-        exports = exportsDir(ctx).absolutePath
+        exports = exportsDir(ctx).absolutePath,
+        apk = ctx.applicationInfo.sourceDir
     )
 
     private fun bashPath(ctx: Context): File = File(prefixDir(ctx), "bin/bash")
