@@ -662,6 +662,20 @@ cd -
 if [ -e "$PROJ/nativelibstore" ]; then echo "FATAL: nativelibstore/ present (removal build)"; exit 1; fi
 mkdir -p "$OUT/libstage/lib/arm64-v8a"
 cp "$PROJ/jniLibs/arm64-v8a/libconscrypt_jni.so" "$OUT/libstage/lib/arm64-v8a/"
+recovery_lib="$OUT/libstage/lib/arm64-v8a/libnova_recovery.so"
+rm -f "$recovery_lib"
+case "${NOVA_RUST_RECOVERY:-auto}" in
+  0) ;;
+  auto|1)
+    if [ "${NOVA_RUST_RECOVERY:-auto}" = 1 ] || (
+      command -v rustc >/dev/null && ls "$(rustc --print target-libdir --target aarch64-linux-android)"/libcore-*.rlib >/dev/null 2>&1
+    ); then
+      sh "$TREE/native/build.sh" "$recovery_lib" || exit 1
+    else
+      echo "Rust Android target unavailable, using Kotlin recovery"
+    fi ;;
+  *) echo "Invalid NOVA_RUST_RECOVERY"; exit 1 ;;
+esac
 cd "$OUT/libstage" && zip -0 -X -r "$OUT/with-dex.apk" lib
 cd -
 # vc73 (owner orders 2026-11-18): the vc70 EB-FIX carrier set
