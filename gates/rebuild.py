@@ -29,7 +29,7 @@ def portable(script):
         script = script[:a] + value + '\n' + script[b:]
 
     script = '#!/usr/bin/env bash\nset -eu\n' + script[script.index('TREE=$(cd '):]
-    replace('python3 "$TREE/tests/test_rebuild.py"', 'PROJ=$TREE/project', '''cd "$TREE"
+    replace('# Refresh generated knowledge', 'PROJ=$TREE/project', '''cd "$TREE"
 case "$TREE" in *[[:space:]]*) echo "Use a workspace without spaces"; exit 1;; esac
 : "${JAVA_HOME:?Open Nova Linux with its JDK 17 runtime}"
 BT="${APK_TOOLS_HOME:?Missing Nova Android tools}/bin"
@@ -72,7 +72,9 @@ echo "UNSIGNED BUILD OK: $FINAL (requires Mac workshop signing)"''')
     script = script.replace('shasum -a 256 "$D8JAR"', 'sha256sum "$D8JAR"')
     script = script.replace('D8JAR=${NOVA_R8_JAR:-$TOOLCHAIN/r8-9.1.57.jar}', 'D8JAR=$TOOLCHAIN/r8-9.1.57.jar')
     script = script.replace('python3 "$TREE/gates/bridge_census.py"', 'HOME="$TREE/census" python3 "$TREE/gates/bridge_census.py"')
-    script = script.replace('python3 "$TREE/gates/rebuild.py" pack', 'python3 "$TREE/gates/rebuild.py" repack')
+    script = script.replace('"$ZA" -f -P 16 4 "$OUT/with-dex.apk" "$FINAL"', '''python3 "$TREE/gates/rebuild.py" repack "$TREE" "$TOOLCHAIN" "$OUT"
+(cd "$OUT/assetstage" && zip -0 -X "$OUT/with-dex.apk" assets/rebuild.py assets/nova-rebuild.zip)
+"$ZA" -f -P 16 4 "$OUT/with-dex.apk" "$FINAL"''')
     if any(word in script for word in ('KEYSTORE=', 'KS_PASS', 'AS35', 'keytool ', 'NOVA_BAKED_KEY_')):
         raise ValueError('Signing or provider inputs in unsigned script')
     return script
