@@ -6,7 +6,7 @@
 # construction. Contents: project/src (Kotlin + Java, the two
 # stale .orig editor backups excluded), AndroidManifest.xml,
 # res/**/*.xml (the PNG artwork is not source text and does
-# not ride), and one generated INDEX.md (her map of the
+# not ride), native/recovery.rs, native/build.sh and one generated INDEX.md (her map of the
 # library: per-file bytes/lines/SHA-256/header + a system-
 # family table).
 #
@@ -115,6 +115,12 @@ def main() -> int:
             disk = os.path.join(root, f)
             rel = "res/" + os.path.relpath(disk, res_root).replace(os.sep, "/")
             parts.append((rel, disk))
+    native = os.path.join(os.path.abspath(proj), os.pardir, "native")
+    for name in ("recovery.rs", "build.sh"):
+        disk = os.path.join(native, name)
+        if os.path.islink(native) or os.path.islink(disk) or not os.path.isfile(disk):
+            raise ValueError(f"Missing or linked native source: {name}")
+        parts.append((f"native/{name}", disk))
     parts.sort(key=lambda p: p[0])
 
     rows = []

@@ -208,6 +208,12 @@ def main() -> int:
 
     # ---- G3: structural assertions
     g3 = []
+    native = ("source/native/recovery.rs", "source/native/build.sh")
+    for path in native:
+        if names.count(path) != 1:
+            g3.append(f"expected one native input: {path}")
+        elif entries[path] != open(os.path.join(_proj, "..", path[7:]), "rb").read():
+            g3.append(f"native input differs from source: {path}")
     for name in names:
         base = os.path.basename(name)
         if base.startswith("NovaBakedKeyData."):
@@ -217,7 +223,7 @@ def main() -> int:
         if name.lower().endswith(BINARY_EXTS):
             g3.append(f"binary-extension entry rides: {name}")
         if not (name.startswith("source/com/") or name.startswith("source/res/")
-                or name in ("source/AndroidManifest.xml", "source/INDEX.md")):
+                or name in native or name in ("source/AndroidManifest.xml", "source/INDEX.md")):
             g3.append(f"entry outside the bundle's roots: {name}")
     if "source/com/nova/agent/NovaBakedKeys.kt" not in names:
         g3.append("NovaBakedKeys.kt (mechanism) ABSENT — bundle is not the shipped code")
