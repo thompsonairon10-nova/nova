@@ -125,7 +125,35 @@ class _Host:
     def log(self, msg):
         _need("logging"); print(f"[tool-log] {msg}", file=__import__("sys").stderr)
     def read_file(self, rel):
-        _need("file_read"); return (Path.cwd() / rel).read_text()
+        _need("file_read")
+        root = os.environ.get("SNAGA_TRACE_LIBRARY")
+        if root:
+            prefix = "files/linux/source/"
+            if not isinstance(rel, str) or not rel.startswith(prefix):
+                raise PermissionError("source library only")
+            parts = rel[len(prefix):].split("/")
+            if any(p in ("", ".", "..") for p in parts):
+                raise PermissionError("invalid library path")
+            if parts != ["INDEX.md"] and not parts[-1].endswith((".kt", ".kts")):
+                raise PermissionError("unsupported source type")
+            directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                for part in parts[:-1]:
+                    child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                    os.close(directory)
+                    directory = child
+                fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+            finally:
+                os.close(directory)
+            with os.fdopen(fd, "rb") as src:
+                import stat
+                if not stat.S_ISREG(os.fstat(fd).st_mode):
+                    raise PermissionError("regular files only")
+                data = src.read(4000001)
+                if len(data) > 4000000:
+                    raise OSError("source too large")
+                return data.decode("utf-8")
+        return (Path.cwd() / rel).read_text()
     def write_file(self, rel, text):
         _need("file_write"); (Path.cwd() / rel).write_text(text)
     def http_get(self, url):
@@ -179,6 +207,9 @@ def invoke(name: str, args: dict | None = None, timeout: int = DEFAULT_TIMEOUT) 
     if name not in reg["tools"]: raise SnagaError(f"unknown tool: {name}")
     m = reg["tools"][name]
     validate_manifest(m)
+    trace = name == "source_trace"
+    if trace and (m["runtime"] != "python" or set(m["capabilities"]) != {"file_read", "logging"}):
+        raise CapabilityDenied("source_trace requires only file_read and logging")
     args = args or {}
     if INJECTION_RE.search(json.dumps(args)) and "shell_exec" not in m["capabilities"]:
         raise CapabilityDenied("arguments failed shell-injection scan and tool lacks 'shell_exec'")
@@ -208,6 +239,8 @@ def invoke(name: str, args: dict | None = None, timeout: int = DEFAULT_TIMEOUT) 
         "PYTHONDONTWRITEBYTECODE": "1",
         "PYTHONNOUSERSITE": "1",
     }
+    if trace:
+        env["SNAGA_TRACE_LIBRARY"] = str(LANE.parent / "source")
     try:
         stdout, stderr, returncode = _run_bounded(cmd, cwd=ws, env=env, timeout=timeout)
     except subprocess.TimeoutExpired as exc:
@@ -216,19 +249,102 @@ def invoke(name: str, args: dict | None = None, timeout: int = DEFAULT_TIMEOUT) 
         detail = stderr.decode("utf-8", errors="replace")[:2000]
         raise SnagaError(f"tool {name} failed rc={returncode}: {detail}")
     out = stdout.decode("utf-8", errors="replace")
-    try: return json.loads(out)
-    except json.JSONDecodeError: return {"ok": True, "raw": out}
+    try:
+        result = json.loads(out)
+    except json.JSONDecodeError:
+        if trace:
+            raise SnagaError("source_trace output missing or truncated") from None
+        return {"ok": True, "raw": out}
+    if trace:
+        try:
+            return _finish_trace(result, stderr)
+        except (OSError, ValueError, UnicodeError) as exc:
+            raise SnagaError("source_trace persistence failed: " + type(exc).__name__) from None
+    return result
+
+
+def _finish_trace(result, stderr: bytes):
+    """Persist only a matching, bounded source_trace log. Never accept an output path."""
+    if not isinstance(result, dict):
+        raise SnagaError("source_trace returned no report")
+    result["record"] = result["journal"] = None
+    prefix = b"[tool-log] "
+    messages = [line[len(prefix):] for line in stderr.split(b"\n") if line.startswith(prefix)]
+    try:
+        if len(messages) != 1:
+            raise ValueError
+        report = json.loads(messages[0])
+        if not isinstance(report, dict) or not isinstance(report.get("verdict"), str):
+            raise ValueError
+        if not all(isinstance(report.get(k), list) and report[k] == result.get(k)
+                   for k in ("clean", "defects")):
+            raise ValueError
+        if not isinstance(report.get("limitations"), list) or not all(
+                isinstance(note, str) for note in report["limitations"]):
+            raise ValueError
+    except (ValueError, RecursionError, TypeError):
+        raise SnagaError("source_trace log missing, truncated or inconsistent") from None
+
+    stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+    run_id = stamp + "-" + os.urandom(12).hex()
+    record = run_id + ".json"
+    journal = "journal-" + run_id + ".json"
+    receipt = {"record": "files/linux/home/source-trace/" + record, "journal": run_id}
+    notes = report["limitations"][:6]
+    verdict = report["verdict"] + (" (" + ", ".join(notes) + ")" if notes else "")
+    report.update(receipt, verdict=verdict)
+    report.pop("requested_record", None)
+    event = dict(receipt, tool="source_trace", utc=stamp + "Z", verdict=verdict,
+                 defect_count=len(report["defects"]))
+    # Keep directory descriptors pinned. Neither symlinks nor pre-existing files
+    # may redirect a write. Publish the journal last as the completion marker.
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    home = os.open(LANE.parent / "home", flags)
+    try:
+        try:
+            os.mkdir("source-trace", 0o700, dir_fd=home)
+        except FileExistsError:
+            pass
+        folder = os.open("source-trace", flags, dir_fd=home)
+    finally:
+        os.close(home)
+    created = []
+    try:
+        for name, data in ((record, report), (journal, event)):
+            encoded = json.dumps(data, ensure_ascii=False, allow_nan=False).encode("utf-8")
+            if len(encoded) > MAX_OUTPUT:
+                raise SnagaError("trace report exceeds storage limit")
+            fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                         0o600, dir_fd=folder)
+            created.append(name)
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(encoded)
+                stream.flush()
+                os.fsync(stream.fileno())
+        os.fsync(folder)
+    except BaseException:
+        for name in reversed(created):
+            try:
+                os.unlink(name, dir_fd=folder)
+            except OSError:
+                pass
+        raise
+    finally:
+        os.close(folder)
+    result.update(receipt, verdict=verdict)
+    return result
 
 
 def _sandbox_command(workspace: Path, entrypoint: Path, args_json: str,
                      capabilities: set[str]) -> list[str]:
     """Return an OS-sandboxed command, refusing runtimes without a boundary."""
     pycode = (
-        "import json,runpy,sys; "
+        "import json,runpy,sys,os; "
+        "sys.path.append(os.path.dirname(sys.argv[1])); "
         "sys.argv=[sys.argv[1],sys.argv[2]]; "
         "runpy.run_path(sys.argv[0],run_name='__main__')"
     )
-    python_cmd = [sys.executable, "-I", "-c", pycode, str(entrypoint), args_json]
+    python_cmd = [sys.executable, "-I", "-B", "-c", pycode, str(entrypoint), args_json]
     system = sys.platform
     if system == "darwin":
         sandbox = shutil.which("sandbox-exec")
@@ -264,14 +380,27 @@ def _sandbox_command(workspace: Path, entrypoint: Path, args_json: str,
                "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
                "--tmpfs", "/tmp", "--tmpfs", str(home)]
         # Recreate only the path needed to expose this tool's own workspace.
-        relative = ws.relative_to(home)
-        cursor = home
-        for part in relative.parts[:-1]:
-            cursor = cursor / part
-            cmd.extend(["--dir", str(cursor)])
-        cmd.extend(["--dir", str(ws)])
+        # Android keeps nova-snaga alongside home. Only recreate paths hidden
+        # by the private mounts. Never create a path on the host filesystem.
+        if home not in ws.parents and not (
+                home == LANE.parent / "home" and LANE.name == "nova-snaga"
+                and ws.parent == LANE / "tools"):
+            raise SnagaError("unexpected tool workspace outside Linux home")
+        for hidden in (home, Path("/tmp")):
+            if hidden in ws.parents:
+                cursor = hidden
+                for part in ws.relative_to(hidden).parts:
+                    cursor = cursor / part
+                    cmd.extend(["--dir", str(cursor)])
+                break
         mount = "--bind" if "file_write" in capabilities else "--ro-bind"
         cmd.extend([mount, str(ws), str(ws), "--chdir", str(ws)])
+        if ws.name == "source_trace" and "file_read" in capabilities:
+            source = LANE.parent / "source"
+            if source.is_symlink() or not source.is_dir():
+                raise SnagaError("source library unavailable")
+            if home in source.parents or Path("/tmp") in source.parents:
+                cmd.extend(["--ro-bind", str(source), str(source)])
         if "http_get" in capabilities:
             # Network access is explicitly part of this tool's manifest.
             cmd.remove("--unshare-net")
