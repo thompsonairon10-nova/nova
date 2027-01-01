@@ -6382,7 +6382,15 @@ object NovaChat {
                 ""
             }
             val preferenceBlock = try { NovaPreferenceMemory.observeAndBlock(userText) } catch (_: Exception) { "" }
-            val system = NovaContext.systemPrompt(actx) + runCatching { NovaWorkBoard.hint(ctx) }.getOrDefault("") + preferenceBlock + REACTION_PROMPT +
+            val recallBlock = runCatching {
+                if (!NovaStore.settings().optBoolean("memoryOn", true)) return@runCatching ""
+                val dir = NovaStore.currentFile()?.parentFile ?: return@runCatching ""
+                val labels = NovaMemoryVault.scanKind(dir, "memory").asSequence()
+                    .filter { it.standing && it.props["source"] != "chat-fold" }
+                    .map { it.l0 }
+                NovaOfflineRecall.brief(userText, labels)
+            }.getOrDefault("")
+            val system = NovaContext.systemPrompt(actx) + recallBlock + runCatching { NovaWorkBoard.hint(ctx) }.getOrDefault("") + preferenceBlock + REACTION_PROMPT +
                 SUGGESTION_OUTCOMES_PROMPT +
                 NovaShowMe.DIAGRAM_CHAT_PROMPT + NovaSuperpowers.prompt(actx, userText) + rosterBlock + skillBlock + wakeBlock +
                 skillsBlock + projectBlock + answerBlock + buildPreviewBlock + showBlock + inHandBlock
