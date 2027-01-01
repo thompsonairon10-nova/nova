@@ -9384,6 +9384,7 @@ open class NovaMainActivity : Activity() {
                 // update this view in place
                 // (updateLiveTailInPlace) instead of
                 // re-rendering the thread.
+                styleNovaReply(streamTv, novaMessageFill())
                 streamingTailView = streamTv
                 val visibleStream = NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText)
                 val streamSpanned = NovaMark.apply(visibleStream)
@@ -9827,6 +9828,18 @@ open class NovaMainActivity : Activity() {
             }
         }
         return spanned.getSpans(0, spanned.length, android.text.style.ClickableSpan::class.java).isNotEmpty()
+    }
+
+    private fun styleNovaReply(view: android.view.View, fill: Int) {
+        if (NovaSettingsLook.herBubblesShown()) {
+            view.background = NovaUi.bubbleNova(this, fill)
+            val horizontal = NovaUi.dp(this, 12)
+            val vertical = NovaUi.dp(this, 9)
+            view.setPadding(horizontal, vertical, horizontal, vertical)
+        } else {
+            view.background = null
+            view.setPadding(0, 0, 0, 0)
+        }
     }
 
     private fun novaMessageFill(account: JSONObject? = NovaAccounts.sessionAccount()): Int {
@@ -11164,7 +11177,7 @@ open class NovaMainActivity : Activity() {
                 // the moment the turn settles.
                 val herFill = novaMessageFill(herAcct)
                 val herInk = novaMessageInk(herAcct, herFill)
-                val herBody = selectableBody(herText, 16f, android.graphics.Color.WHITE, 1.5f, markedUp = true)
+                val herBody = selectableBody(herText, 16f, herInk, 1.5f, markedUp = true)
                 messageSelection(herBody, m, herFullText)
                 // vc93 A2-3: while this message is the reveal
                 // target, register its body view (with its id and
@@ -11273,8 +11286,7 @@ open class NovaMainActivity : Activity() {
                     // on the chat ground, START-aligned as
                     // before.
                     if (bubbleCap > 0) herBody.maxWidth = bubbleCap
-                    herBody.background = null
-                    herBody.setPadding(0, 0, 0, 0)
+                    styleNovaReply(herBody, herFill)
                     val groupSpeaker = m.optString("groupSpeaker", "").trim()
                     val herName = NovaUi.text(
                         this,
@@ -11289,12 +11301,13 @@ open class NovaMainActivity : Activity() {
                     if (!rich || setupText.isBlank()) {
                         if (blocks.isEmpty() || rawHerText.isNotBlank()) wrap.addView(herBody, herLp)
                     } else {
-                        val inline = NovaRichReply(this).render(setupText) { part ->
+                        val inline = NovaRichReply(this, herInk).render(setupText) { part ->
                             val segment = selectableBody(part, 16f, herInk, 1.5f, markedUp = true)
                             messageSelection(segment, m, herFullText)
                             segment
                         }
                         herLp.width = if (bubbleCap > 0) bubbleCap else ViewGroup.LayoutParams.MATCH_PARENT
+                        styleNovaReply(inline, herFill)
                         wrap.addView(inline, herLp)
                     }
                     for (block in blocks) wrap.addView(codeBlockView(block, m))
@@ -13769,8 +13782,7 @@ internal object NovaInlineSetup {
 }
 
 // Plain text stays on the normal chat path. Rich blocks are native, inert data.
-private class NovaRichReply(private val ctx: android.content.Context) {
-    private val ink = NovaTheme.chatInk()
+private class NovaRichReply(private val ctx: android.content.Context, private val ink: Int = NovaTheme.chatInk()) {
     private fun dp(n: Int) = NovaUi.dp(ctx,n)
     private fun column() = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL }
     private fun label(value: String, size: Float = 14f) =
