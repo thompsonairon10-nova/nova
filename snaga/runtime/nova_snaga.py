@@ -126,34 +126,45 @@ class _Host:
         _need("logging"); print(f"[tool-log] {msg}", file=__import__("sys").stderr)
     def read_file(self, rel):
         _need("file_read")
-        root = os.environ.get("SNAGA_TRACE_LIBRARY")
-        if root:
-            prefix = "files/linux/source/"
-            if not isinstance(rel, str) or not rel.startswith(prefix):
-                raise PermissionError("source library only")
-            parts = rel[len(prefix):].split("/")
-            if any(p in ("", ".", "..") for p in parts):
-                raise PermissionError("invalid library path")
-            if parts != ["INDEX.md"] and not parts[-1].endswith((".kt", ".kts")):
-                raise PermissionError("unsupported source type")
-            directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-            try:
-                for part in parts[:-1]:
-                    child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
-                    os.close(directory)
-                    directory = child
-                fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
-            finally:
-                os.close(directory)
-            with os.fdopen(fd, "rb") as src:
-                import stat
-                if not stat.S_ISREG(os.fstat(fd).st_mode):
-                    raise PermissionError("regular files only")
-                data = src.read(4000001)
-                if len(data) > 4000000:
-                    raise OSError("source too large")
-                return data.decode("utf-8")
+        if os.environ.get("SNAGA_TRACE_LIBRARY"):
+            return self.read_source_bytes(rel).decode("utf-8")
         return (Path.cwd() / rel).read_text()
+    def read_source_bytes(self, rel):
+        _need("file_read")
+        root = os.environ.get("SNAGA_TRACE_LIBRARY")
+        if not root:
+            raise PermissionError("no source grant")
+        if os.environ.get("SNAGA_INTEGRITY") and rel not in (
+            "files/linux/source/INDEX.md",
+            "files/linux/source/com/nova/agent/NovaAppBuild.kt",
+            "files/linux/source/com/nova/agent/NovaBuildLoop.kt",
+        ):
+            raise PermissionError("outside integrity check")
+        prefix = "files/linux/source/"
+        if not isinstance(rel, str) or not rel.startswith(prefix):
+            raise PermissionError("source library only")
+        parts = rel[len(prefix):].split("/")
+        if any(p in ("", ".", "..") for p in parts):
+            raise PermissionError("invalid library path")
+        if parts != ["INDEX.md"] and not parts[-1].endswith((".kt", ".kts")):
+            raise PermissionError("unsupported source type")
+        directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            for part in parts[:-1]:
+                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                os.close(directory)
+                directory = child
+            fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        finally:
+            os.close(directory)
+        with os.fdopen(fd, "rb") as src:
+            import stat
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise PermissionError("regular files only")
+            data = src.read(4000001)
+            if len(data) > 4000000:
+                raise OSError("source too large")
+            return data
     def write_file(self, rel, text):
         _need("file_write"); (Path.cwd() / rel).write_text(text)
     def http_get(self, url):
@@ -207,6 +218,9 @@ def invoke(name: str, args: dict | None = None, timeout: int = DEFAULT_TIMEOUT) 
     if name not in reg["tools"]: raise SnagaError(f"unknown tool: {name}")
     m = reg["tools"][name]
     validate_manifest(m)
+    integrity = name == "source_integrity"
+    if integrity and (m["runtime"] != "python" or set(m["capabilities"]) != {"file_read"}):
+        raise CapabilityDenied("source_integrity requires only file_read")
     trace = name == "source_trace"
     if trace and (m["runtime"] != "python" or set(m["capabilities"]) != {"file_read", "logging"}):
         raise CapabilityDenied("source_trace requires only file_read and logging")
@@ -239,7 +253,9 @@ def invoke(name: str, args: dict | None = None, timeout: int = DEFAULT_TIMEOUT) 
         "PYTHONDONTWRITEBYTECODE": "1",
         "PYTHONNOUSERSITE": "1",
     }
-    if trace:
+    if integrity:
+        env["SNAGA_INTEGRITY"] = "1"
+    if trace or integrity:
         env["SNAGA_TRACE_LIBRARY"] = str(LANE.parent / "source")
     try:
         stdout, stderr, returncode = _run_bounded(cmd, cwd=ws, env=env, timeout=timeout)
@@ -407,7 +423,7 @@ def _sandbox_command(workspace: Path, entrypoint: Path, args_json: str,
                 break
         mount = "--bind" if "file_write" in capabilities else "--ro-bind"
         cmd.extend([mount, str(ws), str(ws), "--chdir", str(ws)])
-        if ws.name == "source_trace" and "file_read" in capabilities:
+        if ws.name in ("source_trace", "source_integrity") and "file_read" in capabilities:
             source = LANE.parent / "source"
             if source.is_symlink() or not source.is_dir():
                 raise SnagaError("source library unavailable")
