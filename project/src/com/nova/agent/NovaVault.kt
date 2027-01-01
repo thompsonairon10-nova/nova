@@ -100,7 +100,11 @@ object NovaVault {
 
     fun plainKey(which: String): String {
         ensureMigrated()
-        val v = storedKey(which)
+        // Both routes target OpenRouter. A configured override always wins,
+        // including when it is locked. Never fall through to a different account.
+        val slot = if (which == "nova-router" && storedKey(which).isEmpty() &&
+            storedKey("openrouter").isNotEmpty()) "openrouter" else which
+        val v = storedKey(slot)
         if (v.isNotEmpty()) {
             if (v.startsWith(ENC_PREFIX)) {
                 val b = NovaBridgeHost.bridge
@@ -129,6 +133,7 @@ object NovaVault {
         // into the vault or settings by any path — it is not
         // the user's data, and no settings dump, export or
         // backup of the phone ever carries it.
+        if (v.isNotEmpty() && (which == "openrouter" || which == "nova-router")) return ""
         return NovaBakedKeys.keyFor(which)
     }
 
@@ -150,6 +155,9 @@ object NovaVault {
             } else {
                 return false // fail closed: never plaintext
             }
+        }
+        if (which == "openrouter" || which == "nova-router") {
+            if (value.isNotEmpty() && runCatching { b.decryptSecret(out) }.getOrNull() != value) return false
         }
         NovaStore.settings().put(field, out)
         NovaStore.saveNow()
