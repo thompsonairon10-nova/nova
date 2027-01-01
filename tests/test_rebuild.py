@@ -123,7 +123,15 @@ class RebuildTest(unittest.TestCase):
         cmd = block[block.index("            python3 -I -c"):]
         cmd = '\n'.join(line[12:] for line in cmd.splitlines())
         cmd = cmd.replace('${shellQuote(paths.apk)}','"$1"').replace('${shellQuote(targetDir)}','"$2"')
-        subprocess.run(['bash','-ec',cmd,'nova',apk,self.target],check=True)
+        cmd = cmd.replace('${shellQuote(sourceDir)}','"$3"')
+        subprocess.run(['bash','-ec',cmd,'nova',apk,self.target,self.root],check=True)
+        legacy = self.root/'legacy.apk'
+        with zipfile.ZipFile(legacy,'w') as z:
+            z.writestr('assets/nova-source.zip',b'old')
+        old_target = self.root/'legacy-source'
+        subprocess.run(['bash','-ec',cmd,'nova',legacy,old_target,self.root/'project/src'],check=True)
+        self.assertTrue((old_target/'Main.kt').is_file())
+        self.assertFalse((old_target/'build.sh').exists())
         previous = self.target/'build/Nova-vc366-unsigned.apk'
         previous.parent.mkdir()
         previous.write_bytes(b'prior candidate')
