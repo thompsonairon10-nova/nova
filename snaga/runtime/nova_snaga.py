@@ -335,16 +335,28 @@ def _finish_trace(result, stderr: bytes):
     return result
 
 
+def _python_command(entrypoint: Path, args_json: str, capabilities: set[str]) -> list[str]:
+    # APK upgrades keep tool workspaces. Inject the current trusted host from
+    # this runtime, even when the original workspace carries an older host.py.
+    # Intersect the registry and per-tool grants so neither can widen the other.
+    pycode = (
+        "import runpy, sys, types, os\n"
+        "__file__ = sys.argv[1]\n"
+        + HOST_SHIM
+        + "\n_caps.intersection_update(" + repr(sorted(capabilities)) + ")\n"
+        "sys.modules['host'] = types.ModuleType('host')\n"
+        "sys.modules['host'].host = host\n"
+        "sys.path.append(os.path.dirname(sys.argv[1]))\n"
+        "sys.argv = sys.argv[1:]\n"
+        "runpy.run_path(sys.argv[0], run_name='__main__')\n"
+    )
+    return [sys.executable, "-I", "-B", "-c", pycode, str(entrypoint), args_json]
+
+
 def _sandbox_command(workspace: Path, entrypoint: Path, args_json: str,
                      capabilities: set[str]) -> list[str]:
     """Return an OS-sandboxed command, refusing runtimes without a boundary."""
-    pycode = (
-        "import json,runpy,sys,os; "
-        "sys.path.append(os.path.dirname(sys.argv[1])); "
-        "sys.argv=[sys.argv[1],sys.argv[2]]; "
-        "runpy.run_path(sys.argv[0],run_name='__main__')"
-    )
-    python_cmd = [sys.executable, "-I", "-B", "-c", pycode, str(entrypoint), args_json]
+    python_cmd = _python_command(entrypoint, args_json, capabilities)
     system = sys.platform
     if system == "darwin":
         sandbox = shutil.which("sandbox-exec")
