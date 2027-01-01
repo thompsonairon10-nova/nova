@@ -2,8 +2,8 @@
 <!-- Nova 15.5.252 (vc344): computer viewer resize and next-build engines. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.nova.agent"
-    android:versionCode="365"
-    android:versionName="15.5.273">
+    android:versionCode="366"
+    android:versionName="15.5.274">
 
     <!-- Android 11+ package visibility: without this, PackageManager hides
          other apps from Nova and getLaunchIntentForPackage() returns null

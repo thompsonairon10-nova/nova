@@ -1311,8 +1311,7 @@ object NovaLink {
                 val deliver = {
                     try {
                         NovaChat.sendUserQueued(
-                            "PC task via Nova Powers link: $task", false,
-                            if (jobId.isEmpty()) null else jobId
+                            "PC task via Nova Powers link: $task", false
                         )
                     } catch (e: Exception) {
                         if (jobId.isNotEmpty()) {
