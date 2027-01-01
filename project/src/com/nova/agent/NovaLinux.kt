@@ -2167,9 +2167,14 @@ object NovaLinuxCore {
             python3 -I -c 'import sys,zipfile
             apk=sys.argv[1]
             with zipfile.ZipFile(apk) as z:
+                if "assets/rebuild.py" not in z.namelist() and "assets/nova-rebuild.zip" not in z.namelist():
+                    import shutil
+                    print("No rebuild kit in this APK. Copying diagnostic source only.")
+                    shutil.copytree(sys.argv[3],sys.argv[2])
+                    sys.exit(0)
                 helper=z.read("assets/rebuild.py")
             sys.argv=["rebuild.py","restore",apk,sys.argv[2]]
-            exec(compile(helper,"rebuild.py","exec"),{"__name__":"__main__"})' ${shellQuote(paths.apk)} ${shellQuote(targetDir)}
+            exec(compile(helper,"rebuild.py","exec"),{"__name__":"__main__"})' ${shellQuote(paths.apk)} ${shellQuote(targetDir)} ${shellQuote(sourceDir)}
             RC=${'$'}?
             if [ ${'$'}RC -eq 0 ]; then
               (cd ${shellQuote(targetDir)} && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-40)
