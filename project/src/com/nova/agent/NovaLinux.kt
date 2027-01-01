@@ -2163,14 +2163,17 @@ object NovaLinuxCore {
               echo "DONE exit=1 apk=" > "${'$'}STATUS"
               exit 1
             fi
-            mkdir -p ${shellQuote(targetDir)}
-            cp -a --no-preserve=ownership ${shellQuote(sourceDir)}/. ${shellQuote(targetDir)}/
+            # Read only our own installed APK. The helper stages the clone atomically.
+            python3 -I -c 'import sys,zipfile
+            apk=sys.argv[1]
+            with zipfile.ZipFile(apk) as z:
+                helper=z.read("assets/rebuild.py")
+            sys.argv=["rebuild.py","restore",apk,sys.argv[2]]
+            exec(compile(helper,"rebuild.py","exec"),{"__name__":"__main__"})' ${shellQuote(paths.apk)} ${shellQuote(targetDir)}
             RC=${'$'}?
             if [ ${'$'}RC -eq 0 ]; then
               (cd ${shellQuote(targetDir)} && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-40)
               du -sb ${shellQuote(targetDir)}
-            else
-              rm -rf ${shellQuote(targetDir)}
             fi
             echo "DONE exit=${'$'}RC apk=" > "${'$'}STATUS"
             echo "=== Nova job finished exit=${'$'}RC apk= ==="
