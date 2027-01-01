@@ -360,6 +360,16 @@ object NovaLink {
      * the watcher answers pings and carries authenticated task,
      * progress, and result frames for Nova Powers.
      */
+    private class LinuxJob(val session: LinkSession, val id: String) {
+        val execution = NovaLinux.LinkExecution()
+    }
+    private val activeLinux = java.util.concurrent.atomic.AtomicReference<LinuxJob?>(null)
+
+    private fun cancelLinux(session: LinkSession, id: String? = null) {
+        val job = activeLinux.get() ?: return
+        if (job.session === session && (id == null || job.id == id)) job.execution.cancel()
+    }
+
     class LinkSession {
 
         @Volatile var onDropped: ((String) -> Unit)? = null
@@ -647,6 +657,7 @@ object NovaLink {
                 }
                 val wasOpen = openFlag
                 openFlag = false
+                NovaLink.cancelLinux(this@LinkSession)
                 if (!closedByUs && wasOpen) {
                     dropReason = reason
                     try { socket?.close() } catch (ignored: Exception) { }
@@ -667,6 +678,7 @@ object NovaLink {
             closedByUs = true
             val wasOpen = openFlag
             openFlag = false
+            NovaLink.cancelLinux(this)
             if (wasOpen) {
                 try { sendFrame(0x8, ByteArray(0)) } catch (ignored: Exception) { }
             }
@@ -813,34 +825,54 @@ object NovaLink {
         val type = frame.optString("type", "")
         val jobId = frame.optString("jobId", "").ifEmpty { frame.optString("id", "") }
         when (type) {
+            "linux-cancel" -> cancelLinux(session, jobId)
             "linux-exec" -> {
-                val cmd = frame.optString("command", "").trim()
-                val reqId = jobId.ifEmpty { "linux-${System.currentTimeMillis()}" }
-                if (cmd.isEmpty()) {
-                    session.sendTextFrame(
-                        JSONObject().put("type", "linux-exec-result").put("id", reqId)
-                            .put("ok", false).put("exitCode", -1).put("stderr", "empty command").toString()
-                    )
+                if (heldSession !== session || !session.isOpen()) return
+                val cmd = frame.optString("command", "")
+                val timeout = frame.optLong("timeoutMs", 60_000L).coerceIn(1_000L, 300_000L)
+                fun reply(result: NovaLinuxCore.LinuxResult?, error: String = "") {
+                    if (heldSession !== session || !session.isOpen()) return
+                    val failed = result == null || result.internalError || error.isNotEmpty()
+                    session.sendTextFrame(JSONObject()
+                        .put("type", "linux-exec-result").put("id", jobId)
+                        .put("ok", !failed && result?.exitCode == 0)
+                        .put("exitCode", result?.exitCode ?: -1)
+                        .put("stdout", result?.stdout.orEmpty())
+                        .put("stderr", error.ifEmpty { result?.stderr.orEmpty().ifEmpty { result?.error.orEmpty() } })
+                        .put("internalError", failed).toString())
+                }
+                if (!jobId.matches(Regex("[a-f0-9]{32}")) || cmd.isBlank() ||
+                    cmd.length > 65536 || cmd.contains('\u0000')) {
+                    reply(null, "Invalid Linux request")
                     return
                 }
-                val timeoutMs = frame.optLong("timeoutMs", 60_000L).coerceIn(1_000L, 300_000L)
-                Thread {
-                    val ctx: Context? = cachedCtx
-                    val res = try {
-                        if (ctx == null) null else NovaLinux.execCommand(ctx, cmd, timeoutMs)
-                    } catch (e: Exception) {
-                        null
+                val job = LinuxJob(session, jobId)
+                if (!activeLinux.compareAndSet(null, job)) {
+                    reply(null, "Linux worker busy")
+                    return
+                }
+                val deadline = android.os.SystemClock.elapsedRealtime() + timeout
+                Thread({
+                    fun stopped() = job.execution.cancelled || heldSession !== session ||
+                        !session.isOpen() || android.os.SystemClock.elapsedRealtime() >= deadline
+                    var result: NovaLinuxCore.LinuxResult? = null
+                    var error = ""
+                    try {
+                        val ctx = cachedCtx
+                        if (ctx == null || stopped()) error = "Phone unavailable or cancelled"
+                        else if (NovaGate.awaitApproval("pcjobs", "Powers Linux command: $cmd", jobId) { stopped() }
+                            != NovaGate.Verdict.ALLOW) error = "Linux execution denied or cancelled"
+                        else if (stopped()) error = "Linux request expired or cancelled"
+                        else result = NovaLinux.execCommand(ctx, cmd,
+                            (deadline - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(1L), job.execution)
+                    } catch (_: Exception) {
+                        error = "Linux execution failed"
+                    } finally {
+                        activeLinux.compareAndSet(job, null)
                     }
-                    val out = JSONObject()
-                        .put("type", "linux-exec-result")
-                        .put("id", reqId)
-                        .put("ok", res != null && !res.internalError && res.exitCode == 0)
-                        .put("exitCode", res?.exitCode ?: -1)
-                        .put("stdout", res?.stdout ?: "")
-                        .put("stderr", res?.stderr ?: (if (res == null) "NovaLinux execution failed" else ""))
-                        .put("internalError", res?.internalError ?: true)
-                    session.sendTextFrame(out.toString())
-                }.start()
+                    if (job.execution.cancelled) error = "Linux request cancelled"
+                    reply(result, error)
+                }, "nova-linux-link").start()
             }
             "ack" -> {
                 // Transport acknowledgement is internal state, not chat content.
