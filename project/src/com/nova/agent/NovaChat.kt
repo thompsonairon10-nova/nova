@@ -6404,7 +6404,7 @@ object NovaChat {
                 NovaOfflineRecall.brief(userText, labels)
             }.getOrDefault("")
             val system = NovaContext.systemPrompt(actx) + recallBlock + runCatching { NovaWorkBoard.hint(ctx) }.getOrDefault("") + preferenceBlock + REACTION_PROMPT +
-                SUGGESTION_OUTCOMES_PROMPT + NovaFailureVoice.guidance +
+                SUGGESTION_OUTCOMES_PROMPT + NovaFailureVoice.guidance + NovaFailureVoice.ownVoice +
                 NovaShowMe.DIAGRAM_CHAT_PROMPT + NovaSuperpowers.prompt(actx, userText) + rosterBlock + skillBlock + wakeBlock +
                 skillsBlock + projectBlock + answerBlock + buildPreviewBlock + showBlock + inHandBlock
             // Context window (the context-window close note §5.3): the FULL
