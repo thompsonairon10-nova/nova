@@ -805,34 +805,25 @@ open class NovaMainActivity : Activity() {
 
     // ---- vc225 §PANEL-PHONE-ICON: the call pill ----
     //
-    // The phone icon's tap (NovaScreens.panelPhoneRow)
-    // lands here. The pill is a vertical pill over the
-    // flow carrying EXACTLY TWO controls and nothing else:
-    // HANG UP (end call) and MUTE (microphone
-    // mute/unmute) — no expand button, no extra controls,
-    // in his screenshot's form (vertical pill, hang-up
-    // red at top, mic below). Both controls act on the
-    // REAL live session: hang-up ends it + releases the
-    // microphone; mute toggles the owner's microphone.
-    // LIVE CHAT MAKES NO NEW SCREEN: the pill is an
-    // overlay on the root FrameLayout, never a navigation
-    // — show() is never called, the thread, composer and
-    // top bar stand exactly as they were, and everything
-    // said lands in that thread as ordinary chat messages
-    // (NovaLiveService.landLiveLine). The pill opens only
-    // while a session is actually live; tickChrome closes
-    // it the moment the session is gone.
-    /** The phone icon's tap: toggle the pill. A tap with
-     *  no session starts one (mic permission first); a tap
-     *  with a live session opens/closes the pill without
-     *  touching the session — hang-up is the only way the
-     *  pill ends a session. */
+    // The phone icon toggles the composer dock independently of the service.
+    private var voiceDockCollapsed = false
+
     fun toggleCallPill() {
-        if(screen!="chat") show("chat")
+        val returningToChat = screen != "chat"
+        if (returningToChat) show("chat")
+        if (NovaLiveService.isLive()) {
+            voiceDockCollapsed = !returningToChat && !voiceDockCollapsed
+            refreshVoiceDock()
+            return
+        }
         requestVoice(false)
     }
     private fun requestVoice(once:Boolean){
-        if(NovaLiveService.isLive()){endVoice();return}
+        if (NovaLiveService.isLive()) {
+            voiceDockCollapsed = false
+            refreshVoiceDock()
+            return
+        }
         pendingOnce=once
         if(checkSelfPermission(NovaMicRoad.PERMISSION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
             requestPermissions(arrayOf(NovaMicRoad.PERMISSION),9102)
@@ -841,7 +832,8 @@ open class NovaMainActivity : Activity() {
         startLiveSessionAndPill()
     }
     private fun startLiveSessionAndPill(){
-        NovaLiveService.start(this,pendingOnce)
+        voiceDockCollapsed = false
+        if (!NovaLiveService.isLive()) NovaLiveService.start(this,pendingOnce)
         pendingOnce=false
     }
     private fun endVoice(){
@@ -896,8 +888,10 @@ open class NovaMainActivity : Activity() {
         return row
     }
     private fun refreshVoiceDock(){
+        val active = NovaLiveService.isLive()
+        if (!active) voiceDockCollapsed = false
         val row=voiceBar?:return
-        val live=NovaLiveService.isLive() && screen=="chat"
+        val live = active && !voiceDockCollapsed && screen == "chat"
         typingCard?.let { card ->
             if (card.parent == null) composerBar.addView(card,0)
             if (row.parent == null) composerBar.addView(row)
