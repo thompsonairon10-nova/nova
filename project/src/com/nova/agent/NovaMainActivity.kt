@@ -3589,7 +3589,8 @@ open class NovaMainActivity : Activity() {
         val dictationListener: (String, Array<out Any?>) -> Unit = { event, args ->
             if (event == "dictation") {
                 val text = args.getOrNull(0) as? String ?: ""
-                runOnUiThread { landDictationText(text) }
+                val ticket = dictationLease.current()
+                runOnUiThread { if (acceptDictation(ticket)) landDictationText(text) }
             }
             if (event == "dictation.hearCaptured") {
                 // Defect-fix lane (defect 8 pull-forward): her
@@ -6711,6 +6712,8 @@ open class NovaMainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        dictationLease.cancel()
+        releaseDictation()
         voicePulse?.cancel()
         // Self-drive build: drop the live-face reference.
         if (faceRef?.get() === this) faceRef = null
@@ -8002,6 +8005,21 @@ open class NovaMainActivity : Activity() {
      *  to the draft — dictation must never silently eat words
      *  the owner already typed — and arm the vc101 voice
      *  turn-kind marker. */
+    private val dictationLease = NovaDictationLease()
+    private fun acceptDictation(ticket: NovaDictationLease.Ticket?) =
+        !isFinishing && !isDestroyed && dictationLease.accepts(ticket, NovaChat.activeChat().optString("id"))
+
+    private fun releaseDictation() {
+        val old = androidSpeechRecognizer
+        androidSpeechRecognizer = null
+        androidSpeechListening = false
+        runCatching { old?.destroy() }
+        if (!isFinishing && !isDestroyed) {
+            paintHearState(null)
+            refreshComposerActions()
+        }
+    }
+
     private fun landDictationText(text: String) {
         if (!::composerInput.isInitialized) return
         val existing = composerInput.text.toString()
@@ -8041,6 +8059,7 @@ open class NovaMainActivity : Activity() {
             }
             return
         }
+        dictationLease.begin(NovaChat.activeChat().optString("id"))
         val rec = try { NovaVoiceStack.record(applicationContext) } catch (e: Exception) { null }
         if (rec != null && rec.hearReady) {
             val r = try { NovaBridgeHost.bridge?.startHearRecording() } catch (e: Exception) { null }
@@ -8086,22 +8105,22 @@ open class NovaMainActivity : Activity() {
         refreshComposerActions()
     }
 
-    /** Transcribe a finished hear clip off the UI thread
-     *  through her Whisper ear — the only ear (build 93
-     *  strip). Land the text, or name the failure plainly:
-     *  a failed ear is named from its own failure word
-     *  (lastHearError); a quiet room names nothing beyond
-     *  the miss. There is no fallback ear. Every exit
-     *  repaints the composer at rest. */
     private fun transcribeHearClip(path: String) {
+        val ticket = dictationLease.current()
+        if (!acceptDictation(ticket)) {
+            paintHearState(null)
+            refreshComposerActions()
+            return
+        }
         paintHearState("Hearing…")
         Thread {
             val text = try {
-                NovaClipRetry.transcribe(java.io.File(path), { !isFinishing && !isDestroyed }) {
+                NovaClipRetry.transcribe(java.io.File(path), { acceptDictation(ticket) }) {
                     NovaVoiceStack.transcribe(applicationContext, it)
                 }
             } catch (e: Exception) { null }
             runOnUiThread {
+                if (!acceptDictation(ticket)) return@runOnUiThread
                 paintHearState(null)
                 if (!text.isNullOrBlank()) {
                     landDictationText(text)
@@ -8143,7 +8162,12 @@ open class NovaMainActivity : Activity() {
      *  unavailable or fails. Guards against overlapping sessions and
      *  preserves any unfinished draft on error or silence. */
     private fun startAndroidSpeechFallback() {
+        val ticket = dictationLease.current()
         runOnUiThread {
+            if (!acceptDictation(ticket)) {
+                releaseDictation()
+                return@runOnUiThread
+            }
             if (androidSpeechListening) {
                 try { androidSpeechRecognizer?.stopListening() } catch (_: Exception) { }
                 androidSpeechListening = false
@@ -8158,10 +8182,12 @@ open class NovaMainActivity : Activity() {
                 return@runOnUiThread
             }
             try { androidSpeechRecognizer?.destroy() } catch (_: Exception) { }
-            val sr = android.speech.SpeechRecognizer.createSpeechRecognizer(applicationContext)
+            val sr = try { android.speech.SpeechRecognizer.createSpeechRecognizer(applicationContext) }
+                catch (_: Exception) { releaseDictation(); return@runOnUiThread }
             androidSpeechRecognizer = sr
             sr.setRecognitionListener(object : android.speech.RecognitionListener {
                 override fun onReadyForSpeech(params: android.os.Bundle?) {
+                    if (androidSpeechRecognizer !== sr || !acceptDictation(ticket)) return
                     androidSpeechListening = true
                     paintHearState("⏺ Listening…")
                 }
@@ -8169,9 +8195,11 @@ open class NovaMainActivity : Activity() {
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() {
-                    paintHearState("Hearing…")
+                    if (androidSpeechRecognizer === sr && acceptDictation(ticket)) paintHearState("Hearing…")
                 }
                 override fun onError(error: Int) {
+                    if (androidSpeechRecognizer !== sr) return
+                    if (!acceptDictation(ticket)) { releaseDictation(); return }
                     androidSpeechListening = false
                     paintHearState(null)
                     try { sr.destroy() } catch (_: Exception) { }
@@ -8187,6 +8215,8 @@ open class NovaMainActivity : Activity() {
                     refreshComposerActions()
                 }
                 override fun onResults(results: android.os.Bundle?) {
+                    if (androidSpeechRecognizer !== sr) return
+                    if (!acceptDictation(ticket)) { releaseDictation(); return }
                     androidSpeechListening = false
                     paintHearState(null)
                     try { sr.destroy() } catch (_: Exception) { }
@@ -8209,7 +8239,7 @@ open class NovaMainActivity : Activity() {
             }
             androidSpeechListening = true
             paintHearState("⏺ Listening…")
-            sr.startListening(intent)
+            try { sr.startListening(intent) } catch (_: Exception) { releaseDictation() }
         }
     }
 

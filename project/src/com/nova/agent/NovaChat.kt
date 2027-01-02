@@ -4695,7 +4695,15 @@ object NovaChat {
         sendInternal(text, null, machine = false, cronOrigin = false, liveInput = true)
     }
 
-    private fun sendInternal(text: String, attachment: JSONObject?, machine: Boolean, cronOrigin: Boolean, liveInput: Boolean = false) {
+    // Only a routed voice turn can claim the corresponding spoken reply.
+    fun sendTrackedVoice(text: String, chatId: String): String {
+        if (chatId.isBlank() || activeChat().optString("id") != chatId) return ""
+        var owner = ""
+        sendInternal(text, null, machine = false, cronOrigin = false, liveInput = true, voiceAccepted = { owner = it })
+        return owner
+    }
+
+    private fun sendInternal(text: String, attachment: JSONObject?, machine: Boolean, cronOrigin: Boolean, liveInput: Boolean = false, voiceAccepted: ((String) -> Unit)? = null) {
         // vc101: consume the dictation marker — this send's
         // turn is a voice-conversation turn when the draft it
         // sends was dictated. The marker clears on EVERY send,
@@ -5211,7 +5219,13 @@ object NovaChat {
             extra.put("pcLinkTask", pcLinkTask)
         }
         if (!pcLinkTask) consumeReplyAnchor()?.let { extra.put("replyTo", it) }
-        appendMessage("user", intake.textToStore, extra)
+        val submittedRow = appendMessage("user", intake.textToStore, extra)
+        fun bindVoiceTurn(turn: NovaTurnContext) {
+            if (voiceAccepted == null) return
+            val owner = submittedRow.optString("id")
+            turn.voiceOwnerId = owner
+            voiceAccepted(owner)
+        }
         for (n in intake.notes) appendMessage("note", n)
         if (intake.handled) return
         // vc140: carry this send's machine flag to the
@@ -5414,6 +5428,7 @@ object NovaChat {
                         intake.textToStore, turnVoice, attachment, voiceConversation = liveInput,
                         sendClassOverride = NovaLoop.SendClass.SEND_READ_ONLY
                     )
+                    bindVoiceTurn(talkCtx)
                     talkCtx.doorNote = doorNote
                     talkCtx.concurrentRole = ConcurrentRole.TALK
                     if (verdict == NovaAnswerStraight.ConcurrentSort.QUESTION) {
@@ -5471,6 +5486,7 @@ object NovaChat {
                         sortChatId, genAtStart, scopeAtStart, sendOrigin,
                         intake.textToStore, turnVoice, attachment, voiceConversation = liveInput
                     )
+                    bindVoiceTurn(jobCtx)
                     jobCtx.doorNote = doorNote
                     jobCtx.concurrentRole = ConcurrentRole.JOB
                     NovaJournal.write(
@@ -5588,6 +5604,7 @@ object NovaChat {
             sortChatId, genAtStart, scopeAtStart, sendOrigin,
             resumeText, turnVoice, attachment, voiceConversation = liveInput
         )
+        bindVoiceTurn(freshCtx)
         freshCtx.doorNote = doorNote
         if (resumePickup != null) {
             freshCtx.resumeChainId = resumePickup.optString("chainId")
@@ -8252,6 +8269,7 @@ object NovaChat {
             revealMessageId = null
             revealArmed = true
         }
+        if (ctx.voiceOwnerId.isNotEmpty()) extra.put("voiceOwnerId", ctx.voiceOwnerId)
         val settledMsg = appendMessage("nova", shipText, if (extra.length() > 0) extra else null, chatId = ctx.chatId)
         if (armReveal) {
             revealMessageId = settledMsg.optString("id")
