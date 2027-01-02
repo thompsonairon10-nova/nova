@@ -8097,7 +8097,9 @@ open class NovaMainActivity : Activity() {
         paintHearState("Hearing…")
         Thread {
             val text = try {
-                NovaVoiceStack.transcribe(applicationContext, java.io.File(path))
+                NovaClipRetry.transcribe(java.io.File(path), { !isFinishing && !isDestroyed }) {
+                    NovaVoiceStack.transcribe(applicationContext, it)
+                }
             } catch (e: Exception) { null }
             runOnUiThread {
                 paintHearState(null)

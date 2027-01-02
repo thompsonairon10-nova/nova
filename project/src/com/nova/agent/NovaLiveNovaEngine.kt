@@ -32,7 +32,7 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
     private fun sameChat()=NovaChat.activeChat().optString("id")==chat
     private fun status(s:String){ NovaLiveService.instance?.localStatus(s) }
 
-    private var local = !once && NovaVoiceStack.record(ctx).hearReady
+    private var local = NovaVoiceStack.record(ctx).hearReady
     private var capture:NovaLiveAudio.Capture?=null
     private var spoken=""
     private var outputWords = ""
@@ -78,16 +78,11 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
         } }
     }
     // Consume final chat rows in order, including results from earlier jobs.
-    private var cursor=NovaChat.messages().length()
-    private fun nextReply():String? {
-        val rows=NovaChat.messages()
-        while(cursor<rows.length()){
-            val row=rows.optJSONObject(cursor++) ?: continue
-            if(row.optString("kind")!="nova" || row.has("liveApprovalId")) continue
-            val text=row.optString("text").trim()
-            if(text.isNotEmpty()) return text
-        }
-        return null
+    private val inbox = NovaVoiceInbox(NovaChat.messages())
+    private fun nextReply(owner: String? = null): String? {
+        val reply = inbox.next(NovaChat.messages(), owner) ?: return null
+        inbox.delivered(reply)
+        return reply.text
     }
     private val prompts=object:Runnable {
         override fun run(){
@@ -195,12 +190,18 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
                                                 val wav=java.io.File.createTempFile("turn",".wav",ctx.cacheDir)
                                                 try {
                                                     wav.writeBytes(NovaLiveAudio.wavBytes(pcm))
-                                                    NovaVoiceStack.transcribe(ctx,wav)
+                                                    NovaClipRetry.transcribe(wav, { enabled && gate.current(id) }) {
+                                                        NovaVoiceStack.transcribe(ctx,it)
+                                                    }
                                                 } finally { wav.delete() }
                                             }.getOrNull()
-                                            main.post {
+                                            main.post transcript@{
                                                 if(gate.current(id) && enabled){
                                                     if(words==null){
+                                                        if (once) {
+                                                            fail("Whisper could not transcribe this recording after two attempts.")
+                                                            return@transcript
+                                                        }
                                                         local=false
                                                         NovaChat.surfaceNote("Local transcription failed. Switching to Android recognition. Please repeat that.")
                                                     }
@@ -330,7 +331,15 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
             val id=gate.listen()
             if(id<0) return@postDelayed
             if(local){
-                try { openLocal(id);status("Live — listening");return@postDelayed }
+                try {
+                    openLocal(id)
+                    status("Live — listening")
+                    if (once) main.postDelayed({
+                        if (gate.current(id) && gate.phase == Phase.LISTEN && !ownerTalking)
+                            inputError(id,"No speech detected. Check microphone access.")
+                    }, 15000L)
+                    return@postDelayed
+                }
                 catch(_:Exception){local=false}
             }
             health=LiveMicHealth(true,clock)
@@ -456,22 +465,24 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
         }
         generation++; spoken="";streamFailed=false;sending=false;silenced=false
         if(local) runCatching { openLocal(id) }
-        val start=NovaChat.messages().length()
+        val previousOwner=inbox.latestOwner(NovaChat.messages())
         busySince=clock
         progressLast=""
         status("Live — thinking")
         try { NovaChat.sendLiveUser(text) } catch(_:Exception){fail("Could not submit the voice message.");return}
-        val messages=NovaChat.messages()
-        val owner=(start until messages.length()).mapNotNull { messages.optJSONObject(it) }
-            .firstOrNull { it.optString("kind")=="user" }?.optString("id").orEmpty()
-        if(owner.isEmpty()){resume(id,Phase.WAIT);return}
-        waitForReply(id,owner,start,SystemClock.elapsedRealtime()+LiveReplyWaitPolicy.IDLE_TIMEOUT_MS)
+        val owner=inbox.latestOwner(NovaChat.messages())
+        if(owner.isEmpty() || owner==previousOwner){resume(id,Phase.WAIT);return}
+        waitForReply(id,owner,SystemClock.elapsedRealtime()+LiveReplyWaitPolicy.IDLE_TIMEOUT_MS)
     }
-    private fun waitForReply(id:Long,owner:String,start:Int,until:Long){
+    private fun waitForReply(id:Long,owner:String,until:Long){
         val epoch=generation
         main.postDelayed({
             if(!gate.current(id) || gate.phase!=Phase.WAIT || silenced || epoch!=generation) return@postDelayed
             if(!sameChat()){fail("Conversation changed. Restart Live.");return@postDelayed}
+            if (inbox.latestOwner(NovaChat.messages()) != owner) {
+                resume(id, Phase.WAIT)
+                return@postDelayed
+            }
             if(NovaChat.visibleChatBusy() && !sending && !streamFailed && NovaGate.pending.isEmpty() && NovaTurnRegistry.runningTurnsFor(chat).size==1){
                 val preview=NovaCodeDisplayPolicy.streamingText(NovaChat.streamingText).toString().trimStart()
                 if(preview.startsWith(spoken)){
@@ -498,7 +509,7 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
                     }
                 }
             }
-            val answer=if(!sending && !ownerTalking && readingAsk.isBlank() && currentAsk()==null) nextReply() else null
+            val answer=if(!sending && !ownerTalking && readingAsk.isBlank() && currentAsk()==null) nextReply(owner) else null
             when {
                 answer!=null -> {
                     val remaining=answer.trimStart().removePrefix(spoken.trimEnd()).trim()
@@ -510,7 +521,7 @@ class NovaLiveNovaEngine(private val ctx:Context): NovaRealtimeClient.Engine {
                     if(deadline==null){
                         NovaChat.surfaceNote("Live did not receive a final reply. Check the chat for updates.")
                         resume(id,Phase.WAIT)
-                    } else waitForReply(id,owner,start,deadline)
+                    } else waitForReply(id,owner,deadline)
                 }
             }
         },250)
