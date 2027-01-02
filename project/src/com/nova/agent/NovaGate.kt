@@ -177,7 +177,10 @@ object NovaGate {
         "x" to "X",
         "linkedin" to "LinkedIn",
         "slack" to "Slack",
-        "notion" to "Notion"
+        "notion" to "Notion",
+        // Standing auto-repair approval: allows Nova to start a
+        // selected smallest-safe repair flow without asking each time.
+        "autoRepair" to "Auto-repair"
     )
 
     /**
@@ -198,6 +201,8 @@ object NovaGate {
     } catch (e: Exception) {
         "never" // fail closed on an unreadable matrix
     }
+
+    fun autoRepairMode(): String = mode("autoRepair")
 
     /**
      * Resolve a capability for a worker thread. [cap] is an

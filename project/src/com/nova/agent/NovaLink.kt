@@ -875,7 +875,12 @@ object NovaLink {
                 }, "nova-linux-link").start()
             }
             "ack" -> {
-                // Transport acknowledgement is internal state, not chat content.
+                // Clear a queued auto-repair envelope only after the PC durably claimed it.
+                val pending = synchronized(this) { pendingAutorepairFrame }
+                if (pending != null && jobId.isNotEmpty()) {
+                    val pendingId = runCatching { org.json.JSONObject(pending).optString("id") }.getOrDefault("")
+                    if (pendingId == jobId) synchronized(this) { pendingAutorepairFrame = null }
+                }
             }
             "nack" -> {
                 val chatId = pendingPowerChatId(jobId) ?: return
@@ -1285,6 +1290,7 @@ object NovaLink {
         val old = heldSession
         heldSession = session
         old?.close()
+        flushPendingAutorepair()
         val result = "Connected — the PC at $host:$port accepted Nova's proof and greeted her."
         recordOutcome(true, result, true)
         if (!session.isOpen()) {
@@ -1294,6 +1300,30 @@ object NovaLink {
             onHeldSessionDropped(session, session.dropReason ?: "the PC closed the connection.")
         }
         finish(true, result)
+    }
+
+    @Volatile private var pendingAutorepairFrame: String? = null
+
+    /** Queue an authenticated auto-repair envelope; re-sent automatically on reconnect.
+     *  Uses a stable id so the PC's durable claim deduplicates retries. */
+    fun sendAuthedEnvelope(payload: org.json.JSONObject): Boolean {
+        if (!payload.has("id")) {
+            payload.put("id", "phone-autorepair-${java.util.UUID.randomUUID().toString().replace("-", "")}")
+        }
+        synchronized(this) { pendingAutorepairFrame = payload.toString() }
+        return flushPendingAutorepair()
+    }
+
+    private fun flushPendingAutorepair(): Boolean {
+        val frame = synchronized(this) { pendingAutorepairFrame } ?: return false
+        val session = heldSession
+        if (session == null || !session.isOpen() || !session.greeted) return false
+        return try {
+            val err = session.sendTextFrame(frame)
+            if (err == null) true else false
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /** Reply to a PC-originated job (owner order 2026-12-13):
