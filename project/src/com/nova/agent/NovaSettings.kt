@@ -1047,7 +1047,7 @@ object NovaSettings {
         NovaScreens.bodyText(act, mannerCard, "How she works on your phone", 15f)
         val settingsLive = NovaSettingMode.savedLive()
         NovaScreens.switchRow(
-            act, mannerCard, "Show her work live",
+            act, mannerCard, "Change phone settings live",
             if (settingsLive) "Live · Watch Nova change supported settings in Quick Settings. Turn off for Direct."
             else "Direct · Nova uses background controls where supported. Turn on to watch her work.",
             settingsLive
@@ -1060,8 +1060,6 @@ object NovaSettings {
         // owner-reported missing from the Permissions page; deleted by the
         // HTML-face build): phone-hands road and self-drive road, each on
         // its OWN saved key, neither writing the other's setting.
-        val mannerCard = NovaScreens.v14Card(act, inner)
-        NovaScreens.bodyText(act, mannerCard, "How she works on your phone", 15f)
         NovaScreens.switchRow(
             act, mannerCard,
             "Show her work live",
